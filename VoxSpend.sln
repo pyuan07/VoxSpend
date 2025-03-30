@@ -1,0 +1,55 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.9.34622.214
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{54A90642-561A-4BB1-A94E-469ADEE60C69}") = "voxspend.client", "voxspend.client\voxspend.client.esproj", "{4F9C889E-AFB8-4BE5-BEDD-088DDC8F6504}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "VoxSpend.Core", "VoxSpend.Core\VoxSpend.Core.csproj", "{31618E21-39E7-4063-ADA4-65009E2223E7}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "1_Backend", "1_Backend", "{4172DB65-1173-440E-B58D-BDDB4D17F5B2}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "2_Frontend", "2_Frontend", "{246723F9-746A-4AC8-A948-8031FBB21B59}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "VoxSpend.WebApi", "VoxSpend.WebApi\VoxSpend.WebApi.csproj", "{FE2D6E39-5728-4C1F-A4B1-34BFAC3AEBFC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VoxSpend.Data", "VoxSpend.Data\VoxSpend.Data.csproj", "{A2E4EF3F-2D71-405E-8ED7-3AD3C4301A24}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{4F9C889E-AFB8-4BE5-BEDD-088DDC8F6504}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4F9C889E-AFB8-4BE5-BEDD-088DDC8F6504}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4F9C889E-AFB8-4BE5-BEDD-088DDC8F6504}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{4F9C889E-AFB8-4BE5-BEDD-088DDC8F6504}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4F9C889E-AFB8-4BE5-BEDD-088DDC8F6504}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4F9C889E-AFB8-4BE5-BEDD-088DDC8F6504}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{31618E21-39E7-4063-ADA4-65009E2223E7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{31618E21-39E7-4063-ADA4-65009E2223E7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{31618E21-39E7-4063-ADA4-65009E2223E7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{31618E21-39E7-4063-ADA4-65009E2223E7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FE2D6E39-5728-4C1F-A4B1-34BFAC3AEBFC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FE2D6E39-5728-4C1F-A4B1-34BFAC3AEBFC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FE2D6E39-5728-4C1F-A4B1-34BFAC3AEBFC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FE2D6E39-5728-4C1F-A4B1-34BFAC3AEBFC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A2E4EF3F-2D71-405E-8ED7-3AD3C4301A24}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A2E4EF3F-2D71-405E-8ED7-3AD3C4301A24}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A2E4EF3F-2D71-405E-8ED7-3AD3C4301A24}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A2E4EF3F-2D71-405E-8ED7-3AD3C4301A24}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{4F9C889E-AFB8-4BE5-BEDD-088DDC8F6504} = {246723F9-746A-4AC8-A948-8031FBB21B59}
+		{31618E21-39E7-4063-ADA4-65009E2223E7} = {4172DB65-1173-440E-B58D-BDDB4D17F5B2}
+		{FE2D6E39-5728-4C1F-A4B1-34BFAC3AEBFC} = {4172DB65-1173-440E-B58D-BDDB4D17F5B2}
+		{A2E4EF3F-2D71-405E-8ED7-3AD3C4301A24} = {4172DB65-1173-440E-B58D-BDDB4D17F5B2}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {F0D447D4-E101-44FC-9179-A5FE2F0D4B4F}
+	EndGlobalSection
+EndGlobal

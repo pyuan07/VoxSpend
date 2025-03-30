@@ -1,0 +1,180 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using VoxSpend.Core.DTOs;
+using VoxSpend.Core.Interfaces;
+using VoxSpend.WebApi.Models.Common;
+using VoxSpend.WebApi.Models.Requests;
+using VoxSpend.WebApi.Models.Responses;
+
+namespace VoxSpend.WebApi.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class AuthController : ControllerBase
+    {
+        private readonly IAuthService _authService;
+
+        public AuthController(IAuthService authService)
+        {
+            _authService = authService ?? throw new ArgumentNullException(nameof(authService));
+        }
+
+        /// <summary>
+        /// Register a new user
+        /// </summary>
+        [HttpPost("register")]
+        public async Task<IActionResult> Register([FromBody] RegisterUserDto registerUserDto)
+        {
+            if (registerUserDto.Password != registerUserDto.ConfirmPassword)
+            {
+                return BadRequest(ApiResponse.IsError("Passwords do not match"));
+            }
+
+            var result = await _authService.RegisterUserAsync(registerUserDto);
+            return Ok(ApiResponse.IsSuccess("User Registered Successfully!"));
+        }
+        
+        /// <summary>
+        /// Login a user
+        /// </summary>
+        [HttpPost("login")]
+        public async Task<IActionResult> Login([FromBody] LoginRequest loginRequest)
+        {
+            var (token, refreshToken) = await _authService.AuthenticateAsync(loginRequest.Email, loginRequest.Password);
+                
+            var authResponse = new AuthResponse
+            {
+                Token = token,
+                RefreshToken = refreshToken
+            };
+                
+            return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Login Successfully!"));
+        }
+
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest resetPasswordRequest)
+        {
+            if (resetPasswordRequest.NewPassword != resetPasswordRequest.ConfirmPassword)
+            {
+                return BadRequest(ApiResponse.IsError("Passwords do not match"));
+            }
+
+            var result = await _authService.ResetPasswordAsync(resetPasswordRequest.Token, resetPasswordRequest.NewPassword);
+            if (result)
+            {
+                return Ok(ApiResponse.IsSuccess("Password Reset Successfully!"));
+            }
+            return BadRequest(ApiResponse.IsError("Invalid or expired token"));
+        }
+
+        //change password
+        [HttpPost("change-password")]
+        [Authorize]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest changePasswordRequest)
+        {
+            if (changePasswordRequest.NewPassword != changePasswordRequest.ConfirmPassword)
+            {
+                return BadRequest(ApiResponse.IsError("Passwords do not match"));
+            }
+            var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+            var result = await _authService.ChangePasswordAsync(userId, changePasswordRequest.CurrentPassword, changePasswordRequest.NewPassword);
+            if (result)
+            {
+                return Ok(ApiResponse.IsSuccess("Password Changed Successfully!"));
+            }
+            return BadRequest(ApiResponse.IsError("Password Change Failed!"));
+        }
+
+        /// <summary>
+        /// Request a password reset token
+        /// </summary>
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
+        {
+            await _authService.ForgotPasswordAsync(request.Email);
+            
+            // Always return success for security reasons (even if email doesn't exist)
+            return Ok(ApiResponse.IsSuccess("If your email exists in our system, you will receive a password reset link shortly"));
+        }
+
+        /// <summary>
+        /// Refresh authentication token
+        /// </summary>
+        //[HttpPost("refresh-token")]
+        //public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenDTO refreshTokenDto)
+        //{
+        //    try
+        //    {
+        //        if (!ModelState.IsValid)
+        //            return BadRequest(ModelState);
+
+        //        var result = await _authService.RefreshTokenAsync(refreshTokenDto.RefreshToken);
+
+        //        if (result == null)
+        //            return Unauthorized("Invalid refresh token");
+
+        //        return Ok(result);
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return StatusCode(500, $"Internal server error: {ex.Message}");
+        //    }
+        //}
+
+        /// <summary>
+        /// Validate token (for testing purposes)
+        /// </summary>
+        [HttpGet("validate-token")]
+        [Authorize]
+        public IActionResult ValidateToken()
+        {
+            return Ok(ApiResponse.IsSuccess("Token Valid"));
+        }
+
+        /// <summary>
+        /// Get Google OAuth URL for login/signup
+        /// </summary>
+        [HttpGet("google/url")]
+        public async Task<IActionResult> GetGoogleUrl([FromQuery] string redirectUri)
+        {
+            var url = await _authService.GetGoogleAuthUrlAsync(redirectUri);
+            return Ok(ApiResponse<string>.IsSuccess(url, "Google OAuth URL generated successfully"));
+        }
+
+        /// <summary>
+        /// Handle Google OAuth callback for login/signup
+        /// </summary>
+        [HttpPost("google/callback")]
+        public async Task<IActionResult> GoogleCallback([FromBody] GoogleCallbackRequest request)
+        {
+            var (token, refreshToken) = await _authService.AuthenticateGoogleUserAsync(request.Code, request.RedirectUri);
+                
+            var authResponse = new AuthResponse
+            {
+                Token = token,
+                RefreshToken = refreshToken
+            };
+                
+            return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Google authentication successful"));
+        }
+
+        /// <summary>
+        /// Link an existing account with Google
+        /// </summary>
+        [HttpPost("google/link")]
+        [Authorize]
+        public async Task<IActionResult> LinkGoogleAccount([FromBody] GoogleCallbackRequest request)
+        {
+            var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+            var result = await _authService.LinkGoogleAccountAsync(userId, request.Code, request.RedirectUri);
+            
+            if (result)
+            {
+                return Ok(ApiResponse.IsSuccess("Google account linked successfully"));
+            }
+            
+            return BadRequest(ApiResponse.IsError("Failed to link Google account"));
+        }
+    }
+} 

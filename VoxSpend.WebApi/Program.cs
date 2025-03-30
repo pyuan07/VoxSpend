@@ -1,0 +1,239 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using System.Text;
+using VoxSpend.WebApi.Middleware;
+using VoxSpend.Core.Mapping;
+using System.Reflection;
+using VoxSpend.Data.Interfaces.Repositories;
+using VoxSpend.Data;
+using VoxSpend.Data.Repositories.Implementations;
+using VoxSpend.Data.Repositories.Interfaces;
+using NLog;
+using NLog.Web;
+using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Services;
+using VoxSpend.Core.Services.Ai;
+using VoxSpend.Core.Services.Voices;
+using System.Security.Claims;
+using VoxSpend.Core.Interfaces.AI;
+using VoxSpend.Core.Interfaces.Voices;
+
+// Initialize NLog
+var logger = NLog.LogManager.Setup()
+                            .LoadConfigurationFromAppSettings()
+                            .LoadConfigurationFromFile("nlog.config")
+                            .GetCurrentClassLogger();
+
+logger.Info("Application starting up");
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    // Configure NLog for Dependency Injection
+    builder.Host.UseNLog();
+
+    // Add services to the container.
+    builder.Services.AddControllers().AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    });
+
+    //Configure DbContext with SQL Server
+    builder.Services.AddDbContext<AppDbContext>(options =>
+        options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+
+    // Add HttpContextAccessor
+    builder.Services.AddHttpContextAccessor();
+
+    // Register AutoMapper - explicitly specify assemblies to avoid ambiguity
+    builder.Services.AddAutoMapper(config => {
+        config.AddMaps(Assembly.GetAssembly(typeof(TransactionMappingProfile)));
+        config.AddMaps(Assembly.GetAssembly(typeof(UserMappingProfile)));
+        config.AddMaps(Assembly.GetAssembly(typeof(CategoryMappingProfile))); 
+
+    });
+
+    // Configure Authentication
+    builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+
+    })
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
+            ValidAudience = builder.Configuration["JwtSettings:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["JwtSettings:Secret"]))
+        };
+    });
+
+    builder.Services.AddAuthorization(options =>
+    {
+        options.AddPolicy("UserPolicy", policy => policy.RequireClaim(ClaimTypes.NameIdentifier)); // Maps to "sub" or "nameid"
+    });
+
+    // Register repositories
+    builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+    builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
+    builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
+    builder.Services.AddScoped<IUserRepository, UserRepository>();
+
+    // Register services
+    builder.Services.AddScoped<IAuthService, AuthService>();
+    builder.Services.AddScoped<ITransactionService, TransactionService>();
+    builder.Services.AddScoped<ICategoryService, CategoryService>();
+    builder.Services.AddScoped<IUserService, UserService>();
+    builder.Services.AddScoped<ITransactionProcessingService, TransactionProcessingService>();
+    builder.Services.AddScoped<IAiService, OpenRouterService>();
+    
+    // Configure HttpClient for voice services
+    builder.Services.AddHttpClient("VoskDownload", client => {
+        client.Timeout = TimeSpan.FromMinutes(30); // Large language models can take significant time to download
+        client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
+    });
+    
+    // Add a named HttpClient for Deepgram with timeout configuration
+    builder.Services.AddHttpClient("Deepgram", client => {
+        client.Timeout = TimeSpan.FromMinutes(1); // Typical API timeout
+        client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
+    });
+
+    // Register voice services
+    builder.Services.AddScoped<IVoiceServiceProvider, VoiceServiceProvider>();
+    builder.Services.AddScoped<VoskVoiceService>();
+    builder.Services.AddScoped<DeepgramVoiceService>();
+
+    // Get the default provider from configuration
+    string defaultProvider = builder.Configuration["VoiceSettings:DefaultProvider"] ?? "vosk";
+
+    // Register the IVoiceService based on the default provider in configuration
+    if (string.Equals(defaultProvider, "deepgram", StringComparison.OrdinalIgnoreCase))
+    {
+        // Use Deepgram as the default
+        builder.Services.AddScoped<IVoiceService>(sp => sp.GetRequiredService<DeepgramVoiceService>());
+        logger.Info("Deepgram registered as the default voice service");
+    }
+    else
+    {
+        // Use Vosk as the default
+        builder.Services.AddScoped<IVoiceService>(sp => sp.GetRequiredService<VoskVoiceService>());
+        logger.Info("Vosk registered as the default voice service");
+    }
+
+    // General HttpClient factory
+    builder.Services.AddHttpClient();
+
+    // Configure CORS
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("AllowVoxSpendClient", policy =>
+        {
+            policy.WithOrigins(
+                      "https://localhost:5173", // HTTPS React dev server
+                      "http://localhost:5173")  // HTTP React dev server
+                  .AllowAnyMethod()
+                  .AllowAnyHeader()
+                  .AllowCredentials();
+        });
+    });
+
+    builder.Services.AddEndpointsApiExplorer();
+    builder.Services.AddSwaggerGen(c =>
+    {
+        c.SwaggerDoc("v1", new OpenApiInfo { 
+            Title = "VoxSpend API", 
+            Version = "v1",
+            Description = "API for voice-based Transaction tracking application"
+        });
+        
+        // Configure Swagger to use JWT Authentication
+        c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+        {
+            Description = "JWT Authorization header using the Bearer scheme. Example: \"Authorization: {token}\"",
+            Name = "Authorization",
+            In = ParameterLocation.Header,
+            Type = SecuritySchemeType.ApiKey,
+            Scheme = "Bearer"
+        });
+
+        c.AddSecurityRequirement(new OpenApiSecurityRequirement
+            {
+                {
+                    new OpenApiSecurityScheme
+                    {
+                        Reference = new OpenApiReference
+                        {
+                            Type = ReferenceType.SecurityScheme,
+                            Id = "Bearer"
+                        }
+                    },
+                    new string[] {}
+                }
+            });
+    });
+
+    var app = builder.Build();
+
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+
+    // Configure the HTTP request pipeline.
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseSwagger();
+        app.UseSwaggerUI();
+    }
+
+    // auto append Bearer to Authorization header if not present
+    app.Use(async (context, next) =>
+    {
+        var token = context.Request.Headers["Authorization"].FirstOrDefault()?.Split(" ").Last();
+        if (token != null && !context.Request.Headers["Authorization"].ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Request.Headers["Authorization"] = $"Bearer {token}";
+        }
+        await next();
+    });
+
+    app.MapGet("/healthcheck", () => "Healthy");
+
+    app.UseHttpsRedirection();
+
+    // Use custom middleware
+    app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+    // Use CORS
+    app.UseCors("AllowVoxSpendClient");
+
+    // Add authentication middleware before authorization
+    app.UseAuthentication();
+    app.UseAuthorization();
+
+    app.MapControllers();
+
+    app.MapFallbackToFile("/index.html");
+
+    app.Run();
+}
+catch (Exception ex)
+{
+    // Catch setup errors
+    logger.Error(ex, "Application stopped due to exception");
+    throw;
+}
+finally
+{
+    // Ensure to flush and stop internal timers/threads before application exit
+    NLog.LogManager.Shutdown();
+}
