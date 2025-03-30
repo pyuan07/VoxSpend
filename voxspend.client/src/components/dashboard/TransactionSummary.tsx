@@ -1,0 +1,69 @@
+import { formatCurrency } from "@/lib/formatters";
+import { ArrowDownIcon, ArrowUpIcon } from "@heroicons/react/24/solid";
+
+interface TransactionSummaryProps {
+  title: string;
+  amount: number;
+  change: number;
+  period: string;
+  currency?: string;
+}
+
+const TransactionSummary = ({
+  title,
+  amount,
+  change,
+  period,
+  currency = "USD",
+}: TransactionSummaryProps) => {
+  const isPositive = change >= 0;
+  const formattedAmount = formatCurrency(amount, currency);
+
+  return (
+    <div className="bg-white overflow-hidden shadow rounded-lg">
+      <div className="p-5">
+        <div className="flex items-center">
+          <div className="flex-shrink-0">
+            <span className="text-xl font-medium text-gray-900">{title}</span>
+          </div>
+        </div>
+        <div className="mt-3">
+          <p className="text-3xl font-semibold text-gray-900">
+            {formattedAmount}
+          </p>
+          <p className="mt-1 flex items-baseline">
+            <span
+              className={`text-sm font-semibold ${
+                isPositive ? "text-green-600" : "text-red-600"
+              }`}
+            >
+              {isPositive ? "+" : ""}
+              {change}%
+            </span>
+            <span className="ml-1 text-sm text-gray-500">from {period}</span>
+          </p>
+        </div>
+      </div>
+      <div className={`px-5 py-3 ${isPositive ? "bg-green-50" : "bg-red-50"}`}>
+        <div className="text-sm">
+          <div className="flex items-center">
+            {isPositive ? (
+              <ArrowUpIcon className="flex-shrink-0 h-4 w-4 text-green-500" />
+            ) : (
+              <ArrowDownIcon className="flex-shrink-0 h-4 w-4 text-red-500" />
+            )}
+            <span
+              className={`ml-1 font-medium ${
+                isPositive ? "text-green-600" : "text-red-600"
+              }`}
+            >
+              {Math.abs(change)}% {isPositive ? "increase" : "decrease"}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default TransactionSummary;

@@ -1,0 +1,74 @@
+/**
+ * Utility functions for formatting values
+ */
+
+import { CurrencyCode, CurrencyCodeType } from "../types";
+
+/**
+ * Format a number as currency with the specified currency code
+ * @param amount The amount to format
+ * @param currencyCode The currency code (e.g., 'USD', 'EUR')
+ * @param includeSymbol Whether to include the currency symbol (default: true)
+ * @returns Formatted currency string
+ */
+export const formatCurrency = (
+  amount: number, 
+  currencyCode: CurrencyCodeType = 'USD',
+  includeSymbol: boolean = true
+): string => {
+  // Get the currency symbol
+  const symbol = CurrencyCode[currencyCode]?.symbol || '$';
+  
+  // Format the number with the correct decimal places based on currency
+  const formatter = new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  
+  const formattedAmount = formatter.format(amount);
+  
+  // Return formatted string with or without symbol
+  return includeSymbol ? `${symbol}${formattedAmount}` : formattedAmount;
+};
+
+/**
+ * Get currency symbol from currency code
+ * @param currencyCode The currency code (e.g., "USD")
+ * @returns The currency symbol (e.g., "$")
+ */
+export const getCurrencySymbol = (currencyCode: CurrencyCodeType = "USD"): string => {
+  const currencyObj = CurrencyCode[currencyCode];
+  return currencyObj?.symbol || "$"; // Default to $ if not found
+};
+
+/**
+ * Formats a percentage
+ * @param value The value as a decimal (e.g., 0.15 for 15%)
+ * @param decimals Number of decimal places
+ * @returns Formatted percentage string
+ */
+export const formatPercentage = (value: number, decimals: number = 1): string => {
+  return `${(value * 100).toFixed(decimals)}%`;
+};
+
+/**
+ * Truncates a string to a specified length and adds ellipsis if needed
+ * @param text - The string to truncate
+ * @param maxLength - Maximum length before truncation
+ * @returns Truncated string
+ */
+export const truncateText = (text: string, maxLength: number = 30): string => {
+  if (!text) return '';
+  return text.length > maxLength 
+    ? `${text.substring(0, maxLength)}...` 
+    : text;
+};
+
+/**
+ * Formats a number with thousand separators
+ * @param value - The number to format
+ * @returns Formatted number string
+ */
+export const formatNumber = (value: number): string => {
+  return new Intl.NumberFormat().format(value);
+}; 
