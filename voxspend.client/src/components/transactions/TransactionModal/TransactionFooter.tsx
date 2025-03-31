@@ -11,7 +11,6 @@ interface TransactionFooterProps {
   onCancel: () => void;
   onSubmit: () => void;
   isSubmitting: boolean;
-  isValid: boolean;
   isEditing: boolean;
 }
 
@@ -22,13 +21,9 @@ const TransactionFooter: React.FC<TransactionFooterProps> = ({
   onCancel,
   onSubmit,
   isSubmitting,
-  isValid,
   isEditing,
 }) => {
-  // Form submission is disabled if:
-  // - There are no pending transactions (for final submit)
-  // - The form is submitting
-  const isSubmitDisabled = pendingTransactionsCount === 0 || isSubmitting;
+  const isSubmitDisabled = pendingTransactionsCount === 0 || isSubmitting || isEditing;
 
   return (
     <div className="bg-white border-t px-6 py-4 mt-auto">
@@ -49,19 +44,11 @@ const TransactionFooter: React.FC<TransactionFooterProps> = ({
         <Button type="button" variant="outline" onClick={onCancel} className="h-10">
           Cancel
         </Button>
-        {isValid && !isEditing ? (
-          <Button 
-            type="button" 
-            disabled
-            className="h-10 bg-gray-800"
-          >
-            Please complete current transaction
-          </Button>
-        ) : (
+
           <Button 
             type="button" 
             onClick={onSubmit}
-            disabled={isSubmitDisabled || isEditing} 
+            disabled={isSubmitDisabled} 
             className="h-10 bg-green-600 hover:bg-green-700"
           >
             {isSubmitting && (
@@ -69,7 +56,6 @@ const TransactionFooter: React.FC<TransactionFooterProps> = ({
             )}
             Submit All ({pendingTransactionsCount})
           </Button>
-        )}
       </div>
     </div>
   );

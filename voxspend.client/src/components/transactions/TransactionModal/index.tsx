@@ -36,6 +36,14 @@ interface ModalState {
   localSubmitting: boolean;
 }
 
+const initialModalState: ModalState = {
+  formSuccess: false,
+  expandedTransactionIndex: null,
+  isEditingPendingTx: null,
+  showNewTransactionForm: false,
+  localSubmitting: false
+};
+
 const TransactionModal = ({
   isOpen,
   onClose,
@@ -57,19 +65,13 @@ const TransactionModal = ({
   const { toast } = useToast();
 
   // Use user's preferred currency from profile if available
-  const userCurrency = profile?.defaultCurrency as CurrencyCodeType;
-  const effectiveCurrency = userCurrency || defaultCurrency;
+  const effectiveCurrency = profile?.defaultCurrency as CurrencyCodeType || defaultCurrency;
 
-  // Consolidated state with proper typing
-  const [modalState, setModalState] = useState<ModalState>({
-    formSuccess: false,
-    expandedTransactionIndex: null,
-    isEditingPendingTx: null,
-    showNewTransactionForm: false,
-    localSubmitting: false
-  });
-
+  // State management
+  const [modalState, setModalState] = useState<ModalState>(initialModalState);
   const [localPendingTransactions, setLocalPendingTransactions] = useState<CreateTransactionRequest[]>(pendingTransactions);
+  // Track if voice recording has been initiated
+  const [voiceInitiated, setVoiceInitiated] = useState(false);
 
   // Destructure for readability
   const {
@@ -81,22 +83,17 @@ const TransactionModal = ({
   } = modalState;
 
   // Helper function to update a specific field in the modal state
-  const updateModalState = useCallback(<T,>(field: keyof ModalState, value: T) => {
+  const updateModalState = useCallback((field: keyof ModalState, value: unknown) => {
     setModalState(prev => ({ ...prev, [field]: value }));
   }, []);
   
-  // Clean up voice store when modal closes
+  // Reset state when modal closes
   useEffect(() => {
     if (!isOpen) {
       resetState();
       setLocalPendingTransactions([]);
-      setModalState({
-        formSuccess: false,
-        expandedTransactionIndex: null,
-        isEditingPendingTx: null,
-        showNewTransactionForm: false,
-        localSubmitting: false
-      });
+      setModalState(initialModalState);
+      setVoiceInitiated(false);
     }
   }, [isOpen, resetState]);
 
@@ -125,63 +122,44 @@ const TransactionModal = ({
     }
   }, [isOpen, profile, fetchProfile, toast]);
 
-  // Handle form submission
-  const handleFormSubmit = useCallback(async () => {
-    if (localPendingTransactions.length === 0) return;
-    
-    updateModalState('localSubmitting', true);
-    
-    try {
-      // Use batch submission for multiple transactions, otherwise submit single
-      if (localPendingTransactions.length > 1) {
-        await onSubmit(localPendingTransactions);
-      } else {
-        await onSubmit(localPendingTransactions[0]);
+  // Transaction handling functions
+  const transactionHandlers = {
+    // Submit all pending transactions
+    submitAll: useCallback(async () => {
+      if (localPendingTransactions.length === 0) return;
+      
+      updateModalState('localSubmitting', true);
+      
+      try {
+        // Use batch submission for multiple transactions, otherwise submit single
+        if (localPendingTransactions.length > 1) {
+          await onSubmit(localPendingTransactions);
+        } else {
+          await onSubmit(localPendingTransactions[0]);
+        }
+        
+        toast({
+          variant: "success",
+          title: "Success",
+          description: "Transactions submitted successfully",
+        });
+        
+        // Close the form and reset state
+        setLocalPendingTransactions([]);
+        onClose();
+      } catch (error) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: error instanceof Error ? error.message : "Failed to submit transactions",
+        });
+      } finally {
+        updateModalState('localSubmitting', false);
       }
-      
-      toast({
-        variant: "success",
-        title: "Success",
-        description: "Transactions submitted successfully",
-      });
-      
-      // Close the form and reset state
-      setLocalPendingTransactions([]);
-      onClose();
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to submit transactions",
-      });
-    } finally {
-      updateModalState('localSubmitting', false);
-    }
-  }, [localPendingTransactions, onSubmit, onClose, updateModalState, toast]);
+    }, [localPendingTransactions, onSubmit, onClose, updateModalState, toast]),
 
-  // Handle voice recording start with error feedback
-  const handleStartRecording = useCallback(async () => {
-    try {
-      console.log("Starting voice recording...");
-      await startRecording();
-    } catch (error) {
-      console.error("Failed to start recording:", error);
-      toast({
-        variant: "destructive",
-        title: "Recording Failed",
-        description: error instanceof Error ? error.message : "Could not start recording. Please check microphone permissions.",
-      });
-    }
-  }, [startRecording, toast]);
-
-  // Combined functions for better organization
-  const modalActions = {
-    cancel: useCallback(() => {
-      setLocalPendingTransactions([]);
-      onClose();
-    }, [onClose]),
-    
-    removeTransaction: useCallback((index: number) => {
+    // Remove transaction at specified index
+    remove: useCallback((index: number) => {
       setLocalPendingTransactions(prev => prev.filter((_, i) => i !== index));
       toast({
         title: "Transaction Removed",
@@ -189,25 +167,23 @@ const TransactionModal = ({
       });
     }, [toast]),
     
+    // Toggle expanded state of transaction
     toggleExpand: useCallback((index: number | null) => {
       updateModalState('expandedTransactionIndex', 
         expandedTransactionIndex === index ? null : index
       );
     }, [expandedTransactionIndex, updateModalState]),
 
-    editPending: useCallback((index: number, e?: React.MouseEvent) => {
+    // Edit pending transaction
+    edit: useCallback((index: number, e?: React.MouseEvent) => {
       if (e) e.stopPropagation();
       updateModalState('isEditingPendingTx', index);
       updateModalState('expandedTransactionIndex', null);
       updateModalState('showNewTransactionForm', true);
     }, [updateModalState]),
 
-    addNew: useCallback(() => {
-      updateModalState('isEditingPendingTx', null);
-      updateModalState('showNewTransactionForm', true);
-    }, [updateModalState]),
-
-    handleTransactionFormSubmit: useCallback((newTransaction: CreateTransactionRequest) => {
+    // Submit transaction from form
+    submitForm: useCallback((newTransaction: CreateTransactionRequest) => {
       if (isEditingPendingTx !== null) {
         // Update existing transaction
         setLocalPendingTransactions(prev => {
@@ -238,29 +214,79 @@ const TransactionModal = ({
       setTimeout(() => {
         updateModalState('formSuccess', false);
       }, 2000);
-    }, [isEditingPendingTx, updateModalState, toast])
+    }, [isEditingPendingTx, updateModalState, toast]),
+
+    // Add processed voice transactions
+    addFromVoice: useCallback((transactions: CreateTransactionRequest[]) => {
+      if (transactions.length > 0) {
+        // Add to pending transactions
+        setLocalPendingTransactions(prev => [...prev, ...transactions]);
+        
+        toast({
+          variant: "success",
+          title: "Voice Processing Complete",
+          description: `Added ${transactions.length} ${transactions.length === 1 ? 'transaction' : 'transactions'} from voice input`,
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "No Transactions Found",
+          description: "No transactions were detected in the audio. Please try again.",
+        });
+      }
+      
+      // Reset voice initiated state once processing is complete
+      if (!isRecording && !isProcessing) {
+        setVoiceInitiated(false);
+      }
+    }, [toast, isRecording, isProcessing])
   };
 
-  // Process extracted voice transactions
-  const handleProcessedVoiceTransactions = useCallback((transactions: CreateTransactionRequest[]) => {
-    console.log("Voice transactions extracted:", transactions);
-    if (transactions.length > 0) {
-      // Add to pending transactions
-      setLocalPendingTransactions(prev => [...prev, ...transactions]);
-      
-      toast({
-        variant: "success",
-        title: "Voice Processing Complete",
-        description: `Added ${transactions.length} ${transactions.length === 1 ? 'transaction' : 'transactions'} from voice input`,
-      });
-    } else {
-      toast({
-        variant: "destructive",
-        title: "No Transactions Found",
-        description: "No transactions were detected in the audio. Please try again.",
-      });
-    }
-  }, [toast]);
+  // UI action handlers
+  const uiHandlers = {
+    // Show new transaction form
+    showNewForm: useCallback(() => {
+      updateModalState('isEditingPendingTx', null);
+      updateModalState('showNewTransactionForm', true);
+    }, [updateModalState]),
+
+    // Cancel form and close modal
+    cancel: useCallback(() => {
+      setLocalPendingTransactions([]);
+      onClose();
+    }, [onClose]),
+
+    // Cancel form editing
+    cancelForm: useCallback(() => {
+      updateModalState('isEditingPendingTx', null);
+      updateModalState('showNewTransactionForm', false);
+    }, [updateModalState]),
+
+    // Start voice recording
+    startVoiceRecording: useCallback(async () => {
+      try {
+        console.log("Starting voice recording...");
+        setVoiceInitiated(true); // Set voice initiated before starting
+        await startRecording();
+      } catch (error) {
+        console.error("Failed to start recording:", error);
+        setVoiceInitiated(false); // Reset on error
+        toast({
+          variant: "destructive",
+          title: "Recording Failed",
+          description: error instanceof Error ? error.message : "Could not start recording. Please check microphone permissions.",
+        });
+      }
+    }, [startRecording, toast])
+  };
+
+  // Calculate total amount for footer display
+  const totalAmount = localPendingTransactions.reduce(
+    (sum, tx) => sum + (tx.type === 0 ? -tx.amount : tx.amount), 0
+  );
+
+  // Show voice recorder when either recording/processing is active OR when voice has been initiated
+  const showVoiceRecorder = isRecording || isProcessing || voiceInitiated;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -290,29 +316,29 @@ const TransactionModal = ({
             </div>
           )}
 
-          {/* Voice recording UI - Always include in DOM but only visible when needed */}
-          <div style={{ display: isRecording || isProcessing ? 'block' : 'none' }}>
-            <VoiceRecorder
-              onTransactionsExtracted={handleProcessedVoiceTransactions}
-            />
+          {/* Voice recording UI - Keep in DOM with display property instead of conditional render */}
+          <div style={{ display: showVoiceRecorder ? 'block' : 'none' }}>
+            <VoiceRecorder onTransactionsExtracted={transactionHandlers.addFromVoice} />
           </div>
 
           {/* Pending Transactions List */}
-          <PendingTransactionsList
-            transactions={localPendingTransactions}
-            expandedIndex={expandedTransactionIndex}
-            onExpand={modalActions.toggleExpand}
-            onEdit={modalActions.editPending}
-            onRemove={modalActions.removeTransaction}
-            onAddNew={modalActions.addNew}
-            showAddNew={!showNewTransactionForm}
-          />
+          {!showNewTransactionForm && (
+            <PendingTransactionsList
+              transactions={localPendingTransactions}
+              expandedIndex={expandedTransactionIndex}
+              onExpand={transactionHandlers.toggleExpand}
+              onEdit={transactionHandlers.edit}
+              onRemove={transactionHandlers.remove}
+              onAddNew={uiHandlers.showNewForm}
+              showAddNew={true}
+            />
+          )}
           
-          {/* Voice Input Button - Only shown when no transactions and not already recording */}
-          {!isRecording && !isProcessing && localPendingTransactions.length === 0 && !showNewTransactionForm && (
+          {/* Voice Input Button - Only shown when not already recording */}
+          {!showVoiceRecorder && !showNewTransactionForm && (
             <div className="mb-4">
               <Button 
-                onClick={handleStartRecording}
+                onClick={uiHandlers.startVoiceRecording}
                 className="bg-blue-600 hover:bg-blue-700 text-white w-full"
               >
                 <MicIcon className="h-4 w-4 mr-2" />
@@ -321,15 +347,12 @@ const TransactionModal = ({
             </div>
           )}
 
-          {/* Transaction Form - Hidden by default */}
+          {/* Transaction Form */}
           {showNewTransactionForm && (
             <TransactionForm
               transaction={isEditingPendingTx !== null ? localPendingTransactions[isEditingPendingTx] : undefined}
-              onSubmitTransaction={modalActions.handleTransactionFormSubmit}
-              onCancel={() => {
-                updateModalState('isEditingPendingTx', null);
-                updateModalState('showNewTransactionForm', false);
-              }}
+              onSubmitTransaction={transactionHandlers.submitForm}
+              onCancel={uiHandlers.cancelForm}
               isEditing={isEditingPendingTx !== null}
               defaultCurrency={effectiveCurrency}
               isSubmitting={localSubmitting || isSubmitting}
@@ -337,18 +360,15 @@ const TransactionModal = ({
           )}
         </div>
 
-        {/* Footer buttons - sticky at bottom */}
+        {/* Footer buttons */}
         <TransactionFooter
           pendingTransactionsCount={localPendingTransactions.length}
-          totalAmount={localPendingTransactions.reduce(
-            (sum, tx) => sum + (tx.type === 0 ? -tx.amount : tx.amount), 
-            0
-          )}
+          totalAmount={totalAmount}
           currency={effectiveCurrency}
-          onCancel={modalActions.cancel}
-          onSubmit={handleFormSubmit}
+          onCancel={uiHandlers.cancel}
+          onSubmit={transactionHandlers.submitAll}
           isSubmitting={localSubmitting || isSubmitting}
-          isValid={showNewTransactionForm}
+          isValid={localPendingTransactions.length > 0 && !showNewTransactionForm}
           isEditing={isEditingPendingTx !== null}
         />
       </DialogContent>

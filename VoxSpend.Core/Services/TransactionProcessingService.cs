@@ -56,7 +56,7 @@ namespace VoxSpend.Core.Services
                 throw new ArgumentException("Text cannot be empty", nameof(text));
 
             var user = await _userService.GetUserByIdAsync(userId);
-            var result = await _aiService.ProcessCollectionAsync<CreateTransactionDto>(text, AiTransactionPrompts.MultipleTransactionsExtraction, 0.0f, 2048);
+            var result = await _aiService.ProcessCollectionAsync<CreateTransactionDto>(text, AiTransactionPrompts.MultipleTransactionsExtraction, 0.0f, 4096);
 
             return result?.Select(x => { x.Currency = user.DefaultCurrency; return x; }) ?? Enumerable.Empty<CreateTransactionDto>();
         }
