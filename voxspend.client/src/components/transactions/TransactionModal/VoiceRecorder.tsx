@@ -11,16 +11,18 @@ interface VoiceRecorderProps {
 const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   onTransactionsExtracted
 }) => {
-  // Use ref to track if recording was stopped normally to prevent cancellation in cleanup
-  const normalStopRef = useRef(false);
+  // Single ref object for all recording-related flags
+  const recordingState = useRef({
+    normalStop: false,
+    processed: false,
+    isUnmounting: false
+  });
 
   const {
     isRecording,
     isProcessing,
     recordingTime,
     error,
-    // Rename with double underscore to signal it's truly unused
-    startRecording: __startRecording,
     stopRecording,
     cancelRecording,
     extractTransactions
@@ -35,28 +37,38 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
   // Clean up recording when component unmounts
   useEffect(() => {
-    // If recording is active when unmounting and it wasn't a normal stop, cancel it
     return () => {
-      if (isRecording && !normalStopRef.current) {
+      // Only cancel if we're truly unmounting, not just being hidden
+      if (isRecording && !recordingState.current.normalStop) {
         console.log("Component unmounting, cancelling recording");
+        recordingState.current.isUnmounting = true;
         cancelRecording();
       }
     };
   }, [isRecording, cancelRecording]);
 
-  // Process voice after stopping
+  // Process voice after stopping and reset flags when recording state changes
   useEffect(() => {
+    // Reset processed flag when starting a new recording
+    if (isRecording) {
+      recordingState.current.processed = false;
+      recordingState.current.isUnmounting = false;
+      return;
+    }
+
+    // Process the recording when stopped normally and component is still mounted
     const processVoice = async () => {
-      if (!isRecording && !isProcessing && recordingTime > 0 && normalStopRef.current) {
+      const { normalStop, processed, isUnmounting } = recordingState.current;
+      
+      if (!isRecording && !isProcessing && recordingTime > 0 && normalStop && !processed && !isUnmounting) {
         console.log("Processing voice recording...");
-        // Use the store's selected language by default
+        recordingState.current.processed = true;
+        
         const transactions = await extractTransactions();
-        if (onTransactionsExtracted) {
+        if (onTransactionsExtracted && !isUnmounting) {
           console.log("Calling onTransactionsExtracted with results");
           onTransactionsExtracted(transactions);
         }
-        // Reset normal stop flag after processing
-        normalStopRef.current = false;
       }
     };
 
@@ -66,11 +78,18 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   // Handle stopping recording
   const handleStopRecording = () => {
     console.log("Stop button clicked");
-    normalStopRef.current = true; // Mark this as a normal stop
+    recordingState.current.normalStop = true;
     stopRecording();
   };
 
-  // Only render recording UI when active, not the initial button
+  // Handle cancelling recording
+  const handleCancelRecording = () => {
+    console.log("Cancel button clicked");
+    recordingState.current.normalStop = false;
+    recordingState.current.processed = false;
+    cancelRecording();
+  };
+
   return (
     <div className="mb-4">
       {/* Error message */}
@@ -91,11 +110,7 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
             <Button 
               variant="outline" 
               size="sm" 
-              onClick={() => {
-                console.log("Cancel button clicked");
-                cancelRecording();
-                normalStopRef.current = false; // Reset flag on cancel
-              }}
+              onClick={handleCancelRecording}
               className="border-gray-300 text-gray-600 hover:bg-gray-50"
             >
               <XIcon className="h-4 w-4 mr-1" />
