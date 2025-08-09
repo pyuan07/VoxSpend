@@ -3,58 +3,59 @@ import {
   HomeIcon,
   TruckIcon,
   WifiIcon,
+  CurrencyDollarIcon,
+  MicrophoneIcon,
 } from "@heroicons/react/24/outline";
+import { formatCurrency } from "../../lib/formatters";
+import { TransactionType } from "../../types";
 
-// Dummy data
-const transactions = [
-  {
-    id: 1,
-    name: "Grocery Store",
-    amount: 120.5,
-    date: "2023-03-15",
-    category: "Shopping",
-    icon: ShoppingBagIcon,
-    iconColor: "bg-blue-100 text-blue-600",
-  },
-  {
-    id: 2,
-    name: "Rent Payment",
-    amount: 1500.0,
-    date: "2023-03-01",
-    category: "Housing",
-    icon: HomeIcon,
-    iconColor: "bg-green-100 text-green-600",
-  },
-  {
-    id: 3,
-    name: "Amazon.com",
-    amount: 65.99,
-    date: "2023-03-10",
-    category: "Shopping",
-    icon: ShoppingBagIcon,
-    iconColor: "bg-blue-100 text-blue-600",
-  },
-  {
-    id: 4,
-    name: "Internet Bill",
-    amount: 79.99,
-    date: "2023-03-05",
-    category: "Utilities",
-    icon: WifiIcon,
-    iconColor: "bg-purple-100 text-purple-600",
-  },
-  {
-    id: 5,
-    name: "Uber Ride",
-    amount: 24.5,
-    date: "2023-03-12",
-    category: "Transportation",
-    icon: TruckIcon,
-    iconColor: "bg-yellow-100 text-yellow-600",
-  },
-];
+interface Transaction {
+  id: number;
+  description: string;
+  amount: number;
+  transactionDate: string;
+  type: TransactionType;
+  category?: {
+    id: number;
+    name: string;
+    color: string;
+  };
+  isVoiceGenerated?: boolean;
+  confidenceScore?: number;
+}
 
-const RecentTransactions = () => {
+interface RecentTransactionsProps {
+  transactions?: Transaction[];
+}
+
+const getCategoryIcon = (categoryName?: string) => {
+  if (!categoryName) return CurrencyDollarIcon;
+  
+  const name = categoryName.toLowerCase();
+  if (name.includes('food') || name.includes('dining')) return ShoppingBagIcon;
+  if (name.includes('transport') || name.includes('gas')) return TruckIcon;
+  if (name.includes('housing') || name.includes('rent')) return HomeIcon;
+  if (name.includes('utilities') || name.includes('internet')) return WifiIcon;
+  return ShoppingBagIcon;
+};
+
+const getCategoryColor = (categoryColor?: string) => {
+  if (!categoryColor) return "bg-gray-100 text-gray-600";
+  
+  // Convert hex to Tailwind-like colors (simplified)
+  const colors = [
+    "bg-blue-100 text-blue-600",
+    "bg-green-100 text-green-600", 
+    "bg-yellow-100 text-yellow-600",
+    "bg-purple-100 text-purple-600",
+    "bg-red-100 text-red-600",
+    "bg-indigo-100 text-indigo-600",
+  ];
+  
+  return colors[Math.abs(categoryColor?.charCodeAt(0) || 0) % colors.length];
+};
+
+const RecentTransactions = ({ transactions = [] }: RecentTransactionsProps) => {
   return (
     <div className="bg-white shadow rounded-lg">
       <div className="px-4 py-5 sm:px-6">
@@ -66,33 +67,57 @@ const RecentTransactions = () => {
         </p>
       </div>
       <div className="border-t border-gray-200">
-        <ul className="divide-y divide-gray-200">
-          {transactions.map((transaction) => (
-            <li
-              key={transaction.id}
-              className="px-4 py-4 sm:px-6 hover:bg-gray-50"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className={`p-2 rounded-md ${transaction.iconColor}`}>
-                    <transaction.icon className="h-5 w-5" />
+        {transactions.length === 0 ? (
+          <div className="px-4 py-8 text-center">
+            <CurrencyDollarIcon className="h-12 w-12 mx-auto text-gray-400 mb-4" />
+            <p className="text-gray-500 mb-2">No recent transactions</p>
+            <p className="text-sm text-gray-400">Start recording your expenses to see them here</p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-gray-200">
+            {transactions.map((transaction) => {
+              const IconComponent = getCategoryIcon(transaction.category?.name);
+              const iconColor = getCategoryColor(transaction.category?.color);
+              const isExpense = transaction.type === TransactionType.Expense;
+              
+              return (
+                <li
+                  key={transaction.id}
+                  className="px-4 py-4 sm:px-6 hover:bg-gray-50"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <div className={`p-2 rounded-md ${iconColor} relative`}>
+                        <IconComponent className="h-5 w-5" />
+                        {transaction.isVoiceGenerated && (
+                          <MicrophoneIcon className="h-3 w-3 absolute -top-1 -right-1 text-blue-500" />
+                        )}
+                      </div>
+                      <div className="ml-4">
+                        <p className="text-sm font-medium text-gray-900">
+                          {transaction.description}
+                        </p>
+                        <p className="text-sm text-gray-500">
+                          {transaction.category?.name || 'Uncategorized'} • {' '}
+                          {new Date(transaction.transactionDate).toLocaleDateString()}
+                          {transaction.isVoiceGenerated && transaction.confidenceScore && (
+                            <span className="ml-2 text-xs text-blue-600">
+                              ({Math.round(transaction.confidenceScore * 100)}% confidence)
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                    <div className={`text-sm font-medium ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
+                      {isExpense ? '-' : '+'}
+                      {formatCurrency(transaction.amount)}
+                    </div>
                   </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-900">
-                      {transaction.name}
-                    </p>
-                    <p className="text-sm text-gray-500">
-                      {transaction.category} • {transaction.date}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-sm font-medium text-gray-900">
-                  -${transaction.amount.toFixed(2)}
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
       <div className="px-4 py-4 sm:px-6 border-t border-gray-200">
         <div className="flex justify-center">

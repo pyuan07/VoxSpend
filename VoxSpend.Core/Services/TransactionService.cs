@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using VoxSpend.Core.DTOs;
+using VoxSpend.Core.Dtos;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
@@ -226,6 +229,123 @@ namespace VoxSpend.Core.Services
         public async Task<IDictionary<DateTime, decimal>> GetTransactionSummaryByTimeAsync(Guid userId, DateTime startDate, DateTime endDate, string groupBy = "daily")
         {
             return await _transactionRepository.GetTransactionSummaryByTimeAsync(userId, startDate, endDate, groupBy);
+        }
+
+        public async Task<DashboardAnalyticsDto> GetDashboardAnalyticsAsync(Guid userId, DateTime startDate, DateTime endDate)
+        {
+            var query = _transactionRepository.GetQueryable()
+                .Where(t => t.UserId == userId && t.TransactionDate >= startDate && t.TransactionDate <= endDate)
+                .Include(t => t.Category);
+
+            var transactions = await query.ToListAsync();
+
+            var totalExpenses = transactions.Where(t => t.Type == Data.Enums.TransactionType.Expense)
+                .Sum(t => t.Amount);
+            var totalIncome = transactions.Where(t => t.Type == Data.Enums.TransactionType.Income)
+                .Sum(t => t.Amount);
+
+            // Get previous period for comparison
+            var periodDays = (endDate - startDate).Days;
+            var previousStart = startDate.AddDays(-periodDays);
+            var previousEnd = startDate;
+
+            var previousTransactions = await _transactionRepository.GetQueryable()
+                .Where(t => t.UserId == userId && t.TransactionDate >= previousStart && t.TransactionDate < previousEnd)
+                .ToListAsync();
+
+            var previousExpenses = previousTransactions.Where(t => t.Type == Data.Enums.TransactionType.Expense)
+                .Sum(t => t.Amount);
+
+            var percentageChange = previousExpenses > 0 
+                ? ((totalExpenses - previousExpenses) / previousExpenses) * 100 
+                : 0;
+
+            // Monthly trends
+            var monthlyTrends = transactions
+                .GroupBy(t => new { t.TransactionDate.Year, t.TransactionDate.Month })
+                .Select(g => new MonthlySummaryDto
+                {
+                    Year = g.Key.Year,
+                    Month = CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(g.Key.Month),
+                    TotalExpenses = g.Where(t => t.Type == Data.Enums.TransactionType.Expense).Sum(t => t.Amount),
+                    TotalIncome = g.Where(t => t.Type == Data.Enums.TransactionType.Income).Sum(t => t.Amount),
+                    TransactionCount = g.Count()
+                })
+                .OrderBy(x => x.Year)
+                .ThenBy(x => DateTime.ParseExact(x.Month, "MMMM", CultureInfo.CurrentCulture).Month)
+                .ToList();
+
+            // Category breakdown
+            var categoryBreakdown = transactions
+                .Where(t => t.Type == Data.Enums.TransactionType.Expense)
+                .GroupBy(t => new { t.Category.Id, t.Category.Name, t.Category.Color })
+                .Select(g => new CategorySummaryDto
+                {
+                    CategoryId = g.Key.Id,
+                    CategoryName = g.Key.Name,
+                    CategoryColor = g.Key.Color,
+                    TotalAmount = g.Sum(t => t.Amount),
+                    TransactionCount = g.Count(),
+                    Percentage = totalExpenses > 0 ? (g.Sum(t => t.Amount) / totalExpenses) * 100 : 0
+                })
+                .OrderByDescending(c => c.TotalAmount)
+                .ToList();
+
+            // Recent transactions (last 10)
+            var recentTransactions = transactions
+                .OrderByDescending(t => t.TransactionDate)
+                .Take(10)
+                .Select(t => _mapper.Map<TransactionDto>(t))
+                .ToList();
+
+            return new DashboardAnalyticsDto
+            {
+                TotalExpenses = totalExpenses,
+                TotalIncome = totalIncome,
+                NetIncome = totalIncome - totalExpenses,
+                TransactionCount = transactions.Count,
+                PercentageChange = percentageChange,
+                Period = $"{startDate:MMM yyyy} - {endDate:MMM yyyy}",
+                MonthlyTrends = monthlyTrends,
+                CategoryBreakdown = categoryBreakdown,
+                RecentTransactions = recentTransactions
+            };
+        }
+
+        public async Task<string> ExportTransactionsToCsvAsync(TransactionFilterSpecification filter)
+        {
+            var query = _transactionRepository.GetQueryable();
+            query = filter.ApplyTo(query);
+
+            var transactions = await query
+                .Include(t => t.Category)
+                .OrderByDescending(t => t.TransactionDate)
+                .ToListAsync();
+
+            var csv = new StringBuilder();
+            csv.AppendLine("Date,Description,Amount,Type,Category,Currency,Notes,Voice Generated,Confidence Score");
+
+            foreach (var transaction in transactions)
+            {
+                csv.AppendLine($"{transaction.TransactionDate:yyyy-MM-dd HH:mm:ss}," +
+                             $"\"{transaction.Description}\"," +
+                             $"{transaction.Amount}," +
+                             $"{transaction.Type}," +
+                             $"\"{transaction.Category?.Name ?? "Uncategorized"}\"," +
+                             $"{transaction.Currency}," +
+                             $"\"{transaction.Notes ?? ""}\"," +
+                             $"{transaction.IsVoiceGenerated}," +
+                             $"{transaction.ConfidenceScore}");
+            }
+
+            return csv.ToString();
+        }
+
+        public async Task<byte[]> ExportTransactionsToExcelAsync(TransactionFilterSpecification filter)
+        {
+            // For now, return CSV as bytes - you can implement Excel generation later with a library like ClosedXML
+            var csvContent = await ExportTransactionsToCsvAsync(filter);
+            return Encoding.UTF8.GetBytes(csvContent);
         }
     }
 }

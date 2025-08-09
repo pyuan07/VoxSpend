@@ -238,5 +238,91 @@ namespace VoxSpend.WebApi.Controllers
                 return BadRequest(ApiResponse<object>.IsError($"Error getting Transaction summary: {ex.Message}"));
             }
         }
+
+        /// <summary>
+        /// Get comprehensive dashboard analytics
+        /// </summary>
+        [HttpGet("analytics/dashboard")]
+        public async Task<IActionResult> GetDashboardAnalytics(
+            [FromQuery] DateTime? startDate = null,
+            [FromQuery] DateTime? endDate = null)
+        {
+            try
+            {
+                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+                
+                // Default to last 6 months if no dates provided
+                startDate ??= DateTime.UtcNow.AddMonths(-6);
+                endDate ??= DateTime.UtcNow;
+
+                var analytics = await _TransactionService.GetDashboardAnalyticsAsync(userId, startDate.Value, endDate.Value);
+                
+                return Ok(ApiResponse<object>.IsSuccess(analytics));
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ApiResponse<object>.IsError($"Error getting dashboard analytics: {ex.Message}"));
+            }
+        }
+
+        /// <summary>
+        /// Export transactions to CSV
+        /// </summary>
+        [HttpGet("export/csv")]
+        public async Task<IActionResult> ExportTransactionsCsv(
+            [FromQuery] DateTime? startDate = null,
+            [FromQuery] DateTime? endDate = null,
+            [FromQuery] List<int> categoryIds = null,
+            [FromQuery] string searchTerm = null)
+        {
+            try
+            {
+                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+                
+                var filter = new TransactionFilterSpecification(userId)
+                    .WithDateRange(startDate, endDate)
+                    .WithCategories(categoryIds)
+                    .WithSearchTerm(searchTerm);
+
+                var csvContent = await _TransactionService.ExportTransactionsToCsvAsync(filter);
+                var fileName = $"transactions_{DateTime.UtcNow:yyyyMMdd_HHmmss}.csv";
+                
+                return File(System.Text.Encoding.UTF8.GetBytes(csvContent), "text/csv", fileName);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ApiResponse<object>.IsError($"Error exporting transactions: {ex.Message}"));
+            }
+        }
+
+        /// <summary>
+        /// Export transactions to Excel
+        /// </summary>
+        [HttpGet("export/excel")]
+        public async Task<IActionResult> ExportTransactionsExcel(
+            [FromQuery] DateTime? startDate = null,
+            [FromQuery] DateTime? endDate = null,
+            [FromQuery] List<int> categoryIds = null,
+            [FromQuery] string searchTerm = null)
+        {
+            try
+            {
+                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+                
+                var filter = new TransactionFilterSpecification(userId)
+                    .WithDateRange(startDate, endDate)
+                    .WithCategories(categoryIds)
+                    .WithSearchTerm(searchTerm);
+
+                var excelContent = await _TransactionService.ExportTransactionsToExcelAsync(filter);
+                var fileName = $"transactions_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx";
+                
+                return File(excelContent, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ApiResponse<object>.IsError($"Error exporting transactions: {ex.Message}"));
+            }
+        }
     }
 } 

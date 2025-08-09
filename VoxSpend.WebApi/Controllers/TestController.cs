@@ -77,20 +77,6 @@ namespace VoxSpend.WebApi.Controllers
             return Ok(ApiResponse<IEnumerable<CreateTransactionDto>?>.IsSuccess(result));
         }
 
-        [HttpPost("extract-github")]
-        [Authorize]
-        public async Task<IActionResult> ExtractTransactionDetailsWithGithub([FromBody] TextInputRequest request)
-        {
-            if (string.IsNullOrWhiteSpace(request.Text))
-            {
-                return BadRequest("Input text cannot be empty");
-            }
-            var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
-            var result = await _transactionProcessing.ExtractMultipleTransactionsAsync(request.Text, userId);
-
-            return Ok(ApiResponse<IEnumerable<CreateTransactionDto>?>.IsSuccess(result));
-        }
-
         public class TextInputRequest
         {
             public string Text { get; set; }

@@ -55,11 +55,85 @@ Extract the information and respond with a JSON object that exactly matches this
 
 {CATEGORIES}
 
-Today Date (UTC) = ${DateTimeOffset.UtcNow}
-Rules:
-- **Determine TransactionType** (Expense = 0, Income = 1) based on context. Default to Expense if unclear.
-- **Use ISO 8601 format** for the transactionDate. If no date is mentioned, use the current date.
-- **Keep ""description"" concise**, e.g., ""Breakfast"" or ""Lunch"". Detailed breakdowns should be in ""notes"".
+**REFERENCE INFORMATION:**
+Today's Date (UTC): {DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm:ss} UTC
+Current Day of Week: {DateTimeOffset.UtcNow.DayOfWeek}
+
+**MULTILINGUAL DATE PARSING RULES:**
+You MUST accurately parse natural language date expressions in ANY language. Here are examples across languages:
+
+**English Relative Dates:**
+- ""today"" → {DateTimeOffset.UtcNow:yyyy-MM-dd}
+- ""yesterday"" → {DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}
+- ""2 days ago"" → {DateTimeOffset.UtcNow.AddDays(-2):yyyy-MM-dd}
+- ""last week"" → {DateTimeOffset.UtcNow.AddDays(-7):yyyy-MM-dd}
+
+**Spanish (Español) Examples:**
+- ""ayer"" → {DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}
+- ""hoy"" → {DateTimeOffset.UtcNow:yyyy-MM-dd}
+- ""hace 2 días"" → {DateTimeOffset.UtcNow.AddDays(-2):yyyy-MM-dd}
+- ""el lunes pasado"" → previous Monday's date
+- ""la semana pasada"" → {DateTimeOffset.UtcNow.AddDays(-7):yyyy-MM-dd}
+
+**French (Français) Examples:**
+- ""hier"" → {DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}
+- ""aujourd'hui"" → {DateTimeOffset.UtcNow:yyyy-MM-dd}
+- ""il y a 2 jours"" → {DateTimeOffset.UtcNow.AddDays(-2):yyyy-MM-dd}
+- ""lundi dernier"" → previous Monday's date
+- ""la semaine dernière"" → {DateTimeOffset.UtcNow.AddDays(-7):yyyy-MM-dd}
+
+**German (Deutsch) Examples:**
+- ""gestern"" → {DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}
+- ""heute"" → {DateTimeOffset.UtcNow:yyyy-MM-dd}
+- ""vor 2 Tagen"" → {DateTimeOffset.UtcNow.AddDays(-2):yyyy-MM-dd}
+- ""letzten Montag"" → previous Monday's date
+- ""letzte Woche"" → {DateTimeOffset.UtcNow.AddDays(-7):yyyy-MM-dd}
+
+**Chinese (中文) Examples:**
+- ""昨天"" → {DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}
+- ""今天"" → {DateTimeOffset.UtcNow:yyyy-MM-dd}
+- ""两天前"" → {DateTimeOffset.UtcNow.AddDays(-2):yyyy-MM-dd}
+- ""上周一"" → previous Monday's date
+- ""上周"" → {DateTimeOffset.UtcNow.AddDays(-7):yyyy-MM-dd}
+
+**Japanese (日本語) Examples:**
+- ""昨日"" → {DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}
+- ""今日"" → {DateTimeOffset.UtcNow:yyyy-MM-dd}
+- ""2日前"" → {DateTimeOffset.UtcNow.AddDays(-2):yyyy-MM-dd}
+- ""先週の月曜日"" → previous Monday's date
+- ""先週"" → {DateTimeOffset.UtcNow.AddDays(-7):yyyy-MM-dd}
+
+**Weekday References (Multilingual):**
+- English: ""last Monday"", ""next Friday"", ""this Tuesday""
+- Spanish: ""el lunes pasado"", ""el próximo viernes"", ""este martes""
+- French: ""lundi dernier"", ""vendredi prochain"", ""ce mardi""
+- German: ""letzten Montag"", ""nächsten Freitag"", ""diesen Dienstag""
+
+**Date Formats by Region:**
+- US: MM/dd/yyyy (03/15/2024)
+- EU: dd/MM/yyyy (15/03/2024)  
+- ISO: yyyy-MM-dd (2024-03-15)
+- Text: ""March 15, 2024"", ""15 Mars 2024"", ""März 15, 2024""
+
+**PROCESSING RULES:**
+1. **Date Analysis**: Carefully identify ALL date-related words in the input text
+2. **Context Awareness**: Consider time context (morning/afternoon/evening) for same-day transactions
+3. **Smart Defaults**: If no date is mentioned, use today's date
+4. **Validation**: Ensure the parsed date is reasonable (not in distant future/past unless explicitly stated)
+5. **Transaction Type**: Determine Expense (0) vs Income (1) based on context
+6. **Description**: Keep concise (e.g., ""Coffee"", ""Lunch"", ""Gas"") - details go in notes
+7. **Amount**: Extract numerical values, handle currency symbols, decimals
+
+**EXAMPLE INPUTS AND OUTPUTS:**
+Input: ""I spent $12.50 on coffee yesterday morning""
+Expected: transactionDate = ""{DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}T09:00:00Z""
+
+Input: ""Paid rent last Friday, $1200""
+Expected: transactionDate = ""[calculate last Friday's date]T12:00:00Z""
+
+Input: ""Got my salary on March 15th, $3500""
+Expected: transactionDate = ""2024-03-15T12:00:00Z"" (or 2025 if March 15, 2024 has passed)
+
 Return ONLY the JSON object, with no additional text or explanation.";
 
         /// <summary>
@@ -74,12 +148,64 @@ Extract the information and respond with a **JSON List** object that exactly mat
 
 {CATEGORIES}
 
-Today Date (UTC) = {DateTimeOffset.UtcNow}
-**Rules:**
-- **Separate** each individual transaction into a distinct JSON object. (e.g., Breakfast, Lunch, and Dinner should be separate entries.)
-- **Determine TransactionType** (Expense = 0, Income = 1) based on context. Default to Expense if unclear.
-- **Use ISO 8601 format** for the transactionDate. If no date is mentioned, use the current date.
-- **Keep ""description"" concise**, e.g., ""Breakfast"" or ""Lunch"". Detailed breakdowns should be in ""notes"".
+**REFERENCE INFORMATION:**
+Today's Date (UTC): {DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm:ss} UTC
+Current Day of Week: {DateTimeOffset.UtcNow.DayOfWeek}
+
+**MULTILINGUAL DATE PARSING RULES:**
+You MUST accurately parse natural language date expressions for EACH transaction in ANY language. Apply the same date logic to all transactions unless specifically mentioned otherwise.
+
+**English Examples:**
+- ""today"" → {DateTimeOffset.UtcNow:yyyy-MM-dd}
+- ""yesterday"" → {DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}
+- ""2 days ago"" → {DateTimeOffset.UtcNow.AddDays(-2):yyyy-MM-dd}
+
+**Spanish Examples:**
+- ""ayer"" → {DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}
+- ""hoy"" → {DateTimeOffset.UtcNow:yyyy-MM-dd}
+- ""hace 2 días"" → {DateTimeOffset.UtcNow.AddDays(-2):yyyy-MM-dd}
+
+**French Examples:**
+- ""hier"" → {DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}
+- ""aujourd'hui"" → {DateTimeOffset.UtcNow:yyyy-MM-dd}
+- ""il y a 2 jours"" → {DateTimeOffset.UtcNow.AddDays(-2):yyyy-MM-dd}
+
+**Weekday References (Multilingual):**
+- English: ""last Monday"" → previous Monday's date
+- Spanish: ""el lunes pasado"" → previous Monday's date
+- French: ""lundi dernier"" → previous Monday's date
+- German: ""letzten Montag"" → previous Monday's date
+
+**Time-based Separation:**
+For same-day multiple transactions, use logical times:
+- Breakfast: 08:00:00Z
+- Lunch: 12:00:00Z  
+- Dinner: 19:00:00Z
+- Coffee/Snacks: 10:00:00Z or 15:00:00Z
+- Shopping: 14:00:00Z
+- Gas/Transportation: varies by context
+
+**PROCESSING RULES:**
+1. **Separate Transactions**: Each distinct expense/income = separate JSON object
+2. **Date Consistency**: If user says ""yesterday I had breakfast and lunch"" → both transactions get yesterday's date
+3. **Smart Timing**: Add appropriate times for same-day transactions
+4. **Context Preservation**: Maintain transaction relationships through consistent dating
+5. **Transaction Type**: Determine Expense (0) vs Income (1) for each transaction
+6. **Category Assignment**: Each transaction gets its own appropriate category
+
+**EXAMPLE INPUTS AND OUTPUTS:**
+Input: ""Yesterday I had breakfast at Starbucks for $8, lunch at McDonald's for $12, and dinner at home groceries $25""
+Expected Output: [
+  {{ ""description"": ""Breakfast"", ""amount"": 8.00, ""transactionDate"": ""{DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}T08:00:00Z"", ""categoryId"": 1 }},
+  {{ ""description"": ""Lunch"", ""amount"": 12.00, ""transactionDate"": ""{DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}T12:00:00Z"", ""categoryId"": 1 }},
+  {{ ""description"": ""Groceries"", ""amount"": 25.00, ""transactionDate"": ""{DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}T14:00:00Z"", ""categoryId"": 1 }}
+]
+
+Input: ""Last week I got my salary $3000 and also spent $50 on gas""
+Expected Output: [
+  {{ ""description"": ""Salary"", ""amount"": 3000.00, ""transactionDate"": ""[last week date]T12:00:00Z"", ""type"": 1, ""categoryId"": 14 }},
+  {{ ""description"": ""Gas"", ""amount"": 50.00, ""transactionDate"": ""[last week date]T16:00:00Z"", ""type"": 0, ""categoryId"": 2 }}
+]
 
 **Return ONLY the JSON List object**, with no additional text or explanation.";
     }

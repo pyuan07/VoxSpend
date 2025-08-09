@@ -43,7 +43,7 @@ namespace VoxSpend.Data.Configurations
 
             builder.Property(u => u.CreatedAt)
                 .IsRequired()
-                .HasDefaultValueSql("DATETIME('now', 'utc')");
+                .HasDefaultValueSql("NOW()");
 
             // Indexes
             builder.HasIndex(u => u.Email)

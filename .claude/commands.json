@@ -1,0 +1,59 @@
+{
+  "commands": [
+    {
+      "name": "build-backend",
+      "description": "Build the .NET backend solution",
+      "command": "dotnet build"
+    },
+    {
+      "name": "run-backend",
+      "description": "Run the Web API backend",
+      "command": "dotnet run --project VoxSpend.WebApi"
+    },
+    {
+      "name": "run-frontend",
+      "description": "Start the React frontend development server",
+      "command": "cd voxspend.client && npm run dev"
+    },
+    {
+      "name": "build-frontend",
+      "description": "Build the React frontend for production",
+      "command": "cd voxspend.client && npm run build"
+    },
+    {
+      "name": "lint-frontend",
+      "description": "Run ESLint on the React frontend",
+      "command": "cd voxspend.client && npm run lint"
+    },
+    {
+      "name": "install-frontend",
+      "description": "Install frontend dependencies",
+      "command": "cd voxspend.client && npm install"
+    },
+    {
+      "name": "migration-add",
+      "description": "Create a new Entity Framework migration",
+      "command": "dotnet ef migrations add {migration_name} -p VoxSpend.Data -s VoxSpend.WebApi"
+    },
+    {
+      "name": "migration-update",
+      "description": "Update database with latest migrations",
+      "command": "dotnet ef database update -p VoxSpend.Data -s VoxSpend.WebApi"
+    },
+    {
+      "name": "test-backend",
+      "description": "Run backend tests",
+      "command": "dotnet test"
+    },
+    {
+      "name": "clean",
+      "description": "Clean build artifacts",
+      "command": "dotnet clean"
+    },
+    {
+      "name": "restore",
+      "description": "Restore NuGet packages",
+      "command": "dotnet restore"
+    }
+  ]
+}
