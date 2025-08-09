@@ -189,10 +189,10 @@ namespace VoxSpend.Core.Services
 
             existingTransaction.Amount = updateTransactionDto.Amount;
             existingTransaction.Description = updateTransactionDto.Description;
-            existingTransaction.TransactionDate = updateTransactionDto.TransactionDate;
+            existingTransaction.TransactionDate = updateTransactionDto.TransactionDate.ToUniversalTime();
             existingTransaction.Category.Id = updateTransactionDto.CategoryId;
             existingTransaction.Notes = updateTransactionDto.Notes;
-            existingTransaction.UpdatedAt = DateTime.UtcNow;
+            existingTransaction.UpdatedAt = DateTimeOffset.UtcNow;
 
             await _transactionRepository.UpdateAsync(existingTransaction);
             return existingTransaction;
@@ -233,8 +233,12 @@ namespace VoxSpend.Core.Services
 
         public async Task<DashboardAnalyticsDto> GetDashboardAnalyticsAsync(Guid userId, DateTime startDate, DateTime endDate)
         {
+            // Convert DateTime to UTC DateTimeOffset to avoid PostgreSQL timezone issues
+            var startDateOffset = new DateTimeOffset(startDate.Year, startDate.Month, startDate.Day, 0, 0, 0, TimeSpan.Zero);
+            var endDateOffset = new DateTimeOffset(endDate.Year, endDate.Month, endDate.Day, 23, 59, 59, 999, TimeSpan.Zero);
+
             var query = _transactionRepository.GetQueryable()
-                .Where(t => t.UserId == userId && t.TransactionDate >= startDate && t.TransactionDate <= endDate)
+                .Where(t => t.UserId == userId && t.TransactionDate >= startDateOffset && t.TransactionDate <= endDateOffset)
                 .Include(t => t.Category);
 
             var transactions = await query.ToListAsync();
@@ -249,8 +253,12 @@ namespace VoxSpend.Core.Services
             var previousStart = startDate.AddDays(-periodDays);
             var previousEnd = startDate;
 
+            // Convert previous period dates to UTC DateTimeOffset as well
+            var previousStartOffset = new DateTimeOffset(previousStart.Year, previousStart.Month, previousStart.Day, 0, 0, 0, TimeSpan.Zero);
+            var previousEndOffset = new DateTimeOffset(previousEnd.Year, previousEnd.Month, previousEnd.Day, 0, 0, 0, TimeSpan.Zero);
+
             var previousTransactions = await _transactionRepository.GetQueryable()
-                .Where(t => t.UserId == userId && t.TransactionDate >= previousStart && t.TransactionDate < previousEnd)
+                .Where(t => t.UserId == userId && t.TransactionDate >= previousStartOffset && t.TransactionDate < previousEndOffset)
                 .ToListAsync();
 
             var previousExpenses = previousTransactions.Where(t => t.Type == Data.Enums.TransactionType.Expense)
@@ -323,7 +331,7 @@ namespace VoxSpend.Core.Services
                 .ToListAsync();
 
             var csv = new StringBuilder();
-            csv.AppendLine("Date,Description,Amount,Type,Category,Currency,Notes,Voice Generated,Confidence Score");
+            csv.AppendLine("Date,Description,Amount,Type,Category,Currency,Notes,Voice Generated");
 
             foreach (var transaction in transactions)
             {
@@ -334,8 +342,7 @@ namespace VoxSpend.Core.Services
                              $"\"{transaction.Category?.Name ?? "Uncategorized"}\"," +
                              $"{transaction.Currency}," +
                              $"\"{transaction.Notes ?? ""}\"," +
-                             $"{transaction.IsVoiceGenerated}," +
-                             $"{transaction.ConfidenceScore}");
+                             $"{transaction.IsVoiceGenerated}");
             }
 
             return csv.ToString();

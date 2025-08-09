@@ -41,8 +41,6 @@ namespace VoxSpend.Data.Configurations
             builder.Property(t => t.ProcessedText)
                 .HasMaxLength(2000);
 
-            builder.Property(t => t.ConfidenceScore)
-                .HasColumnType("decimal(5,2)");
 
             builder.Property(t => t.VoiceProvider)
                 .HasMaxLength(50);

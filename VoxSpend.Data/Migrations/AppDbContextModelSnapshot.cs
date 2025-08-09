@@ -115,6 +115,11 @@ namespace VoxSpend.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 
@@ -139,6 +144,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "restaurant",
                             IsSystem = true,
                             Name = "Food & Dining",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -149,6 +155,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "directions_car",
                             IsSystem = true,
                             Name = "Transportation",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -159,6 +166,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "home",
                             IsSystem = true,
                             Name = "Housing",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -169,6 +177,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "movie",
                             IsSystem = true,
                             Name = "Entertainment",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -179,6 +188,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "sports_esports",
                             IsSystem = true,
                             Name = "Gaming",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -189,6 +199,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "shopping_cart",
                             IsSystem = true,
                             Name = "Shopping",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -199,6 +210,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "power",
                             IsSystem = true,
                             Name = "Utilities",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -209,6 +221,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "local_hospital",
                             IsSystem = true,
                             Name = "Health",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -219,6 +232,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "flight",
                             IsSystem = true,
                             Name = "Travel",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -229,6 +243,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "school",
                             IsSystem = true,
                             Name = "Education",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -239,6 +254,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "card_giftcard",
                             IsSystem = true,
                             Name = "Gifts & Donations",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -249,6 +265,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "spa",
                             IsSystem = true,
                             Name = "Personal Care",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -259,6 +276,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "more_horiz",
                             IsSystem = true,
                             Name = "Other Expenses",
+                            Symbol = "",
                             Type = 0
                         },
                         new
@@ -269,6 +287,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "work",
                             IsSystem = true,
                             Name = "Salary",
+                            Symbol = "",
                             Type = 1
                         },
                         new
@@ -279,6 +298,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "computer",
                             IsSystem = true,
                             Name = "Freelance",
+                            Symbol = "",
                             Type = 1
                         },
                         new
@@ -289,6 +309,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "trending_up",
                             IsSystem = true,
                             Name = "Investments",
+                            Symbol = "",
                             Type = 1
                         },
                         new
@@ -299,6 +320,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "redeem",
                             IsSystem = true,
                             Name = "Gifts",
+                            Symbol = "",
                             Type = 1
                         },
                         new
@@ -309,6 +331,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "assignment_return",
                             IsSystem = true,
                             Name = "Refunds",
+                            Symbol = "",
                             Type = 1
                         },
                         new
@@ -319,6 +342,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "star",
                             IsSystem = true,
                             Name = "Bonus",
+                            Symbol = "",
                             Type = 1
                         },
                         new
@@ -329,6 +353,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "apartment",
                             IsSystem = true,
                             Name = "Rental Income",
+                            Symbol = "",
                             Type = 1
                         },
                         new
@@ -339,6 +364,7 @@ namespace VoxSpend.Data.Migrations
                             Icon = "attach_money",
                             IsSystem = true,
                             Name = "Other Income",
+                            Symbol = "",
                             Type = 1
                         });
                 });
@@ -356,9 +382,6 @@ namespace VoxSpend.Data.Migrations
 
                     b.Property<int>("CategoryId")
                         .HasColumnType("integer");
-
-                    b.Property<decimal?>("ConfidenceScore")
-                        .HasColumnType("decimal(5,2)");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()

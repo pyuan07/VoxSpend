@@ -28,18 +28,18 @@ namespace VoxSpend.Data.Filters
         // Builder methods
         public TransactionFilterSpecification WithDateRange(DateTime? start, DateTime? end)
         {
-            // If start date is provided, convert it to DateTimeOffset
+            // If start date is provided, convert it to UTC DateTimeOffset at start of day
             if (start.HasValue)
             {
                 StartDate = new DateTimeOffset(start.Value.Year, start.Value.Month, start.Value.Day,
-                                               0, 0, 0, TimeSpan.Zero);
+                    0, 0, 0, TimeSpan.Zero); // UTC start of day
             }
 
-            // If end date is provided, convert it to DateTimeOffset end of day
+            // If end date is provided, convert it to UTC DateTimeOffset at end of day
             if (end.HasValue)
             {
                 EndDate = new DateTimeOffset(end.Value.Year, end.Value.Month, end.Value.Day,
-                                             23, 59, 59, TimeSpan.Zero);
+                    23, 59, 59, 999, TimeSpan.Zero); // UTC end of day
             }
 
             return this;

@@ -15,21 +15,17 @@ namespace VoxSpend.Data.Repositories.Implementations
 
         public async Task<IReadOnlyList<Transaction>> GetTransactionsByDateRangeAsync(Guid userId, DateTime startDate, DateTime endDate)
         {
-            // Convert dates to DateTimeOffset
+            // Convert dates to UTC DateTimeOffset for consistent querying
             var startDateOffset = new DateTimeOffset(startDate.Year, startDate.Month, startDate.Day, 0, 0, 0, TimeSpan.Zero);
-            var endDateOffset = new DateTimeOffset(endDate.Year, endDate.Month, endDate.Day, 23, 59, 59, TimeSpan.Zero);
-            
-            // First get all transactions for the user
-            var transactions = await _dbContext.Transactions
-                .Where(e => e.UserId == userId)
-                .Include(e => e.Category)
+            var endDateOffset = new DateTimeOffset(endDate.Year, endDate.Month, endDate.Day, 23, 59, 59, 999, TimeSpan.Zero);
+
+            return await _dbSet
+                .Where(t => t.UserId == userId && 
+                           t.TransactionDate >= startDateOffset && 
+                           t.TransactionDate <= endDateOffset)
+                .Include(t => t.Category)
+                .OrderByDescending(t => t.TransactionDate)
                 .ToListAsync();
-            
-            // Then filter by date in memory
-            return transactions
-                .Where(e => e.TransactionDate >= startDateOffset && e.TransactionDate <= endDateOffset)
-                .OrderByDescending(e => e.TransactionDate)
-                .ToList();
         }
 
         public async Task<IReadOnlyList<Transaction>> GetTransactionsByCategoryAsync(Guid userId, int categoryId)
@@ -43,59 +39,46 @@ namespace VoxSpend.Data.Repositories.Implementations
 
         public async Task<IDictionary<string, decimal>> GetTransactionSummaryByCategoryAsync(Guid userId, DateTime startDate, DateTime endDate)
         {
-            // Convert dates to DateTimeOffset
+            // Convert dates to UTC DateTimeOffset for consistent querying
             var startDateOffset = new DateTimeOffset(startDate.Year, startDate.Month, startDate.Day, 0, 0, 0, TimeSpan.Zero);
-            var endDateOffset = new DateTimeOffset(endDate.Year, endDate.Month, endDate.Day, 23, 59, 59, TimeSpan.Zero);
+            var endDateOffset = new DateTimeOffset(endDate.Year, endDate.Month, endDate.Day, 23, 59, 59, 999, TimeSpan.Zero);
 
-            // First get all transactions for the user
-            var transactions = await _dbContext.Transactions
-                .Where(e => e.UserId == userId)
-                .Include(e => e.Category)
+            var result = await _dbSet
+                .Where(t => t.UserId == userId && 
+                           t.TransactionDate >= startDateOffset && 
+                           t.TransactionDate <= endDateOffset)
+                .Include(t => t.Category)
+                .GroupBy(t => t.Category.Name)
+                .Select(g => new { CategoryName = g.Key, TotalAmount = g.Sum(t => t.Amount) })
                 .ToListAsync();
-            
-            // Then filter by date and group in memory
-            return transactions
-                .Where(e => e.TransactionDate >= startDateOffset && e.TransactionDate <= endDateOffset)
-                .GroupBy(e => e.Category.Name)
-                .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
+
+            return result.ToDictionary(x => x.CategoryName, x => x.TotalAmount);
         }
 
         public async Task<IDictionary<DateTime, decimal>> GetTransactionSummaryByTimeAsync(Guid userId, DateTime startDate, DateTime endDate, string groupBy = "daily")
         {
-            // Convert dates to DateTimeOffset
+            // Convert dates to UTC DateTimeOffset for consistent querying
             var startDateOffset = new DateTimeOffset(startDate.Year, startDate.Month, startDate.Day, 0, 0, 0, TimeSpan.Zero);
-            var endDateOffset = new DateTimeOffset(endDate.Year, endDate.Month, endDate.Day, 23, 59, 59, TimeSpan.Zero);
+            var endDateOffset = new DateTimeOffset(endDate.Year, endDate.Month, endDate.Day, 23, 59, 59, 999, TimeSpan.Zero);
 
-            // First get all transactions for the user
-            var transactions = await _dbContext.Transactions
-                .Where(e => e.UserId == userId)
+            var transactions = await _dbSet
+                .Where(t => t.UserId == userId && 
+                           t.TransactionDate >= startDateOffset && 
+                           t.TransactionDate <= endDateOffset)
                 .ToListAsync();
-            
-            // Then filter by date and group in memory
-            var filteredTransactions = transactions
-                .Where(e => e.TransactionDate >= startDateOffset && e.TransactionDate <= endDateOffset)
-                .ToList();
 
-            // Group by different time periods
-            if (groupBy.ToLower() == "monthly")
+            return groupBy.ToLower() switch
             {
-                return filteredTransactions
+                "weekly" => transactions
+                    .GroupBy(e => e.TransactionDate.AddDays(-(int)e.TransactionDate.DayOfWeek).DateTime.Date)
+                    .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount)),
+                "monthly" => transactions
                     .GroupBy(e => new DateTime(e.TransactionDate.Year, e.TransactionDate.Month, 1))
-                    .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
-            }
-            else if (groupBy.ToLower() == "weekly")
-            {
-                // Calculate the start of the week (Sunday)
-                return filteredTransactions
-                    .GroupBy(e => e.TransactionDate.AddDays(-(int)e.TransactionDate.DayOfWeek).DateTime)
-                    .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
-            }
-            else // daily
-            {
-                return filteredTransactions
-                    .GroupBy(e => e.TransactionDate.Date)
-                    .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount));
-            }
+                    .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount)),
+                _ => transactions // daily
+                    .GroupBy(e => e.TransactionDate.DateTime.Date)
+                    .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount))
+            };
         }
 
         public async Task<IReadOnlyList<Transaction>> SearchTransactionsAsync(Guid userId, string searchTerm)

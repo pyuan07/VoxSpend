@@ -18,12 +18,28 @@ const LoginPage = () => {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-    rememberMe: false,
   });
 
   // Handle Google OAuth callback
   useEffect(() => {
     const code = searchParams.get("code");
+    const error = searchParams.get("error");
+    
+    // Handle OAuth error responses
+    if (error) {
+      const errorDescription = searchParams.get("error_description") || "OAuth authentication failed";
+      console.error("OAuth error:", error, errorDescription);
+      toast({
+        title: "Authentication Error",
+        description: errorDescription,
+        variant: "destructive",
+      });
+      // Clean up URL
+      navigate("/login", { replace: true });
+      return;
+    }
+    
+    // Handle successful OAuth callback
     if (code) {
       const redirectUri = `${window.location.origin}/login`;
       handleGoogleCallback(code, redirectUri)
@@ -33,28 +49,35 @@ const LoginPage = () => {
             description: "You have successfully logged in with Google.",
             variant: "success",
           });
+          // Navigate to dashboard without replacing history to allow back navigation
           navigate("/dashboard");
         })
         .catch((error) => {
           console.error("Google authentication failed:", error);
           toast({
             title: "Error",
-            description: "Failed to authenticate with Google. Please try again.",
+            description: error?.message || "Failed to authenticate with Google. Please try again.",
             variant: "destructive",
           });
+          // Clean up URL on error
+          navigate("/login", { replace: true });
         });
     }
   }, [searchParams, handleGoogleCallback, navigate, toast]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData({ 
+      ...formData, 
+      [name]: value 
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     try {
-      await login(formData);
+      await login({ email: formData.email, password: formData.password });
       toast({
         title: "Success!",
         description: "You have successfully logged in.",
@@ -76,12 +99,18 @@ const LoginPage = () => {
     try {
       const redirectUri = `${window.location.origin}/login`;
       const url = await getGoogleAuthUrl(redirectUri);
+      
+      // Validate URL before redirecting
+      if (!url || !url.includes('accounts.google.com')) {
+        throw new Error('Invalid Google authentication URL received');
+      }
+      
       window.location.href = url;
     } catch (error) {
       console.error("Failed to get Google auth URL:", error);
       toast({
         title: "Error",
-        description: "Failed to initiate Google login. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to initiate Google login. Please try again.",
         variant: "destructive",
       });
     }
@@ -168,23 +197,7 @@ const LoginPage = () => {
               />
             </div>
 
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <input
-                  id="remember-me"
-                  name="remember-me"
-                  type="checkbox"
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded cursor-pointer"
-                  checked={formData.rememberMe}
-                  onChange={handleChange}
-                />
-                <label
-                  htmlFor="remember-me"
-                  className="ml-2 block text-sm text-gray-700 cursor-pointer"
-                >
-                  Remember me
-                </label>
-              </div>
+            <div className="flex items-center justify-end">
 
               <div className="text-sm">
                 <Link

@@ -13,6 +13,7 @@ namespace VoxSpend.Core.DTOs
         public string Description { get; set; } = string.Empty;
         public string Icon { get; set; } = string.Empty;
         public string Color { get; set; } = string.Empty;
+        public string Symbol { get; set; } = string.Empty;
         public TransactionType Type { get; set; }
         public bool IsSystem { get; set; }
         public int TransactionCount { get; set; }
@@ -27,6 +28,7 @@ namespace VoxSpend.Core.DTOs
         public string Description { get; set; } = string.Empty;
         public string Icon { get; set; } = string.Empty;
         public string Color { get; set; } = string.Empty;
+        public string Symbol { get; set; } = string.Empty;
         public TransactionType Type { get; set; }
     }
 
@@ -39,6 +41,7 @@ namespace VoxSpend.Core.DTOs
         public string Description { get; set; } = string.Empty;
         public string Icon { get; set; } = string.Empty;
         public string Color { get; set; } = string.Empty;
+        public string Symbol { get; set; } = string.Empty;
         public TransactionType Type { get; set; }
     }
 }

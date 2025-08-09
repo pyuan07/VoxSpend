@@ -107,6 +107,13 @@ export interface ResetPasswordRequest {
   confirmPassword: string;
 }
 
+/**
+ * Refresh token request
+ */
+export interface RefreshTokenRequest {
+  refreshToken: string;
+}
+
 // ==================== Auth Types ====================
 /**
  * Authentication response
@@ -139,6 +146,7 @@ export interface Category {
   description: string;
   icon: string;
   color: string;
+  symbol: string;
   type: TransactionType;
   isSystem: boolean;
   transactionCount: number;
@@ -152,6 +160,7 @@ export interface CreateCategoryRequest {
   description: string;
   icon: string;
   color: string;
+  symbol: string;
   type: TransactionType;
 }
 
@@ -163,6 +172,7 @@ export interface UpdateCategoryRequest {
   description: string;
   icon: string;
   color: string;
+  symbol: string;
   type: TransactionType;
 }
 
@@ -247,6 +257,7 @@ export interface Transaction {
   categoryName: string;
   categoryIcon: string;
   categoryColor: string;
+  categorySymbol: string;
   notes?: string;
   createdAt: string;
   updatedAt: string;
@@ -319,6 +330,5 @@ export interface ExtractedTransaction {
   suggestedCategoryId?: number;
   suggestedCategoryName?: string;
   transactionDate?: string;
-  confidenceScore: number;
   location?: string;
 }

@@ -28,16 +28,37 @@ const authService = {
    * Get Google OAuth URL
    */
   getGoogleAuthUrl: async (redirectUri: string): Promise<string> => {
-    const response = await apiClient.get<string>(`/auth/google/url?redirectUri=${encodeURIComponent(redirectUri)}`);
-    return response.data;
+    try {
+      const response = await apiClient.get<string>(`/auth/google/url?redirectUri=${encodeURIComponent(redirectUri)}`);
+      if (!response.data || typeof response.data !== 'string') {
+        throw new Error('Invalid Google auth URL response from server');
+      }
+      return response.data;
+    } catch (error: any) {
+      // If Google auth is not configured on the server, throw a clear error
+      if (error.response?.status === 404 || error.response?.status === 501) {
+        throw new Error('Google authentication is not configured on this server');
+      }
+      // Re-throw other errors
+      throw error;
+    }
   },
 
   /**
    * Handle Google OAuth callback
    */
   handleGoogleCallback: async (code: string, redirectUri: string): Promise<AuthResponse> => {
-    const response = await apiClient.post<AuthResponse>("/auth/google/callback", { code, redirectUri });
-    return response.data;
+    try {
+      const response = await apiClient.post<AuthResponse>("/auth/google/callback", { code, redirectUri });
+      return response.data;
+    } catch (error: any) {
+      // If Google auth is not configured on the server, throw a clear error
+      if (error.response?.status === 404 || error.response?.status === 501) {
+        throw new Error('Google authentication is not configured on this server');
+      }
+      // Re-throw other errors
+      throw error;
+    }
   },
 
   /**
@@ -97,6 +118,28 @@ const authService = {
         message:
           error instanceof Error ? error.message : "Failed to reset password",
       };
+    }
+  },
+
+  /**
+   * Refresh authentication token
+   */
+  refreshToken: async (refreshToken: string): Promise<AuthResponse> => {
+    const response = await apiClient.post<AuthResponse>("/auth/refresh-token", {
+      refreshToken,
+    });
+    return response.data;
+  },
+
+  /**
+   * Validate current token
+   */
+  validateToken: async (): Promise<boolean> => {
+    try {
+      await apiClient.get("/auth/validate-token");
+      return true;
+    } catch {
+      return false;
     }
   },
 };

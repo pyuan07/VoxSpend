@@ -23,14 +23,18 @@ namespace VoxSpend.Core.Mapping
                .ForMember(dest => dest.CategoryIcon, opt =>
                    opt.MapFrom(src => src.Category.Icon))
                .ForMember(dest => dest.CategoryColor, opt =>
-                   opt.MapFrom(src => src.Category.Color));
+                   opt.MapFrom(src => src.Category.Color))
+               .ForMember(dest => dest.CategorySymbol, opt =>
+                   opt.MapFrom(src => src.Category.Symbol));
 
             CreateMap<CreateTransactionDto, Transaction>()
                 .ForMember(dest => dest.Id, opt => opt.Ignore())
                 .ForMember(dest => dest.UserId, opt => opt.Ignore())
                 .ForMember(dest => dest.Category, opt => opt.Ignore())
                 .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
-                .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore());
+                .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore())
+                .ForMember(dest => dest.TransactionDate, opt => 
+                    opt.MapFrom(src => src.TransactionDate.ToUniversalTime()));
         }
     }
 } 

@@ -128,18 +128,13 @@ export const dateRangeToFilterParams = (range: DateRange | undefined): {
 export const toLocalISOString = (date: Date): string => {
   if (!isValid(date)) return '';
   
-  // Create an ISO string that preserves the local date
-  const offset = date.getTimezoneOffset();
-  const localDate = new Date(date.getTime() - offset * 60 * 1000);
-  const isoString = localDate.toISOString();
+  // Create a UTC date string without timezone offset
+  // This ensures the date is sent as midnight UTC for the calendar date
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
   
-  // Add the timezone offset
-  const tzOffset = -offset;
-  const hours = Math.floor(Math.abs(tzOffset) / 60).toString().padStart(2, '0');
-  const minutes = (Math.abs(tzOffset) % 60).toString().padStart(2, '0');
-  const tzString = `${tzOffset >= 0 ? '+' : '-'}${hours}:${minutes}`;
-  
-  return isoString.replace('Z', tzString);
+  return `${year}-${month}-${day}T00:00:00.000Z`;
 };
 
 /**

@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/ui/date-picker";
 import { CheckIcon, ShoppingBag } from "lucide-react";
-import { parseDate, getLocalDateString } from "@/lib/dateUtils";
+import { parseDate, getLocalDateString, toLocalISOString } from "@/lib/dateUtils";
 import CategorySelectModal from "../../categories/CategorySelectModal";
 import { useCategoryStore } from "../../../stores/categoryStore";
 
@@ -138,10 +138,16 @@ const TransactionForm = ({
     if (!isValid) return;
     
     const formValues = getValues();
+    
+    // Convert date string to standardized UTC ISO string
+    const transactionDate = parseDate(formValues.transactionDate);
+    const utcIsoString = toLocalISOString(transactionDate);
+    
     const newTransaction: CreateTransactionRequest = {
       ...formValues,
       amount: parseFloat(formValues.amount.toString()),
       categoryId: Number(formValues.categoryId),
+      transactionDate: utcIsoString,
     };
     
     onSubmitTransaction(newTransaction);

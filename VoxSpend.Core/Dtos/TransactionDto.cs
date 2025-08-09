@@ -19,12 +19,12 @@ namespace VoxSpend.Core.DTOs
         public string CategoryName { get; set; } = string.Empty;
         public string CategoryIcon { get; set; } = string.Empty;
         public string CategoryColor { get; set; } = string.Empty;
+        public string CategorySymbol { get; set; } = string.Empty;
         public string? Notes { get; set; }
 
         // Voice Processing Fields
         public string? OriginalVoiceText { get; set; }
         public string? ProcessedText { get; set; }
-        public decimal? ConfidenceScore { get; set; }
         public string? VoiceProvider { get; set; }
         public string? ProcessingErrors { get; set; }
         public bool IsVoiceGenerated { get; set; } = false;
@@ -55,14 +55,13 @@ namespace VoxSpend.Core.DTOs
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public CurrencyCode Currency { get; set; }
         public TransactionType Type { get; set; }
-        public DateTimeOffset TransactionDate { get; set; } = DateTimeOffset.Now;
+        public DateTimeOffset TransactionDate { get; set; } = DateTimeOffset.UtcNow;
         public int CategoryId { get; set; }
         public string? Notes { get; set; }
 
         // Voice Processing Fields (for creation)
         public string? OriginalVoiceText { get; set; }
         public string? ProcessedText { get; set; }
-        public decimal? ConfidenceScore { get; set; }
         public string? VoiceProvider { get; set; }
         public string? ProcessingErrors { get; set; }
         public bool IsVoiceGenerated { get; set; } = false;

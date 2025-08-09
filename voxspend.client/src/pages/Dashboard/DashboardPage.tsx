@@ -22,9 +22,10 @@ const DashboardPage = () => {
         const sixMonthsAgo = new Date();
         sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
         
+        const today = new Date();
         const data = await analyticsService.getDashboardAnalytics(
           sixMonthsAgo.toISOString().split('T')[0],
-          new Date().toISOString().split('T')[0]
+          today.toISOString().split('T')[0]
         );
         
         setAnalytics(data);

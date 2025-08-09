@@ -4,6 +4,7 @@ import MainLayout from "../../components/layout/MainLayout";
 import { useUserStore } from "@/stores/userStore";
 import { CurrencyCode, CurrencyCodeType } from "../../types";
 import userService, { UpdateUserPreferencesRequest, Language } from "@/services/api/userService";
+import { TransactionExport } from "../../components/transactions/TransactionExport";
 
 interface PreferencesFormData {
   defaultCurrency: string;
@@ -164,6 +165,16 @@ const ProfilePage: React.FC = () => {
             onClick={() => setActiveTab("security")}
           >
             Security
+          </button>
+          <button
+            className={`mr-4 py-2 px-1 font-medium ${
+              activeTab === "export"
+                ? "text-indigo-600 border-b-2 border-indigo-600"
+                : "text-gray-500 hover:text-gray-700"
+            }`}
+            onClick={() => setActiveTab("export")}
+          >
+            Data Export
           </button>
         </div>
 
@@ -353,6 +364,58 @@ const ProfilePage: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        )}
+
+        {/* Data Export Tab */}
+        {activeTab === "export" && (
+          <div className="bg-white p-6 rounded-lg shadow">
+            <h2 className="text-lg font-medium text-gray-900 mb-4">
+              Export Your Data
+            </h2>
+            <p className="text-gray-600 mb-6">
+              Export all your transaction data to CSV or Excel format. You can apply filters to export specific data ranges, categories, or search terms.
+            </p>
+            
+            <div className="space-y-4">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h3 className="text-sm font-medium text-blue-800 mb-2">
+                  Export All Transactions
+                </h3>
+                <p className="text-sm text-blue-600 mb-3">
+                  Download all your transaction data with optional filtering options.
+                </p>
+                <TransactionExport 
+                  showFilterOptions={true}
+                  variant="default"
+                  size="md"
+                />
+              </div>
+
+              <div className="border border-gray-200 rounded-lg p-4">
+                <h3 className="text-sm font-medium text-gray-700 mb-2">
+                  Supported Formats
+                </h3>
+                <ul className="text-sm text-gray-600 space-y-1">
+                  <li>• <strong>CSV:</strong> Compatible with Excel, Google Sheets, and other spreadsheet applications</li>
+                  <li>• <strong>Excel:</strong> Native Excel format with proper formatting</li>
+                </ul>
+              </div>
+
+              <div className="border border-gray-200 rounded-lg p-4">
+                <h3 className="text-sm font-medium text-gray-700 mb-2">
+                  Export Includes
+                </h3>
+                <ul className="text-sm text-gray-600 space-y-1">
+                  <li>• Date and time of each transaction</li>
+                  <li>• Description and notes</li>
+                  <li>• Amount and currency</li>
+                  <li>• Transaction type (Income/Expense)</li>
+                  <li>• Category information</li>
+                  <li>• Voice generation indicator</li>
+                </ul>
+              </div>
+            </div>
           </div>
         )}
       </div>

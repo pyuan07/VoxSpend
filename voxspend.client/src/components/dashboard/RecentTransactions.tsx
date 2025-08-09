@@ -1,13 +1,11 @@
 import {
-  ShoppingBagIcon,
-  HomeIcon,
-  TruckIcon,
-  WifiIcon,
   CurrencyDollarIcon,
   MicrophoneIcon,
 } from "@heroicons/react/24/outline";
 import { formatCurrency } from "../../lib/formatters";
+import { renderCategoryIcon } from "../../lib/categorySymbolMapping";
 import { TransactionType } from "../../types";
+import { format } from 'date-fns';
 
 interface Transaction {
   id: number;
@@ -15,45 +13,20 @@ interface Transaction {
   amount: number;
   transactionDate: string;
   type: TransactionType;
+  categorySymbol?: string;
   category?: {
     id: number;
     name: string;
     color: string;
+    symbol?: string;
   };
   isVoiceGenerated?: boolean;
-  confidenceScore?: number;
 }
 
 interface RecentTransactionsProps {
   transactions?: Transaction[];
 }
 
-const getCategoryIcon = (categoryName?: string) => {
-  if (!categoryName) return CurrencyDollarIcon;
-  
-  const name = categoryName.toLowerCase();
-  if (name.includes('food') || name.includes('dining')) return ShoppingBagIcon;
-  if (name.includes('transport') || name.includes('gas')) return TruckIcon;
-  if (name.includes('housing') || name.includes('rent')) return HomeIcon;
-  if (name.includes('utilities') || name.includes('internet')) return WifiIcon;
-  return ShoppingBagIcon;
-};
-
-const getCategoryColor = (categoryColor?: string) => {
-  if (!categoryColor) return "bg-gray-100 text-gray-600";
-  
-  // Convert hex to Tailwind-like colors (simplified)
-  const colors = [
-    "bg-blue-100 text-blue-600",
-    "bg-green-100 text-green-600", 
-    "bg-yellow-100 text-yellow-600",
-    "bg-purple-100 text-purple-600",
-    "bg-red-100 text-red-600",
-    "bg-indigo-100 text-indigo-600",
-  ];
-  
-  return colors[Math.abs(categoryColor?.charCodeAt(0) || 0) % colors.length];
-};
 
 const RecentTransactions = ({ transactions = [] }: RecentTransactionsProps) => {
   return (
@@ -76,8 +49,6 @@ const RecentTransactions = ({ transactions = [] }: RecentTransactionsProps) => {
         ) : (
           <ul className="divide-y divide-gray-200">
             {transactions.map((transaction) => {
-              const IconComponent = getCategoryIcon(transaction.category?.name);
-              const iconColor = getCategoryColor(transaction.category?.color);
               const isExpense = transaction.type === TransactionType.Expense;
               
               return (
@@ -87,8 +58,11 @@ const RecentTransactions = ({ transactions = [] }: RecentTransactionsProps) => {
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
-                      <div className={`p-2 rounded-md ${iconColor} relative`}>
-                        <IconComponent className="h-5 w-5" />
+                      <div 
+                        className="w-10 h-10 rounded-full flex items-center justify-center text-white relative"
+                        style={{ backgroundColor: transaction.category?.color || '#e5e7eb' }}
+                      >
+                        {renderCategoryIcon(transaction.category?.name || '', transaction.type, "w-5 h-5 text-white")}
                         {transaction.isVoiceGenerated && (
                           <MicrophoneIcon className="h-3 w-3 absolute -top-1 -right-1 text-blue-500" />
                         )}
@@ -99,10 +73,10 @@ const RecentTransactions = ({ transactions = [] }: RecentTransactionsProps) => {
                         </p>
                         <p className="text-sm text-gray-500">
                           {transaction.category?.name || 'Uncategorized'} • {' '}
-                          {new Date(transaction.transactionDate).toLocaleDateString()}
-                          {transaction.isVoiceGenerated && transaction.confidenceScore && (
+                          {format(new Date(transaction.transactionDate), 'MMM d, yyyy')}
+                          {transaction.isVoiceGenerated && (
                             <span className="ml-2 text-xs text-blue-600">
-                              ({Math.round(transaction.confidenceScore * 100)}% confidence)
+                              (Voice Generated)
                             </span>
                           )}
                         </p>

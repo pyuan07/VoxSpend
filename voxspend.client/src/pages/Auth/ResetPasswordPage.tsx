@@ -16,12 +16,13 @@ const ResetPasswordPage = () => {
   const location = useLocation();
 
   // Use authStore instead of useAuth
-  const { resetPassword, isLoading, error, clearError } = useAuthStore();
+  const { resetPassword, isLoading } = useAuthStore();
+  const [error, setError] = useState<string | null>(null);
 
   // For linter errors, fix the unused variable in the try/catch
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    clearError();
+    setError(null);
     setPasswordError("");
 
     if (!validateForm()) {
@@ -36,8 +37,9 @@ const ResetPasswordPage = () => {
       setTimeout(() => {
         navigate("/login");
       }, 3000);
-    } catch (error) {
-      // Error handling is done in the store
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to reset password";
+      setError(errorMessage);
     }
   };
 

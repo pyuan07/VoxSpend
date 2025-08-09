@@ -25,6 +25,9 @@ namespace VoxSpend.Data.Entities
 
         public string Color { get; set; }
 
+        [StringLength(10)]
+        public string Symbol { get; set; } = string.Empty;
+
         public TransactionType Type { get; set; }
 
         public bool IsSystem { get; set; }

@@ -24,6 +24,7 @@ namespace VoxSpend.WebApi.Controllers
         /// Register a new user
         /// </summary>
         [HttpPost("register")]
+        [AllowAnonymous]
         public async Task<IActionResult> Register([FromBody] RegisterUserDto registerUserDto)
         {
             if (registerUserDto.Password != registerUserDto.ConfirmPassword)
@@ -39,6 +40,7 @@ namespace VoxSpend.WebApi.Controllers
         /// Login a user
         /// </summary>
         [HttpPost("login")]
+        [AllowAnonymous]
         public async Task<IActionResult> Login([FromBody] LoginRequest loginRequest)
         {
             var (token, refreshToken) = await _authService.AuthenticateAsync(loginRequest.Email, loginRequest.Password);
@@ -53,6 +55,7 @@ namespace VoxSpend.WebApi.Controllers
         }
 
         [HttpPost("reset-password")]
+        [AllowAnonymous]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest resetPasswordRequest)
         {
             if (resetPasswordRequest.NewPassword != resetPasswordRequest.ConfirmPassword)
@@ -77,7 +80,11 @@ namespace VoxSpend.WebApi.Controllers
             {
                 return BadRequest(ApiResponse.IsError("Passwords do not match"));
             }
-            var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(ApiResponse.IsError("User is not authenticated"));
+            }
             var result = await _authService.ChangePasswordAsync(userId, changePasswordRequest.CurrentPassword, changePasswordRequest.NewPassword);
             if (result)
             {
@@ -90,6 +97,7 @@ namespace VoxSpend.WebApi.Controllers
         /// Request a password reset token
         /// </summary>
         [HttpPost("forgot-password")]
+        [AllowAnonymous]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
         {
             await _authService.ForgotPasswordAsync(request.Email);
@@ -101,26 +109,30 @@ namespace VoxSpend.WebApi.Controllers
         /// <summary>
         /// Refresh authentication token
         /// </summary>
-        //[HttpPost("refresh-token")]
-        //public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenDTO refreshTokenDto)
-        //{
-        //    try
-        //    {
-        //        if (!ModelState.IsValid)
-        //            return BadRequest(ModelState);
+        [HttpPost("refresh-token")]
+        [AllowAnonymous]
+        public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest refreshTokenRequest)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                    return BadRequest(ApiResponse.IsError("Invalid request"));
 
-        //        var result = await _authService.RefreshTokenAsync(refreshTokenDto.RefreshToken);
+                var (newToken, newRefreshToken) = await _authService.RefreshTokenAsync(refreshTokenRequest.RefreshToken);
 
-        //        if (result == null)
-        //            return Unauthorized("Invalid refresh token");
+                var authResponse = new AuthResponse
+                {
+                    Token = newToken,
+                    RefreshToken = newRefreshToken
+                };
 
-        //        return Ok(result);
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        return StatusCode(500, $"Internal server error: {ex.Message}");
-        //    }
-        //}
+                return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Token refreshed successfully"));
+            }
+            catch (Exception ex)
+            {
+                return Unauthorized(ApiResponse.IsError($"Invalid refresh token: {ex.Message}"));
+            }
+        }
 
         /// <summary>
         /// Validate token (for testing purposes)
@@ -136,6 +148,7 @@ namespace VoxSpend.WebApi.Controllers
         /// Get Google OAuth URL for login/signup
         /// </summary>
         [HttpGet("google/url")]
+        [AllowAnonymous]
         public async Task<IActionResult> GetGoogleUrl([FromQuery] string redirectUri)
         {
             var url = await _authService.GetGoogleAuthUrlAsync(redirectUri);
@@ -146,6 +159,7 @@ namespace VoxSpend.WebApi.Controllers
         /// Handle Google OAuth callback for login/signup
         /// </summary>
         [HttpPost("google/callback")]
+        [AllowAnonymous]
         public async Task<IActionResult> GoogleCallback([FromBody] GoogleCallbackRequest request)
         {
             var (token, refreshToken) = await _authService.AuthenticateGoogleUserAsync(request.Code, request.RedirectUri);
@@ -166,7 +180,11 @@ namespace VoxSpend.WebApi.Controllers
         [Authorize]
         public async Task<IActionResult> LinkGoogleAccount([FromBody] GoogleCallbackRequest request)
         {
-            var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(ApiResponse.IsError("User is not authenticated"));
+            }
             var result = await _authService.LinkGoogleAccountAsync(userId, request.Code, request.RedirectUri);
             
             if (result)

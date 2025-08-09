@@ -59,8 +59,6 @@ namespace VoxSpend.Data.Entities
         [StringLength(2000)] 
         public string? ProcessedText { get; set; }
         
-        [Column(TypeName = "decimal(5,2)")]
-        public decimal? ConfidenceScore { get; set; }
         
         [StringLength(50)]
         public string? VoiceProvider { get; set; }

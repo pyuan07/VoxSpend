@@ -58,12 +58,24 @@ export const analyticsService = {
       params.categoryIds.forEach(id => urlParams.append('categoryIds', id.toString()));
     }
 
-    const response = await apiClient.get(`/transactions/export/csv?${urlParams.toString()}`, {
-      responseType: 'blob',
+    // Create a separate axios instance for file downloads to bypass JSON processing
+    const { useAuthStore } = await import("@/stores/authStore");
+    const token = useAuthStore.getState().token;
+    
+    const response = await fetch(`${apiClient.defaults.baseURL}/transactions/export/csv?${urlParams.toString()}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': token ? `Bearer ${token}` : '',
+      },
     });
 
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Export failed: ${response.statusText} - ${errorText}`);
+    }
+
     // Create download
-    const blob = new Blob([response.data], { type: 'text/csv' });
+    const blob = await response.blob();
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -85,14 +97,24 @@ export const analyticsService = {
       params.categoryIds.forEach(id => urlParams.append('categoryIds', id.toString()));
     }
 
-    const response = await apiClient.get(`/transactions/export/excel?${urlParams.toString()}`, {
-      responseType: 'blob',
+    // Create a separate fetch request for file downloads to bypass JSON processing
+    const { useAuthStore } = await import("@/stores/authStore");
+    const token = useAuthStore.getState().token;
+    
+    const response = await fetch(`${apiClient.defaults.baseURL}/transactions/export/excel?${urlParams.toString()}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': token ? `Bearer ${token}` : '',
+      },
     });
 
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Export failed: ${response.statusText} - ${errorText}`);
+    }
+
     // Create download
-    const blob = new Blob([response.data], { 
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' 
-    });
+    const blob = await response.blob();
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
