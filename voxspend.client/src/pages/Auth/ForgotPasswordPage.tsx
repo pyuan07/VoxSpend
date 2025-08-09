@@ -5,17 +5,19 @@ import { Link } from "react-router-dom";
 const ForgotPasswordPage = () => {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const { forgotPassword, isLoading, error, clearError } = useAuthStore();
+  const [error, setError] = useState<string | null>(null);
+  const { forgotPassword, isLoading } = useAuthStore();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    clearError();
+    setError(null);
 
     try {
       await forgotPassword({ email });
       setSubmitted(true);
     } catch (err) {
-      // Error handling is done in the hook
+      const errorMessage = err instanceof Error ? err.message : "Failed to send reset email";
+      setError(errorMessage);
     }
   };
 

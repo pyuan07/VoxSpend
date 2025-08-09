@@ -15,11 +15,9 @@ using VoxSpend.Core.Interfaces;
 
 namespace VoxSpend.WebApi.Controllers
 {
-    [ApiController]
     [Route("api/transactions")]
-    [Authorize]
     [Produces("application/json")]
-    public class TransactionsController : ControllerBase
+    public class TransactionsController : BaseController
     {
         private readonly ITransactionService _TransactionService;
         private readonly IAuthService _authService;
@@ -63,14 +61,10 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                if (userId == null)
-                {
-                    return Unauthorized(ApiResponse<object>.IsError("Unauthorized"));
-                }
+                var userId = GetCurrentUserId();
 
                 // Build filter using the specification pattern
-                var filter = new TransactionFilterSpecification(new Guid(userId))
+                var filter = new TransactionFilterSpecification(userId)
                     .WithDateRange(startDate, endDate)
                     .WithCategories(categoryIds)
                     .WithSearchTerm(searchTerm)
@@ -79,11 +73,11 @@ namespace VoxSpend.WebApi.Controllers
                 
                 var pagedResult = await _TransactionService.GetTransactionsAsync(filter);
                 
-                return Ok(ApiResponse<PagedResult<TransactionDto>>.IsSuccess(pagedResult));
+                return SuccessResponse(pagedResult);
             }
             catch (Exception ex)
             {
-                return BadRequest(ApiResponse<object>.IsError($"Error retrieving Transactions: {ex.Message}"));
+                return HandleException(ex, "Error retrieving transactions");
             }
         }
         
@@ -117,21 +111,20 @@ namespace VoxSpend.WebApi.Controllers
             try
             {
                 if (!ModelState.IsValid)
-                    return BadRequest(ApiResponse<object>.IsError("Invalid model state", validationErrors: ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)));
+                    return ValidationErrorResponse();
 
-                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
-
+                var userId = GetCurrentUserId();
                 var createdTransaction = await _TransactionService.CreateTransactionAsync(createTransactionDto, userId);
                 
                 return CreatedAtAction(
                     nameof(GetTransaction),
                     new { id = createdTransaction.Id },
-                    ApiResponse<object>.IsSuccess(createdTransaction, "Transaction created successfully")
+                    SuccessResponse(createdTransaction, "Transaction created successfully")
                 );
             }
             catch (Exception ex)
             {
-                return BadRequest(ApiResponse<object>.IsError($"Error creating Transaction: {ex.Message}"));
+                return HandleException(ex, "Error creating transaction");
             }
         }
         
@@ -251,11 +244,11 @@ namespace VoxSpend.WebApi.Controllers
             {
                 var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
                 
-                // Default to last 6 months if no dates provided
-                startDate ??= DateTime.UtcNow.AddMonths(-6);
-                endDate ??= DateTime.UtcNow;
+                // Default to last 6 months if no dates provided, ensure UTC
+                var utcStartDate = startDate?.Date ?? DateTime.UtcNow.AddMonths(-6).Date;
+                var utcEndDate = endDate?.Date ?? DateTime.UtcNow.Date;
 
-                var analytics = await _TransactionService.GetDashboardAnalyticsAsync(userId, startDate.Value, endDate.Value);
+                var analytics = await _TransactionService.GetDashboardAnalyticsAsync(userId, utcStartDate, utcEndDate);
                 
                 return Ok(ApiResponse<object>.IsSuccess(analytics));
             }

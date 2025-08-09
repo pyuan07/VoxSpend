@@ -10,7 +10,10 @@ import ForgotPasswordPage from "./pages/Auth/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/Auth/ResetPasswordPage";
 import DashboardPage from "./pages/Dashboard/DashboardPage";
 import ProfilePage from "./pages/Profile/ProfilePage";
+
+import CalendarPage from "./pages/Calendar/CalendarPage";
 import TransactionListPage from "./pages/Transactions/TransactionListPage";
+
 import TestPage from "./pages/Test/TestPage";
 import { Toaster } from "@/components/ui/toaster"
 
@@ -30,7 +33,10 @@ function App() {
           <Route path="/test" element={<TestPage />} />
           {/* Placeholder */}
           {/* Transaction Routes */}
-          <Route path="/Transactions" element={<TransactionListPage />} />
+          <Route path="/transactions" element={<TransactionListPage />} />
+
+          
+          <Route path="/calendar" element={<CalendarPage />} />
           {/* Catch-all */}
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

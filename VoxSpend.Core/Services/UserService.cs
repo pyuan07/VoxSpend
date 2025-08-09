@@ -81,7 +81,7 @@ namespace VoxSpend.Core.Services
                 Username = username,
                 PasswordHash = passwordHash,
                 DefaultCurrency = defaultCurrency ?? CurrencyCode.USD,
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = DateTimeOffset.UtcNow,
                 IsEmailVerified = false // Require email verification by default
             };
 

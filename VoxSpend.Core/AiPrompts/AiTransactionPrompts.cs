@@ -13,7 +13,7 @@ public class CreateTransactionDto
 {
     public string Description { get; set; }
     public decimal Amount { get; set; }
-    public DateTimeOffset TransactionDate { get; set; } = DateTimeOffset.Now;
+    public DateTimeOffset TransactionDate { get; set; } = DateTimeOffset.UtcNow;
     public TransactionType Type { get; set; } // Expense = 0, Income = 1
     public CurrencyCode Currency { get; set; } //Just set it to 146 by default
     public int CategoryId { get; set; }

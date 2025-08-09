@@ -7,6 +7,7 @@
     <SpaRoot>..\voxspend.client</SpaRoot>
     <SpaProxyLaunchCommand>npm run dev</SpaProxyLaunchCommand>
     <SpaProxyServerUrl>https://localhost:5173</SpaProxyServerUrl>
+    <UserSecretsId>a5deb63e-52a4-4dc8-a703-ad60d536b79c</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

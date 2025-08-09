@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ShoppingBag, CreditCard, Coffee, DollarSign } from "lucide-react";
+import { renderCategoryIcon } from "../../lib/categorySymbolMapping";
 import { 
   Dialog, 
   DialogContent, 
@@ -124,36 +124,9 @@ const CategorySelectModal = ({
     onClose();
   };
 
-  // Get icon component based on category name or icon string
+  // Get icon component using Lucide React icons
   const getCategoryIcon = (category: Category) => {
-    // If there's no icon, default to ShoppingBag
-    if (!category.icon) return <ShoppingBag className="h-4 w-4" />;
-    
-    // Try to match known icons from category name
-    const name = category.name.toLowerCase();
-    
-    if (
-      name.includes("coffee") ||
-      name.includes("dining") ||
-      name.includes("restaurant")
-    ) {
-      return <Coffee className="h-4 w-4" />;
-    } else if (
-      name.includes("card") ||
-      name.includes("payment") ||
-      name.includes("bill")
-    ) {
-      return <CreditCard className="h-4 w-4" />;
-    } else if (
-      name.includes("salary") ||
-      name.includes("income") ||
-      name.includes("revenue")
-    ) {
-      return <DollarSign className="h-4 w-4" />;
-    }
-    
-    // Default case, use string icon or ShoppingBag
-    return <ShoppingBag className="h-4 w-4" />;
+    return renderCategoryIcon(category.name, category.type, "h-4 w-4");
   };
 
   // Loading state

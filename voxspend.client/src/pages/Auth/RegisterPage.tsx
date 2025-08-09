@@ -14,8 +14,8 @@ const RegisterPage = () => {
   const navigate = useNavigate();
 
   // Use authStore instead of useAuth
-  const { register, isLoading, error, clearError, isAuthenticated } =
-    useAuthStore();
+  const { register, isLoading, isAuthenticated } = useAuthStore();
+  const [error, setError] = useState<string | null>(null);
 
   // Redirect if already authenticated
   useEffect(() => {
@@ -57,18 +57,23 @@ const RegisterPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    clearError();
+    setError(null);
 
     if (!validateForm()) {
       return;
     }
 
-    await register({
-      username: formData.username,
-      email: formData.email,
-      password: formData.password,
-      confirmPassword: formData.confirmPassword,
-    });
+    try {
+      await register({
+        username: formData.username,
+        email: formData.email,
+        password: formData.password,
+        confirmPassword: formData.confirmPassword,
+      });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Registration failed";
+      setError(errorMessage);
+    }
   };
 
   return (

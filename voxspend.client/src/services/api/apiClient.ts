@@ -1,4 +1,3 @@
-import { useAuthStore } from "@/stores/authStore";
 import axios from "axios";
 
 // Configuration
@@ -16,19 +15,30 @@ const apiClient = axios.create({
   withCredentials: isDevelopment,
 });
 
+// Flag to prevent multiple refresh attempts
+let isRefreshing = false;
+let refreshPromise: Promise<boolean> | null = null;
+
 // Add request interceptor to include token
 apiClient.interceptors.request.use(
-  (config) => {
-    const token = useAuthStore.getState().token;
-    if (token) {
-      config.headers["Authorization"] = `Bearer ${token}`;
+  async (config) => {
+    try {
+      // Import dynamically to avoid circular dependency
+      const { useAuthStore } = await import("@/stores/authStore");
+      const token = useAuthStore.getState().token;
+      
+      if (token) {
+        config.headers["Authorization"] = `Bearer ${token}`;
+      }
+    } catch (error) {
+      console.error("Failed to get auth token:", error);
     }
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Response interceptor
+// Response interceptor with automatic token refresh
 apiClient.interceptors.response.use(
   (response) => {
     const apiResponse = response.data;
@@ -54,7 +64,7 @@ apiClient.interceptors.response.use(
     response.data = data;
     return response;
   },
-  (error) => {
+  async (error) => {
     const originalRequest = error.config;
 
     // Handle Axios errors
@@ -63,24 +73,94 @@ apiClient.interceptors.response.use(
 
       // Extract error message if available in API response format
       if (responseData.Message || responseData.message) {
-        return Promise.reject(new Error(responseData.Message || responseData.message));
+        const errorMessage = responseData.Message || responseData.message;
+        
+        // Don't try to refresh on specific auth endpoints
+        const isAuthEndpoint = originalRequest.url?.includes('/auth/');
+        
+        if (error.response.status === 401 && !isAuthEndpoint && !originalRequest._retry) {
+          return handleTokenRefresh(originalRequest, errorMessage);
+        }
+        
+        return Promise.reject(new Error(errorMessage));
       }
     }
 
     // Network errors
     if (!error.response) {
       console.error("API Connection Error:", error.message);
+      return Promise.reject(error);
     }
-    // Auth errors
-    else if (error.response.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-      console.error("Unauthorized (401)");
-      useAuthStore.getState().logout();
-      window.location.href = "/login";
+    
+    // Handle 401 errors with token refresh
+    if (error.response.status === 401 && !originalRequest._retry) {
+      return handleTokenRefresh(originalRequest);
     }
 
     return Promise.reject(error);
   }
 );
+
+// Handle token refresh logic
+async function handleTokenRefresh(originalRequest: any, errorMessage?: string): Promise<any> {
+  // Import dynamically to avoid circular dependency
+  const { useAuthStore } = await import("@/stores/authStore");
+  const authStore = useAuthStore.getState();
+  
+  originalRequest._retry = true;
+
+  // If already refreshing, wait for it to complete
+  if (isRefreshing && refreshPromise) {
+    try {
+      const success = await refreshPromise;
+      if (success) {
+        // Update the authorization header with new token
+        const newToken = useAuthStore.getState().token;
+        if (newToken) {
+          originalRequest.headers["Authorization"] = `Bearer ${newToken}`;
+          return apiClient(originalRequest);
+        }
+      }
+    } catch {
+      // Refresh failed, logout user
+      authStore.logout();
+      return Promise.reject(new Error(errorMessage || "Authentication failed"));
+    }
+  }
+
+  // Start refresh process
+  if (!isRefreshing) {
+    isRefreshing = true;
+    refreshPromise = authStore.refreshTokens();
+
+    try {
+      const success = await refreshPromise;
+      
+      if (success) {
+        // Update the authorization header with new token
+        const newToken = useAuthStore.getState().token;
+        if (newToken) {
+          originalRequest.headers["Authorization"] = `Bearer ${newToken}`;
+          return apiClient(originalRequest);
+        }
+      } else {
+        // Refresh failed, logout user
+        authStore.logout();
+        return Promise.reject(new Error(errorMessage || "Authentication failed"));
+      }
+    } catch (refreshError) {
+      // Refresh failed, logout user
+      authStore.logout();
+      return Promise.reject(new Error(errorMessage || "Authentication failed"));
+    } finally {
+      isRefreshing = false;
+      refreshPromise = null;
+    }
+  }
+
+  // If we get here, something went wrong
+  authStore.logout();
+  return Promise.reject(new Error(errorMessage || "Authentication failed"));
+}
 
 export default apiClient;

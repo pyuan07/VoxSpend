@@ -3,10 +3,12 @@ import { Link, useLocation } from "react-router-dom";
 import {
   HomeIcon,
   CreditCardIcon,
+  CalendarDaysIcon,
   UserCircleIcon,
   Bars3Icon,
   XMarkIcon,
   ArrowRightOnRectangleIcon,
+  TagIcon,
 } from "@heroicons/react/24/outline";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -20,7 +22,8 @@ const MainLayout = ({ children }: MainLayoutProps) => {
 
   const navigation = [
     { name: "Dashboard", href: "/dashboard", icon: HomeIcon },
-    { name: "Transactions", href: "/Transactions", icon: CreditCardIcon },
+    { name: "Transactions", href: "/transactions", icon: CreditCardIcon },
+    { name: "Calendar", href: "/calendar", icon: CalendarDaysIcon },
   ];
 
   const isActive = (path: string) => {

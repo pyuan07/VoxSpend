@@ -1,7 +1,7 @@
 // src/stores/categoryStore.ts
 import { create } from "zustand";
 import categoryService from "../services/api/categoryService";
-import { Category, UpdateCategoryRequest } from "../types";
+import { Category, CreateCategoryRequest, UpdateCategoryRequest } from "../types";
 
 interface CategoryStore {
   categories: Category[];
@@ -12,7 +12,7 @@ interface CategoryStore {
 
   fetchCategories: () => Promise<void>;
   //TODO: Add CRUD operations for customize Category for each user
-  createCategory: (data: Omit<Category, 'id'>) => Promise<Category>;
+  createCategory: (data: CreateCategoryRequest) => Promise<Category>;
   updateCategory: (id: number, data: UpdateCategoryRequest) => Promise<Category>;
   deleteCategory: (id: number) => Promise<void>;
   filterByType: (type?: number) => void;

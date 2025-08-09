@@ -108,34 +108,12 @@ namespace VoxSpend.Core.Services
                     transaction.ProcessedText = transcription; // Could be enhanced with AI processing
                     transaction.VoiceProvider = voiceProvider;
                     transaction.IsVoiceGenerated = true;
-                    transaction.ConfidenceScore = CalculateConfidenceScore(transcription, transaction);
                 }
             }
             
             return result;
         }
 
-        /// <summary>
-        /// Calculates confidence score based on transcription quality and transaction extraction
-        /// </summary>
-        private decimal CalculateConfidenceScore(string transcription, CreateTransactionDto transaction)
-        {
-            decimal confidence = 0.5m; // Base confidence
-            
-            // Boost confidence if transaction has clear amount
-            if (transaction.Amount > 0)
-                confidence += 0.2m;
-                
-            // Boost confidence if description is meaningful
-            if (!string.IsNullOrEmpty(transaction.Description) && transaction.Description.Length > 3)
-                confidence += 0.15m;
-                
-            // Boost confidence if transcription is clear (no common transcription errors)
-            if (!transcription.Contains("um") && !transcription.Contains("uh") && transcription.Length > 10)
-                confidence += 0.15m;
-                
-            return Math.Min(confidence, 1.0m);
-        }
 
 
 

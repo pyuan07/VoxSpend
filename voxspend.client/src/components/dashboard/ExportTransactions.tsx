@@ -22,8 +22,8 @@ export const ExportTransactions = () => {
     setIsExporting(true);
     try {
       const params: ExportParams = {
-        startDate: dateRange?.from?.toISOString(),
-        endDate: dateRange?.to?.toISOString(),
+        startDate: dateRange?.from?.toISOString().split('T')[0],
+        endDate: dateRange?.to?.toISOString().split('T')[0],
         categoryIds: selectedCategories.length > 0 ? selectedCategories : undefined,
         searchTerm: searchTerm.trim() || undefined,
       };

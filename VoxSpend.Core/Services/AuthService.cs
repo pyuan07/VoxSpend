@@ -22,14 +22,16 @@ namespace VoxSpend.Core.Services
     {
         private readonly IUserService _userService;
         private readonly IConfiguration _configuration;
+        private readonly IHttpClientFactory _httpClientFactory;
         private const char SALT_SEPARATOR = ':';
         private static readonly MemoryCache _resetTokenCache = new MemoryCache(new MemoryCacheOptions());
         private const int TOKEN_EXPIRY_MINUTES = 30;
 
-        public AuthService(IUserService userService, IConfiguration configuration)
+        public AuthService(IUserService userService, IConfiguration configuration, IHttpClientFactory httpClientFactory)
         {
             _userService = userService ?? throw new ArgumentNullException(nameof(userService));
             _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+            _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
         }
 
         public async Task<(string Token, string RefreshToken)> AuthenticateAsync(string email, string password)
@@ -46,14 +48,18 @@ namespace VoxSpend.Core.Services
             }
 
             // Update last login
-            user.LastLogin = DateTime.UtcNow;
+            user.LastLogin = DateTimeOffset.UtcNow;
             await _userService.UpdateUser(user);
 
             // Generate tokens
             var token = GenerateJwtToken(user);
             var refreshToken = GenerateRefreshToken();
 
-            // TODO: Store refresh token in database
+            // Store refresh token in cache (24 hours expiry)
+            var cacheEntryOptions = new MemoryCacheEntryOptions()
+                .SetAbsoluteExpiration(TimeSpan.FromHours(24));
+            
+            _resetTokenCache.Set($"refresh_{refreshToken}", user.Id.ToString(), cacheEntryOptions);
 
             return (token, refreshToken);
         }
@@ -187,9 +193,46 @@ namespace VoxSpend.Core.Services
         }
 
 
-        public Task<(string Token, string RefreshToken)> RefreshTokenAsync(string refreshToken)
+        public async Task<(string Token, string RefreshToken)> RefreshTokenAsync(string refreshToken)
         {
-            throw new NotImplementedException();
+            // Check if refresh token exists in cache
+            if (!_resetTokenCache.TryGetValue($"refresh_{refreshToken}", out object cachedUserIdObj) || 
+                cachedUserIdObj is not string cachedUserId)
+            {
+                throw new UnauthorizedAccessException("Invalid or expired refresh token");
+            }
+
+            // Parse user ID
+            if (!Guid.TryParse(cachedUserId, out var userId))
+            {
+                throw new UnauthorizedAccessException("Invalid refresh token data");
+            }
+
+            // Get user from database
+            var user = await _userService.GetUserByIdAsync(userId);
+            if (user == null)
+            {
+                throw new UnauthorizedAccessException("User not found");
+            }
+
+            // Generate new tokens
+            var newToken = GenerateJwtToken(user);
+            var newRefreshToken = GenerateRefreshToken();
+
+            // Remove old refresh token from cache
+            _resetTokenCache.Remove($"refresh_{refreshToken}");
+
+            // Store new refresh token in cache (24 hours expiry)
+            var cacheEntryOptions = new MemoryCacheEntryOptions()
+                .SetAbsoluteExpiration(TimeSpan.FromHours(24));
+            
+            _resetTokenCache.Set($"refresh_{newRefreshToken}", user.Id.ToString(), cacheEntryOptions);
+
+            // Update last login
+            user.LastLogin = DateTimeOffset.UtcNow;
+            await _userService.UpdateUser(user);
+
+            return (newToken, newRefreshToken);
         }
 
         #region Helper Methods
@@ -219,13 +262,15 @@ namespace VoxSpend.Core.Services
             return tokenHandler.WriteToken(token);
         }
 
-        private string GenerateRefreshToken()
+        private string GenerateSecureToken()
         {
             var randomNumber = new byte[32];
             using var rng = RandomNumberGenerator.Create();
             rng.GetBytes(randomNumber);
             return Convert.ToBase64String(randomNumber);
         }
+
+        private string GenerateRefreshToken() => GenerateSecureToken();
 
         private string CreatePasswordHash(string password)
         {
@@ -260,13 +305,7 @@ namespace VoxSpend.Core.Services
             return computedHash == storedHash;
         }
 
-        private string GenerateResetToken()
-        {
-            var randomNumber = new byte[32];
-            using var rng = RandomNumberGenerator.Create();
-            rng.GetBytes(randomNumber);
-            return Convert.ToBase64String(randomNumber);
-        }
+        private string GenerateResetToken() => GenerateSecureToken();
 
         #endregion
 
@@ -275,6 +314,23 @@ namespace VoxSpend.Core.Services
         public async Task<string> GetGoogleAuthUrlAsync(string redirectUri)
         {
             var clientId = _configuration["Authentication:Google:ClientId"];
+            
+            if (string.IsNullOrEmpty(clientId))
+            {
+                throw new InvalidOperationException("Google OAuth Client ID is not configured");
+            }
+
+            if (string.IsNullOrEmpty(redirectUri))
+            {
+                throw new ArgumentException("Redirect URI cannot be null or empty", nameof(redirectUri));
+            }
+
+            // Validate redirect URI format
+            if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri))
+            {
+                throw new ArgumentException("Invalid redirect URI format", nameof(redirectUri));
+            }
+
             var authUrl = "https://accounts.google.com/o/oauth2/v2/auth";
             var scope = "openid profile email";
 
@@ -296,10 +352,8 @@ namespace VoxSpend.Core.Services
         {
             // Step 1: Exchange code for token
             var googleUser = await GetGoogleUserInfoAsync(code, redirectUri);
-            if (googleUser == null)
-            {
-                throw new Exception("Failed to authenticate with Google");
-            }
+            // GetGoogleUserInfoAsync now throws exceptions instead of returning null
+            // so this null check is no longer needed
 
             // Step 2: Find or create user
             var user = await _userService.GetUserByEmailAsync(googleUser.Email);
@@ -334,12 +388,18 @@ namespace VoxSpend.Core.Services
             }
 
             // Update last login
-            user.LastLogin = DateTime.UtcNow;
+            user.LastLogin = DateTimeOffset.UtcNow;
             await _userService.UpdateUser(user);
 
             // Generate tokens
             var token = GenerateJwtToken(user);
             var refreshToken = GenerateRefreshToken();
+
+            // Store refresh token in cache (24 hours expiry)  
+            var cacheEntryOptions = new MemoryCacheEntryOptions()
+                .SetAbsoluteExpiration(TimeSpan.FromHours(24));
+            
+            _resetTokenCache.Set($"refresh_{refreshToken}", user.Id.ToString(), cacheEntryOptions);
 
             return (token, refreshToken);
         }
@@ -354,10 +414,7 @@ namespace VoxSpend.Core.Services
 
             // Get Google user info
             var googleUser = await GetGoogleUserInfoAsync(code, redirectUri);
-            if (googleUser == null)
-            {
-                throw new Exception("Failed to get Google user info");
-            }
+            // GetGoogleUserInfoAsync now throws exceptions instead of returning null
 
             // Check if another account is already linked to this Google account
             var existingUser = await _userService.GetUserByExternalIdAsync(googleUser.Id, "Google");
@@ -382,49 +439,84 @@ namespace VoxSpend.Core.Services
 
         private async Task<GoogleUserInfo> GetGoogleUserInfoAsync(string code, string redirectUri)
         {
-            // Step 1: Exchange authorization code for tokens
-            var tokenEndpoint = "https://oauth2.googleapis.com/token";
             var clientId = _configuration["Authentication:Google:ClientId"];
             var clientSecret = _configuration["Authentication:Google:ClientSecret"];
 
-            using var httpClient = new HttpClient();
-            
-            var tokenRequest = new Dictionary<string, string>
+            if (string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(clientSecret))
             {
-                { "client_id", clientId },
-                { "client_secret", clientSecret },
-                { "code", code },
-                { "redirect_uri", redirectUri },
-                { "grant_type", "authorization_code" }
-            };
-
-            var tokenResponse = await httpClient.PostAsync(
-                tokenEndpoint,
-                new FormUrlEncodedContent(tokenRequest)
-            );
-
-            if (!tokenResponse.IsSuccessStatusCode)
-            {
-                return null;
+                throw new InvalidOperationException("Google OAuth credentials are not configured properly");
             }
 
-            var tokenContent = await tokenResponse.Content.ReadFromJsonAsync<JsonElement>();
-            var accessToken = tokenContent.GetProperty("access_token").GetString();
-
-            // Step 2: Get user information with the access token
-            var userInfoEndpoint = "https://www.googleapis.com/oauth2/v3/userinfo";
-            httpClient.DefaultRequestHeaders.Authorization = 
-                new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
-            
-            var userInfoResponse = await httpClient.GetAsync(userInfoEndpoint);
-            
-            if (!userInfoResponse.IsSuccessStatusCode)
+            try
             {
-                return null;
-            }
+                // Step 1: Exchange authorization code for tokens
+                var tokenEndpoint = "https://oauth2.googleapis.com/token";
 
-            var userInfo = await userInfoResponse.Content.ReadFromJsonAsync<GoogleUserInfo>();
-            return userInfo;
+                using var httpClient = _httpClientFactory.CreateClient();
+                
+                var tokenRequest = new Dictionary<string, string>
+                {
+                    { "client_id", clientId },
+                    { "client_secret", clientSecret },
+                    { "code", code },
+                    { "redirect_uri", redirectUri },
+                    { "grant_type", "authorization_code" }
+                };
+
+                var tokenResponse = await httpClient.PostAsync(
+                    tokenEndpoint,
+                    new FormUrlEncodedContent(tokenRequest)
+                );
+
+                if (!tokenResponse.IsSuccessStatusCode)
+                {
+                    var errorContent = await tokenResponse.Content.ReadAsStringAsync();
+                    throw new InvalidOperationException($"Failed to exchange Google authorization code: {tokenResponse.StatusCode} - {errorContent}");
+                }
+
+                var tokenContent = await tokenResponse.Content.ReadFromJsonAsync<JsonElement>();
+                
+                if (!tokenContent.TryGetProperty("access_token", out var accessTokenProperty))
+                {
+                    throw new InvalidOperationException("Google token response missing access_token");
+                }
+
+                var accessToken = accessTokenProperty.GetString();
+                if (string.IsNullOrEmpty(accessToken))
+                {
+                    throw new InvalidOperationException("Google access token is empty");
+                }
+
+                // Step 2: Get user information with the access token
+                var userInfoEndpoint = "https://www.googleapis.com/oauth2/v3/userinfo";
+                httpClient.DefaultRequestHeaders.Authorization = 
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+                
+                var userInfoResponse = await httpClient.GetAsync(userInfoEndpoint);
+                
+                if (!userInfoResponse.IsSuccessStatusCode)
+                {
+                    var errorContent = await userInfoResponse.Content.ReadAsStringAsync();
+                    throw new InvalidOperationException($"Failed to get Google user info: {userInfoResponse.StatusCode} - {errorContent}");
+                }
+
+                var userInfo = await userInfoResponse.Content.ReadFromJsonAsync<GoogleUserInfo>();
+                
+                if (userInfo == null || string.IsNullOrEmpty(userInfo.Email))
+                {
+                    throw new InvalidOperationException("Invalid Google user info received");
+                }
+
+                return userInfo;
+            }
+            catch (HttpRequestException ex)
+            {
+                throw new InvalidOperationException($"Network error while communicating with Google: {ex.Message}", ex);
+            }
+            catch (TaskCanceledException ex)
+            {
+                throw new InvalidOperationException($"Timeout while communicating with Google: {ex.Message}", ex);
+            }
         }
 
         #endregion
@@ -432,11 +524,11 @@ namespace VoxSpend.Core.Services
 
     public class GoogleUserInfo
     {
-        public string Id { get; set; }
-        public string Email { get; set; }
-        public string Name { get; set; }
-        public string GivenName { get; set; }
-        public string FamilyName { get; set; }
-        public string Picture { get; set; }
+        public string Id { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string GivenName { get; set; } = string.Empty;
+        public string FamilyName { get; set; } = string.Empty;
+        public string Picture { get; set; } = string.Empty;
     }
 }

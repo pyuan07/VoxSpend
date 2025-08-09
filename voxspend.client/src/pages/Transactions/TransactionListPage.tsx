@@ -14,6 +14,7 @@ import { DateRange } from "react-day-picker";
 import { dateRangeToFilterParams } from "@/lib/dateUtils";
 import { formatCurrency } from "@/lib/formatters";
 import { parseDate } from "@/lib/dateUtils";
+import { renderCategoryIcon } from "../../lib/categorySymbolMapping";
 
 // Import Shadcn UI components
 import { Button } from "@/components/ui/button";
@@ -112,28 +113,6 @@ const TransactionFilters = ({
             />
           </div>
 
-          {/* Sort By */}
-          {/*<div className="w-full md:w-1/5">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Sort By
-            </label>
-            <Select
-              defaultValue="TransactionDate"
-              value={filter.sortBy || "TransactionDate"}
-              onValueChange={(value) => onFilterChange("sortBy", value)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Date" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="TransactionDate">Date</SelectItem>
-                <SelectItem value="amount">Amount</SelectItem>
-                <SelectItem value="description">Description</SelectItem>
-                <SelectItem value="categoryName">Category</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>*/}
-
           {/* Sort Direction */}
           <div className="w-full md:w-1/6">
             <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -174,8 +153,13 @@ const TransactionListItem = ({
   >
     <CardContent className="p-4">
       <div className="flex items-center gap-4">
-        {/* Category icon */}
-        {getCategoryIcon(transaction.categoryName, transaction.type)}
+        {/* Category icon with circular background */}
+        <div 
+          className="w-12 h-12 rounded-full flex items-center justify-center text-white"
+          style={{ backgroundColor: transaction.categoryColor || '#e5e7eb' }}
+        >
+          {renderCategoryIcon(transaction.categoryName, transaction.type, "w-6 h-6 text-white")}
+        </div>
 
         {/* Description and category */}
         <div className="flex-1">
