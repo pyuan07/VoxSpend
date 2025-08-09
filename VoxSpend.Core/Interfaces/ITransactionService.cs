@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using VoxSpend.Core.DTOs;
+using VoxSpend.Core.Dtos;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Filters;
 
@@ -61,5 +62,20 @@ namespace VoxSpend.Core.Interfaces
         /// Get Transaction summary by time period
         /// </summary>
         Task<IDictionary<DateTime, decimal>> GetTransactionSummaryByTimeAsync(Guid userId, DateTime startDate, DateTime endDate, string groupBy = "daily");
+
+        /// <summary>
+        /// Get comprehensive dashboard analytics
+        /// </summary>
+        Task<DashboardAnalyticsDto> GetDashboardAnalyticsAsync(Guid userId, DateTime startDate, DateTime endDate);
+
+        /// <summary>
+        /// Export transactions to CSV format
+        /// </summary>
+        Task<string> ExportTransactionsToCsvAsync(TransactionFilterSpecification filter);
+
+        /// <summary>
+        /// Export transactions to Excel format
+        /// </summary>
+        Task<byte[]> ExportTransactionsToExcelAsync(TransactionFilterSpecification filter);
     }
 }

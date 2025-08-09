@@ -20,6 +20,26 @@ namespace VoxSpend.Core.DTOs
         public string CategoryIcon { get; set; } = string.Empty;
         public string CategoryColor { get; set; } = string.Empty;
         public string? Notes { get; set; }
+
+        // Voice Processing Fields
+        public string? OriginalVoiceText { get; set; }
+        public string? ProcessedText { get; set; }
+        public decimal? ConfidenceScore { get; set; }
+        public string? VoiceProvider { get; set; }
+        public string? ProcessingErrors { get; set; }
+        public bool IsVoiceGenerated { get; set; } = false;
+
+        // Enhanced Transaction Fields
+        public string? MerchantName { get; set; }
+        public decimal? TaxAmount { get; set; }
+        public string? Location { get; set; }
+        public string? Tags { get; set; }  // JSON array
+        public long? ParentTransactionId { get; set; }
+
+        // Receipt Processing
+        public string? ReceiptImageUrl { get; set; }
+        public string? ReceiptOcrText { get; set; }
+
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset UpdatedAt { get; set; }
     }
@@ -38,6 +58,25 @@ namespace VoxSpend.Core.DTOs
         public DateTimeOffset TransactionDate { get; set; } = DateTimeOffset.Now;
         public int CategoryId { get; set; }
         public string? Notes { get; set; }
+
+        // Voice Processing Fields (for creation)
+        public string? OriginalVoiceText { get; set; }
+        public string? ProcessedText { get; set; }
+        public decimal? ConfidenceScore { get; set; }
+        public string? VoiceProvider { get; set; }
+        public string? ProcessingErrors { get; set; }
+        public bool IsVoiceGenerated { get; set; } = false;
+
+        // Enhanced Fields
+        public string? MerchantName { get; set; }
+        public decimal? TaxAmount { get; set; }
+        public string? Location { get; set; }
+        public string? Tags { get; set; }
+        public long? ParentTransactionId { get; set; }
+
+        // Receipt Processing
+        public string? ReceiptImageUrl { get; set; }
+        public string? ReceiptOcrText { get; set; }
     }
 
     /// <summary>
@@ -53,6 +92,17 @@ namespace VoxSpend.Core.DTOs
         public DateTimeOffset TransactionDate { get; set; }
         public int CategoryId { get; set; }
         public string? Notes { get; set; }
+
+        // Enhanced Fields (updatable)
+        public string? MerchantName { get; set; }
+        public decimal? TaxAmount { get; set; }
+        public string? Location { get; set; }
+        public string? Tags { get; set; }
+        public long? ParentTransactionId { get; set; }
+
+        // Receipt Processing
+        public string? ReceiptImageUrl { get; set; }
+        public string? ReceiptOcrText { get; set; }
     }
 
     /// <summary>
@@ -68,6 +118,9 @@ namespace VoxSpend.Core.DTOs
         public decimal? MinAmount { get; set; }
         public decimal? MaxAmount { get; set; }
         public string? SearchTerm { get; set; }
+        public bool? IsVoiceGenerated { get; set; }
+        public string? MerchantName { get; set; }
+        public long? ParentTransactionId { get; set; }
         public int PageNumber { get; set; } = 1;
         public int PageSize { get; set; } = 10;
         public string SortBy { get; set; } = "TransactionDate";

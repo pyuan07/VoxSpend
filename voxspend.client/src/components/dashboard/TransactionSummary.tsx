@@ -1,12 +1,13 @@
 import { formatCurrency } from "@/lib/formatters";
 import { ArrowDownIcon, ArrowUpIcon } from "@heroicons/react/24/solid";
+import { CurrencyCodeType } from "@/types";
 
 interface TransactionSummaryProps {
   title: string;
   amount: number;
   change: number;
   period: string;
-  currency?: string;
+  currency?: CurrencyCodeType;
 }
 
 const TransactionSummary = ({

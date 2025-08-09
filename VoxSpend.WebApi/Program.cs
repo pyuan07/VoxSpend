@@ -41,9 +41,15 @@ try
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
     });
 
-    //Configure DbContext with SQL Server
+    // Configure DbContext with PostgreSQL
     builder.Services.AddDbContext<AppDbContext>(options =>
-        options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+        options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"), npgsqlOptions =>
+        {
+            npgsqlOptions.EnableRetryOnFailure(
+                maxRetryCount: 3,
+                maxRetryDelay: TimeSpan.FromSeconds(5),
+                errorCodesToAdd: null);
+        }));
 
 
     // Add HttpContextAccessor
@@ -54,6 +60,8 @@ try
         config.AddMaps(Assembly.GetAssembly(typeof(TransactionMappingProfile)));
         config.AddMaps(Assembly.GetAssembly(typeof(UserMappingProfile)));
         config.AddMaps(Assembly.GetAssembly(typeof(CategoryMappingProfile))); 
+        config.AddMaps(Assembly.GetAssembly(typeof(BudgetMappingProfile)));
+
 
     });
 
@@ -88,6 +96,8 @@ try
     builder.Services.AddScoped<ITransactionRepository, TransactionRepository>();
     builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
     builder.Services.AddScoped<IUserRepository, UserRepository>();
+    builder.Services.AddScoped<IBudgetRepository, BudgetRepository>();
+
 
     // Register services
     builder.Services.AddScoped<IAuthService, AuthService>();
@@ -95,6 +105,8 @@ try
     builder.Services.AddScoped<ICategoryService, CategoryService>();
     builder.Services.AddScoped<IUserService, UserService>();
     builder.Services.AddScoped<ITransactionProcessingService, TransactionProcessingService>();
+    builder.Services.AddScoped<IBudgetService, BudgetService>();
+
     builder.Services.AddScoped<IAiService, OpenRouterService>();
     
     // Configure HttpClient for voice services

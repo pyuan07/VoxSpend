@@ -23,6 +23,9 @@ namespace VoxSpend.Data
         public DbSet<User> Users { get; set; }
         public DbSet<Transaction> Transactions { get; set; }
         public DbSet<Category> Categories { get; set; }
+        public DbSet<Budget> Budgets { get; set; }
+
+
 
 
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
@@ -63,6 +66,9 @@ namespace VoxSpend.Data
             modelBuilder.ApplyConfiguration(new CategoryConfiguration());
             modelBuilder.ApplyConfiguration(new TransactionConfiguration());
             modelBuilder.ApplyConfiguration(new UserConfiguration());
+            modelBuilder.ApplyConfiguration(new BudgetConfiguration());
+
+
         }
     }
 } 

@@ -38,7 +38,15 @@ namespace VoxSpend.Data.Entities
         /// Navigation property for related Transactions
         /// </summary>
         [JsonIgnore]
-        public virtual ICollection<Transaction> Transactions { get; set; }
+        public virtual ICollection<Transaction> Transactions { get; set; } = new List<Transaction>();
+
+        /// <summary>
+        /// Navigation property for related Budgets
+        /// </summary>
+        [JsonIgnore]
+        public virtual ICollection<Budget> Budgets { get; set; } = new List<Budget>();
+
+
 
         #endregion
     }

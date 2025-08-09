@@ -2,7 +2,7 @@
  * Date utility functions for the application
  */
 import { DateRange } from "react-day-picker";
-import { format, isValid, parseISO } from "date-fns";
+import { format, isValid } from "date-fns";
 
 /**
  * Converts a string date to Date object safely while preserving the correct date

@@ -2,6 +2,7 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using VoxSpend.Core.AiPrompts;
 using VoxSpend.Core.DTOs;
@@ -22,7 +23,10 @@ namespace VoxSpend.Core.Services
         private readonly IVoiceService _voiceService;
         private readonly IUserService _userService;
 
-        public TransactionProcessingService(IAiService aiService, IVoiceService voiceService, IUserService userService)
+        public TransactionProcessingService(
+            IAiService aiService, 
+            IVoiceService voiceService, 
+            IUserService userService)
         {
             _aiService = aiService ?? throw new ArgumentNullException(nameof(aiService));
             _voiceService = voiceService ?? throw new ArgumentNullException(nameof(voiceService));
@@ -43,6 +47,7 @@ namespace VoxSpend.Core.Services
             if(result != null)
             {
                 result.Currency = user.DefaultCurrency;
+                _logger.Debug("AI processed transaction: {description} on {date}", result.Description, result.TransactionDate);
             }
             return result;
         }
@@ -58,7 +63,20 @@ namespace VoxSpend.Core.Services
             var user = await _userService.GetUserByIdAsync(userId);
             var result = await _aiService.ProcessCollectionAsync<CreateTransactionDto>(text, AiTransactionPrompts.MultipleTransactionsExtraction, 0.0f, 4096);
 
-            return result?.Select(x => { x.Currency = user.DefaultCurrency; return x; }) ?? Enumerable.Empty<CreateTransactionDto>();
+            if (result != null)
+            {
+                // Apply currency to all transactions
+                var processedResult = result.Select(transaction => 
+                {
+                    transaction.Currency = user.DefaultCurrency;
+                    _logger.Debug("AI processed transaction: {description} on {date}", transaction.Description, transaction.TransactionDate);
+                    return transaction;
+                }).ToList();
+                
+                return processedResult;
+            }
+
+            return Enumerable.Empty<CreateTransactionDto>();
         }
 
 
@@ -78,7 +96,49 @@ namespace VoxSpend.Core.Services
             }
 
             var result = await this.ExtractMultipleTransactionsAsync(transcription, userId);
+            
+            // Populate voice processing fields for each transaction
+            if (result != null)
+            {
+                var voiceProvider = _voiceService.GetType().Name.Replace("VoiceService", "").ToLower();
+                
+                foreach (var transaction in result)
+                {
+                    transaction.OriginalVoiceText = transcription;
+                    transaction.ProcessedText = transcription; // Could be enhanced with AI processing
+                    transaction.VoiceProvider = voiceProvider;
+                    transaction.IsVoiceGenerated = true;
+                    transaction.ConfidenceScore = CalculateConfidenceScore(transcription, transaction);
+                }
+            }
+            
             return result;
         }
+
+        /// <summary>
+        /// Calculates confidence score based on transcription quality and transaction extraction
+        /// </summary>
+        private decimal CalculateConfidenceScore(string transcription, CreateTransactionDto transaction)
+        {
+            decimal confidence = 0.5m; // Base confidence
+            
+            // Boost confidence if transaction has clear amount
+            if (transaction.Amount > 0)
+                confidence += 0.2m;
+                
+            // Boost confidence if description is meaningful
+            if (!string.IsNullOrEmpty(transaction.Description) && transaction.Description.Length > 3)
+                confidence += 0.15m;
+                
+            // Boost confidence if transcription is clear (no common transcription errors)
+            if (!transcription.Contains("um") && !transcription.Contains("uh") && transcription.Length > 10)
+                confidence += 0.15m;
+                
+            return Math.Min(confidence, 1.0m);
+        }
+
+
+
+
     }
 }

@@ -67,5 +67,10 @@ namespace VoxSpend.Data.Interfaces.Repositories
         /// </summary>
         /// <returns>IQueryable of entities</returns>
         IQueryable<T> GetQueryable();
+
+        /// <summary>
+        /// Get entities by user ID (for entities that have UserId property)
+        /// </summary>
+        Task<IEnumerable<T>> GetByUserIdAsync(Guid userId);
     }
 } 

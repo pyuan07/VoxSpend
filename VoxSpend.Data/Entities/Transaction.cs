@@ -41,10 +41,56 @@ namespace VoxSpend.Data.Entities
         [ForeignKey("CategoryId")]
         [JsonIgnore]
         public virtual Category Category { get; set; }
+        
+        [ForeignKey("ParentTransactionId")]
+        [JsonIgnore]
+        public virtual Transaction? ParentTransaction { get; set; }
+        
+        [JsonIgnore]
+        public virtual ICollection<Transaction> ChildTransactions { get; set; } = new List<Transaction>();
 
         [StringLength(500)]
         public string? Notes { get; set; }
 
+        // Voice Processing Fields
+        [StringLength(2000)]
+        public string? OriginalVoiceText { get; set; }
+        
+        [StringLength(2000)] 
+        public string? ProcessedText { get; set; }
+        
+        [Column(TypeName = "decimal(5,2)")]
+        public decimal? ConfidenceScore { get; set; }
+        
+        [StringLength(50)]
+        public string? VoiceProvider { get; set; }
+        
+        [StringLength(1000)]
+        public string? ProcessingErrors { get; set; }
+        
+        public bool IsVoiceGenerated { get; set; } = false;
+
+        // Enhanced Transaction Fields
+        [StringLength(200)]
+        public string? MerchantName { get; set; }
+        
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? TaxAmount { get; set; }
+        
+        [StringLength(200)]
+        public string? Location { get; set; }
+        
+        [StringLength(1000)]
+        public string? Tags { get; set; }  // JSON array
+        
+        public long? ParentTransactionId { get; set; }
+        
+        // Receipt Processing
+        [StringLength(500)]
+        public string? ReceiptImageUrl { get; set; }
+        
+        [StringLength(2000)]
+        public string? ReceiptOcrText { get; set; }
 
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset UpdatedAt { get; set; }

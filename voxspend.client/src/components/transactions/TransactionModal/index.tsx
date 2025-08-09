@@ -70,8 +70,6 @@ const TransactionModal = ({
   // State management
   const [modalState, setModalState] = useState<ModalState>(initialModalState);
   const [localPendingTransactions, setLocalPendingTransactions] = useState<CreateTransactionRequest[]>(pendingTransactions);
-  // Track if voice recording has been initiated
-  const [voiceInitiated, setVoiceInitiated] = useState(false);
 
   // Destructure for readability
   const {
@@ -93,7 +91,6 @@ const TransactionModal = ({
       resetState();
       setLocalPendingTransactions([]);
       setModalState(initialModalState);
-      setVoiceInitiated(false);
     }
   }, [isOpen, resetState]);
 
@@ -235,10 +232,6 @@ const TransactionModal = ({
         });
       }
       
-      // Reset voice initiated state once processing is complete
-      if (!isRecording && !isProcessing) {
-        setVoiceInitiated(false);
-      }
     }, [toast, isRecording, isProcessing])
   };
 
@@ -266,11 +259,9 @@ const TransactionModal = ({
     startVoiceRecording: useCallback(async () => {
       try {
         console.log("Starting voice recording...");
-        setVoiceInitiated(true); // Set voice initiated before starting
         await startRecording();
       } catch (error) {
         console.error("Failed to start recording:", error);
-        setVoiceInitiated(false); // Reset on error
         toast({
           variant: "destructive",
           title: "Recording Failed",
@@ -286,18 +277,20 @@ const TransactionModal = ({
   );
 
   // Show voice recorder when either recording/processing is active OR when voice has been initiated
-  const showVoiceRecorder = isRecording || isProcessing || voiceInitiated;
+  const showVoiceRecorder = isRecording || isProcessing ;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-hidden p-0 flex flex-col">
-        <div className="sticky top-0 z-10 bg-white pt-4 px-6 pb-2 border-b">
+      <DialogContent className="sm:max-w-[550px] w-[95vw] max-w-[95vw] sm:max-w-[550px] modal-content overflow-hidden p-0 flex flex-col m-2 sm:m-auto rounded-2xl sm:rounded-lg border-0 shadow-2xl">
+        <div className="sticky top-0 z-10 bg-white pt-3 sm:pt-4 px-4 sm:px-6 pb-2 border-b rounded-t-2xl sm:rounded-t-lg">
           <DialogHeader>
-            <DialogTitle>{isEditingPendingTx !== null ? "Edit Pending Transaction" : title}</DialogTitle>
+            <DialogTitle className="text-lg sm:text-xl leading-tight">
+              {isEditingPendingTx !== null ? "Edit Transaction" : title}
+            </DialogTitle>
           </DialogHeader>
         </div>
 
-        <div className="p-6 pt-4 overflow-y-auto flex-1">
+        <div className="p-4 sm:p-6 pt-4 overflow-y-auto flex-1 min-h-0 pb-2">
           {/* Success notification */}
           {formSuccess && (
             <div className="bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded flex items-center mb-4">
@@ -318,7 +311,13 @@ const TransactionModal = ({
 
           {/* Voice recording UI - Keep in DOM with display property instead of conditional render */}
           <div style={{ display: showVoiceRecorder ? 'block' : 'none' }}>
-            <VoiceRecorder onTransactionsExtracted={transactionHandlers.addFromVoice} />
+            <VoiceRecorder 
+              onTransactionsExtracted={transactionHandlers.addFromVoice}
+              onCancel={() => {
+                // Just close voice recorder, don't open transaction form
+                // The showVoiceRecorder state will automatically update when recording stops
+              }}
+            />
           </div>
 
           {/* Pending Transactions List */}
@@ -331,6 +330,8 @@ const TransactionModal = ({
               onRemove={transactionHandlers.remove}
               onAddNew={uiHandlers.showNewForm}
               showAddNew={true}
+              isRecording={isRecording}
+              isProcessing={isProcessing}
             />
           )}
           
@@ -339,10 +340,11 @@ const TransactionModal = ({
             <div className="mb-4">
               <Button 
                 onClick={uiHandlers.startVoiceRecording}
-                className="bg-blue-600 hover:bg-blue-700 text-white w-full"
+                className="bg-blue-600 hover:bg-blue-700 text-white w-full h-12 sm:h-10 text-base sm:text-sm font-medium rounded-lg shadow-sm active:scale-[0.98] transition-transform"
+                size="lg"
               >
-                <MicIcon className="h-4 w-4 mr-2" />
-                Start Voice Input
+                <MicIcon className="h-5 w-5 mr-2 sm:h-4 sm:w-4" />
+                <span>Start Voice Input</span>
               </Button>
             </div>
           )}
@@ -368,7 +370,6 @@ const TransactionModal = ({
           onCancel={uiHandlers.cancel}
           onSubmit={transactionHandlers.submitAll}
           isSubmitting={localSubmitting || isSubmitting}
-          isValid={localPendingTransactions.length > 0 && !showNewTransactionForm}
           isEditing={isEditingPendingTx !== null}
         />
       </DialogContent>
