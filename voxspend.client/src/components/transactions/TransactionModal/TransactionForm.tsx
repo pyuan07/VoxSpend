@@ -5,7 +5,8 @@ import {
   CreateTransactionRequest,
   TransactionType,
   CurrencyCodeType,
-  CurrencyCode
+  CurrencyCode,
+  Tag
 } from "../../../types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,10 +20,12 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/ui/date-picker";
+import { TagInput } from "@/components/ui/tag-input";
 import { CheckIcon, ShoppingBag } from "lucide-react";
 import { parseDate, getLocalDateString, toLocalISOString } from "@/lib/dateUtils";
 import CategorySelectModal from "../../categories/CategorySelectModal";
 import { useCategoryStore } from "../../../stores/categoryStore";
+import { useTagStore } from "../../../stores/tagStore";
 import { useTranslation } from "react-i18next";
 
 interface TransactionFormProps {
@@ -43,6 +46,7 @@ interface TransactionFormValues {
   type: TransactionType;
   categoryId: number | string;
   notes?: string;
+  tags?: Tag[];
 }
 
 const TransactionForm = ({
@@ -57,11 +61,19 @@ const TransactionForm = ({
   const { t } = useTranslation();
   // Use category store to get categories for display
   const { categories } = useCategoryStore();
+  
+  // Initialize tag store
+  const { getTags } = useTagStore();
 
   // Local state for category selection
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(
     transaction?.categoryId?.toString()
+  );
+  
+  // Local state for tags
+  const [selectedTags, setSelectedTags] = useState<Tag[]>(
+    (transaction as Transaction)?.tags || []
   );
 
   // Initialize react-hook-form
@@ -83,6 +95,7 @@ const TransactionForm = ({
       notes: transaction?.notes || "",
       currency: (transaction?.currency as CurrencyCodeType) || defaultCurrency,
       type: transaction?.type !== undefined ? transaction.type : TransactionType.Expense,
+      tags: (transaction as Transaction)?.tags || [],
     },
     mode: "onChange",
   });
@@ -102,9 +115,15 @@ const TransactionForm = ({
     }
   };
 
+  // Load tags when component mounts
+  useEffect(() => {
+    getTags();
+  }, [getTags]);
+
   // Reset form when transaction changes
   useEffect(() => {
     if (transaction) {
+      const transactionTags = (transaction as Transaction)?.tags || [];
       reset({
         amount: transaction.amount,
         description: transaction.description,
@@ -115,13 +134,16 @@ const TransactionForm = ({
         notes: transaction.notes || "",
         currency: (transaction.currency as CurrencyCodeType) || defaultCurrency,
         type: transaction.type !== undefined ? transaction.type : TransactionType.Expense,
+        tags: transactionTags,
       });
       setSelectedCategoryId(transaction.categoryId?.toString());
+      setSelectedTags(transactionTags);
     } else {
-      // For new transactions, set the default currency
+      // For new transactions, set the default currency and clear tags
       setValue("currency", defaultCurrency);
+      setSelectedTags([]);
     }
-  }, [transaction, reset, defaultCurrency, setValue]);
+  }, [transaction, reset, defaultCurrency, setValue, getTags]);
   
   // Reset category when transaction type changes
   useEffect(() => {
@@ -150,6 +172,7 @@ const TransactionForm = ({
       amount: parseFloat(formValues.amount.toString()),
       categoryId: Number(formValues.categoryId),
       transactionDate: utcIsoString,
+      tagIds: selectedTags.map(tag => tag.id),
     };
     
     onSubmitTransaction(newTransaction);
@@ -337,6 +360,18 @@ const TransactionForm = ({
               rows={2}
               placeholder="Additional notes about this transaction..."
               {...register("notes")}
+            />
+          </div>
+
+          {/* Tags */}
+          <div className="space-y-2">
+            <Label className="text-foreground">Tags ({t('optional')})</Label>
+            <TagInput
+              value={selectedTags}
+              onChange={setSelectedTags}
+              placeholder="Add tags..."
+              maxTags={5}
+              allowCreate={true}
             />
           </div>
 

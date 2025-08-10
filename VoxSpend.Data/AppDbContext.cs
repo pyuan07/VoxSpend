@@ -24,6 +24,8 @@ namespace VoxSpend.Data
         public DbSet<Transaction> Transactions { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<Budget> Budgets { get; set; }
+        public DbSet<Tag> Tags { get; set; }
+        public DbSet<TransactionTag> TransactionTags { get; set; }
 
 
 
@@ -31,7 +33,7 @@ namespace VoxSpend.Data
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             var currentUserId = Guid.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId) ? userId : Guid.Empty;
-            var entries = ChangeTracker.Entries().Where(e => e.Entity is Transaction || e.Entity is User);
+            var entries = ChangeTracker.Entries().Where(e => e.Entity is Transaction || e.Entity is User || e.Entity is Tag || e.Entity is TransactionTag);
 
             foreach (var entry in entries)
             {
@@ -53,6 +55,24 @@ namespace VoxSpend.Data
                 {
                     user.CreatedAt = DateTimeOffset.UtcNow;
                 }
+                else if (entry.Entity is Tag tag)
+                {
+                    switch (entry.State)
+                    {
+                        case EntityState.Added:
+                            tag.CreatedAt = DateTimeOffset.UtcNow;
+                            tag.UpdatedAt = DateTimeOffset.UtcNow;
+                            break;
+                        case EntityState.Modified:
+                            tag.UpdatedAt = DateTimeOffset.UtcNow;
+                            entry.Property(nameof(Tag.CreatedAt)).IsModified = false;
+                            break;
+                    }
+                }
+                else if (entry.Entity is TransactionTag transactionTag && entry.State == EntityState.Added)
+                {
+                    transactionTag.CreatedAt = DateTimeOffset.UtcNow;
+                }
             }
 
             return base.SaveChangesAsync(cancellationToken);
@@ -67,6 +87,8 @@ namespace VoxSpend.Data
             modelBuilder.ApplyConfiguration(new TransactionConfiguration());
             modelBuilder.ApplyConfiguration(new UserConfiguration());
             modelBuilder.ApplyConfiguration(new BudgetConfiguration());
+            modelBuilder.ApplyConfiguration(new TagConfiguration());
+            modelBuilder.ApplyConfiguration(new TransactionTagConfiguration());
 
 
         }

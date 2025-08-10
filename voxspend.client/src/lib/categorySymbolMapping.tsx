@@ -25,7 +25,12 @@ import {
   ArrowDownToLine,
   PiggyBank,
   HousePlus,
-  ArrowUpFromLine
+  ArrowUpFromLine,
+  Shield,
+  Smartphone,
+  Receipt,
+  CreditCard,
+  Landmark
 } from 'lucide-react';
 
 export interface CategoryIconMapping {
@@ -61,6 +66,13 @@ export const categoryIconMap: CategoryIconMapping = {
   'savings interest': PiggyBank,       // piggy-bank
   'rental income': HousePlus,          // house-plus
   'other income': ArrowUpFromLine,     // banknote-arrow-up (using ArrowUpFromLine)
+
+  // New Categories (IDs 22-26)
+  'insurance': Shield,                 // shield
+  'subscriptions': Smartphone,         // smartphone
+  'taxes': Receipt,                    // receipt
+  'debt payments': CreditCard,         // credit-card
+  'savings': Landmark,                 // landmark (for bank/savings)
   
   // Common aliases and variations
   'food': Utensils,
@@ -82,10 +94,22 @@ export const categoryIconMap: CategoryIconMapping = {
   'beauty': Smile,
   'work': BriefcaseBusiness,
   'investment': TrendingUp,
-  'savings': PiggyBank,
+  'savings': Landmark,
   'rental': HousePlus,
   'income': ArrowUpFromLine,
   'expense': CircleDollarSign,
+  'health insurance': Shield,
+  'auto insurance': Shield,
+  'life insurance': Shield,
+  'netflix': Smartphone,
+  'spotify': Smartphone,
+  'subscription': Smartphone,
+  'tax': Receipt,
+  'taxes': Receipt,
+  'loan': CreditCard,
+  'debt': CreditCard,
+  'payment': CreditCard,
+  'bank': Landmark,
 };
 
 /**

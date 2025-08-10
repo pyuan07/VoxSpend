@@ -5,8 +5,9 @@ import {
 import { useTranslation } from "react-i18next";
 import { formatCurrency } from "../../lib/formatters";
 import { renderCategoryIcon } from "../../lib/categorySymbolMapping";
-import { TransactionType } from "../../types";
+import { TransactionType, Tag } from "../../types";
 import { format } from 'date-fns';
+import { TagList } from "../ui/tag-badge";
 
 interface Transaction {
   id: number;
@@ -21,6 +22,7 @@ interface Transaction {
     color: string;
     symbol?: string;
   };
+  tags?: Tag[];
   isVoiceGenerated?: boolean;
 }
 
@@ -83,6 +85,16 @@ const RecentTransactions = ({ transactions = [] }: RecentTransactionsProps) => {
                             </span>
                           )}
                         </p>
+                        {transaction.tags && transaction.tags.length > 0 && (
+                          <div className="mt-1">
+                            <TagList 
+                              tags={transaction.tags} 
+                              maxVisible={2} 
+                              size="sm" 
+                              showIcon={false}
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className={`text-sm font-medium ${

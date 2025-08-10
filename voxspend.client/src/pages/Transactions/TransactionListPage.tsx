@@ -16,6 +16,7 @@ import { dateRangeToFilterParams } from "@/lib/dateUtils";
 import { formatCurrency } from "@/lib/formatters";
 import { parseDate } from "@/lib/dateUtils";
 import { renderCategoryIcon } from "../../lib/categorySymbolMapping";
+import { TagList } from "../ui/tag-badge";
 
 // Import Shadcn UI components
 import { Button } from "@/components/ui/button";
@@ -169,6 +170,16 @@ const TransactionListItem = ({
           <div className="text-sm text-muted-foreground">{transaction.categoryName}</div>
           {transaction.notes && (
             <div className="text-xs text-muted-foreground">{transaction.notes}</div>
+          )}
+          {transaction.tags && transaction.tags.length > 0 && (
+            <div className="mt-2">
+              <TagList 
+                tags={transaction.tags} 
+                maxVisible={3} 
+                size="sm" 
+                showIcon={false}
+              />
+            </div>
           )}
         </div>
 

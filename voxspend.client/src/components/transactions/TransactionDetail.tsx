@@ -2,11 +2,13 @@ import { Transaction } from "../../types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { TagList } from "@/components/ui/tag-badge";
 import {
   Edit,
   Trash2,
   CalendarDays,
   FileText,
+  Tag as TagIcon,
 } from "lucide-react";
 import { formatDisplayDate } from "@/lib/dateUtils";
 import { formatCurrency } from "@/lib/formatters";
@@ -102,6 +104,15 @@ const TransactionDetail = ({
                   {getTransactionTypeText(transaction, t)}
                 </span>
               </div>
+              {transaction.tags && transaction.tags.length > 0 && (
+                <div className="mb-4">
+                  <TagList 
+                    tags={transaction.tags} 
+                    maxVisible={5}
+                    size="md"
+                  />
+                </div>
+              )}
               <div>
                 {formatCurrencyWithColor(transaction.amount, transaction.type)}
               </div>
@@ -123,6 +134,20 @@ const TransactionDetail = ({
               value={transaction.notes}
               fullWidth
             />
+
+            {transaction.tags && transaction.tags.length > 0 && (
+              <div className="col-span-2 space-y-1">
+                <div className="flex items-center text-muted-foreground text-sm mb-1">
+                  <TagIcon className="h-4 w-4 mr-2" />
+                  Tags
+                </div>
+                <TagList 
+                  tags={transaction.tags} 
+                  maxVisible={10}
+                  size="md"
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-4 border-t border-border mt-6">

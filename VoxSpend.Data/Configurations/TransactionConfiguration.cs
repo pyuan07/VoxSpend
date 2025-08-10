@@ -61,10 +61,7 @@ namespace VoxSpend.Data.Configurations
             builder.Property(t => t.Location)
                 .HasMaxLength(200);
 
-            builder.Property(t => t.Tags)
-                .HasMaxLength(1000);
-
-            // Receipt processing fields
+// Receipt processing fields
             builder.Property(t => t.ReceiptImageUrl)
                 .HasMaxLength(500);
 

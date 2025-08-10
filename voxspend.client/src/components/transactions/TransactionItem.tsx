@@ -10,6 +10,7 @@ import { getCategoryIconElement } from '../../lib/categoryUtils';
 import { renderCategoryIcon } from '../../lib/categorySymbolMapping';
 import { useCurrency } from '../../hooks/useCurrency';
 import { Card, CardContent } from '../ui/card';
+import { TagList } from '../ui/tag-badge';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -18,8 +19,10 @@ interface TransactionItemProps {
   showTime?: boolean;
   showCategory?: boolean;
   showNotes?: boolean;
+  showTags?: boolean;
   className?: string;
   variant?: 'default' | 'compact' | 'detailed';
+  onTagClick?: (tag: any) => void;
 }
 
 export const TransactionItem: React.FC<TransactionItemProps> = ({
@@ -29,8 +32,10 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   showTime = false,
   showCategory = true,
   showNotes = true,
+  showTags = true,
   className = '',
-  variant = 'default'
+  variant = 'default',
+  onTagClick
 }) => {
   const { formatCurrency } = useCurrency();
 
@@ -77,17 +82,28 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
         onClick={handleClick}
         className={`flex items-center justify-between p-2 hover:bg-gray-50 cursor-pointer transition-colors ${className}`}
       >
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2 flex-1">
           {getCategoryDisplay("h-4 w-4")}
-          <div>
-            <div className="text-sm font-medium text-gray-900 truncate max-w-32">
+          <div className="flex-1 min-w-0">
+            <div className="text-sm font-medium text-gray-900 truncate">
               {transaction.description}
             </div>
-            {showCategory && (
-              <div className="text-xs text-gray-500 truncate max-w-32">
-                {transaction.categoryName}
-              </div>
-            )}
+            <div className="flex items-center gap-2 flex-wrap">
+              {showCategory && (
+                <span className="text-xs text-gray-500 truncate">
+                  {transaction.categoryName}
+                </span>
+              )}
+              {showTags && transaction.tags && transaction.tags.length > 0 && (
+                <TagList 
+                  tags={transaction.tags} 
+                  maxVisible={2} 
+                  size="sm" 
+                  showIcon={false}
+                  onTagClick={onTagClick}
+                />
+              )}
+            </div>
           </div>
         </div>
         <div className={`text-sm font-medium ${amountColor}`}>
@@ -124,6 +140,16 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
                 {showNotes && transaction.notes && (
                   <div className="text-xs text-gray-400 mt-1 line-clamp-2">
                     {transaction.notes}
+                  </div>
+                )}
+                {showTags && transaction.tags && transaction.tags.length > 0 && (
+                  <div className="mt-2">
+                    <TagList 
+                      tags={transaction.tags} 
+                      maxVisible={3} 
+                      size="sm" 
+                      onTagClick={onTagClick}
+                    />
                   </div>
                 )}
                 {transaction.isVoiceGenerated && (
@@ -168,6 +194,16 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
             </div>
             {showNotes && transaction.notes && (
               <div className="text-xs text-gray-400 mt-1">{transaction.notes}</div>
+            )}
+            {showTags && transaction.tags && transaction.tags.length > 0 && (
+              <div className="mt-2">
+                <TagList 
+                  tags={transaction.tags} 
+                  maxVisible={3} 
+                  size="sm" 
+                  onTagClick={onTagClick}
+                />
+              </div>
             )}
             {transaction.isVoiceGenerated && (
               <div className="text-xs text-blue-600 mt-1">Voice Generated</div>

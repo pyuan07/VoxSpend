@@ -13,6 +13,7 @@ import ProfilePage from "./pages/Profile/ProfilePage";
 
 import CalendarPage from "./pages/Calendar/CalendarPage";
 import TransactionListPage from "./pages/Transactions/TransactionListPage";
+import TagManagementPage from "./pages/Tags/TagManagementPage";
 
 import TestPage from "./pages/Test/TestPage";
 import { Toaster } from "@/components/ui/toaster";
@@ -36,7 +37,9 @@ function App() {
           {/* Placeholder */}
           {/* Transaction Routes */}
           <Route path="/transactions" element={<TransactionListPage />} />
-
+          
+          {/* Tag Routes */}
+          <Route path="/tags" element={<TagManagementPage />} />
           
           <Route path="/calendar" element={<CalendarPage />} />
           {/* Catch-all */}

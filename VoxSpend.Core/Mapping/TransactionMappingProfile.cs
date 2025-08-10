@@ -25,12 +25,23 @@ namespace VoxSpend.Core.Mapping
                .ForMember(dest => dest.CategoryColor, opt =>
                    opt.MapFrom(src => src.Category.Color))
                .ForMember(dest => dest.CategorySymbol, opt =>
-                   opt.MapFrom(src => src.Category.Symbol));
+                   opt.MapFrom(src => src.Category.Symbol))
+               .ForMember(dest => dest.Tags, opt =>
+                   opt.MapFrom(src => src.TransactionTags.Select(tt => new TagDto
+                   {
+                       Id = tt.Tag.Id,
+                       Name = tt.Tag.Name,
+                       Color = tt.Tag.Color,
+                       Description = tt.Tag.Description,
+                       CreatedAt = tt.Tag.CreatedAt,
+                       UpdatedAt = tt.Tag.UpdatedAt
+                   })));
 
             CreateMap<CreateTransactionDto, Transaction>()
                 .ForMember(dest => dest.Id, opt => opt.Ignore())
                 .ForMember(dest => dest.UserId, opt => opt.Ignore())
                 .ForMember(dest => dest.Category, opt => opt.Ignore())
+                .ForMember(dest => dest.TransactionTags, opt => opt.Ignore())
                 .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
                 .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore())
                 .ForMember(dest => dest.TransactionDate, opt => 

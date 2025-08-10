@@ -24,12 +24,14 @@ namespace VoxSpend.Core.Services
     {
         private readonly ITransactionRepository _transactionRepository;
         private readonly ICategoryService _categoryService;
+        private readonly ITagService _tagService;
         private readonly IMapper _mapper;
 
-        public TransactionService(ITransactionRepository transactionRepository, ICategoryService categoryService, IMapper mapper)
+        public TransactionService(ITransactionRepository transactionRepository, ICategoryService categoryService, ITagService tagService, IMapper mapper)
         {
             _transactionRepository = transactionRepository ?? throw new ArgumentNullException(nameof(transactionRepository));
             _categoryService = categoryService ?? throw new ArgumentNullException(nameof(categoryService));
+            _tagService = tagService ?? throw new ArgumentNullException(nameof(tagService));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         }
 
@@ -44,6 +46,8 @@ namespace VoxSpend.Core.Services
             // Get all transactions for the user - we'll filter by date in memory
             var allUserTransactions = await query
                 .Include(e => e.Category)
+                .Include(e => e.TransactionTags)
+                    .ThenInclude(tt => tt.Tag)
                 .ToListAsync();
 
             // Apply date filtering in memory
@@ -112,6 +116,16 @@ namespace VoxSpend.Core.Services
                 throw new ValidationException($"Category with ID {createTransactionDto.CategoryId} does not exist");
             }
 
+            // Validate tags if provided
+            if (createTransactionDto.TagIds?.Any() == true)
+            {
+                var validTags = await _tagService.GetTagsByIdsAsync(createTransactionDto.TagIds, userId);
+                if (validTags.Count() != createTransactionDto.TagIds.Count)
+                {
+                    throw new ValidationException("One or more tags are invalid or do not exist");
+                }
+            }
+
             var transactionEntity = createTransactionDto.MapTo<CreateTransactionDto, Transaction>(_mapper);
 
             transactionEntity.UserId = userId;
@@ -119,7 +133,15 @@ namespace VoxSpend.Core.Services
             transactionEntity.CategoryId = category.Id;
             transactionEntity.Category = null;
 
-            return await _transactionRepository.AddAsync(transactionEntity);
+            var createdTransaction = await _transactionRepository.AddAsync(transactionEntity);
+
+            // Associate tags if provided
+            if (createTransactionDto.TagIds?.Any() == true)
+            {
+                await _tagService.AssociateTagsWithTransactionAsync(createdTransaction.Id, createTransactionDto.TagIds);
+            }
+
+            return createdTransaction;
         }
 
         public async Task<IEnumerable<Transaction>> CreateTransactionByBatchAsync(IEnumerable<CreateTransactionDto> createTransactionDtos, Guid userId)
@@ -187,12 +209,35 @@ namespace VoxSpend.Core.Services
                 throw new ValidationException($"Category with ID {updateTransactionDto.CategoryId} does not exist or is not accessible");
             }
 
+            // Validate tags if provided
+            if (updateTransactionDto.TagIds?.Any() == true)
+            {
+                var validTags = await _tagService.GetTagsByIdsAsync(updateTransactionDto.TagIds, userId);
+                if (validTags.Count() != updateTransactionDto.TagIds.Count)
+                {
+                    throw new ValidationException("One or more tags are invalid or do not exist");
+                }
+            }
+
             existingTransaction.Amount = updateTransactionDto.Amount;
             existingTransaction.Description = updateTransactionDto.Description;
             existingTransaction.TransactionDate = updateTransactionDto.TransactionDate.ToUniversalTime();
             existingTransaction.Category.Id = updateTransactionDto.CategoryId;
             existingTransaction.Notes = updateTransactionDto.Notes;
             existingTransaction.UpdatedAt = DateTimeOffset.UtcNow;
+
+            // Update tag associations
+            if (updateTransactionDto.TagIds != null)
+            {
+                if (updateTransactionDto.TagIds.Any())
+                {
+                    await _tagService.AssociateTagsWithTransactionAsync(id, updateTransactionDto.TagIds);
+                }
+                else
+                {
+                    await _tagService.RemoveTagsFromTransactionAsync(id);
+                }
+            }
 
             await _transactionRepository.UpdateAsync(existingTransaction);
             return existingTransaction;

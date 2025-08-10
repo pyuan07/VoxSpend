@@ -176,6 +176,47 @@ export interface UpdateCategoryRequest {
   type: TransactionType;
 }
 
+// ==================== Tag Types ====================
+/**
+ * Tag entity matching TagDto
+ */
+export interface Tag {
+  id: number;
+  name: string;
+  description?: string;
+  color: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Create tag request matching CreateTagDto
+ */
+export interface CreateTagRequest {
+  name: string;
+  description?: string;
+  color?: string;
+}
+
+/**
+ * Update tag request matching UpdateTagDto
+ */
+export interface UpdateTagRequest {
+  name: string;
+  description?: string;
+  color: string;
+}
+
+/**
+ * Tag suggestion for autocomplete matching TagSuggestionDto
+ */
+export interface TagSuggestion {
+  id: number;
+  name: string;
+  color: string;
+  usageCount: number;
+}
+
 // ==================== Transaction Types ====================
 /**
  * Transaction types enum matching TransactionType enum
@@ -259,6 +300,7 @@ export interface Transaction {
   categoryColor: string;
   categorySymbol: string;
   notes?: string;
+  tags?: Tag[];
   createdAt: string;
   updatedAt: string;
 }
@@ -274,6 +316,7 @@ export interface CreateTransactionRequest {
   type: TransactionType;
   categoryId: number;
   notes?: string;
+  tagIds?: number[];
 }
 
 /**
@@ -287,6 +330,7 @@ export interface UpdateTransactionRequest {
   type: TransactionType;
   categoryId: number;
   notes?: string;
+  tagIds?: number[];
 }
 
 /**
