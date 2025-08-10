@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { formatDisplayDate } from "@/lib/dateUtils";
 import { formatCurrency } from "@/lib/formatters";
+import { useTranslation } from "react-i18next";
 
 interface TransactionDetailProps {
   transaction: Transaction | undefined;
@@ -25,16 +26,16 @@ const formatCurrencyWithColor = (amount: number, type?: number) => {
   const formattedAmount = formatCurrency(amount);
 
   return isExpense ? (
-    <span className="text-red-600 text-2xl font-bold">-{formattedAmount}</span>
+    <span className="text-red-600 dark:text-red-400 text-2xl font-bold">-{formattedAmount}</span>
   ) : (
-    <span className="text-green-600 text-2xl font-bold">{formattedAmount}</span>
+    <span className="text-green-600 dark:text-green-400 text-2xl font-bold">{formattedAmount}</span>
   );
 };
 
-const getTransactionTypeText = (transaction: Transaction) => {
+const getTransactionTypeText = (transaction: Transaction, t: any) => {
   return transaction.type === 0 || transaction.amount < 0
-    ? "Expense"
-    : "Income";
+    ? t('expense')
+    : t('income');
 };
 
 // Information field component for consistent styling
@@ -55,16 +56,16 @@ const InfoField = ({
 
   return (
     <div className={`space-y-1 ${fullWidth ? "col-span-2" : ""}`}>
-      <div className="flex items-center text-gray-500 text-sm mb-1">
+      <div className="flex items-center text-muted-foreground text-sm mb-1">
         {icon}
         {label}
       </div>
-      {label === "Notes" ? (
-        <div className="bg-gray-50 p-4 rounded-md">
-          <p className="text-base whitespace-pre-wrap">{value}</p>
+      {label.toLowerCase().includes('note') ? (
+        <div className="bg-muted/30 p-4 rounded-md">
+          <p className="text-base text-foreground whitespace-pre-wrap">{value}</p>
         </div>
       ) : (
-        <p className="text-base">{value}</p>
+        <p className="text-base text-foreground">{value}</p>
       )}
     </div>
   );
@@ -77,26 +78,28 @@ const TransactionDetail = ({
   onEdit,
   onDelete,
 }: TransactionDetailProps) => {
+  const { t } = useTranslation();
+  
   if (!transaction) return null;
 
   const isExpense = transaction.type === 0 || transaction.amount < 0;
-  const bgColor = isExpense ? "bg-red-50" : "bg-green-50";
+  const bgColor = isExpense ? "bg-red-50 dark:bg-red-950/20" : "bg-green-50 dark:bg-green-950/20";
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[650px] p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-[650px] p-0 overflow-hidden bg-card border border-border">
         <div className={`w-full p-8 ${bgColor}`}>
           <div className="flex justify-between items-start">
             <div>
-              <h2 className="text-2xl font-bold mb-1">
+              <h2 className="text-2xl font-bold mb-1 text-foreground">
                 {transaction.description}
               </h2>
               <div className="flex items-center gap-2 mb-4">
                 <Badge variant="outline" className="text-sm font-medium">
                   {transaction.categoryName}
                 </Badge>
-                <span className="text-sm text-gray-500">
-                  {getTransactionTypeText(transaction)}
+                <span className="text-sm text-muted-foreground">
+                  {getTransactionTypeText(transaction, t)}
                 </span>
               </div>
               <div>
@@ -106,30 +109,30 @@ const TransactionDetail = ({
           </div>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-6 space-y-6 bg-card">
           <div className="grid grid-cols-2 gap-6">
             <InfoField
               icon={<CalendarDays className="h-4 w-4 mr-2" />}
-              label="Date"
+              label={t('date')}
               value={formatDisplayDate(transaction.transactionDate)}
             />
 
             <InfoField
               icon={<FileText className="h-4 w-4 mr-2" />}
-              label="Notes"
+              label={t('notes')}
               value={transaction.notes}
               fullWidth
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t mt-6">
+          <div className="flex justify-end gap-2 pt-4 border-t border-border mt-6">
             <Button variant="outline" size="sm" onClick={onEdit}>
               <Edit className="h-4 w-4 mr-1" />
-              Edit
+              {t('edit')}
             </Button>
             <Button variant="destructive" size="sm" onClick={onDelete}>
               <Trash2 className="h-4 w-4 mr-1" />
-              Delete
+              {t('delete')}
             </Button>
           </div>
         </div>

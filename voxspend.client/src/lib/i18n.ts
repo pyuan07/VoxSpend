@@ -145,7 +145,87 @@ const resources = {
       amountCurrency: "Amount and currency",
       transactionType: "Transaction type (Income/Expense)",
       categoryInfo: "Category information",
-      voiceIndicator: "Voice generation indicator"
+      voiceIndicator: "Voice generation indicator",
+      
+      // Modal translations
+      voiceInputError: "Voice Input Error",
+      failedToFetchProfile: "Failed to fetch user profile",
+      transactionsSubmittedSuccessfully: "Transactions submitted successfully",
+      failedToSubmitTransactions: "Failed to submit transactions",
+      transactionRemoved: "Transaction Removed",
+      transactionRemovedFromList: "The transaction has been removed from the list",
+      transactionUpdated: "Transaction Updated",
+      transactionUpdatedSuccessfully: "The transaction has been updated successfully",
+      transactionAddedToPendingList: "Transaction added to pending list",
+      transactionAdded: "Transaction Added",
+      newTransactionAddedToList: "New transaction has been added to the list",
+      voiceProcessingComplete: "Voice Processing Complete",
+      added: "Added",
+      fromVoiceInput: "from voice input",
+      noTransactionsDetected: "No transactions were detected in the audio. Please try again.",
+      recordingFailed: "Recording Failed",
+      couldNotStartRecording: "Could not start recording. Please check microphone permissions.",
+      startVoiceInput: "Start Voice Input",
+      failedToUpdateTransaction: "Failed to update transaction",
+      notes: "Notes",
+      edit: "Edit",
+      
+      // Form translations
+      selectType: "Select type",
+      selectCategory: "Select a category",
+      optional: "Optional",
+      cancelEdit: "Cancel Edit",
+      updateTransaction: "Update Transaction",
+      
+      // Pending transactions
+      pendingTransactions: "Pending Transactions",
+      noPendingTransactions: "No Pending Transactions",
+      expandFirst: "Expand First",
+      collapseAll: "Collapse All",
+      noCategory: "No category", 
+      noPendingTransactionsYet: "No pending transactions yet",
+      
+      // Pluralization
+      categoriesPlural: "categories",
+      
+      // Footer
+      pending: "Pending",
+      total: "Total",
+      submitAll: "Submit All",
+      
+      // Category modal
+      all: "All",
+      searchCategories: "Search categories...",
+      loadingCategories: "Loading categories...",
+      noCategoriesFound: "No categories found",
+      deselectAll: "Deselect All",
+      clearAll: "Clear All",
+      apply: "Apply",
+      
+      // Category translations
+      categories: {
+        foodanddining: "Food & Dining",
+        transportation: "Transportation", 
+        housing: "Housing",
+        entertainment: "Entertainment",
+        gaming: "Gaming",
+        shopping: "Shopping",
+        utilities: "Utilities",
+        health: "Health",
+        travel: "Travel",
+        education: "Education",
+        giftsanddonations: "Gifts & Donations",
+        personalcare: "Personal Care",
+        otherexpenses: "Other Expenses",
+        salary: "Salary",
+        freelance: "Freelance",
+        investments: "Investments",
+        bonus: "Bonus",
+        refund: "Refund",
+        savingsinterest: "Savings Interest",
+        rentalincome: "Rental Income",
+        otherincome: "Other Income"
+      }
     }
   },
   'zh-CN': {
@@ -289,7 +369,89 @@ const resources = {
       amountCurrency: "金额和货币",
       transactionType: "交易类型（收入/支出）",
       categoryInfo: "分类信息",
-      voiceIndicator: "语音生成指示器"
+      voiceIndicator: "语音生成指示器",
+      
+      // Modal translations
+      voiceInputError: "语音输入错误",
+      failedToFetchProfile: "获取用户档案失败",
+      transactionsSubmittedSuccessfully: "交易提交成功",
+      failedToSubmitTransactions: "提交交易失败",
+      transactionRemoved: "交易已删除",
+      transactionRemovedFromList: "交易已从列表中删除",
+      transactionUpdated: "交易已更新",
+      transactionUpdatedSuccessfully: "交易更新成功",
+      transactionAddedToPendingList: "交易已添加到待处理列表",
+      transactionAdded: "交易已添加",
+      newTransactionAddedToList: "新交易已添加到列表中",
+      voiceProcessingComplete: "语音处理完成",
+      added: "已添加",
+      fromVoiceInput: "来自语音输入",
+      noTransactionsDetected: "音频中未检测到交易。请重试。",
+      recordingFailed: "录音失败",
+      couldNotStartRecording: "无法开始录音。请检查麦克风权限。",
+      startVoiceInput: "开始语音输入",
+      failedToUpdateTransaction: "更新交易失败",
+      notes: "备注",
+      edit: "编辑",
+      
+      // Form translations
+      selectType: "选择类型",
+      selectCategory: "选择分类",
+      optional: "可选",
+      cancelEdit: "取消编辑",
+      updateTransaction: "更新交易",
+      
+      // Pending transactions
+      pendingTransactions: "待处理交易",
+      noPendingTransactions: "无待处理交易",
+      expandFirst: "展开首项",
+      collapseAll: "收起全部",
+      noCategory: "无分类",
+      noPendingTransactionsYet: "暂无待处理交易",
+      
+      // Pluralization
+      categoriesPlural: "个分类",
+      
+      // Footer
+      pending: "待处理",
+      total: "总计",
+      submitAll: "提交全部",
+      
+      // Category modal
+      all: "全部",
+      searchCategories: "搜索分类...",
+      loadingCategories: "加载分类中...",
+      noCategoriesFound: "未找到分类",
+      deselectAll: "取消全选",
+      clearAll: "清除全部",
+      apply: "应用",
+      
+      // Category translations
+      categories: {
+        foodanddining: "餐饮",
+        transportation: "交通", 
+        housing: "住房",
+        entertainment: "娱乐",
+        gaming: "游戏",
+        shopping: "购物",
+        utilities: "水电费",
+        health: "医疗",
+        travel: "旅行",
+        education: "教育",
+        giftsanddonations: "礼品捐赠",
+        personalcare: "个人护理",
+        otherexpenses: "其他支出",
+        salary: "工资",
+        freelance: "自由职业",
+        investments: "投资",
+        bonus: "奖金",
+        refund: "退款",
+        gift: "礼物",
+        
+        savingsinterest: "储蓄利息",
+        rentalincome: "租赁收入",
+        otherincome: "其他收入"
+      }
     }
   },
   'zh-TW': {
@@ -433,7 +595,87 @@ const resources = {
       amountCurrency: "金額和貨幣",
       transactionType: "交易類型（收入/支出）",
       categoryInfo: "分類資訊",
-      voiceIndicator: "語音生成指示器"
+      voiceIndicator: "語音生成指示器",
+      
+      // Modal translations
+      voiceInputError: "語音輸入錯誤",
+      failedToFetchProfile: "獲取用戶檔案失敗",
+      transactionsSubmittedSuccessfully: "交易提交成功",
+      failedToSubmitTransactions: "提交交易失敗",
+      transactionRemoved: "交易已刪除",
+      transactionRemovedFromList: "交易已從列表中刪除",
+      transactionUpdated: "交易已更新",
+      transactionUpdatedSuccessfully: "交易更新成功",
+      transactionAddedToPendingList: "交易已添加到待處理列表",
+      transactionAdded: "交易已添加",
+      newTransactionAddedToList: "新交易已添加到列表中",
+      voiceProcessingComplete: "語音處理完成",
+      added: "已添加",
+      fromVoiceInput: "來自語音輸入",
+      noTransactionsDetected: "音頻中未檢測到交易。請重試。",
+      recordingFailed: "錄音失敗",
+      couldNotStartRecording: "無法開始錄音。請檢查麥克風權限。",
+      startVoiceInput: "開始語音輸入",
+      failedToUpdateTransaction: "更新交易失敗",
+      notes: "備註",
+      edit: "編輯",
+      
+      // Form translations
+      selectType: "選擇類型",
+      selectCategory: "選擇分類",
+      optional: "可選",
+      cancelEdit: "取消編輯",
+      updateTransaction: "更新交易",
+      
+      // Pending transactions
+      pendingTransactions: "待處理交易",
+      noPendingTransactions: "無待處理交易",
+      expandFirst: "展開首項",
+      collapseAll: "收起全部",
+      noCategory: "無分類",
+      noPendingTransactionsYet: "暫無待處理交易",
+      
+      // Pluralization
+      categoriesPlural: "個分類",
+      
+      // Footer
+      pending: "待處理",
+      total: "總計",
+      submitAll: "提交全部",
+      
+      // Category modal
+      all: "全部",
+      searchCategories: "搜尋分類...",
+      loadingCategories: "載入分類中...",
+      noCategoriesFound: "未找到分類",
+      deselectAll: "取消全選",
+      clearAll: "清除全部",
+      apply: "應用",
+      
+      // Category translations
+      categories: {
+        foodanddining: "餐飲",
+        transportation: "交通", 
+        housing: "住房",
+        entertainment: "娛樂",
+        gaming: "遊戲",
+        shopping: "購物",
+        utilities: "水電費",
+        health: "醫療",
+        travel: "旅行",
+        education: "教育",
+        giftsanddonations: "禮品捐贈",
+        personalcare: "個人護理",
+        otherexpenses: "其他支出",
+        salary: "工資",
+        freelance: "自由職業",
+        investments: "投資",
+        bonus: "獎金",
+        refund: "退款",
+        savingsinterest: "儲蓄利息",
+        rentalincome: "租賃收入",
+        otherincome: "其他收入"
+      }
     }
   }
 };

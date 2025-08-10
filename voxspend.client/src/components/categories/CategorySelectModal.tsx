@@ -15,6 +15,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Category, TransactionType } from "@/types";
 import { useCategoryStore } from "@/stores/categoryStore";
 import { ReloadIcon } from "@radix-ui/react-icons";
+import { useTranslation } from "react-i18next";
 
 interface CategorySelectModalProps {
   isOpen: boolean;
@@ -35,8 +36,22 @@ const CategorySelectModal = ({
   multiple = true,
   restrictToType,
 }: CategorySelectModalProps) => {
+  const { t } = useTranslation();
+  
   // Get categories from store
   const { categories, fetchCategories, isLoading } = useCategoryStore();
+  
+  // Category name translation mapping
+  const translateCategoryName = (categoryName: string): string => {
+    const nameKey = categoryName.toLowerCase()
+      .replace(/\s+/g, '')
+      .replace(/&/g, 'and')
+      .replace(/[^\w]/g, '');
+    
+    // Try to get translation, fallback to original name
+    const translated = t(`categories.${nameKey}`, { defaultValue: categoryName });
+    return translated;
+  };
   
   // Local state for selected categories
   const [selected, setSelected] = useState<number[]>([]);
@@ -133,10 +148,10 @@ const CategorySelectModal = ({
   if (isLoading) {
     return (
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent>
+        <DialogContent className="bg-card border border-border">
           <div className="flex justify-center items-center py-8">
-            <ReloadIcon className="h-6 w-6 animate-spin mr-2 text-blue-500" />
-            <span className="text-gray-600">Loading categories...</span>
+            <ReloadIcon className="h-6 w-6 animate-spin mr-2 text-primary" />
+            <span className="text-muted-foreground">{t('loadingCategories')}</span>
           </div>
         </DialogContent>
       </Dialog>
@@ -145,9 +160,9 @@ const CategorySelectModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px] bg-card border border-border">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle className="text-foreground">{title}</DialogTitle>
         </DialogHeader>
         
         {/* Type Tabs - Only show if restrictToType is not provided */}
@@ -159,9 +174,9 @@ const CategorySelectModal = ({
             className="w-full mb-4"
           >
             <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="all">All</TabsTrigger>
-              <TabsTrigger value="0">Expense</TabsTrigger>
-              <TabsTrigger value="1">Income</TabsTrigger>
+              <TabsTrigger value="all">{t('all')}</TabsTrigger>
+              <TabsTrigger value="0">{t('expense')}</TabsTrigger>
+              <TabsTrigger value="1">{t('income')}</TabsTrigger>
             </TabsList>
           </Tabs>
         )}
@@ -169,7 +184,7 @@ const CategorySelectModal = ({
         {/* Search input */}
         <div className="mb-4">
           <Input
-            placeholder="Search categories..."
+            placeholder={t('searchCategories')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full"
@@ -187,11 +202,11 @@ const CategorySelectModal = ({
               />
               <label
                 htmlFor="select-all"
-                className="text-sm font-medium leading-none cursor-pointer select-none"
+                className="text-sm font-medium leading-none cursor-pointer select-none text-foreground"
               >
                 {selected.length === filteredCategories.length && filteredCategories.length > 0
-                  ? "Deselect All"
-                  : "Select All"}
+                  ? t('deselectAll')
+                  : t('selectAll')}
               </label>
             </div>
             
@@ -202,7 +217,7 @@ const CategorySelectModal = ({
                 onClick={handleClearAll}
                 className="text-xs h-7"
               >
-                Clear All
+                {t('clearAll')}
               </Button>
             )}
           </div>
@@ -212,15 +227,15 @@ const CategorySelectModal = ({
         <ScrollArea className="h-[300px]">
           <div className="space-y-2 pr-4">
             {filteredCategories.length === 0 ? (
-              <div className="text-center text-gray-500 py-4">
-                No categories found
+              <div className="text-center text-muted-foreground py-4">
+                {t('noCategoriesFound')}
               </div>
             ) : (
               filteredCategories.map((category) => (
                 <div
                   key={category.id}
-                  className={`flex items-center space-x-2 p-2 rounded-md hover:bg-gray-100 cursor-pointer ${
-                    selected.includes(category.id) ? "bg-gray-50" : ""
+                  className={`flex items-center space-x-2 p-2 rounded-md hover:bg-muted/50 cursor-pointer transition-colors ${
+                    selected.includes(category.id) ? "bg-accent text-accent-foreground" : ""
                   }`}
                   onClick={() => handleCheckboxChange(category.id)}
                 >
@@ -240,16 +255,16 @@ const CategorySelectModal = ({
                       htmlFor={`category-${category.id}`}
                       className="text-sm font-medium leading-none cursor-pointer select-none flex-1"
                     >
-                      {category.name}
+                      {translateCategoryName(category.name)}
                     </label>
                     <span 
                       className={`text-xs ml-auto px-2 py-1 rounded-full ${
                         category.type === 0 
-                          ? "bg-red-100 text-red-700" 
-                          : "bg-green-100 text-green-700"
+                          ? "bg-red-100 dark:bg-red-950/20 text-red-700 dark:text-red-300" 
+                          : "bg-green-100 dark:bg-green-950/20 text-green-700 dark:text-green-300"
                       }`}
                     >
-                      {category.type === 0 ? "Expense" : "Income"}
+                      {category.type === 0 ? t('expense') : t('income')}
                     </span>
                   </div>
                 </div>
@@ -259,16 +274,16 @@ const CategorySelectModal = ({
         </ScrollArea>
 
         {/* Selected count */}
-        <div className="text-sm text-gray-500 my-2">
-          {selected.length} {selected.length === 1 ? "category" : "categories"} selected
+        <div className="text-sm text-muted-foreground my-2">
+          {selected.length} {selected.length === 1 ? t('category') : t('categoriesPlural')} {t('selected')}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('cancel')}
           </Button>
           <Button onClick={handleSave}>
-            Apply
+            {t('apply')}
           </Button>
         </DialogFooter>
       </DialogContent>
