@@ -49,6 +49,12 @@ namespace VoxSpend.Data.Entities
         [JsonIgnore]
         public virtual ICollection<Transaction> ChildTransactions { get; set; } = new List<Transaction>();
 
+        /// <summary>
+        /// Many-to-many relationship with Tags
+        /// </summary>
+        [JsonIgnore]
+        public virtual ICollection<TransactionTag> TransactionTags { get; set; } = new List<TransactionTag>();
+
         [StringLength(500)]
         public string? Notes { get; set; }
 
@@ -77,9 +83,6 @@ namespace VoxSpend.Data.Entities
         
         [StringLength(200)]
         public string? Location { get; set; }
-        
-        [StringLength(1000)]
-        public string? Tags { get; set; }  // JSON array
         
         public long? ParentTransactionId { get; set; }
         

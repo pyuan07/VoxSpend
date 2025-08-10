@@ -33,7 +33,7 @@ namespace VoxSpend.Core.DTOs
         public string? MerchantName { get; set; }
         public decimal? TaxAmount { get; set; }
         public string? Location { get; set; }
-        public string? Tags { get; set; }  // JSON array
+        public List<TagDto> Tags { get; set; } = new List<TagDto>();
         public long? ParentTransactionId { get; set; }
 
         // Receipt Processing
@@ -70,7 +70,7 @@ namespace VoxSpend.Core.DTOs
         public string? MerchantName { get; set; }
         public decimal? TaxAmount { get; set; }
         public string? Location { get; set; }
-        public string? Tags { get; set; }
+        public List<int> TagIds { get; set; } = new List<int>();
         public long? ParentTransactionId { get; set; }
 
         // Receipt Processing
@@ -96,7 +96,7 @@ namespace VoxSpend.Core.DTOs
         public string? MerchantName { get; set; }
         public decimal? TaxAmount { get; set; }
         public string? Location { get; set; }
-        public string? Tags { get; set; }
+        public List<int> TagIds { get; set; } = new List<int>();
         public long? ParentTransactionId { get; set; }
 
         // Receipt Processing

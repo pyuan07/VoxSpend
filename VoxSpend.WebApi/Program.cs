@@ -61,6 +61,7 @@ try
         config.AddMaps(Assembly.GetAssembly(typeof(UserMappingProfile)));
         config.AddMaps(Assembly.GetAssembly(typeof(CategoryMappingProfile))); 
         config.AddMaps(Assembly.GetAssembly(typeof(BudgetMappingProfile)));
+        config.AddMaps(Assembly.GetAssembly(typeof(TagMappingProfile)));
 
 
     });
@@ -103,6 +104,7 @@ try
     builder.Services.AddScoped<IAuthService, AuthService>();
     builder.Services.AddScoped<ITransactionService, TransactionService>();
     builder.Services.AddScoped<ICategoryService, CategoryService>();
+    builder.Services.AddScoped<ITagService, TagService>();
     builder.Services.AddScoped<IUserService, UserService>();
     builder.Services.AddScoped<ITransactionProcessingService, TransactionProcessingService>();
     builder.Services.AddScoped<IBudgetService, BudgetService>();

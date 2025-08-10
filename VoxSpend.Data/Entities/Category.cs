@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 using VoxSpend.Data.Enums;
 
@@ -31,6 +32,12 @@ namespace VoxSpend.Data.Entities
         public TransactionType Type { get; set; }
 
         public bool IsSystem { get; set; }
+
+        /// <summary>
+        /// Interest rate or percentage for this category (e.g., for savings, investments)
+        /// </summary>
+        [Column(TypeName = "decimal(5,4)")]
+        public decimal? InterestRate { get; set; }
 
         public Guid? UserId { get; set; }
         public virtual User? User { get; set; }

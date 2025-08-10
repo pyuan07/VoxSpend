@@ -11,6 +11,7 @@ import EditTransactionModal from '@/components/transactions/EditTransactionModal
 import { useCurrency } from '@/hooks/useCurrency';
 import { useTransactionModals } from '@/hooks/useTransactionModals';
 import { renderCategoryIcon } from '@/lib/categorySymbolMapping';
+import { TagList } from '@/components/ui/tag-badge';
 
 interface DayData {
   date: Date;
@@ -282,6 +283,16 @@ const CalendarPage: React.FC = () => {
                         <div className="text-xs text-muted-foreground">
                           {transaction.categoryName} • {format(new Date(transaction.transactionDate), 'h:mm a')}
                         </div>
+                        {transaction.tags && transaction.tags.length > 0 && (
+                          <div className="mt-1">
+                            <TagList 
+                              tags={transaction.tags} 
+                              maxVisible={2} 
+                              size="sm" 
+                              showIcon={false}
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className={`text-sm font-medium ${

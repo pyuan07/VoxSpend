@@ -8,7 +8,8 @@ const resources = {
     translation: {
       // Navigation
       dashboard: "Dashboard",
-      transactions: "Transactions", 
+      transactions: "Transactions",
+      tags: "Tags",
       calendar: "Calendar",
       profile: "Profile",
       logout: "Logout",
@@ -224,7 +225,12 @@ const resources = {
         refund: "Refund",
         savingsinterest: "Savings Interest",
         rentalincome: "Rental Income",
-        otherincome: "Other Income"
+        otherincome: "Other Income",
+        insurance: "Insurance",
+        subscriptions: "Subscriptions",
+        taxes: "Taxes",
+        debtpayments: "Debt Payments",
+        savings: "Savings"
       }
     }
   },
@@ -233,6 +239,7 @@ const resources = {
       // Navigation
       dashboard: "仪表板",
       transactions: "交易记录",
+      tags: "标签",
       calendar: "日历",
       profile: "个人资料",
       logout: "退出登录",
@@ -319,7 +326,6 @@ const resources = {
       noTransactionsFound: "未找到交易记录",
       adjustFilters: "尝试调整筛选条件或添加新的",
       addNewTransaction: "添加新交易",
-      editTransaction: "编辑交易",
       deleteConfirm: "确定要删除这笔交易吗？",
       failedToDelete: "删除交易失败",
       failedToProcess: "处理交易失败，请重试。",
@@ -446,11 +452,14 @@ const resources = {
         investments: "投资",
         bonus: "奖金",
         refund: "退款",
-        gift: "礼物",
-        
         savingsinterest: "储蓄利息",
         rentalincome: "租赁收入",
-        otherincome: "其他收入"
+        otherincome: "其他收入",
+        insurance: "保险",
+        subscriptions: "订阅服务",
+        taxes: "税务",
+        debtpayments: "债务偿付",
+        savings: "储蓄"
       }
     }
   },
@@ -459,6 +468,7 @@ const resources = {
       // Navigation
       dashboard: "儀表板",
       transactions: "交易記錄",
+      tags: "標籤",
       calendar: "日曆",
       profile: "個人資料",
       logout: "登出",
@@ -545,7 +555,6 @@ const resources = {
       noTransactionsFound: "未找到交易記錄",
       adjustFilters: "嘗試調整篩選條件或新增",
       addNewTransaction: "新增交易",
-      editTransaction: "編輯交易",
       deleteConfirm: "確定要刪除這筆交易嗎？",
       failedToDelete: "刪除交易失敗",
       failedToProcess: "處理交易失敗，請重試。",
@@ -674,7 +683,12 @@ const resources = {
         refund: "退款",
         savingsinterest: "儲蓄利息",
         rentalincome: "租賃收入",
-        otherincome: "其他收入"
+        otherincome: "其他收入",
+        insurance: "保險",
+        subscriptions: "訂閱服務",
+        taxes: "稅務",
+        debtpayments: "債務償付",
+        savings: "儲蓄"
       }
     }
   }
