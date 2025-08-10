@@ -1,10 +1,13 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { CheckIcon } from "@heroicons/react/24/outline";
 
 /**
  * Hero component for authentication pages displaying VoxSpend product features
  */
 const AuthHero: React.FC = () => {
+  const { t } = useTranslation();
+
   return (
     <div className="hidden md:block md:w-1/2 bg-gradient-to-br from-purple-600 via-violet-600 to-blue-500 relative overflow-hidden">
       <div className="absolute top-0 left-0 w-full h-full">
@@ -20,14 +23,14 @@ const AuthHero: React.FC = () => {
           </h1>
 
           <p className="text-white text-lg mb-6">
-            Track and manage your Transactions with voice commands. Our platform
+            Track and manage your {t('transactions')} with voice commands. Our platform
             helps you take control of your financial life with ease.
           </p>
 
           <ul className="text-white space-y-4">
             <li className="flex items-start">
               <CheckIcon className="h-6 w-6 text-white opacity-75 mr-2" />
-              <span>Record Transactions by simply speaking to your device</span>
+              <span>Record {t('transactions')} by simply speaking to your device</span>
             </li>
             <li className="flex items-start">
               <CheckIcon className="h-6 w-6 text-white opacity-75 mr-2" />

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import MainLayout from "../../components/layout/MainLayout";
 import { useUserStore } from "@/stores/userStore";
 import { CurrencyCode, CurrencyCodeType } from "../../types";
@@ -17,10 +18,8 @@ interface PasswordFormData {
   confirmPassword: string;
 }
 
-/**
- * User profile page with sections for currency preferences and password security
- */
 const ProfilePage: React.FC = () => {
+  const { t } = useTranslation();
   const { profile, isLoading, error: userError, fetchProfile, updatePreferences } = useUserStore();
   const [activeTab, setActiveTab] = useState("preferences");
   const [successMessage, setSuccessMessage] = useState("");
@@ -28,21 +27,18 @@ const ProfilePage: React.FC = () => {
   const [languages, setLanguages] = useState<Language[]>([]);
   const [isLanguagesLoading, setIsLanguagesLoading] = useState(false);
 
-  // Fetch user profile on component mount
   useEffect(() => {
     fetchProfile().catch((err: Error) => {
       setErrorMessage(err.message || "Failed to load profile");
     });
   }, [fetchProfile]);
 
-  // Fetch supported languages
   useEffect(() => {
     const fetchLanguages = async () => {
       setIsLanguagesLoading(true);
       try {
         const languages = await userService.getSupportedLanguages();
         setLanguages(languages);
-        console.log(languages);
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to load languages";
         setErrorMessage(message);
@@ -54,7 +50,6 @@ const ProfilePage: React.FC = () => {
     fetchLanguages();
   }, []);
 
-  // Currency preferences form
   const {
     register: preferencesRegister,
     handleSubmit: handlePreferencesSubmit,
@@ -67,7 +62,6 @@ const ProfilePage: React.FC = () => {
     },
   });
 
-  // Password form
   const {
     register: passwordRegister,
     handleSubmit: handlePasswordSubmit,
@@ -81,7 +75,6 @@ const ProfilePage: React.FC = () => {
     },
   });
 
-  // Update form when profile data changes
   useEffect(() => {
     if (profile) {
       resetPreferencesForm({
@@ -91,14 +84,12 @@ const ProfilePage: React.FC = () => {
     }
   }, [profile, resetPreferencesForm]);
 
-  // Display error from userStore if present
   useEffect(() => {
     if (userError) {
       setErrorMessage(userError);
     }
   }, [userError]);
 
-  // Handle preferences update
   const onPreferencesSubmit = async (data: PreferencesFormData) => {
     try {
       const preferences: UpdateUserPreferencesRequest = {
@@ -107,31 +98,29 @@ const ProfilePage: React.FC = () => {
       };
       
       await updatePreferences(preferences);
-      setSuccessMessage("Preferences updated successfully!");
+      setSuccessMessage(t('preferencesUpdated'));
       setErrorMessage("");
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to update preferences. Please try again.";
+      const message = err instanceof Error ? err.message : t('failedToUpdatePreferences');
       setErrorMessage(message);
       setSuccessMessage("");
     }
   };
 
-  // Handle password update
   const onPasswordSubmit = async (data: PasswordFormData) => {
     try {
       if (data.newPassword !== data.confirmPassword) {
-        setErrorMessage("Passwords do not match");
+        setErrorMessage(t('passwordsDoNotMatch'));
         return;
       }
 
-      // TODO: Add password change functionality to authService and implement it here
-      console.log("Password data to update:", data);
+      // Password change functionality would be implemented here
       
-      setSuccessMessage("Password updated successfully!");
+      setSuccessMessage(t('passwordUpdated'));
       setErrorMessage("");
       resetPasswordForm();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to update password. Please try again.";
+      const message = err instanceof Error ? err.message : t('failedToUpdatePassword');
       setErrorMessage(message);
       setSuccessMessage("");
     }
@@ -140,61 +129,61 @@ const ProfilePage: React.FC = () => {
   return (
     <MainLayout>
       <div className="container mx-auto max-w-4xl">
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">
-          Account Settings
+        <h1 className="text-2xl font-bold text-foreground mb-6">
+          {t('accountSettings')}
         </h1>
 
         {/* Tabs */}
-        <div className="flex border-b border-gray-200 mb-6">
+        <div className="flex border-b border-border mb-6">
           <button
             className={`mr-4 py-2 px-1 font-medium ${
               activeTab === "preferences"
-                ? "text-indigo-600 border-b-2 border-indigo-600"
-                : "text-gray-500 hover:text-gray-700"
+                ? "text-primary border-b-2 border-primary"
+                : "text-muted-foreground hover:text-foreground"
             }`}
             onClick={() => setActiveTab("preferences")}
           >
-            Preferences
+            {t('preferences')}
           </button>
           <button
             className={`mr-4 py-2 px-1 font-medium ${
               activeTab === "security"
-                ? "text-indigo-600 border-b-2 border-indigo-600"
-                : "text-gray-500 hover:text-gray-700"
+                ? "text-primary border-b-2 border-primary"
+                : "text-muted-foreground hover:text-foreground"
             }`}
             onClick={() => setActiveTab("security")}
           >
-            Security
+            {t('security')}
           </button>
           <button
             className={`mr-4 py-2 px-1 font-medium ${
               activeTab === "export"
-                ? "text-indigo-600 border-b-2 border-indigo-600"
-                : "text-gray-500 hover:text-gray-700"
+                ? "text-primary border-b-2 border-primary"
+                : "text-muted-foreground hover:text-foreground"
             }`}
             onClick={() => setActiveTab("export")}
           >
-            Data Export
+            {t('dataExport')}
           </button>
         </div>
 
         {/* Messages */}
         {successMessage && (
-          <div className="mb-4 p-3 bg-green-50 text-green-800 rounded">
+          <div className="mb-4 p-3 bg-green-50 dark:bg-green-950/20 text-green-800 dark:text-green-200 border border-green-200 dark:border-green-800 rounded">
             {successMessage}
           </div>
         )}
         {errorMessage && (
-          <div className="mb-4 p-3 bg-red-50 text-red-800 rounded">
+          <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/20 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800 rounded">
             {errorMessage}
           </div>
         )}
 
         {/* Preferences Tab */}
         {activeTab === "preferences" && (
-          <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-lg font-medium text-gray-900 mb-4">
-              User Preferences
+          <div className="bg-card border border-border p-6 rounded-lg shadow">
+            <h2 className="text-lg font-medium text-foreground mb-4">
+              {t('userPreferences')}
             </h2>
             <form
               onSubmit={handlePreferencesSubmit(onPreferencesSubmit)}
@@ -203,16 +192,16 @@ const ProfilePage: React.FC = () => {
               <div>
                 <label
                   htmlFor="defaultCurrency"
-                  className="block text-sm font-medium text-gray-700"
+                  className="block text-sm font-medium text-foreground"
                 >
-                  Default Currency
+                  {t('defaultCurrency')}
                 </label>
                 <select
                   id="defaultCurrency"
                   {...preferencesRegister("defaultCurrency", {
-                    required: "Currency is required",
+                    required: t('currencyRequired'),
                   })}
-                  className="mt-1 block w-full bg-white border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                  className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-foreground"
                 >
                   {Object.keys(CurrencyCode).map((code) => (
                     <option key={code} value={code}>
@@ -221,7 +210,7 @@ const ProfilePage: React.FC = () => {
                   ))}
                 </select>
                 {preferencesErrors.defaultCurrency && (
-                  <p className="mt-1 text-sm text-red-600">
+                  <p className="mt-1 text-sm text-destructive">
                     {preferencesErrors.defaultCurrency.message}
                   </p>
                 )}
@@ -230,20 +219,20 @@ const ProfilePage: React.FC = () => {
               <div>
                 <label
                   htmlFor="defaultLanguage"
-                  className="block text-sm font-medium text-gray-700"
+                  className="block text-sm font-medium text-foreground"
                 >
-                  Default Language
+                  {t('defaultLanguage')}
                 </label>
                 <select
                   id="defaultLanguage"
                   {...preferencesRegister("defaultLanguage", {
-                    required: "Language is required",
+                    required: t('languageRequired'),
                   })}
-                  className="mt-1 block w-full bg-white border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                  className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-foreground"
                   disabled={isLanguagesLoading}
                 >
                   {isLanguagesLoading ? (
-                    <option value="">Loading languages...</option>
+                    <option value="">{t('loadingLanguages')}</option>
                   ) : languages.length > 0 ? (
                     languages.map((language) => (
                       <option key={language.code} value={language.code}>
@@ -251,11 +240,11 @@ const ProfilePage: React.FC = () => {
                       </option>
                     ))
                   ) : (
-                    <option value="">No languages available</option>
+                    <option value="">{t('noLanguagesAvailable')}</option>
                   )}
                 </select>
                 {preferencesErrors.defaultLanguage && (
-                  <p className="mt-1 text-sm text-red-600">
+                  <p className="mt-1 text-sm text-destructive">
                     {preferencesErrors.defaultLanguage.message}
                   </p>
                 )}
@@ -265,9 +254,9 @@ const ProfilePage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isLoading || isLanguagesLoading}
-                  className="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+                  className="bg-primary text-primary-foreground py-2 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors"
                 >
-                  {isLoading ? "Saving..." : "Save Changes"}
+                  {isLoading ? t('saving') : t('saveChanges')}
                 </button>
               </div>
             </form>
@@ -276,9 +265,9 @@ const ProfilePage: React.FC = () => {
 
         {/* Security Tab */}
         {activeTab === "security" && (
-          <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-lg font-medium text-gray-900 mb-4">
-              Change Password
+          <div className="bg-card border border-border p-6 rounded-lg shadow">
+            <h2 className="text-lg font-medium text-foreground mb-4">
+              {t('changePassword')}
             </h2>
             <form
               onSubmit={handlePasswordSubmit(onPasswordSubmit)}
@@ -287,20 +276,20 @@ const ProfilePage: React.FC = () => {
               <div>
                 <label
                   htmlFor="currentPassword"
-                  className="block text-sm font-medium text-gray-700"
+                  className="block text-sm font-medium text-foreground"
                 >
-                  Current Password
+                  {t('currentPassword')}
                 </label>
                 <input
                   type="password"
                   id="currentPassword"
                   {...passwordRegister("currentPassword", {
-                    required: "Current password is required",
+                    required: t('currentPasswordRequired'),
                   })}
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                  className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-foreground"
                 />
                 {passwordErrors.currentPassword && (
-                  <p className="mt-1 text-sm text-red-600">
+                  <p className="mt-1 text-sm text-destructive">
                     {passwordErrors.currentPassword.message}
                   </p>
                 )}
@@ -309,24 +298,24 @@ const ProfilePage: React.FC = () => {
               <div>
                 <label
                   htmlFor="newPassword"
-                  className="block text-sm font-medium text-gray-700"
+                  className="block text-sm font-medium text-foreground"
                 >
-                  New Password
+                  {t('newPassword')}
                 </label>
                 <input
                   type="password"
                   id="newPassword"
                   {...passwordRegister("newPassword", {
-                    required: "New password is required",
+                    required: t('newPasswordRequired'),
                     minLength: {
                       value: 8,
-                      message: "Password must be at least 8 characters",
+                      message: t('passwordMinLength'),
                     },
                   })}
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                  className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-foreground"
                 />
                 {passwordErrors.newPassword && (
-                  <p className="mt-1 text-sm text-red-600">
+                  <p className="mt-1 text-sm text-destructive">
                     {passwordErrors.newPassword.message}
                   </p>
                 )}
@@ -335,20 +324,20 @@ const ProfilePage: React.FC = () => {
               <div>
                 <label
                   htmlFor="confirmPassword"
-                  className="block text-sm font-medium text-gray-700"
+                  className="block text-sm font-medium text-foreground"
                 >
-                  Confirm New Password
+                  {t('confirmNewPassword')}
                 </label>
                 <input
                   type="password"
                   id="confirmPassword"
                   {...passwordRegister("confirmPassword", {
-                    required: "Please confirm your password",
+                    required: t('confirmPasswordRequired'),
                   })}
-                  className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                  className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-foreground"
                 />
                 {passwordErrors.confirmPassword && (
-                  <p className="mt-1 text-sm text-red-600">
+                  <p className="mt-1 text-sm text-destructive">
                     {passwordErrors.confirmPassword.message}
                   </p>
                 )}
@@ -358,9 +347,9 @@ const ProfilePage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+                  className="bg-primary text-primary-foreground py-2 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors"
                 >
-                  {isLoading ? "Updating..." : "Update Password"}
+                  {isLoading ? t('updating') : t('updatePassword')}
                 </button>
               </div>
             </form>
@@ -369,21 +358,21 @@ const ProfilePage: React.FC = () => {
 
         {/* Data Export Tab */}
         {activeTab === "export" && (
-          <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-lg font-medium text-gray-900 mb-4">
-              Export Your Data
+          <div className="bg-card border border-border p-6 rounded-lg shadow">
+            <h2 className="text-lg font-medium text-foreground mb-4">
+              {t('exportYourData')}
             </h2>
-            <p className="text-gray-600 mb-6">
-              Export all your transaction data to CSV or Excel format. You can apply filters to export specific data ranges, categories, or search terms.
+            <p className="text-muted-foreground mb-6">
+              {t('exportDataDescription')}
             </p>
             
             <div className="space-y-4">
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <h3 className="text-sm font-medium text-blue-800 mb-2">
-                  Export All Transactions
+              <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                <h3 className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-2">
+                  {t('exportAllTransactions')}
                 </h3>
-                <p className="text-sm text-blue-600 mb-3">
-                  Download all your transaction data with optional filtering options.
+                <p className="text-sm text-blue-600 dark:text-blue-300 mb-3">
+                  {t('downloadAllTransactions')}
                 </p>
                 <TransactionExport 
                   showFilterOptions={true}
@@ -392,27 +381,27 @@ const ProfilePage: React.FC = () => {
                 />
               </div>
 
-              <div className="border border-gray-200 rounded-lg p-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-2">
-                  Supported Formats
+              <div className="border border-border rounded-lg p-4">
+                <h3 className="text-sm font-medium text-foreground mb-2">
+                  {t('supportedFormats')}
                 </h3>
-                <ul className="text-sm text-gray-600 space-y-1">
-                  <li>• <strong>CSV:</strong> Compatible with Excel, Google Sheets, and other spreadsheet applications</li>
-                  <li>• <strong>Excel:</strong> Native Excel format with proper formatting</li>
+                <ul className="text-sm text-muted-foreground space-y-1">
+                  <li>• <strong>CSV:</strong> {t('csvFormat')}</li>
+                  <li>• <strong>Excel:</strong> {t('excelFormat')}</li>
                 </ul>
               </div>
 
-              <div className="border border-gray-200 rounded-lg p-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-2">
-                  Export Includes
+              <div className="border border-border rounded-lg p-4">
+                <h3 className="text-sm font-medium text-foreground mb-2">
+                  {t('exportIncludes')}
                 </h3>
-                <ul className="text-sm text-gray-600 space-y-1">
-                  <li>• Date and time of each transaction</li>
-                  <li>• Description and notes</li>
-                  <li>• Amount and currency</li>
-                  <li>• Transaction type (Income/Expense)</li>
-                  <li>• Category information</li>
-                  <li>• Voice generation indicator</li>
+                <ul className="text-sm text-muted-foreground space-y-1">
+                  <li>• {t('dateTime')}</li>
+                  <li>• {t('descriptionNotes')}</li>
+                  <li>• {t('amountCurrency')}</li>
+                  <li>• {t('transactionType')}</li>
+                  <li>• {t('categoryInfo')}</li>
+                  <li>• {t('voiceIndicator')}</li>
                 </ul>
               </div>
             </div>

@@ -15,10 +15,12 @@ import CalendarPage from "./pages/Calendar/CalendarPage";
 import TransactionListPage from "./pages/Transactions/TransactionListPage";
 
 import TestPage from "./pages/Test/TestPage";
-import { Toaster } from "@/components/ui/toaster"
+import { Toaster } from "@/components/ui/toaster";
+import { ThemeProvider } from "./contexts/ThemeContext";
 
 function App() {
   return (
+    <ThemeProvider>
       <Router>
         <Routes>
           {/* Auth Routes */}
@@ -42,6 +44,7 @@ function App() {
         </Routes>
         <Toaster />
       </Router>
+    </ThemeProvider>
   );
 }
 
