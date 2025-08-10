@@ -7,6 +7,7 @@ import { useVoiceStore } from "../../../stores/voiceStore";
 import { useUserStore } from "../../../stores/userStore";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CheckIcon, XIcon, MicIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 // Import sub-components
 import TransactionForm from "./TransactionForm";
@@ -50,10 +51,11 @@ const TransactionModal = ({
   onSubmit,
   isSubmitting,
   submitError,
-  title = "Add New Transaction",
+  title,
   defaultCurrency = "USD",
   pendingTransactions = [],
 }: TransactionModalProps) => {
+  const { t } = useTranslation();
   const { profile, fetchProfile } = useUserStore();
   const { 
     isRecording, 
@@ -99,7 +101,7 @@ const TransactionModal = ({
     if (voiceError) {
       toast({
         variant: "destructive",
-        title: "Voice Input Error",
+        title: t('voiceInputError'),
         description: voiceError,
       });
     }
@@ -112,8 +114,8 @@ const TransactionModal = ({
         console.error("Error fetching user profile:", error);
         toast({
           variant: "destructive",
-          title: "Error",
-          description: "Failed to fetch user profile",
+          title: t('error'),
+          description: t('failedToFetchProfile'),
         });
       });
     }
@@ -137,8 +139,8 @@ const TransactionModal = ({
         
         toast({
           variant: "success",
-          title: "Success",
-          description: "Transactions submitted successfully",
+          title: t('success'),
+          description: t('transactionsSubmittedSuccessfully'),
         });
         
         // Close the form and reset state
@@ -147,8 +149,8 @@ const TransactionModal = ({
       } catch (error) {
         toast({
           variant: "destructive",
-          title: "Error",
-          description: error instanceof Error ? error.message : "Failed to submit transactions",
+          title: t('error'),
+          description: error instanceof Error ? error.message : t('failedToSubmitTransactions'),
         });
       } finally {
         updateModalState('localSubmitting', false);
@@ -159,8 +161,8 @@ const TransactionModal = ({
     remove: useCallback((index: number) => {
       setLocalPendingTransactions(prev => prev.filter((_, i) => i !== index));
       toast({
-        title: "Transaction Removed",
-        description: "The transaction has been removed from the list",
+        title: t('transactionRemoved'),
+        description: t('transactionRemovedFromList'),
       });
     }, [toast]),
     
@@ -191,16 +193,16 @@ const TransactionModal = ({
         updateModalState('isEditingPendingTx', null);
         toast({
           variant: "success",
-          title: "Transaction Updated",
-          description: "The transaction has been updated successfully",
+          title: t('transactionUpdated'),
+          description: t('transactionUpdatedSuccessfully'),
         });
       } else {
         // Add new transaction
         setLocalPendingTransactions(prev => [...prev, newTransaction]);
         toast({
           variant: "success",
-          title: "Transaction Added",
-          description: "New transaction has been added to the list",
+          title: t('transactionAdded'),
+          description: t('newTransactionAddedToList'),
         });
       }
       
@@ -221,14 +223,14 @@ const TransactionModal = ({
         
         toast({
           variant: "success",
-          title: "Voice Processing Complete",
-          description: `Added ${transactions.length} ${transactions.length === 1 ? 'transaction' : 'transactions'} from voice input`,
+          title: t('voiceProcessingComplete'),
+          description: `${t('added')} ${transactions.length} ${transactions.length === 1 ? t('transaction') : t('transactions')} ${t('fromVoiceInput')}`,
         });
       } else {
         toast({
           variant: "destructive",
-          title: "No Transactions Found",
-          description: "No transactions were detected in the audio. Please try again.",
+          title: t('noTransactionsFound'),
+          description: t('noTransactionsDetected'),
         });
       }
       
@@ -264,8 +266,8 @@ const TransactionModal = ({
         console.error("Failed to start recording:", error);
         toast({
           variant: "destructive",
-          title: "Recording Failed",
-          description: error instanceof Error ? error.message : "Could not start recording. Please check microphone permissions.",
+          title: t('recordingFailed'),
+          description: error instanceof Error ? error.message : t('couldNotStartRecording'),
         });
       }
     }, [startRecording, toast])
@@ -281,29 +283,29 @@ const TransactionModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[550px] w-[95vw] max-w-[95vw] sm:max-w-[550px] modal-content overflow-hidden p-0 flex flex-col m-2 sm:m-auto rounded-2xl sm:rounded-lg border-0 shadow-2xl">
-        <div className="sticky top-0 z-10 bg-white pt-3 sm:pt-4 px-4 sm:px-6 pb-2 border-b rounded-t-2xl sm:rounded-t-lg">
+      <DialogContent className="sm:max-w-[550px] w-[95vw] max-w-[95vw] sm:max-w-[550px] modal-content overflow-hidden p-0 flex flex-col m-2 sm:m-auto rounded-2xl sm:rounded-lg border border-border shadow-2xl bg-card">
+        <div className="sticky top-0 z-10 bg-card pt-3 sm:pt-4 px-4 sm:px-6 pb-2 border-b border-border rounded-t-2xl sm:rounded-t-lg">
           <DialogHeader>
-            <DialogTitle className="text-lg sm:text-xl leading-tight">
-              {isEditingPendingTx !== null ? "Edit Transaction" : title}
+            <DialogTitle className="text-lg sm:text-xl leading-tight text-foreground">
+              {isEditingPendingTx !== null ? t('editTransaction') : (title || t('addNewTransaction'))}
             </DialogTitle>
           </DialogHeader>
         </div>
 
-        <div className="p-4 sm:p-6 pt-4 overflow-y-auto flex-1 min-h-0 pb-2">
+        <div className="p-4 sm:p-6 pt-4 overflow-y-auto flex-1 min-h-0 pb-2 bg-card">
           {/* Success notification */}
           {formSuccess && (
-            <div className="bg-green-50 border border-green-200 text-green-600 px-4 py-3 rounded flex items-center mb-4">
+            <div className="bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 text-green-600 dark:text-green-200 px-4 py-3 rounded flex items-center mb-4">
               <CheckIcon className="h-4 w-4 mr-2" />
               {isEditingPendingTx !== null 
-                ? "Transaction updated successfully" 
-                : "Transaction added to pending list"}
+                ? t('transactionUpdatedSuccessfully')
+                : t('transactionAddedToPendingList')}
             </div>
           )}
           
           {/* Error notification */}
           {submitError && (
-            <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded flex items-center mb-4">
+            <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-200 px-4 py-3 rounded flex items-center mb-4">
               <XIcon className="h-4 w-4 mr-2" />
               {submitError}
             </div>
@@ -344,7 +346,7 @@ const TransactionModal = ({
                 size="lg"
               >
                 <MicIcon className="h-5 w-5 mr-2 sm:h-4 sm:w-4" />
-                <span>Start Voice Input</span>
+                <span>{t('startVoiceInput')}</span>
               </Button>
             </div>
           )}

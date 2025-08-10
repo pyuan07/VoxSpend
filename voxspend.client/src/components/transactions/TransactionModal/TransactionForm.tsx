@@ -23,6 +23,7 @@ import { CheckIcon, ShoppingBag } from "lucide-react";
 import { parseDate, getLocalDateString, toLocalISOString } from "@/lib/dateUtils";
 import CategorySelectModal from "../../categories/CategorySelectModal";
 import { useCategoryStore } from "../../../stores/categoryStore";
+import { useTranslation } from "react-i18next";
 
 interface TransactionFormProps {
   transaction?: Transaction | CreateTransactionRequest;
@@ -53,6 +54,7 @@ const TransactionForm = ({
   isSubmitting,
   hideTitle = false
 }: TransactionFormProps) => {
+  const { t } = useTranslation();
   // Use category store to get categories for display
   const { categories } = useCategoryStore();
 
@@ -160,17 +162,17 @@ const TransactionForm = ({
 
   return (
     <>
-      <div className={`bg-gray-50 border rounded-md p-4 ${isEditing ? 'border-blue-300 bg-blue-50' : ''}`}>
+      <div className={`bg-muted/30 border border-border rounded-md p-4 ${isEditing ? 'border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-950/20' : ''}`}>
         {!hideTitle && (
-          <h3 className="text-sm font-medium text-gray-500 mb-3">
-            {isEditing ? "Edit Transaction" : "New Transaction"}
+          <h3 className="text-sm font-medium text-muted-foreground mb-3">
+            {isEditing ? t('editTransaction') : t('addNewTransaction')}
           </h3>
         )}
         
         <form className="space-y-4">
           {/* Description */}
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description" className="text-foreground">{t('description')}</Label>
             <Input
               id="description"
               type="text"
@@ -179,17 +181,17 @@ const TransactionForm = ({
                 required: "Description is required",
                 maxLength: { value: 100, message: "Description is too long" },
               })}
-              className={`h-10 ${errors.description ? "border-red-300" : ""}`}
+              className={`h-10 ${errors.description ? "border-destructive" : ""}`}
             />
             {errors.description && (
-              <p className="text-sm text-red-600">{errors.description.message}</p>
+              <p className="text-sm text-destructive">{errors.description.message}</p>
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             {/* Transaction Type */}
             <div className="space-y-2">
-              <Label htmlFor="type">Type</Label>
+              <Label htmlFor="type" className="text-foreground">{t('type')}</Label>
               <Select
                 value={watch("type").toString()}
                 onValueChange={(value) => {
@@ -203,22 +205,22 @@ const TransactionForm = ({
                   id="type" 
                   className={`h-10 ${
                     watch("type") === TransactionType.Expense 
-                      ? 'text-red-600' 
-                      : 'text-green-600'
+                      ? 'text-red-600 dark:text-red-400' 
+                      : 'text-green-600 dark:text-green-400'
                   }`}
                 >
-                  <SelectValue placeholder="Select type" />
+                  <SelectValue placeholder={t('selectType')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={TransactionType.Expense.toString()}>Expense</SelectItem>
-                  <SelectItem value={TransactionType.Income.toString()}>Income</SelectItem>
+                  <SelectItem value={TransactionType.Expense.toString()}>{t('expense')}</SelectItem>
+                  <SelectItem value={TransactionType.Income.toString()}>{t('income')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {/* Category */}
             <div className="space-y-2">
-              <Label htmlFor="category">Category</Label>
+              <Label htmlFor="category" className="text-foreground">{t('category')}</Label>
               <Input 
                 type="hidden" 
                 {...register("categoryId", { 
@@ -227,7 +229,7 @@ const TransactionForm = ({
               />
               <button
                 type="button"
-                className={`flex items-center w-full h-10 px-3 py-2 border rounded-md text-left cursor-pointer hover:bg-gray-50 ${errors.categoryId ? "border-red-300" : ""}`}
+                className={`flex items-center w-full h-10 px-3 py-2 border border-border bg-background rounded-md text-left cursor-pointer hover:bg-muted/50 ${errors.categoryId ? "border-destructive" : ""}`}
                 onClick={() => setIsCategoryModalOpen(true)}
               >
                 {selectedCategory ? (
@@ -238,24 +240,24 @@ const TransactionForm = ({
                     >
                       <ShoppingBag className="h-4 w-4" />
                     </div>
-                    <span className="truncate">{selectedCategory.name}</span>
+                    <span className="truncate text-foreground">{selectedCategory.name}</span>
                   </div>
                 ) : (
-                  <span className="text-gray-500">Select a category</span>
+                  <span className="text-muted-foreground">{t('selectCategory')}</span>
                 )}
               </button>
               {errors.categoryId && (
-                <p className="text-sm text-red-600">{errors.categoryId.message}</p>
+                <p className="text-sm text-destructive">{errors.categoryId.message}</p>
               )}
             </div>
           </div>
 
           {/* Amount */}
           <div className="space-y-2">
-            <Label htmlFor="amount">Amount</Label>
+            <Label htmlFor="amount" className="text-foreground">{t('amount')}</Label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <span className="text-gray-500 min-w-[24px] inline-block text-right">
+                <span className="text-muted-foreground min-w-[24px] inline-block text-right">
                   {CurrencyCode[watch("currency")]?.symbol || '$'}
                 </span>
               </div>
@@ -269,7 +271,7 @@ const TransactionForm = ({
                   min: { value: 0.01, message: "Amount must be greater than 0" },
                   valueAsNumber: true,
                 })}
-                className={`h-10 pl-12 pr-24 ${errors.amount ? "border-red-300" : ""}`}
+                className={`h-10 pl-12 pr-24 ${errors.amount ? "border-destructive" : ""}`}
               />
               <div className="absolute inset-y-0 right-0 flex items-center">
                 <Select
@@ -295,13 +297,13 @@ const TransactionForm = ({
               </div>
             </div>
             {errors.amount && (
-              <p className="text-sm text-red-600">{errors.amount.message}</p>
+              <p className="text-sm text-destructive">{errors.amount.message}</p>
             )}
           </div>
 
           {/* Date */}
           <div className="space-y-2">
-            <Label htmlFor="transactionDate">Date</Label>
+            <Label htmlFor="transactionDate" className="text-foreground">{t('date')}</Label>
             <Input
               type="hidden"
               id="transactionDate"
@@ -309,7 +311,7 @@ const TransactionForm = ({
                 required: "Date is required",
               })}
             />
-            <div className={errors.transactionDate ? "border-red-300" : ""}>
+            <div className={errors.transactionDate ? "border-destructive" : ""}>
               <DatePicker 
                 date={parseDate(watch("transactionDate"))}
                 onSelect={(date: Date) => {
@@ -321,7 +323,7 @@ const TransactionForm = ({
               />
             </div>
             {errors.transactionDate && (
-              <p className="text-sm text-red-600">
+              <p className="text-sm text-destructive">
                 {errors.transactionDate.message}
               </p>
             )}
@@ -329,7 +331,7 @@ const TransactionForm = ({
 
           {/* Notes */}
           <div className="space-y-2">
-            <Label htmlFor="notes">Notes (Optional)</Label>
+            <Label htmlFor="notes" className="text-foreground">{t('notes')} ({t('optional')})</Label>
             <Textarea
               id="notes"
               rows={2}
@@ -348,7 +350,7 @@ const TransactionForm = ({
                   onClick={onCancel}
                   className="flex-1"
                 >
-                  Cancel Edit
+                  {t('cancel')}
                 </Button>
                 <Button
                   type="button"
@@ -358,7 +360,7 @@ const TransactionForm = ({
                   className="flex-1 bg-blue-600 hover:bg-blue-700"
                 >
                   <CheckIcon className="h-4 w-4 mr-2" />
-                  Update Transaction
+                  {t('updateTransaction')}
                 </Button>
               </>
             ) : (
@@ -368,7 +370,7 @@ const TransactionForm = ({
                   variant="outline"
                   onClick={onCancel}
                 >
-                  Cancel
+                  {t('cancel')}
                 </Button>
                 <Button
                   type="button"
@@ -376,7 +378,7 @@ const TransactionForm = ({
                   onClick={handleSubmit}
                   variant="default"
                 >
-                  Add Transaction
+                  {t('addTransaction')}
                 </Button>
               </div>
             )}
@@ -390,7 +392,7 @@ const TransactionForm = ({
         onClose={() => setIsCategoryModalOpen(false)}
         selectedCategoryIds={selectedCategoryId ? [parseInt(selectedCategoryId)] : []}
         onCategoriesSelected={handleCategorySelected}
-        title="Select Category"
+        title={t('selectCategory')}
         multiple={false}
         restrictToType={currentType}
       />

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
 import { formatCurrency } from "@/lib/formatters";
 import { CurrencyCodeType } from "../../../types";
+import { useTranslation } from "react-i18next";
 
 // Add CSS for safe area support if not already added
 
@@ -25,19 +26,20 @@ const TransactionFooter: React.FC<TransactionFooterProps> = ({
   isSubmitting,
   isEditing,
 }) => {
+  const { t } = useTranslation();
   const isSubmitDisabled = pendingTransactionsCount === 0 || isSubmitting || isEditing;
 
   return (
-    <div className="bg-white border-t px-4 sm:px-6 py-4 sm:py-5 pb-6 sm:pb-8 mt-auto safe-area-bottom rounded-b-2xl sm:rounded-b-lg">
+    <div className="bg-card border-t border-border px-4 sm:px-6 py-4 sm:py-5 pb-6 sm:pb-8 mt-auto safe-area-bottom rounded-b-2xl sm:rounded-b-lg">
       {/* Summary info - stack on mobile */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-3 space-y-1 sm:space-y-0">
-        <div className="text-sm font-medium">
-          <span className="text-gray-500">Pending:</span> {pendingTransactionsCount} transaction{pendingTransactionsCount !== 1 ? 's' : ''}
+        <div className="text-sm font-medium text-foreground">
+          <span className="text-muted-foreground">{t('pending')}:</span> {pendingTransactionsCount} {pendingTransactionsCount === 1 ? t('transaction') : t('transactions')}
         </div>
         {pendingTransactionsCount > 0 && (
-          <div className="text-sm font-medium">
-            <span className="text-gray-500">Total:</span>{" "}
-            <span className={`font-semibold ${totalAmount >= 0 ? "text-green-600" : "text-red-600"}`}>
+          <div className="text-sm font-medium text-foreground">
+            <span className="text-muted-foreground">{t('total')}:</span>{" "}
+            <span className={`font-semibold ${totalAmount >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
               {totalAmount >= 0 ? '+' : '-'}{formatCurrency(Math.abs(totalAmount), currency)}
             </span>
           </div>
@@ -52,20 +54,20 @@ const TransactionFooter: React.FC<TransactionFooterProps> = ({
           onClick={onCancel} 
           className="h-11 sm:h-10 text-base sm:text-sm font-medium border-2 active:scale-[0.98] transition-transform"
         >
-          Cancel
+          {t('cancel')}
         </Button>
 
         <Button 
           type="button" 
           onClick={onSubmit}
           disabled={isSubmitDisabled} 
-          className="h-11 sm:h-10 text-base sm:text-sm font-medium bg-green-600 hover:bg-green-700 disabled:bg-gray-400 active:scale-[0.98] transition-transform shadow-sm"
+          className="h-11 sm:h-10 text-base sm:text-sm font-medium bg-green-600 hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700 disabled:bg-muted disabled:text-muted-foreground active:scale-[0.98] transition-transform shadow-sm"
         >
           {isSubmitting && (
             <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
           )}
           <span className="truncate">
-            Submit All ({pendingTransactionsCount})
+            {t('submitAll')} ({pendingTransactionsCount})
           </span>
         </Button>
       </div>

@@ -3,6 +3,7 @@ import { Transaction, UpdateTransactionRequest, CurrencyCodeType } from "../../t
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { XIcon } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
 import TransactionForm from "./TransactionModal/TransactionForm";
 
 interface EditTransactionModalProps {
@@ -22,6 +23,7 @@ const EditTransactionModal = ({
   isSubmitting,
   submitError,
 }: EditTransactionModalProps) => {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [localSubmitting, setLocalSubmitting] = useState(false);
 
@@ -34,15 +36,15 @@ const EditTransactionModal = ({
         await onSubmit(transaction.id, updatedTransaction);
         toast({
           variant: "success",
-          title: "Success",
-          description: "Transaction updated successfully",
+          title: t('success'),
+          description: t('transactionUpdatedSuccessfully'),
         });
         onClose();
       } catch (error) {
         toast({
           variant: "destructive",
-          title: "Error",
-          description: error instanceof Error ? error.message : "Failed to update transaction",
+          title: t('error'),
+          description: error instanceof Error ? error.message : t('failedToUpdateTransaction'),
         });
       } finally {
         setLocalSubmitting(false);
@@ -53,17 +55,17 @@ const EditTransactionModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-hidden p-0 flex flex-col">
-        <div className="sticky top-0 z-10 bg-white pt-4 px-6 pb-2 border-b">
+      <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-hidden p-0 flex flex-col bg-card border border-border">
+        <div className="sticky top-0 z-10 bg-card pt-4 px-6 pb-2 border-b border-border">
           <DialogHeader>
-            <DialogTitle>Edit Transaction</DialogTitle>
+            <DialogTitle className="text-foreground">{t('editTransaction')}</DialogTitle>
           </DialogHeader>
         </div>
 
-        <div className="p-6 pt-4 overflow-y-auto flex-1">
+        <div className="p-6 pt-4 overflow-y-auto flex-1 bg-card">
           {/* Error notification */}
           {submitError && (
-            <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded flex items-center mb-4">
+            <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-200 px-4 py-3 rounded flex items-center mb-4">
               <XIcon className="h-4 w-4 mr-2" />
               {submitError}
             </div>
