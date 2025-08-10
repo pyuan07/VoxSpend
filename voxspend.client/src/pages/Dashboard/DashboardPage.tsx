@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import TransactionSummary from "../../components/dashboard/TransactionSummary";
 import TransactionChart from "../../components/dashboard/TransactionChart";
 import RecentTransactions from "../../components/dashboard/RecentTransactions";
@@ -8,6 +9,7 @@ import { analyticsService, DashboardAnalytics } from "../../services/api/analyti
 import { Loader2Icon } from "lucide-react";
 
 const DashboardPage = () => {
+  const { t } = useTranslation();
   const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,8 +47,8 @@ const DashboardPage = () => {
       <MainLayout>
         <div className="flex items-center justify-center min-h-64">
           <div className="text-center">
-            <Loader2Icon className="h-8 w-8 animate-spin mx-auto mb-4 text-blue-600" />
-            <p className="text-gray-500">Loading dashboard analytics...</p>
+            <Loader2Icon className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
+            <p className="text-muted-foreground">{t('loading')} dashboard analytics...</p>
           </div>
         </div>
       </MainLayout>
@@ -58,12 +60,12 @@ const DashboardPage = () => {
       <MainLayout>
         <div className="flex items-center justify-center min-h-64">
           <div className="text-center">
-            <p className="text-red-600 mb-4">{error}</p>
+            <p className="text-destructive mb-4">{error}</p>
             <button 
               onClick={() => window.location.reload()} 
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+              className="px-4 py-2 bg-primary text-primary-foreground rounded hover:bg-primary/90"
             >
-              Retry
+              {t('retry')}
             </button>
           </div>
         </div>
@@ -74,21 +76,21 @@ const DashboardPage = () => {
   const summaries = analytics ? [
     {
       id: 1,
-      title: "Total Expenses",
+      title: t('totalExpense'),
       amount: analytics.totalExpenses,
       change: analytics.percentageChange,
       period: "from previous period",
     },
     {
       id: 2,
-      title: "Total Income", 
+      title: t('totalIncome'), 
       amount: analytics.totalIncome,
       change: 0, // You can calculate income change similar to expenses if needed
       period: "current period",
     },
     {
       id: 3, 
-      title: "Net Income", 
+      title: t('net') + " " + t('income'), 
       amount: analytics.netIncome,
       change: 0, // Calculate net change if needed
       period: "current period",
@@ -100,9 +102,9 @@ const DashboardPage = () => {
       <div>
         <div className="mb-6 flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">Dashboard</h1>
-            <p className="mt-1 text-sm text-gray-500">
-              {analytics ? `${analytics.period} • ${analytics.transactionCount} transactions` : "Welcome back! Here's an overview of your finances."}
+            <h1 className="text-2xl font-semibold text-foreground">{t('dashboard')}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {analytics ? `${analytics.period} • ${analytics.transactionCount} ${t('transactions')}` : "Welcome back! Here's an overview of your finances."}
             </p>
           </div>
           <ExportTransactions />
@@ -125,13 +127,13 @@ const DashboardPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <TransactionChart 
             type="line" 
-            title="Spending Trends (Last 6 Months)"
+            title={t('monthlyTrend')}
             data={analytics?.monthlyTrends}
             showIncome={true}
           />
           <TransactionChart 
             type="doughnut" 
-            title="Spending by Category"
+            title={t('expensesByCategory')}
             data={analytics?.categoryBreakdown}
           />
         </div>
@@ -140,7 +142,7 @@ const DashboardPage = () => {
         <div className="grid grid-cols-1 mb-6">
           <TransactionChart 
             type="bar" 
-            title="Monthly Income vs Expenses"
+            title={t('monthlyIncomeVsExpenses')}
             data={analytics?.monthlyTrends}
             showIncome={true}
           />

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useTransactionStore } from "../../stores/transactionStore";
 import { useCategoryStore } from "../../stores/categoryStore";
 import {
@@ -63,6 +64,7 @@ const TransactionFilters = ({
   dateRange,
   onOpenCategoryModal,
 }: TransactionFiltersProps) => {
+  const { t } = useTranslation();
   const hasCategoryFilters = filter.categoryIds && filter.categoryIds.length > 0;
   
   return (
@@ -71,11 +73,11 @@ const TransactionFilters = ({
         <div className="flex flex-col md:flex-row gap-6 items-end">
           {/* Search */}
           <div className="w-full md:w-1/4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Search
+            <label className="block text-sm font-medium text-foreground mb-1">
+              {t('search')}
             </label>
             <Input
-              placeholder="Search Transactions..."
+              placeholder={t('search') + ' ' + t('transactions') + '...'}
               value={filter.searchTerm || ""}
               onChange={(e) => onFilterChange("searchTerm", e.target.value)}
               className="w-full"
@@ -84,8 +86,8 @@ const TransactionFilters = ({
 
           {/* Category Button */}
           <div className="w-full md:w-1/5">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Category
+            <label className="block text-sm font-medium text-foreground mb-1">
+              {t('category')}
             </label>
             <Button 
               variant="outline" 
@@ -94,8 +96,8 @@ const TransactionFilters = ({
             >
               <span>
                 {hasCategoryFilters 
-                  ? `${filter.categoryIds?.length} selected` 
-                  : "Select Categories"}
+                  ? `${filter.categoryIds?.length} ${t('selected')}` 
+                  : t('selectCategories')}
               </span>
               <Filter className="h-4 w-4 ml-2" />
             </Button>
@@ -103,8 +105,8 @@ const TransactionFilters = ({
 
           {/* Date Range */}
           <div className="w-full md:w-1/3">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Date Range
+            <label className="block text-sm font-medium text-foreground mb-1">
+              {t('dateRange')}
             </label>
             <DateRangePicker
               dateRange={dateRange}
@@ -115,8 +117,8 @@ const TransactionFilters = ({
 
           {/* Sort Direction */}
           <div className="w-full md:w-1/6">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Order by Date
+            <label className="block text-sm font-medium text-foreground mb-1">
+              {t('orderByDate')}
             </label>
             <Button
               variant="outline"
@@ -125,7 +127,7 @@ const TransactionFilters = ({
               }
               className="w-full justify-center"
             >
-              {filter.sortDescending ? "Descending ↓" : "Ascending ↑"}
+              {filter.sortDescending ? `${t('descending')} ↓` : `${t('ascending')} ↑`}
             </Button>
           </div>
         </div>
@@ -148,7 +150,7 @@ const TransactionListItem = ({
 }: TransactionListItemProps) => (
   <Card
     key={transaction.id}
-    className="cursor-pointer hover:bg-gray-50 transition-colors"
+    className="cursor-pointer hover:bg-muted/50 transition-colors"
     onClick={() => onClick(transaction)}
   >
     <CardContent className="p-4">
@@ -163,23 +165,23 @@ const TransactionListItem = ({
 
         {/* Description and category */}
         <div className="flex-1">
-          <div className="font-medium">{transaction.description}</div>
-          <div className="text-sm text-gray-500">{transaction.categoryName}</div>
+          <div className="font-medium text-foreground">{transaction.description}</div>
+          <div className="text-sm text-muted-foreground">{transaction.categoryName}</div>
           {transaction.notes && (
-            <div className="text-xs text-gray-400">{transaction.notes}</div>
+            <div className="text-xs text-muted-foreground">{transaction.notes}</div>
           )}
         </div>
 
         {/* Amount */}
         <div className="font-medium text-right">
-          <span className={transaction.type === 0 ? "text-red-600" : "text-green-600"}>
+          <span className={transaction.type === 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}>
             {transaction.type === 0 ? "-" : ""}
             <span className="whitespace-nowrap">
               {CurrencyCode[transaction.currency as CurrencyCodeType]?.symbol || '$'}
               {formatCurrency(Math.abs(transaction.amount), transaction.currency as CurrencyCodeType, false)}
             </span>
           </span>
-          <div className="text-xs text-gray-500">{transaction.currency}</div>
+          <div className="text-xs text-muted-foreground">{transaction.currency}</div>
         </div>
       </div>
     </CardContent>
@@ -187,6 +189,8 @@ const TransactionListItem = ({
 );
 
 const TransactionListPage = () => {
+  const { t } = useTranslation();
+  
   // Get state and actions from Zustand store
   const {
     transactions,
@@ -253,9 +257,9 @@ const TransactionListPage = () => {
     const isYesterday = isSameDay(date, yesterday);
 
     if (isToday) {
-      return "TODAY";
+      return t('today').toUpperCase();
     } else if (isYesterday) {
-      return "YESTERDAY";
+      return t('yesterday').toUpperCase();
     } else {
       // Format using date-fns to ensure consistent formatting
       const formattedDate = date.toLocaleDateString("en-US", {
@@ -267,7 +271,7 @@ const TransactionListPage = () => {
       
       return formattedDate;
     }
-  }, []);
+  }, [t]);
 
   // Memoized function to group transactions by day
   const groupTransactionsByDay = useCallback((transactions: Transaction[]): DayGroup[] => {
@@ -441,7 +445,7 @@ const TransactionListPage = () => {
       }
     } catch (err) {
       console.error("Failed to process transaction", err);
-      setSubmitError("Failed to process transaction. Please try again.");
+      setSubmitError(t('failedToProcess'));
     } finally {
       setIsSubmitting(false);
     }
@@ -461,16 +465,16 @@ const TransactionListPage = () => {
   const handleDeleteTransaction = useCallback(async () => {
     if (!selectedTransaction) return;
 
-    if (window.confirm("Are you sure you want to delete this Transaction?")) {
+    if (window.confirm(t('deleteConfirm'))) {
       try {
         await deleteTransaction(selectedTransaction.id);
         handleCloseModals();
       } catch (err) {
-        alert("Failed to delete Transaction");
+        alert(t('failedToDelete'));
         console.error(err);
       }
     }
-  }, [selectedTransaction, deleteTransaction, handleCloseModals]);
+  }, [selectedTransaction, deleteTransaction, handleCloseModals, t]);
 
   // Open edit modal with Transaction data
   const handleEditTransaction = useCallback(() => {
@@ -505,10 +509,10 @@ const TransactionListPage = () => {
     <MainLayout>
       <div className="container mx-auto px-4 py-8">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Transactions</h1>
+          <h1 className="text-2xl font-bold text-foreground">{t('transactions')}</h1>
           <Button onClick={() => setIsAddModalOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" />
-            Add Transaction
+            {t('addTransaction')}
           </Button>
         </div>
 
@@ -535,20 +539,20 @@ const TransactionListPage = () => {
         {/* Transaction List */}
         {isLoading ? (
           <div className="text-center py-6">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto"></div>
-            <p className="mt-2 text-gray-600">Loading Transactions...</p>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+            <p className="mt-2 text-muted-foreground">{t('loadingTransactions')}</p>
           </div>
         ) : error ? (
-          <Card className="bg-red-50 border border-red-200">
+          <Card className="bg-destructive/10 border border-destructive/20">
             <CardContent className="py-4">
-              <p className="text-red-600">{error}</p>
+              <p className="text-destructive">{error}</p>
               <Button
                 variant="outline"
                 onClick={fetchTransactions}
                 className="mt-2"
                 size="sm"
               >
-                Try Again
+                {t('tryAgain')}
               </Button>
             </CardContent>
           </Card>
@@ -556,7 +560,7 @@ const TransactionListPage = () => {
           <Card>
             <CardContent className="py-10 text-center">
               <svg
-                className="w-16 h-16 text-gray-400 mx-auto mb-4"
+                className="w-16 h-16 text-muted-foreground mx-auto mb-4"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -568,14 +572,14 @@ const TransactionListPage = () => {
                   d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
                 />
               </svg>
-              <h3 className="text-lg font-medium text-gray-700 mb-1">
-                No Transactions found
+              <h3 className="text-lg font-medium text-foreground mb-1">
+                {t('noTransactionsFound')}
               </h3>
-              <p className="text-gray-500 mb-3">
-                Try adjusting your filters or add a new Transaction
+              <p className="text-muted-foreground mb-3">
+                {t('adjustFilters')} {t('transaction').toLowerCase()}
               </p>
               <Button onClick={() => setIsAddModalOpen(true)}>
-                Add New Transaction
+                {t('addTransaction')}
               </Button>
             </CardContent>
           </Card>
@@ -596,15 +600,15 @@ const TransactionListPage = () => {
               ).map((group) => (
                 <div key={group.formattedDate} className="space-y-1">
                   {/* Day header with total */}
-                  <div className="bg-gray-100 p-3 rounded-lg flex justify-between items-center">
-                    <div className="font-medium text-gray-700">
+                  <div className="bg-muted/50 p-3 rounded-lg flex justify-between items-center">
+                    <div className="font-medium text-foreground">
                       {group.formattedDate}
                     </div>
                     <div
                       className={`font-bold ${
                         group.totalAmount < 0
-                          ? "text-red-600"
-                          : "text-green-600"
+                          ? "text-red-600 dark:text-red-400"
+                          : "text-green-600 dark:text-green-400"
                       }`}
                     >
                       {group.totalAmount < 0 ? "-" : ""}
@@ -630,11 +634,11 @@ const TransactionListPage = () => {
 
             {/* Pagination */}
             <div className="flex justify-between items-center mt-6">
-              <div className="text-sm text-gray-500">
-                Showing{" "}
-                <span className="font-medium">{transactions.length}</span> of{" "}
+              <div className="text-sm text-muted-foreground">
+                {t('showing')}{" "}
+                <span className="font-medium">{transactions.length}</span> {t('of')}{" "}
                 <span className="font-medium">{pagination.totalCount}</span>{" "}
-                results
+                {t('results')}
               </div>
               <div className="flex space-x-2">
                 <Button
@@ -643,9 +647,9 @@ const TransactionListPage = () => {
                   onClick={() => handlePageChange(pagination.pageNumber - 1)}
                   disabled={pagination.pageNumber === 1}
                 >
-                  Previous
+                  {t('previous')}
                 </Button>
-                <div className="flex items-center px-3 py-1 text-sm bg-white border border-gray-300 rounded-md">
+                <div className="flex items-center px-3 py-1 text-sm bg-card border border-border rounded-md text-foreground">
                   {pagination.pageNumber} / {totalPages}
                 </div>
                 <Button
@@ -654,7 +658,7 @@ const TransactionListPage = () => {
                   onClick={() => handlePageChange(pagination.pageNumber + 1)}
                   disabled={pagination.pageNumber === totalPages}
                 >
-                  Next
+                  {t('next')}
                 </Button>
               </div>
             </div>
@@ -668,7 +672,7 @@ const TransactionListPage = () => {
           onSubmit={handleSubmitTransaction}
           isSubmitting={isSubmitting}
           submitError={submitError}
-          title="Add New Transaction"
+          title={t('addNewTransaction')}
         />
 
         {/* Edit Transaction Modal */}

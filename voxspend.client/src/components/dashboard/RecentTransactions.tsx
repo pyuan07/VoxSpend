@@ -2,6 +2,7 @@ import {
   CurrencyDollarIcon,
   MicrophoneIcon,
 } from "@heroicons/react/24/outline";
+import { useTranslation } from "react-i18next";
 import { formatCurrency } from "../../lib/formatters";
 import { renderCategoryIcon } from "../../lib/categorySymbolMapping";
 import { TransactionType } from "../../types";
@@ -29,32 +30,34 @@ interface RecentTransactionsProps {
 
 
 const RecentTransactions = ({ transactions = [] }: RecentTransactionsProps) => {
+  const { t } = useTranslation();
+
   return (
-    <div className="bg-white shadow rounded-lg">
+    <div className="bg-card border border-border shadow rounded-lg">
       <div className="px-4 py-5 sm:px-6">
-        <h3 className="text-lg leading-6 font-medium text-gray-900">
-          Recent Transactions
+        <h3 className="text-lg leading-6 font-medium text-foreground">
+          {t('recentTransactions')}
         </h3>
-        <p className="mt-1 max-w-2xl text-sm text-gray-500">
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Your latest spending activities
         </p>
       </div>
-      <div className="border-t border-gray-200">
+      <div className="border-t border-border">
         {transactions.length === 0 ? (
           <div className="px-4 py-8 text-center">
-            <CurrencyDollarIcon className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-            <p className="text-gray-500 mb-2">No recent transactions</p>
-            <p className="text-sm text-gray-400">Start recording your expenses to see them here</p>
+            <CurrencyDollarIcon className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <p className="text-muted-foreground mb-2">No recent {t('transactions')}</p>
+            <p className="text-sm text-muted-foreground">Start recording your expenses to see them here</p>
           </div>
         ) : (
-          <ul className="divide-y divide-gray-200">
+          <ul className="divide-y divide-border">
             {transactions.map((transaction) => {
               const isExpense = transaction.type === TransactionType.Expense;
               
               return (
                 <li
                   key={transaction.id}
-                  className="px-4 py-4 sm:px-6 hover:bg-gray-50"
+                  className="px-4 py-4 sm:px-6 hover:bg-muted/50"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
@@ -68,21 +71,25 @@ const RecentTransactions = ({ transactions = [] }: RecentTransactionsProps) => {
                         )}
                       </div>
                       <div className="ml-4">
-                        <p className="text-sm font-medium text-gray-900">
+                        <p className="text-sm font-medium text-foreground">
                           {transaction.description}
                         </p>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-muted-foreground">
                           {transaction.category?.name || 'Uncategorized'} • {' '}
                           {format(new Date(transaction.transactionDate), 'MMM d, yyyy')}
                           {transaction.isVoiceGenerated && (
-                            <span className="ml-2 text-xs text-blue-600">
+                            <span className="ml-2 text-xs text-blue-600 dark:text-blue-400">
                               (Voice Generated)
                             </span>
                           )}
                         </p>
                       </div>
                     </div>
-                    <div className={`text-sm font-medium ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
+                    <div className={`text-sm font-medium ${
+                      isExpense 
+                        ? 'text-red-600 dark:text-red-400' 
+                        : 'text-green-600 dark:text-green-400'
+                    }`}>
                       {isExpense ? '-' : '+'}
                       {formatCurrency(transaction.amount)}
                     </div>
@@ -93,10 +100,10 @@ const RecentTransactions = ({ transactions = [] }: RecentTransactionsProps) => {
           </ul>
         )}
       </div>
-      <div className="px-4 py-4 sm:px-6 border-t border-gray-200">
+      <div className="px-4 py-4 sm:px-6 border-t border-border">
         <div className="flex justify-center">
-          <button className="text-sm font-medium text-primary-600 hover:text-primary-500">
-            View all transactions
+          <button className="text-sm font-medium text-primary hover:text-primary/80">
+            View all {t('transactions')}
           </button>
         </div>
       </div>

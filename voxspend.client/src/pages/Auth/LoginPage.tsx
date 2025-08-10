@@ -1,14 +1,18 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import AuthHero from "../../components/auth/AuthHero";
 import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
 import { useAuthStore } from "@/stores/authStore";
 import { useToast } from "@/hooks/use-toast";
+import { ThemeToggle } from "../../components/ui/theme-toggle";
+import { LanguageSwitcher } from "../../components/ui/language-switcher";
 
 const LoginPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const login = useAuthStore((state) => state.login);
   const getGoogleAuthUrl = useAuthStore((state) => state.getGoogleAuthUrl);
   const handleGoogleCallback = useAuthStore((state) => state.handleGoogleCallback);
@@ -30,7 +34,7 @@ const LoginPage = () => {
       const errorDescription = searchParams.get("error_description") || "OAuth authentication failed";
       console.error("OAuth error:", error, errorDescription);
       toast({
-        title: "Authentication Error",
+        title: t("error"),
         description: errorDescription,
         variant: "destructive",
       });
@@ -45,7 +49,7 @@ const LoginPage = () => {
       handleGoogleCallback(code, redirectUri)
         .then(() => {
           toast({
-            title: "Success!",
+            title: t("success"),
             description: "You have successfully logged in with Google.",
             variant: "success",
           });
@@ -55,7 +59,7 @@ const LoginPage = () => {
         .catch((error) => {
           console.error("Google authentication failed:", error);
           toast({
-            title: "Error",
+            title: t("error"),
             description: error?.message || "Failed to authenticate with Google. Please try again.",
             variant: "destructive",
           });
@@ -63,7 +67,7 @@ const LoginPage = () => {
           navigate("/login", { replace: true });
         });
     }
-  }, [searchParams, handleGoogleCallback, navigate, toast]);
+  }, [searchParams, handleGoogleCallback, navigate, toast, t]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -79,7 +83,7 @@ const LoginPage = () => {
     try {
       await login({ email: formData.email, password: formData.password });
       toast({
-        title: "Success!",
+        title: t("success"),
         description: "You have successfully logged in.",
         variant: "success",
       });
@@ -88,7 +92,7 @@ const LoginPage = () => {
       const errorMessage = error instanceof Error ? error.message : "Login failed. Please try again.";
       setError(errorMessage);
       toast({
-        title: "Error",
+        title: t("error"),
         description: errorMessage,
         variant: "destructive",
       });
@@ -109,7 +113,7 @@ const LoginPage = () => {
     } catch (error) {
       console.error("Failed to get Google auth URL:", error);
       toast({
-        title: "Error",
+        title: t("error"),
         description: error instanceof Error ? error.message : "Failed to initiate Google login. Please try again.",
         variant: "destructive",
       });
@@ -117,29 +121,44 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen">
+    <div className="flex flex-col md:flex-row min-h-screen bg-background">
       {/* Left side - Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center bg-white p-8 md:p-12">
+      <div className="w-full md:w-1/2 flex items-center justify-center bg-card p-8 md:p-12">
         <div className="w-full max-w-md">
+          {/* Theme and Language Controls - Mobile */}
+          <div className="flex justify-between items-center mb-6 md:hidden">
+            <div></div>
+            <div className="flex items-center space-x-2">
+              <ThemeToggle />
+              <LanguageSwitcher />
+            </div>
+          </div>
+
           <div className="flex items-center justify-center mb-6">
             <span className="text-yellow-500 text-3xl mr-2">💹</span>
-            <h2 className="text-2xl font-semibold text-gray-900">
-              Sign in to VoxSpend
+            <h2 className="text-2xl font-semibold text-foreground">
+              {t('signIn')} to VoxSpend
             </h2>
+          </div>
+
+          {/* Theme and Language Controls - Desktop */}
+          <div className="hidden md:flex justify-end items-center mb-6 space-x-2">
+            <ThemeToggle />
+            <LanguageSwitcher />
           </div>
 
           {/* Social Login Buttons */}
           <div className="flex flex-col gap-3 mb-6">
             <button
               onClick={handleGoogleLogin}
-              className="flex items-center justify-center bg-white border border-gray-300 rounded-md py-2 px-4 text-gray-700 hover:bg-gray-50 transition-colors"
+              className="flex items-center justify-center bg-background border border-border rounded-md py-2 px-4 text-foreground hover:bg-muted transition-colors"
             >
               <img
                 src="/images/google-icon.svg"
                 alt="Google"
                 className="w-5 h-5 mr-2"
               />
-              Sign in with Google
+              {t('signIn')} with Google
             </button>
             <button className="flex items-center justify-center bg-[#1DA1F2] text-white rounded-md py-2 px-4 hover:bg-[#1a8cd8] transition-colors">
               <img
@@ -147,22 +166,22 @@ const LoginPage = () => {
                 alt="Twitter"
                 className="w-5 h-5 mr-2"
               />
-              Sign in with Twitter
+              {t('signIn')} with Twitter
             </button>
           </div>
 
           <div className="relative flex items-center justify-center mb-6">
-            <div className="flex-grow border-t border-gray-300"></div>
-            <span className="flex-shrink mx-4 text-gray-500 text-sm">Or</span>
-            <div className="flex-grow border-t border-gray-300"></div>
+            <div className="flex-grow border-t border-border"></div>
+            <span className="flex-shrink mx-4 text-muted-foreground text-sm">Or</span>
+            <div className="flex-grow border-t border-border"></div>
           </div>
 
           {error && (
-            <div className="rounded-md bg-red-50 p-4 mb-4">
+            <div className="rounded-md bg-destructive/10 border border-destructive/20 p-4 mb-4">
               <div className="flex">
-                <ExclamationCircleIcon className="h-5 w-5 text-red-400 mr-2" />
+                <ExclamationCircleIcon className="h-5 w-5 text-destructive mr-2" />
                 <div>
-                  <h3 className="text-sm font-medium text-red-800">{error}</h3>
+                  <h3 className="text-sm font-medium text-destructive">{error}</h3>
                 </div>
               </div>
             </div>
@@ -176,8 +195,8 @@ const LoginPage = () => {
                 type="email"
                 autoComplete="email"
                 required
-                className="block w-full border border-gray-300 rounded-md px-3 py-2.5 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Email address"
+                className="block w-full border border-border rounded-md px-3 py-2.5 bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                placeholder={t('email')}
                 value={formData.email}
                 onChange={handleChange}
               />
@@ -190,21 +209,20 @@ const LoginPage = () => {
                 type="password"
                 autoComplete="current-password"
                 required
-                className="block w-full border border-gray-300 rounded-md px-3 py-2.5 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Password"
+                className="block w-full border border-border rounded-md px-3 py-2.5 bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                placeholder={t('password')}
                 value={formData.password}
                 onChange={handleChange}
               />
             </div>
 
             <div className="flex items-center justify-end">
-
               <div className="text-sm">
                 <Link
                   to="/forgot-password"
-                  className="text-blue-600 hover:text-blue-800 transition-colors"
+                  className="text-primary hover:text-primary/80 transition-colors"
                 >
-                  Forgot your password?
+                  {t('forgotPassword')}
                 </Link>
               </div>
             </div>
@@ -213,17 +231,17 @@ const LoginPage = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full bg-indigo-600 text-white py-2.5 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+                className="w-full bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors disabled:opacity-50"
               >
-                {isLoading ? "Signing in..." : "Sign in"}
+                {isLoading ? t('loading') : t('signIn')}
               </button>
             </div>
           </form>
 
-          <div className="mt-6 text-center text-sm text-gray-500">
-            <span>Don't have an account? </span>
-            <Link to="/register" className="text-blue-600 hover:text-blue-800">
-              Sign up
+          <div className="mt-6 text-center text-sm text-muted-foreground">
+            <span>{t('dontHaveAccount')} </span>
+            <Link to="/register" className="text-primary hover:text-primary/80">
+              {t('signUp')}
             </Link>
           </div>
         </div>

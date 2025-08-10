@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import axios from "axios";
+import "./lib/i18n";
 
 // Check backend health in development mode
 if (import.meta.env.DEV) {
