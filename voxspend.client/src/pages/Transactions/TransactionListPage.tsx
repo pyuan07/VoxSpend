@@ -5,31 +5,27 @@ import { useCategoryStore } from "../../stores/categoryStore";
 import {
   Transaction,
   CreateTransactionRequest,
-  TransactionFilter,
   CurrencyCodeType,
-  CurrencyCode,
   UpdateTransactionRequest,
 } from "../../types";
-import MainLayout from "../../components/layout/MainLayout";
+import { CurrencyCode, getCurrencySymbol } from "../../types/currency";
+import { PageWrapper } from "../../components/common";
 import { DateRange } from "react-day-picker";
 import { dateRangeToFilterParams } from "@/lib/dateUtils";
 import { formatCurrency } from "@/lib/formatters";
 import { parseDate } from "@/lib/dateUtils";
 import { renderCategoryIcon } from "../../lib/categorySymbolMapping";
-import { TagList } from "../ui/tag-badge";
+import { TagList } from "@/components/ui/tag-badge";
 
 // Import Shadcn UI components
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { DateRangePicker } from "@/components/ui/date-range-picker";
 import {
   Plus,
   CreditCard,
   Coffee,
   ShoppingBag,
   DollarSign,
-  Filter,
 } from "lucide-react";
 
 // Import components
@@ -37,6 +33,7 @@ import TransactionDetail from "../../components/transactions/TransactionDetail";
 import CategorySelectModal from "../../components/categories/CategorySelectModal";
 import TransactionModal from "../../components/transactions/TransactionModal";
 import EditTransactionModal from "../../components/transactions/EditTransactionModal";
+import { TransactionFilters } from "../../components/transactions/TransactionFilters";
 
 // Interface for grouped transactions
 interface DayGroup {
@@ -47,95 +44,6 @@ interface DayGroup {
   currency: CurrencyCodeType;
 }
 
-// Extracted filter component for better organization
-interface TransactionFiltersProps {
-  filter: TransactionFilter;
-  onFilterChange: (_name: string, _value: string | number | boolean | undefined) => void;
-  onDateRangeChange: (_range: DateRange | undefined) => void;
-  dateRange: DateRange | undefined;
-  onOpenCategoryModal: () => void;
-  removeCategoryFilter?: (_categoryId: number) => void;
-  clearCategoryFilter?: () => void;
-}
-
-const TransactionFilters = ({ 
-  filter, 
-  onFilterChange, 
-  onDateRangeChange, 
-  dateRange,
-  onOpenCategoryModal,
-}: TransactionFiltersProps) => {
-  const { t } = useTranslation();
-  const hasCategoryFilters = filter.categoryIds && filter.categoryIds.length > 0;
-  
-  return (
-    <Card className="mb-6">
-      <CardContent className="pt-6">
-        <div className="flex flex-col md:flex-row gap-6 items-end">
-          {/* Search */}
-          <div className="w-full md:w-1/4">
-            <label className="block text-sm font-medium text-foreground mb-1">
-              {t('search')}
-            </label>
-            <Input
-              placeholder={t('search') + ' ' + t('transactions') + '...'}
-              value={filter.searchTerm || ""}
-              onChange={(e) => onFilterChange("searchTerm", e.target.value)}
-              className="w-full"
-            />
-          </div>
-
-          {/* Category Button */}
-          <div className="w-full md:w-1/5">
-            <label className="block text-sm font-medium text-foreground mb-1">
-              {t('category')}
-            </label>
-            <Button 
-              variant="outline" 
-              className="w-full justify-between"
-              onClick={onOpenCategoryModal}
-            >
-              <span>
-                {hasCategoryFilters 
-                  ? `${filter.categoryIds?.length} ${t('selected')}` 
-                  : t('selectCategories')}
-              </span>
-              <Filter className="h-4 w-4 ml-2" />
-            </Button>
-          </div>
-
-          {/* Date Range */}
-          <div className="w-full md:w-1/3">
-            <label className="block text-sm font-medium text-foreground mb-1">
-              {t('dateRange')}
-            </label>
-            <DateRangePicker
-              dateRange={dateRange}
-              onRangeChange={onDateRangeChange}
-              className="w-full"
-            />
-          </div>
-
-          {/* Sort Direction */}
-          <div className="w-full md:w-1/6">
-            <label className="block text-sm font-medium text-foreground mb-1">
-              {t('orderByDate')}
-            </label>
-            <Button
-              variant="outline"
-              onClick={() =>
-                onFilterChange("sortDescending", !filter.sortDescending)
-              }
-              className="w-full justify-center"
-            >
-              {filter.sortDescending ? `${t('descending')} ↓` : `${t('ascending')} ↑`}
-            </Button>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
 
 // Extracted transaction list item for better reusability
 interface TransactionListItemProps {
@@ -165,21 +73,21 @@ const TransactionListItem = ({
         </div>
 
         {/* Description and category */}
-        <div className="flex-1">
-          <div className="font-medium text-foreground">{transaction.description}</div>
-          <div className="text-sm text-muted-foreground">{transaction.categoryName}</div>
-          {transaction.notes && (
-            <div className="text-xs text-muted-foreground">{transaction.notes}</div>
-          )}
-          {transaction.tags && transaction.tags.length > 0 && (
-            <div className="mt-2">
+        <div className="flex-1 min-w-0">
+          <div className="font-medium text-foreground truncate">{transaction.description}</div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="text-sm text-muted-foreground">{transaction.categoryName}</div>
+            {transaction.tags && transaction.tags.length > 0 && (
               <TagList 
                 tags={transaction.tags} 
                 maxVisible={3} 
                 size="sm" 
                 showIcon={false}
               />
-            </div>
+            )}
+          </div>
+          {transaction.notes && (
+            <div className="text-xs text-muted-foreground truncate">{transaction.notes}</div>
           )}
         </div>
 
@@ -188,7 +96,7 @@ const TransactionListItem = ({
           <span className={transaction.type === 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}>
             {transaction.type === 0 ? "-" : ""}
             <span className="whitespace-nowrap">
-              {CurrencyCode[transaction.currency as CurrencyCodeType]?.symbol || '$'}
+              {getCurrencySymbol(transaction.currency as CurrencyCode) || '$'}
               {formatCurrency(Math.abs(transaction.amount), transaction.currency as CurrencyCodeType, false)}
             </span>
           </span>
@@ -517,7 +425,7 @@ const TransactionListPage = () => {
   }, [clearCategoryFilter, addCategoryFilter]);
 
   return (
-    <MainLayout>
+    <PageWrapper>
       <div className="container mx-auto px-4 py-8">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold text-foreground">{t('transactions')}</h1>
@@ -624,7 +532,7 @@ const TransactionListPage = () => {
                     >
                       {group.totalAmount < 0 ? "-" : ""}
                       <span className="whitespace-nowrap">
-                        {CurrencyCode[group.currency]?.symbol}
+                        {getCurrencySymbol(group.currency as CurrencyCode)}
                         {formatCurrency(Math.abs(group.totalAmount), group.currency, false)}
                       </span>
                     </div>
@@ -716,7 +624,7 @@ const TransactionListPage = () => {
           </Button>
         </div>
       </div>
-    </MainLayout>
+    </PageWrapper>
   );
 };
 

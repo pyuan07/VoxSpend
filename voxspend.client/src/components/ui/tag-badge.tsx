@@ -43,7 +43,7 @@ export const TagBadge: React.FC<TagBadgeProps> = ({
       title={tag.description || tag.name}
     >
       {showIcon && <TagIcon className={iconSizes[size]} />}
-      <span className="truncate max-w-[120px]">{tag.name}</span>
+      <span className="truncate max-w-[150px]">{tag.name}</span>
     </span>
   );
 };

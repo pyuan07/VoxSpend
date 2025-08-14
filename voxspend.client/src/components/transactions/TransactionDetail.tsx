@@ -104,15 +104,6 @@ const TransactionDetail = ({
                   {getTransactionTypeText(transaction, t)}
                 </span>
               </div>
-              {transaction.tags && transaction.tags.length > 0 && (
-                <div className="mb-4">
-                  <TagList 
-                    tags={transaction.tags} 
-                    maxVisible={5}
-                    size="md"
-                  />
-                </div>
-              )}
               <div>
                 {formatCurrencyWithColor(transaction.amount, transaction.type)}
               </div>

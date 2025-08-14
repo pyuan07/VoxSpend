@@ -5,9 +5,9 @@ import {
   CreateTransactionRequest,
   TransactionType,
   CurrencyCodeType,
-  CurrencyCode,
   Tag
 } from "../../../types";
+import { CurrencyCode, getCurrencySymbol } from "../../../types/currency";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -281,7 +281,7 @@ const TransactionForm = ({
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <span className="text-muted-foreground min-w-[24px] inline-block text-right">
-                  {CurrencyCode[watch("currency")]?.symbol || '$'}
+                  {getCurrencySymbol(watch("currency") as CurrencyCode) || '$'}
                 </span>
               </div>
               <Input

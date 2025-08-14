@@ -226,63 +226,9 @@ export enum TransactionType {
   Income = 1,
 }
 
-/**
- * Currency codes enum
- */
-export const CurrencyCode = {
-  AED: { id: "AED", code: "AED", symbol: "د.إ" }, // United Arab Emirates Dirham
-  AFN: { id: "AFN", code: "AFN", symbol: "؋" }, // Afghan Afghani
-  ALL: { id: "ALL", code: "ALL", symbol: "L" }, // Albanian Lek
-  AMD: { id: "AMD", code: "AMD", symbol: "֏" }, // Armenian Dram
-  ANG: { id: "ANG", code: "ANG", symbol: "ƒ" }, // Netherlands Antillean Guilder
-  AOA: { id: "AOA", code: "AOA", symbol: "Kz" }, // Angolan Kwanza
-  ARS: { id: "ARS", code: "ARS", symbol: "$" }, // Argentine Peso
-  AUD: { id: "AUD", code: "AUD", symbol: "A$" }, // Australian Dollar
-  AWG: { id: "AWG", code: "AWG", symbol: "ƒ" }, // Aruban Florin
-  AZN: { id: "AZN", code: "AZN", symbol: "₼" }, // Azerbaijani Manat
-  BAM: { id: "BAM", code: "BAM", symbol: "KM" }, // Bosnia and Herzegovina Convertible Mark
-  BBD: { id: "BBD", code: "BBD", symbol: "Bds$" }, // Barbadian Dollar
-  BDT: { id: "BDT", code: "BDT", symbol: "৳" }, // Bangladeshi Taka
-  BGN: { id: "BGN", code: "BGN", symbol: "лв" }, // Bulgarian Lev
-  BHD: { id: "BHD", code: "BHD", symbol: ".د.ب" }, // Bahraini Dinar
-  BIF: { id: "BIF", code: "BIF", symbol: "FBu" }, // Burundian Franc
-  BMD: { id: "BMD", code: "BMD", symbol: "BD$" }, // Bermudian Dollar
-  BND: { id: "BND", code: "BND", symbol: "B$" }, // Brunei Dollar
-  BOB: { id: "BOB", code: "BOB", symbol: "Bs." }, // Bolivian Boliviano
-  BRL: { id: "BRL", code: "BRL", symbol: "R$" }, // Brazilian Real
-  BSD: { id: "BSD", code: "BSD", symbol: "B$" }, // Bahamian Dollar
-  BTN: { id: "BTN", code: "BTN", symbol: "Nu." }, // Bhutanese Ngultrum
-  BWP: { id: "BWP", code: "BWP", symbol: "P" }, // Botswana Pula
-  BYN: { id: "BYN", code: "BYN", symbol: "Br" }, // Belarusian Ruble
-  BZD: { id: "BZD", code: "BZD", symbol: "BZ$" }, // Belize Dollar
-  CAD: { id: "CAD", code: "CAD", symbol: "C$" }, // Canadian Dollar
-  CHF: { id: "CHF", code: "CHF", symbol: "CHF" }, // Swiss Franc
-  CNY: { id: "CNY", code: "CNY", symbol: "¥" }, // Chinese Yuan
-  EUR: { id: "EUR", code: "EUR", symbol: "€" }, // Euro
-  GBP: { id: "GBP", code: "GBP", symbol: "£" }, // British Pound Sterling
-  HKD: { id: "HKD", code: "HKD", symbol: "HK$" }, // Hong Kong Dollar
-  INR: { id: "INR", code: "INR", symbol: "₹" }, // Indian Rupee
-  JPY: { id: "JPY", code: "JPY", symbol: "¥" }, // Japanese Yen
-  KRW: { id: "KRW", code: "KRW", symbol: "₩" }, // South Korean Won
-  MYR: { id: "MYR", code: "MYR", symbol: "RM" }, // Malaysian Ringgit
-  NOK: { id: "NOK", code: "NOK", symbol: "kr" }, // Norwegian Krone
-  NZD: { id: "NZD", code: "NZD", symbol: "NZ$" }, // New Zealand Dollar
-  PHP: { id: "PHP", code: "PHP", symbol: "₱" }, // Philippine Peso
-  RUB: { id: "RUB", code: "RUB", symbol: "₽" }, // Russian Ruble
-  SAR: { id: "SAR", code: "SAR", symbol: "ر.س" }, // Saudi Riyal
-  SEK: { id: "SEK", code: "SEK", symbol: "kr" }, // Swedish Krona
-  SGD: { id: "SGD", code: "SGD", symbol: "S$" }, // Singapore Dollar
-  THB: { id: "THB", code: "THB", symbol: "฿" }, // Thai Baht
-  TRY: { id: "TRY", code: "TRY", symbol: "₺" }, // Turkish Lira
-  TWD: { id: "TWD", code: "TWD", symbol: "NT$" }, // New Taiwan Dollar
-  USD: { id: "USD", code: "USD", symbol: "$" }, // United States Dollar
-  VND: { id: "VND", code: "VND", symbol: "₫" }, // Vietnamese Đồng
-  ZAR: { id: "ZAR", code: "ZAR", symbol: "R" } // South African Rand
-} as const;
-
-type CurrencyCodeType = keyof typeof CurrencyCode;
-
-export type { CurrencyCodeType };
+// Re-export currency types from dedicated currency module
+export { CurrencyCode, type CurrencyCodeType, type CurrencyInfo } from './currency';
+export { getCurrencyInfo, getCurrencySymbol, getCurrencyName, getCurrencyDecimalPlaces, isValidCurrencyCode, getAllCurrencies, getCommonCurrencies } from './currency';
 
 /**
  * Transaction entity matching TransactionDto
