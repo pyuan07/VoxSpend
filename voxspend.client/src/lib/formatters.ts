@@ -1,8 +1,9 @@
 /**
  * Utility functions for formatting values
+ * Updated to use standardized currency system
  */
 
-import { CurrencyCode, CurrencyCodeType } from "../types";
+import { CurrencyCode, CurrencyCodeType, getCurrencySymbol, getCurrencyDecimalPlaces } from "../types/currency";
 
 /**
  * Format a number as currency with the specified currency code
@@ -13,16 +14,17 @@ import { CurrencyCode, CurrencyCodeType } from "../types";
  */
 export const formatCurrency = (
   amount: number, 
-  currencyCode: CurrencyCodeType = 'USD',
+  currencyCode: CurrencyCodeType = CurrencyCode.USD,
   includeSymbol: boolean = true
 ): string => {
-  // Get the currency symbol
-  const symbol = CurrencyCode[currencyCode]?.symbol || '$';
+  const currency = currencyCode as CurrencyCode;
+  const symbol = getCurrencySymbol(currency);
+  const decimalPlaces = getCurrencyDecimalPlaces(currency);
   
   // Format the number with the correct decimal places based on currency
   const formatter = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: decimalPlaces,
+    maximumFractionDigits: decimalPlaces,
   });
   
   const formattedAmount = formatter.format(amount);
@@ -36,9 +38,9 @@ export const formatCurrency = (
  * @param currencyCode The currency code (e.g., "USD")
  * @returns The currency symbol (e.g., "$")
  */
-export const getCurrencySymbol = (currencyCode: CurrencyCodeType = "USD"): string => {
-  const currencyObj = CurrencyCode[currencyCode];
-  return currencyObj?.symbol || "$"; // Default to $ if not found
+export const getCurrencySymbolFromCode = (currencyCode: CurrencyCodeType = CurrencyCode.USD): string => {
+  const currency = currencyCode as CurrencyCode;
+  return getCurrencySymbol(currency);
 };
 
 /**

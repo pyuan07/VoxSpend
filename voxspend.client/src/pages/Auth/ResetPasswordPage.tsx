@@ -2,8 +2,12 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ResetPasswordRequest } from "../../types";
 import { useAuthStore } from "@/stores/authStore";
+import { useTranslation } from "react-i18next";
+import { useTheme } from "@/contexts/ThemeContext";
 
 const ResetPasswordPage = () => {
+  const { t } = useTranslation();
+  const { theme } = useTheme();
   const [formData, setFormData] = useState<ResetPasswordRequest>({
     email: "",
     token: "",
@@ -38,7 +42,7 @@ const ResetPasswordPage = () => {
         navigate("/login");
       }, 3000);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to reset password";
+      const errorMessage = err instanceof Error ? err.message : t("failedToResetPassword");
       setError(errorMessage);
     }
   };
@@ -55,12 +59,12 @@ const ResetPasswordPage = () => {
 
   const validateForm = () => {
     if (formData.newPassword !== formData.confirmPassword) {
-      setPasswordError("Passwords do not match");
+      setPasswordError(t("passwordsDoNotMatch"));
       return false;
     }
 
     if (formData.newPassword.length < 6) {
-      setPasswordError("Password must be at least 6 characters");
+      setPasswordError(t("passwordMinLength"));
       return false;
     }
 
@@ -74,31 +78,30 @@ const ResetPasswordPage = () => {
       [name]: value,
     }));
 
-    if (name === "password" || name === "confirmPassword") {
+    if (name === "newPassword" || name === "confirmPassword") {
       setPasswordError("");
     }
   };
 
   if (!formData.token) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-        <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-md">
+      <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
+        <div className="w-full max-w-md rounded-lg bg-white dark:bg-gray-800 p-8 shadow-md">
           <div className="text-center">
             <span className="text-yellow-500 text-3xl mb-4 inline-block">
               💹
             </span>
-            <h2 className="text-2xl font-semibold text-red-600 mb-4">
-              Invalid Reset Link
+            <h2 className="text-2xl font-semibold text-red-600 dark:text-red-400 mb-4">
+              {t("invalidResetLink")}
             </h2>
-            <p className="text-gray-600 mb-6">
-              The password reset link is invalid or has expired. Please request
-              a new password reset link.
+            <p className="text-gray-600 dark:text-gray-300 mb-6">
+              {t("resetLinkExpired")}
             </p>
             <Link
               to="/forgot-password"
               className="inline-block bg-indigo-600 text-white py-2.5 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
             >
-              Request New Link
+              {t("requestNewLink")}
             </Link>
           </div>
         </div>
@@ -109,19 +112,19 @@ const ResetPasswordPage = () => {
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
       {/* Left side - Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center bg-white p-8 md:p-12">
+      <div className="w-full md:w-1/2 flex items-center justify-center bg-white dark:bg-gray-900 p-8 md:p-12">
         <div className="w-full max-w-md">
           <div className="flex items-center justify-center mb-6">
             <span className="text-yellow-500 text-3xl mr-2">💹</span>
-            <h2 className="text-2xl font-semibold text-gray-900">
-              Reset your password
+            <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">
+              {t("resetYourPassword")}
             </h2>
           </div>
 
           {resetSuccess ? (
-            <div className="bg-green-50 border border-green-200 rounded-md p-6 text-center">
+            <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-md p-6 text-center">
               <svg
-                className="h-12 w-12 text-green-500 mx-auto mb-4"
+                className="h-12 w-12 text-green-500 dark:text-green-400 mx-auto mb-4"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -133,32 +136,30 @@ const ResetPasswordPage = () => {
                   d="M5 13l4 4L19 7"
                 />
               </svg>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                Password reset successful!
+              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+                {t("passwordResetSuccessful")}
               </h3>
-              <p className="text-gray-600 mb-4">
-                Your password has been reset successfully. You will be
-                redirected to the login page shortly.
+              <p className="text-gray-600 dark:text-gray-300 mb-4">
+                {t("passwordResetSuccessMessage")}
               </p>
               <Link
                 to="/login"
                 className="inline-block bg-indigo-600 text-white py-2.5 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
               >
-                Sign in now
+                {t("signInNow")}
               </Link>
             </div>
           ) : (
             <>
-              <p className="text-gray-600 mb-6">
-                Please enter your new password below to complete the password
-                reset process.
+              <p className="text-gray-600 dark:text-gray-300 mb-6">
+                {t("resetPasswordInstructions")}
               </p>
 
               {error && (
-                <div className="rounded-md bg-red-50 p-4 mb-4">
+                <div className="rounded-md bg-red-50 dark:bg-red-900/20 p-4 mb-4">
                   <div className="flex">
                     <div className="ml-3">
-                      <h3 className="text-sm font-medium text-red-800">
+                      <h3 className="text-sm font-medium text-red-800 dark:text-red-400">
                         {error}
                       </h3>
                     </div>
@@ -169,15 +170,15 @@ const ResetPasswordPage = () => {
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
                   <input
-                    id="password"
-                    name="password"
+                    id="newPassword"
+                    name="newPassword"
                     type="password"
                     autoComplete="new-password"
                     required
                     className={`block w-full border ${
-                      passwordError ? "border-red-500" : "border-gray-300"
-                    } rounded-md px-3 py-2.5 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
-                    placeholder="New password"
+                      passwordError ? "border-red-500" : "border-gray-300 dark:border-gray-600"
+                    } rounded-md px-3 py-2.5 placeholder-gray-400 dark:placeholder-gray-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+                    placeholder={t("newPassword")}
                     value={formData.newPassword}
                     onChange={handleChange}
                   />
@@ -191,14 +192,14 @@ const ResetPasswordPage = () => {
                     autoComplete="new-password"
                     required
                     className={`block w-full border ${
-                      passwordError ? "border-red-500" : "border-gray-300"
-                    } rounded-md px-3 py-2.5 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
-                    placeholder="Confirm new password"
+                      passwordError ? "border-red-500" : "border-gray-300 dark:border-gray-600"
+                    } rounded-md px-3 py-2.5 placeholder-gray-400 dark:placeholder-gray-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+                    placeholder={t("confirmNewPassword")}
                     value={formData.confirmPassword}
                     onChange={handleChange}
                   />
                   {passwordError && (
-                    <p className="mt-1 text-sm text-red-600">{passwordError}</p>
+                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">{passwordError}</p>
                   )}
                 </div>
 
@@ -208,15 +209,15 @@ const ResetPasswordPage = () => {
                     disabled={isLoading}
                     className="w-full bg-indigo-600 text-white py-2.5 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
                   >
-                    {isLoading ? "Resetting..." : "Reset password"}
+                    {isLoading ? t("resetting") : t("resetPassword")}
                   </button>
                 </div>
               </form>
 
-              <div className="mt-6 text-center text-sm text-gray-500">
-                <span>Remember your password? </span>
-                <Link to="/login" className="text-blue-600 hover:text-blue-800">
-                  Sign in
+              <div className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                <span>{t("rememberPassword")} </span>
+                <Link to="/login" className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                  {t("signIn")}
                 </Link>
               </div>
             </>
@@ -235,12 +236,11 @@ const ResetPasswordPage = () => {
         <div className="relative z-10 h-full flex flex-col justify-center p-12">
           <div className="max-w-md mx-auto">
             <h1 className="text-4xl font-bold text-white mb-6">
-              Create a New Password
+              {t("createNewPassword")}
             </h1>
 
             <p className="text-white text-lg mb-6">
-              You're just one step away from regaining access to your VoxSpend
-              account. Create a strong password to keep your account secure.
+              {t("oneStepAway")}
             </p>
 
             <ul className="text-white space-y-4">
@@ -258,7 +258,7 @@ const ResetPasswordPage = () => {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                <span>Use a strong, unique password</span>
+                <span>{t("useStrongPassword")}</span>
               </li>
               <li className="flex items-start">
                 <svg
@@ -274,7 +274,7 @@ const ResetPasswordPage = () => {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                <span>Combine letters, numbers, and symbols</span>
+                <span>{t("combineCharacters")}</span>
               </li>
               <li className="flex items-start">
                 <svg
@@ -290,7 +290,7 @@ const ResetPasswordPage = () => {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                <span>Avoid using easily guessable information</span>
+                <span>{t("avoidGuessableInfo")}</span>
               </li>
               <li className="flex items-start">
                 <svg
@@ -306,7 +306,7 @@ const ResetPasswordPage = () => {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                <span>Store your password securely</span>
+                <span>{t("storeSecurely")}</span>
               </li>
             </ul>
           </div>

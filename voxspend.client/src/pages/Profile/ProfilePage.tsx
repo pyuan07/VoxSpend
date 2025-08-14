@@ -3,7 +3,8 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import MainLayout from "../../components/layout/MainLayout";
 import { useUserStore } from "@/stores/userStore";
-import { CurrencyCode, CurrencyCodeType } from "../../types";
+import { CurrencyCodeType } from "../../types";
+import { CurrencyCode, getCurrencySymbol } from "../../types/currency";
 import userService, { UpdateUserPreferencesRequest, Language } from "@/services/api/userService";
 import { TransactionExport } from "../../components/transactions/TransactionExport";
 
@@ -205,7 +206,7 @@ const ProfilePage: React.FC = () => {
                 >
                   {Object.keys(CurrencyCode).map((code) => (
                     <option key={code} value={code}>
-                      {code} - {CurrencyCode[code as CurrencyCodeType].symbol}
+                      {code} - {getCurrencySymbol(code as CurrencyCode)}
                     </option>
                   ))}
                 </select>

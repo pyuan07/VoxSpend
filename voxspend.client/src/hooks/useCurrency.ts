@@ -1,10 +1,10 @@
 /**
  * Custom hook for currency-related operations
+ * Updated to use standardized currency system
  */
 
 import { useCallback } from 'react';
-import { CurrencyCodeType } from '../types';
-import { formatCurrency as formatCurrencyUtil, getCurrencySymbol } from '../lib/formatters';
+import { CurrencyCode, CurrencyCodeType, getCurrencySymbol, getCurrencyDecimalPlaces } from '../types/currency';
 import { useAuthStore } from '../stores/authStore';
 
 export const useCurrency = () => {
@@ -18,8 +18,17 @@ export const useCurrency = () => {
     currencyCode?: CurrencyCodeType,
     includeSymbol: boolean = true
   ): string => {
-    const currency = currencyCode || (user?.defaultCurrency as CurrencyCodeType) || 'USD';
-    return formatCurrencyUtil(amount, currency, includeSymbol);
+    const currency = (currencyCode || user?.defaultCurrency || 'USD') as CurrencyCode;
+    const decimalPlaces = getCurrencyDecimalPlaces(currency);
+    const symbol = getCurrencySymbol(currency);
+    
+    // Format the number with appropriate decimal places
+    const formattedAmount = new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: decimalPlaces,
+      maximumFractionDigits: decimalPlaces,
+    }).format(amount);
+
+    return includeSymbol ? `${symbol}${formattedAmount}` : formattedAmount;
   }, [user?.defaultCurrency]);
 
   /**
@@ -28,7 +37,7 @@ export const useCurrency = () => {
   const getCurrencySymbolFor = useCallback((
     currencyCode?: CurrencyCodeType
   ): string => {
-    const currency = currencyCode || (user?.defaultCurrency as CurrencyCodeType) || 'USD';
+    const currency = (currencyCode || user?.defaultCurrency || 'USD') as CurrencyCode;
     return getCurrencySymbol(currency);
   }, [user?.defaultCurrency]);
 
@@ -57,12 +66,29 @@ export const useCurrency = () => {
   /**
    * Get user's default currency
    */
-  const defaultCurrency = user?.defaultCurrency as CurrencyCodeType || 'USD';
+  const defaultCurrency = (user?.defaultCurrency || 'USD') as CurrencyCode;
+
+  /**
+   * Check if currency code is valid
+   */
+  const isValidCurrencyCode = useCallback((code: string): code is CurrencyCode => {
+    return Object.values(CurrencyCode).includes(code as CurrencyCode);
+  }, []);
+
+  /**
+   * Parse currency amount from string
+   */
+  const parseCurrencyAmount = useCallback((value: string): number => {
+    const cleaned = value.replace(/[^\d.-]/g, '');
+    return parseFloat(cleaned) || 0;
+  }, []);
 
   return {
     formatCurrency,
     getCurrencySymbol: getCurrencySymbolFor,
     formatCurrencyWithColor,
     defaultCurrency,
+    isValidCurrencyCode,
+    parseCurrencyAmount,
   };
 };

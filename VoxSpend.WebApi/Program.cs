@@ -251,3 +251,6 @@ finally
     // Ensure to flush and stop internal timers/threads before application exit
     NLog.LogManager.Shutdown();
 }
+
+// Make the implicit Program class public for testing purposes
+public partial class Program { }
