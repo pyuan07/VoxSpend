@@ -9,6 +9,8 @@ namespace VoxSpend.Data.Enums
     public enum TransactionType
     {
         Expense,
-        Income
+        Income,
+        TransferOut, // Money leaving an account via transfer
+        TransferIn   // Money entering an account via transfer
     }
 }

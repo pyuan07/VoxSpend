@@ -10,6 +10,7 @@ using VoxSpend.Data.Interfaces.Repositories;
 using VoxSpend.Data;
 using VoxSpend.Data.Repositories.Implementations;
 using VoxSpend.Data.Repositories.Interfaces;
+using VoxSpend.Data.Converters;
 using NLog;
 using NLog.Web;
 using VoxSpend.Core.Interfaces;
@@ -19,6 +20,7 @@ using VoxSpend.Core.Services.Voices;
 using System.Security.Claims;
 using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Interfaces.Voices;
+using VoxSpend.Data.Entities;
 
 // Initialize NLog
 var logger = NLog.LogManager.Setup()
@@ -39,6 +41,7 @@ try
     builder.Services.AddControllers().AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+        options.JsonSerializerOptions.Converters.Add(new CurrencyCodeJsonConverter());
     });
 
     // Configure DbContext with PostgreSQL
@@ -62,6 +65,7 @@ try
         config.AddMaps(Assembly.GetAssembly(typeof(CategoryMappingProfile))); 
         config.AddMaps(Assembly.GetAssembly(typeof(BudgetMappingProfile)));
         config.AddMaps(Assembly.GetAssembly(typeof(TagMappingProfile)));
+        config.AddMaps(Assembly.GetAssembly(typeof(AccountMappingProfile)));
 
 
     });
@@ -98,6 +102,9 @@ try
     builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
     builder.Services.AddScoped<IUserRepository, UserRepository>();
     builder.Services.AddScoped<IBudgetRepository, BudgetRepository>();
+    builder.Services.AddScoped<IAccountRepository, AccountRepository>();
+    builder.Services.AddScoped<ITransferRepository, TransferRepository>();
+    builder.Services.AddScoped<IRepository<ExchangeRate>, Repository<ExchangeRate>>();
 
 
     // Register services
@@ -108,6 +115,12 @@ try
     builder.Services.AddScoped<IUserService, UserService>();
     builder.Services.AddScoped<ITransactionProcessingService, TransactionProcessingService>();
     builder.Services.AddScoped<IBudgetService, BudgetService>();
+    builder.Services.AddScoped<IAccountService, AccountService>();
+    builder.Services.AddScoped<ICurrencyRateService, CurrencyRateService>();
+    builder.Services.AddScoped<ITransferService, TransferService>();
+    
+    // Register background service for scheduled exchange rate updates
+    builder.Services.AddHostedService<ExchangeRateBackgroundService>();
 
     builder.Services.AddScoped<IAiService, OpenRouterService>();
     
@@ -120,6 +133,12 @@ try
     // Add a named HttpClient for Deepgram with timeout configuration
     builder.Services.AddHttpClient("Deepgram", client => {
         client.Timeout = TimeSpan.FromMinutes(1); // Typical API timeout
+        client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
+    });
+
+    // Add HttpClient for currency rate service
+    builder.Services.AddHttpClient<CurrencyRateService>(client => {
+        client.Timeout = TimeSpan.FromSeconds(30);
         client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
     });
 

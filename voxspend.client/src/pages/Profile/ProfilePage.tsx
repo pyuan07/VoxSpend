@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import MainLayout from "../../components/layout/MainLayout";
 import { useUserStore } from "@/stores/userStore";
 import { CurrencyCodeType } from "../../types";
-import { CurrencyCode, getCurrencySymbol } from "../../types/currency";
+import { CurrencyCode, getCurrencySymbol, getCommonCurrencies } from "../../types/currency";
 import userService, { UpdateUserPreferencesRequest, Language } from "@/services/api/userService";
 import { TransactionExport } from "../../components/transactions/TransactionExport";
 
@@ -204,7 +204,7 @@ const ProfilePage: React.FC = () => {
                   })}
                   className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-foreground"
                 >
-                  {Object.keys(CurrencyCode).map((code) => (
+                  {getCommonCurrencies().map((code) => (
                     <option key={code} value={code}>
                       {code} - {getCurrencySymbol(code as CurrencyCode)}
                     </option>

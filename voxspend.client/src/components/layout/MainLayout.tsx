@@ -10,6 +10,7 @@ import {
   XMarkIcon,
   ArrowRightOnRectangleIcon,
   TagIcon,
+  WalletIcon,
 } from "@heroicons/react/24/outline";
 import { useAuthStore } from "@/stores/authStore";
 import { ThemeToggle } from "../ui/theme-toggle";
@@ -27,6 +28,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const navigation = [
     { name: t('dashboard'), href: "/dashboard", icon: HomeIcon },
     { name: t('transactions'), href: "/transactions", icon: CreditCardIcon },
+    { name: t('accounts'), href: "/accounts", icon: WalletIcon },
     { name: t('tags'), href: "/tags", icon: TagIcon },
     { name: t('calendar'), href: "/calendar", icon: CalendarDaysIcon },
   ];

@@ -33,9 +33,6 @@ namespace VoxSpend.Data.Configurations
                 .IsRequired()
                 .HasDefaultValue(false);
 
-            builder.Property(c => c.InterestRate)
-                .HasColumnType("decimal(5,4)");
-
             builder.Property(c => c.Symbol)
                 .HasMaxLength(10)
                 .HasDefaultValue("");
@@ -236,7 +233,6 @@ namespace VoxSpend.Data.Configurations
                     Symbol = "📈",
                     Description = "Dividends, interest, and capital gains",
                     Type = TransactionType.Income,
-                    InterestRate = 0.05m, // 5% typical return
                     IsSystem = true
                 },
                 new Category {
@@ -277,7 +273,6 @@ namespace VoxSpend.Data.Configurations
                     Symbol = "🏢",
                     Description = "Income from property rentals",
                     Type = TransactionType.Income,
-                    InterestRate = 0.06m, // 6% typical rental yield
                     IsSystem = true
                 },
                 new Category {
@@ -340,7 +335,6 @@ namespace VoxSpend.Data.Configurations
                     Symbol = "🏦",
                     Description = "Emergency fund, retirement contributions",
                     Type = TransactionType.Expense,
-                    InterestRate = 0.025m, // 2.5% savings rate
                     IsSystem = true
                 }
             };

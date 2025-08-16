@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -112,6 +113,18 @@ namespace VoxSpend.Data.Repositories.Implementations
             var lambda = Expression.Lambda<Func<T, bool>>(equality, parameter);
 
             return await _dbSet.Where(lambda).ToListAsync();
+        }
+
+        public async Task<IDbContextTransaction> BeginTransactionAsync()
+        {
+            return await _dbContext.Database.BeginTransactionAsync();
+        }
+
+        public async Task<TResult> ExecuteInTransactionAsync<TResult>(Func<Task<TResult>> operation)
+        {
+            // For PostgreSQL with retry strategy, we execute the operation directly
+            // The DbContext will handle the transaction automatically with SaveChanges
+            return await operation();
         }
     }
 } 

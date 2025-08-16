@@ -16,7 +16,7 @@ export function CurrencySelect({
   onValueChange,
   placeholder = "Select currency",
   disabled = false,
-  showCommonOnly = false,
+  showCommonOnly = true,
   className,
 }: CurrencySelectProps) {
   const currencies = useMemo(() => {

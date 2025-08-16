@@ -26,6 +26,9 @@ namespace VoxSpend.Data
         public DbSet<Budget> Budgets { get; set; }
         public DbSet<Tag> Tags { get; set; }
         public DbSet<TransactionTag> TransactionTags { get; set; }
+        public DbSet<Account> Accounts { get; set; }
+        public DbSet<ExchangeRate> ExchangeRates { get; set; }
+        public DbSet<TransferRecord> TransferRecords { get; set; }
 
 
 
@@ -33,7 +36,7 @@ namespace VoxSpend.Data
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             var currentUserId = Guid.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId) ? userId : Guid.Empty;
-            var entries = ChangeTracker.Entries().Where(e => e.Entity is Transaction || e.Entity is User || e.Entity is Tag || e.Entity is TransactionTag);
+            var entries = ChangeTracker.Entries().Where(e => e.Entity is Transaction || e.Entity is User || e.Entity is Tag || e.Entity is TransactionTag || e.Entity is Account || e.Entity is ExchangeRate || e.Entity is TransferRecord);
 
             foreach (var entry in entries)
             {
@@ -73,6 +76,38 @@ namespace VoxSpend.Data
                 {
                     transactionTag.CreatedAt = DateTimeOffset.UtcNow;
                 }
+                else if (entry.Entity is Account account)
+                {
+                    switch (entry.State)
+                    {
+                        case EntityState.Added:
+                            account.CreatedAt = DateTimeOffset.UtcNow;
+                            account.UpdatedAt = DateTimeOffset.UtcNow;
+                            break;
+                        case EntityState.Modified:
+                            account.UpdatedAt = DateTimeOffset.UtcNow;
+                            entry.Property(nameof(Account.CreatedAt)).IsModified = false;
+                            break;
+                    }
+                }
+                else if (entry.Entity is ExchangeRate exchangeRate)
+                {
+                    switch (entry.State)
+                    {
+                        case EntityState.Added:
+                            exchangeRate.CreatedAt = DateTimeOffset.UtcNow;
+                            exchangeRate.UpdatedAt = DateTimeOffset.UtcNow;
+                            break;
+                        case EntityState.Modified:
+                            exchangeRate.UpdatedAt = DateTimeOffset.UtcNow;
+                            entry.Property(nameof(ExchangeRate.CreatedAt)).IsModified = false;
+                            break;
+                    }
+                }
+                else if (entry.Entity is TransferRecord transferRecord && entry.State == EntityState.Added)
+                {
+                    transferRecord.CreatedAt = DateTimeOffset.UtcNow;
+                }
             }
 
             return base.SaveChangesAsync(cancellationToken);
@@ -89,6 +124,9 @@ namespace VoxSpend.Data
             modelBuilder.ApplyConfiguration(new BudgetConfiguration());
             modelBuilder.ApplyConfiguration(new TagConfiguration());
             modelBuilder.ApplyConfiguration(new TransactionTagConfiguration());
+            modelBuilder.ApplyConfiguration(new AccountConfiguration());
+            modelBuilder.ApplyConfiguration(new ExchangeRateConfiguration());
+            modelBuilder.ApplyConfiguration(new TransferRecordConfiguration());
 
 
         }

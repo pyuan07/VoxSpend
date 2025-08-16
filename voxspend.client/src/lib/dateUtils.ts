@@ -65,7 +65,7 @@ export const formatDisplayDate = (dateString: string): string => {
       
       if (isNaN(date.getTime())) return "Invalid Date";
       
-      return date.toLocaleDateString("en-US", {
+      return date.toLocaleDateString(undefined, {
         weekday: "long",
         year: "numeric",
         month: "long",
@@ -77,7 +77,7 @@ export const formatDisplayDate = (dateString: string): string => {
     const date = new Date(dateString);
     if (isNaN(date.getTime())) return "Invalid Date";
 
-    return date.toLocaleDateString("en-US", {
+    return date.toLocaleDateString(undefined, {
       weekday: "long",
       year: "numeric",
       month: "long",

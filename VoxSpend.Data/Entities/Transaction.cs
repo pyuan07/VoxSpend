@@ -41,13 +41,14 @@ namespace VoxSpend.Data.Entities
         [ForeignKey("CategoryId")]
         [JsonIgnore]
         public virtual Category Category { get; set; }
-        
-        [ForeignKey("ParentTransactionId")]
+
+        [Required]
+        public int AccountId { get; set; }
+
+        [ForeignKey("AccountId")]
         [JsonIgnore]
-        public virtual Transaction? ParentTransaction { get; set; }
+        public virtual Account Account { get; set; }
         
-        [JsonIgnore]
-        public virtual ICollection<Transaction> ChildTransactions { get; set; } = new List<Transaction>();
 
         /// <summary>
         /// Many-to-many relationship with Tags
@@ -69,8 +70,6 @@ namespace VoxSpend.Data.Entities
         [StringLength(50)]
         public string? VoiceProvider { get; set; }
         
-        [StringLength(1000)]
-        public string? ProcessingErrors { get; set; }
         
         public bool IsVoiceGenerated { get; set; } = false;
 
@@ -78,13 +77,10 @@ namespace VoxSpend.Data.Entities
         [StringLength(200)]
         public string? MerchantName { get; set; }
         
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal? TaxAmount { get; set; }
         
         [StringLength(200)]
         public string? Location { get; set; }
         
-        public long? ParentTransactionId { get; set; }
         
         // Receipt Processing
         [StringLength(500)]
@@ -92,6 +88,15 @@ namespace VoxSpend.Data.Entities
         
         [StringLength(2000)]
         public string? ReceiptOcrText { get; set; }
+
+        // Transfer Fields
+        public Guid? TransferPairId { get; set; } // Links transfer transactions together
+        
+        [Column(TypeName = "decimal(10,6)")]
+        public decimal? ExchangeRate { get; set; } // For currency conversion
+        
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? OriginalAmount { get; set; } // Amount before conversion
 
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset UpdatedAt { get; set; }

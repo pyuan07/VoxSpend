@@ -34,5 +34,12 @@ namespace VoxSpend.Data.Interfaces.Repositories
         /// Get Transactions by search term (across description, notes, location, etc.)
         /// </summary>
         Task<IReadOnlyList<Transaction>> SearchTransactionsAsync(Guid userId, string searchTerm);
+        
+        // REMOVED: TransferTransactionsToAccountAsync - Broke expense tracking principles by modifying historical data
+        
+        /// <summary>
+        /// Get count of transactions for a specific account
+        /// </summary>
+        Task<int> GetTransactionCountByAccountAsync(Guid userId, int accountId);
     }
 } 

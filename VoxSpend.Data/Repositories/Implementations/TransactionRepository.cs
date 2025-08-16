@@ -24,6 +24,7 @@ namespace VoxSpend.Data.Repositories.Implementations
                            t.TransactionDate >= startDateOffset && 
                            t.TransactionDate <= endDateOffset)
                 .Include(t => t.Category)
+                .Include(t => t.Account)
                 .OrderByDescending(t => t.TransactionDate)
                 .ToListAsync();
         }
@@ -33,6 +34,7 @@ namespace VoxSpend.Data.Repositories.Implementations
             return await _dbContext.Transactions
                 .Where(e => e.UserId == userId && e.CategoryId == categoryId)
                 .Include(e => e.Category)
+                .Include(e => e.Account)
                 .OrderByDescending(e => e.TransactionDate)
                 .ToListAsync();
         }
@@ -48,6 +50,7 @@ namespace VoxSpend.Data.Repositories.Implementations
                            t.TransactionDate >= startDateOffset && 
                            t.TransactionDate <= endDateOffset)
                 .Include(t => t.Category)
+                .Include(t => t.Account)
                 .GroupBy(t => t.Category.Name)
                 .Select(g => new { CategoryName = g.Key, TotalAmount = g.Sum(t => t.Amount) })
                 .ToListAsync();
@@ -88,6 +91,7 @@ namespace VoxSpend.Data.Repositories.Implementations
                 return await _dbContext.Transactions
                     .Where(e => e.UserId == userId)
                     .Include(e => e.Category)
+                    .Include(e => e.Account)
                     .OrderByDescending(e => e.TransactionDate)
                     .Take(100) // Limit results
                     .ToListAsync();
@@ -100,8 +104,19 @@ namespace VoxSpend.Data.Repositories.Implementations
                     e.Notes.ToLower().Contains(searchTerm)
                 ))
                 .Include(e => e.Category)
+                .Include(e => e.Account)
                 .OrderByDescending(e => e.TransactionDate)
                 .ToListAsync();
+        }
+
+        // REMOVED: TransferTransactionsToAccountAsync - This method was breaking expense tracking principles
+        // by modifying historical transactions. Proper transfers create new transaction records instead.
+
+        public async Task<int> GetTransactionCountByAccountAsync(Guid userId, int accountId)
+        {
+            return await _dbSet
+                .Where(t => t.UserId == userId && t.AccountId == accountId)
+                .CountAsync();
         }
     }
 } 

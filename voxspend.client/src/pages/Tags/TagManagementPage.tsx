@@ -86,8 +86,8 @@ const TagManagementPage: React.FC = () => {
   const handleCreateTag = async () => {
     if (!formData.name.trim()) {
       toast({
-        title: "Validation Error",
-        description: "Tag name is required",
+        title: t('validationError', 'Validation Error'),
+        description: t('tagNameRequired', 'Tag name is required'),
         variant: "destructive"
       });
       return;
@@ -104,16 +104,16 @@ const TagManagementPage: React.FC = () => {
       await createTag(createData);
       
       toast({
-        title: "Success",
-        description: "Tag created successfully!",
+        title: t('success', 'Success'),
+        description: t('tagCreatedSuccessfully', 'Tag created successfully!'),
       });
       
       setIsCreateModalOpen(false);
       resetForm();
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error.message || "Failed to create tag",
+        title: t('error', 'Error'),
+        description: error.message || t('failedToCreateTag', 'Failed to create tag'),
         variant: "destructive"
       });
     } finally {
@@ -135,8 +135,8 @@ const TagManagementPage: React.FC = () => {
       await updateTag(selectedTag.id, updateData);
       
       toast({
-        title: "Success",
-        description: "Tag updated successfully!",
+        title: t('success', 'Success'),
+        description: t('tagUpdatedSuccessfully', 'Tag updated successfully!'),
       });
       
       setIsEditModalOpen(false);
@@ -144,8 +144,8 @@ const TagManagementPage: React.FC = () => {
       resetForm();
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error.message || "Failed to update tag",
+        title: t('error', 'Error'),
+        description: error.message || t('failedToUpdateTag', 'Failed to update tag'),
         variant: "destructive"
       });
     } finally {
@@ -154,20 +154,20 @@ const TagManagementPage: React.FC = () => {
   };
 
   const handleDeleteTag = async (tag: Tag) => {
-    if (!confirm(`Are you sure you want to delete the tag "${tag.name}"? This action cannot be undone.`)) {
+    if (!confirm(t('deleteTagConfirm', 'Are you sure you want to delete the tag "{{tagName}}"? This action cannot be undone.', { tagName: tag.name }))) {
       return;
     }
 
     try {
       await deleteTag(tag.id);
       toast({
-        title: "Success",
-        description: "Tag deleted successfully!",
+        title: t('success', 'Success'),
+        description: t('tagDeletedSuccessfully', 'Tag deleted successfully!'),
       });
     } catch (error: any) {
       toast({
-        title: "Error",
-        description: error.message || "Failed to delete tag",
+        title: t('error', 'Error'),
+        description: error.message || t('failedToDeleteTag', 'Failed to delete tag'),
         variant: "destructive"
       });
     }
@@ -198,36 +198,36 @@ const TagManagementPage: React.FC = () => {
   const TagForm = ({ isEdit = false }: { isEdit?: boolean }) => (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="tagName">Tag Name *</Label>
+        <Label htmlFor="tagName">{t('tagName', 'Tag Name')} *</Label>
         <Input
           id="tagName"
           value={formData.name}
           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          placeholder="Enter tag name..."
+          placeholder={t('enterTagName', 'Enter tag name...')}
           maxLength={50}
         />
         <div className="text-xs text-muted-foreground">
-          {formData.name.length}/50 characters
+          {t('charactersCount', '{count}/{max} characters', { count: formData.name.length, max: 50 })}
         </div>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="tagDescription">Description (Optional)</Label>
+        <Label htmlFor="tagDescription">{t('tagDescription', 'Description (Optional)')}</Label>
         <Textarea
           id="tagDescription"
           value={formData.description}
           onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-          placeholder="Enter tag description..."
+          placeholder={t('enterTagDescription', 'Enter tag description...')}
           rows={3}
           maxLength={200}
         />
         <div className="text-xs text-muted-foreground">
-          {formData.description.length}/200 characters
+          {t('charactersCount', '{count}/{max} characters', { count: formData.description.length, max: 200 })}
         </div>
       </div>
 
       <div className="space-y-2">
-        <Label>Tag Color</Label>
+        <Label>{t('tagColor', 'Tag Color')}</Label>
         <div className="grid grid-cols-6 gap-2">
           {colorOptions.map((color) => (
             <button
@@ -247,7 +247,7 @@ const TagManagementPage: React.FC = () => {
         
         {/* Preview */}
         <div className="mt-3">
-          <Label className="text-sm">Preview:</Label>
+          <Label className="text-sm">{t('preview', 'Preview')}:</Label>
           <div className="mt-1">
             <TagBadge 
               tag={{ 
@@ -266,14 +266,14 @@ const TagManagementPage: React.FC = () => {
       <div className="flex justify-end gap-2 pt-4 border-t">
         <Button variant="outline" onClick={closeModals} disabled={isSubmitting}>
           <X className="h-4 w-4 mr-2" />
-          Cancel
+          {t('cancel', 'Cancel')}
         </Button>
         <Button 
           onClick={isEdit ? handleEditTag : handleCreateTag} 
           disabled={!formData.name.trim() || isSubmitting}
         >
           <Save className="h-4 w-4 mr-2" />
-          {isSubmitting ? 'Saving...' : (isEdit ? 'Update Tag' : 'Create Tag')}
+          {isSubmitting ? t('saving', 'Saving...') : (isEdit ? t('updateTag', 'Update Tag') : t('createTag', 'Create Tag'))}
         </Button>
       </div>
     </div>
@@ -284,9 +284,9 @@ const TagManagementPage: React.FC = () => {
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="text-3xl font-bold text-foreground mb-2">Tag Management</h1>
+          <h1 className="text-3xl font-bold text-foreground mb-2">{t('tagManagement', 'Tag Management')}</h1>
           <p className="text-muted-foreground">
-            Create and manage tags to organize your transactions
+            {t('createAndManageTags', 'Create and manage tags to organize your transactions')}
           </p>
         </div>
 
@@ -295,7 +295,7 @@ const TagManagementPage: React.FC = () => {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search tags..."
+              placeholder={t('searchTags', 'Search tags...')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-10"
@@ -304,7 +304,7 @@ const TagManagementPage: React.FC = () => {
           
           <Button onClick={openCreateModal} className="shrink-0">
             <Plus className="h-4 w-4 mr-2" />
-            Create Tag
+            {t('createTag', 'Create Tag')}
           </Button>
         </div>
 
@@ -321,24 +321,24 @@ const TagManagementPage: React.FC = () => {
         <div className="rounded-md border">
           {isLoading ? (
             <div className="p-8 text-center">
-              <div className="text-muted-foreground">Loading tags...</div>
+              <div className="text-muted-foreground">{t('loadingTags', 'Loading tags...')}</div>
             </div>
           ) : filteredTags.length === 0 ? (
             <div className="p-8 text-center">
               <TagIcon className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
               <h3 className="text-lg font-medium text-foreground mb-2">
-                {searchTerm ? 'No matching tags found' : 'No tags yet'}
+                {searchTerm ? t('noMatchingTagsFound', 'No matching tags found') : t('noTagsYet', 'No tags yet')}
               </h3>
               <p className="text-muted-foreground mb-4">
                 {searchTerm 
-                  ? 'Try adjusting your search term'
-                  : 'Create your first tag to start organizing transactions'
+                  ? t('tryAdjustingSearchTerm', 'Try adjusting your search term')
+                  : t('createFirstTagToOrganize', 'Create your first tag to start organizing transactions')
                 }
               </p>
               {!searchTerm && (
                 <Button onClick={openCreateModal}>
                   <Plus className="h-4 w-4 mr-2" />
-                  Create Your First Tag
+                  {t('createYourFirstTag', 'Create Your First Tag')}
                 </Button>
               )}
             </div>
@@ -347,10 +347,10 @@ const TagManagementPage: React.FC = () => {
               <table className="w-full">
                 <thead className="border-b bg-muted/50">
                   <tr>
-                    <th className="text-left p-4 font-medium">Tag</th>
-                    <th className="text-left p-4 font-medium">Description</th>
-                    <th className="text-left p-4 font-medium">Created</th>
-                    <th className="text-right p-4 font-medium">Actions</th>
+                    <th className="text-left p-4 font-medium">{t('tag', 'Tag')}</th>
+                    <th className="text-left p-4 font-medium">{t('description', 'Description')}</th>
+                    <th className="text-left p-4 font-medium">{t('created', 'Created')}</th>
+                    <th className="text-right p-4 font-medium">{t('actions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -361,7 +361,7 @@ const TagManagementPage: React.FC = () => {
                       </td>
                       <td className="p-4">
                         <span className="text-sm text-muted-foreground">
-                          {tag.description || 'No description'}
+                          {tag.description || t('noDescription', 'No description')}
                         </span>
                       </td>
                       <td className="p-4">
@@ -401,7 +401,7 @@ const TagManagementPage: React.FC = () => {
         <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Create New Tag</DialogTitle>
+              <DialogTitle>{t('createNewTag', 'Create New Tag')}</DialogTitle>
             </DialogHeader>
             <TagForm />
           </DialogContent>
@@ -411,7 +411,7 @@ const TagManagementPage: React.FC = () => {
         <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Edit Tag</DialogTitle>
+              <DialogTitle>{t('editTag', 'Edit Tag')}</DialogTitle>
             </DialogHeader>
             <TagForm isEdit />
           </DialogContent>

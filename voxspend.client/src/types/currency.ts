@@ -184,7 +184,7 @@ export enum CurrencyCode {
 /**
  * Currency type for use throughout the application
  */
-export type CurrencyCodeType = keyof typeof CurrencyCode;
+export type CurrencyCodeType = CurrencyCode;
 
 /**
  * Complete currency information mapping
@@ -401,25 +401,11 @@ export function getAllCurrencies(): CurrencyInfo[] {
  */
 export function getCommonCurrencies(): CurrencyCode[] {
   return [
-    CurrencyCode.USD,
-    CurrencyCode.EUR,
-    CurrencyCode.GBP,
-    CurrencyCode.JPY,
-    CurrencyCode.CAD,
-    CurrencyCode.AUD,
-    CurrencyCode.CHF,
-    CurrencyCode.CNY,
-    CurrencyCode.INR,
-    CurrencyCode.KRW,
-    CurrencyCode.MXN,
-    CurrencyCode.BRL,
-    CurrencyCode.SGD,
-    CurrencyCode.HKD,
-    CurrencyCode.NZD,
-    CurrencyCode.SEK,
-    CurrencyCode.NOK,
-    CurrencyCode.DKK,
-    CurrencyCode.PLN,
-    CurrencyCode.RUB,
+    CurrencyCode.USD,  // US Dollar
+    CurrencyCode.SGD,  // Singapore Dollar
+    CurrencyCode.JPY,  // Japanese Yen
+    CurrencyCode.TWD,  // New Taiwan Dollar
+    CurrencyCode.CNY,  // Chinese Yuan
+    CurrencyCode.MYR,  // Malaysian Ringgit
   ];
 }

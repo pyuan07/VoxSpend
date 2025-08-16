@@ -1,0 +1,276 @@
+import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Account, AccountType, CreateAccountRequest, UpdateAccountRequest } from '../../types';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle,
+  Button,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+  CurrencySelect
+} from '../ui';
+import accountService from '../../services/api/accountService';
+
+const accountFormSchema = z.object({
+  name: z.string().min(1, 'Account name is required').max(100, 'Name too long'),
+  description: z.string().optional(),
+  type: z.nativeEnum(AccountType),
+  balance: z.number().min(0, 'Balance must be positive'),
+  currency: z.string().min(3, 'Currency is required'),
+  icon: z.string().default('wallet'),
+  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Invalid color format').default('#6366f1'),
+  isDefault: z.boolean().default(false),
+});
+
+type AccountFormData = z.infer<typeof accountFormSchema>;
+
+interface AccountFormProps {
+  account?: Account;
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess: (account: Account) => void;
+}
+
+export const AccountForm: React.FC<AccountFormProps> = ({
+  account,
+  isOpen,
+  onClose,
+  onSuccess
+}) => {
+  const { t } = useTranslation();
+  const [isLoading, setIsLoading] = useState(false);
+  const isEditing = !!account;
+
+  const defaultValues: Partial<AccountFormData> = {
+    name: account?.name || '',
+    description: account?.description || '',
+    type: account?.type || AccountType.Checking,
+    balance: account?.balance || 0,
+    currency: account?.currency || 'USD',
+    icon: account?.icon || 'wallet',
+    color: account?.color || '#6366f1',
+    isDefault: account?.isDefault || false,
+  };
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+    reset
+  } = useForm<any>({
+    resolver: zodResolver(accountFormSchema),
+    defaultValues
+  });
+
+  const watchedType = watch('type');
+  const watchedColor = watch('color');
+
+  // Update form when account prop changes (for editing)
+  useEffect(() => {
+    if (account && isOpen) {
+      const formData = {
+        name: account.name,
+        description: account.description || '',
+        type: account.type,
+        balance: account.balance,
+        currency: account.currency,
+        icon: account.icon,
+        color: account.color,
+        isDefault: account.isDefault,
+      };
+      reset(formData);
+    } else if (!account && isOpen) {
+      // Reset to default values for new account
+      reset(defaultValues);
+    }
+  }, [account, isOpen, reset]);
+
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
+
+  const onSubmit = async (data: any) => {
+    setIsLoading(true);
+    try {
+      let result: Account;
+
+      if (isEditing && account) {
+        const updateData: UpdateAccountRequest = {
+          ...data,
+          isActive: true, // Assume active when updating
+        };
+        result = await accountService.updateAccount(account.id, updateData);
+      } else {
+        const createData: CreateAccountRequest = data;
+        result = await accountService.createAccount(createData);
+      }
+
+      onSuccess(result);
+      handleClose();
+    } catch (error: any) {
+      console.error('Failed to save account:', error);
+      // Handle error - could show a toast notification
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const accountTypeOptions = accountService.getAccountTypeOptions();
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {isEditing ? t('editAccount', 'Edit Account') : t('createNewAccount', 'Create New Account')}
+          </DialogTitle>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">{t('accountName', 'Account Name')} *</Label>
+              <Input
+                id="name"
+                placeholder="My Checking Account"
+                {...register('name')}
+              />
+              {errors.name && (
+                <p className="text-sm text-destructive">{String(errors.name.message || errors.name)}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="type">{t('accountType', 'Account Type')} *</Label>
+              <Select 
+                value={watch('type')?.toString() || "0"} 
+                onValueChange={(value) => setValue('type', parseInt(value) as AccountType)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={t('selectAccountType', 'Select account type')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {accountTypeOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value.toString()}>
+                      <div className="flex items-center gap-2">
+                        <span>{option.label}</span>
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.type && (
+                <p className="text-sm text-destructive">{String(errors.type.message || errors.type)}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="balance">{t('accountBalance', 'Balance')} *</Label>
+              <Input
+                id="balance"
+                type="number"
+                step="0.01"
+                placeholder="0.00"
+                {...register('balance', { valueAsNumber: true })}
+              />
+              {errors.balance && (
+                <p className="text-sm text-destructive">{String(errors.balance.message || errors.balance)}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="currency">{t('accountCurrency', 'Currency')} *</Label>
+              <CurrencySelect
+                value={watch('currency') as any}
+                onValueChange={(value) => setValue('currency', value)}
+                showCommonOnly={true}
+              />
+              {errors.currency && (
+                <p className="text-sm text-destructive">{String(errors.currency.message || errors.currency)}</p>
+              )}
+            </div>
+
+
+            <div className="space-y-2">
+              <Label htmlFor="color">{t('accountColor', 'Account Color')}</Label>
+              <div className="flex gap-2 items-center">
+                <Input
+                  id="color"
+                  type="color"
+                  className="w-16 h-10 p-1 rounded cursor-pointer"
+                  {...register('color')}
+                />
+                <Input
+                  type="text"
+                  className="flex-1"
+                  value={watchedColor}
+                  onChange={(e) => setValue('color', e.target.value)}
+                  placeholder="#6366f1"
+                />
+              </div>
+              {errors.color && (
+                <p className="text-sm text-destructive">{String(errors.color.message || errors.color)}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description">{t('accountDescription', 'Description')}</Label>
+            <Textarea
+              id="description"
+              placeholder={t('optionalAccountDescription', 'Optional description for this account')}
+              className="resize-none"
+              rows={3}
+              {...register('description')}
+            />
+            {errors.description && (
+              <p className="text-sm text-destructive">{String(errors.description.message || errors.description)}</p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              id="isDefault"
+              type="checkbox"
+              className="rounded"
+              {...register('isDefault')}
+            />
+            <Label htmlFor="isDefault">{t('setAsDefault', 'Set as default account')}</Label>
+          </div>
+
+          <div className="flex gap-3 pt-4 border-t">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleClose}
+              className="flex-1"
+            >
+              {t('cancel', 'Cancel')}
+            </Button>
+            <Button
+              type="submit"
+              disabled={isLoading}
+              className="flex-1"
+            >
+              {isLoading ? t('saving', 'Saving...') : (isEditing ? t('updateAccount', 'Update Account') : t('createAccount', 'Create Account'))}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};

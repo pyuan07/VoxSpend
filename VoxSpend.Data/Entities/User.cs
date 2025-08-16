@@ -65,6 +65,11 @@ namespace VoxSpend.Data.Entities
         /// </summary>
         public virtual ICollection<Budget> Budgets { get; set; } = new List<Budget>();
 
+        /// <summary>
+        /// Navigation property for user's Accounts
+        /// </summary>
+        public virtual ICollection<Account> Accounts { get; set; } = new List<Account>();
+
         #endregion
     }
 }

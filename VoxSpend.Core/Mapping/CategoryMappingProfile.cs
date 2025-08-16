@@ -34,6 +34,13 @@ namespace VoxSpend.Core.Mapping
                 .ForMember(dest => dest.User, opt => opt.Ignore())
                 .ForMember(dest => dest.Transactions, opt => opt.Ignore())
                 .ForMember(dest => dest.IsSystem, opt => opt.Ignore());
+
+            CreateMap<CategoryDto, Category>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore())
+                .ForMember(dest => dest.UserId, opt => opt.Ignore())
+                .ForMember(dest => dest.User, opt => opt.Ignore())
+                .ForMember(dest => dest.Transactions, opt => opt.Ignore())
+                .ForMember(dest => dest.IsSystem, opt => opt.MapFrom(src => false));
         }
     }
 } 
