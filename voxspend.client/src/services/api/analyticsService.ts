@@ -44,7 +44,7 @@ export const analyticsService = {
     if (endDate) params.append('endDate', endDate);
 
     const response = await apiClient.get(`/transactions/analytics/dashboard?${params.toString()}`);
-    return response.data.data;
+    return response.data;
   },
 
   // Export transactions to CSV

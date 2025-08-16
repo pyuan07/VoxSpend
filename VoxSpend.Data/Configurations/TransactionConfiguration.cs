@@ -45,8 +45,6 @@ namespace VoxSpend.Data.Configurations
             builder.Property(t => t.VoiceProvider)
                 .HasMaxLength(50);
 
-            builder.Property(t => t.ProcessingErrors)
-                .HasMaxLength(1000);
 
             builder.Property(t => t.IsVoiceGenerated)
                 .HasDefaultValue(false);
@@ -55,8 +53,6 @@ namespace VoxSpend.Data.Configurations
             builder.Property(t => t.MerchantName)
                 .HasMaxLength(200);
 
-            builder.Property(t => t.TaxAmount)
-                .HasColumnType("decimal(18,2)");
 
             builder.Property(t => t.Location)
                 .HasMaxLength(200);
@@ -82,10 +78,6 @@ namespace VoxSpend.Data.Configurations
                 .HasForeignKey(t => t.CategoryId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            builder.HasOne(t => t.ParentTransaction)
-                .WithMany(t => t.ChildTransactions)
-                .HasForeignKey(t => t.ParentTransactionId)
-                .OnDelete(DeleteBehavior.Restrict);
 
             // Indexes
             builder.HasIndex(t => t.UserId);
@@ -93,7 +85,6 @@ namespace VoxSpend.Data.Configurations
             builder.HasIndex(t => t.CategoryId);
             builder.HasIndex(t => t.MerchantName);
             builder.HasIndex(t => t.IsVoiceGenerated);
-            builder.HasIndex(t => t.ParentTransactionId);
             builder.HasIndex(t => new { t.UserId, t.TransactionDate });
             builder.HasIndex(t => new { t.UserId, t.CategoryId, t.TransactionDate });
         }

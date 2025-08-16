@@ -7,6 +7,7 @@ import {
   CreateTransactionRequest,
   CurrencyCodeType,
   UpdateTransactionRequest,
+  TransactionType,
 } from "../../types";
 import { CurrencyCode, getCurrencySymbol } from "../../types/currency";
 import { PageWrapper } from "../../components/common";
@@ -56,7 +57,10 @@ const TransactionListItem = ({
   transaction, 
   onClick, 
   getCategoryIcon 
-}: TransactionListItemProps) => (
+}: TransactionListItemProps) => {
+  const { t } = useTranslation();
+  
+  return (
   <Card
     key={transaction.id}
     className="cursor-pointer hover:bg-muted/50 transition-colors"
@@ -93,19 +97,25 @@ const TransactionListItem = ({
 
         {/* Amount */}
         <div className="font-medium text-right">
-          <span className={transaction.type === 0 ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}>
-            {transaction.type === 0 ? "-" : ""}
+          <span className={(transaction.type === TransactionType.Expense || transaction.type === TransactionType.TransferOut) ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}>
+            {(transaction.type === TransactionType.Expense || transaction.type === TransactionType.TransferOut) ? "-" : "+"}
             <span className="whitespace-nowrap">
               {getCurrencySymbol(transaction.currency as CurrencyCode) || '$'}
               {formatCurrency(Math.abs(transaction.amount), transaction.currency as CurrencyCodeType, false)}
             </span>
           </span>
-          <div className="text-xs text-muted-foreground">{transaction.currency}</div>
+          <div className="text-xs text-muted-foreground">
+            {transaction.currency}
+            {(transaction.type === TransactionType.TransferOut || transaction.type === TransactionType.TransferIn) && (
+              <span className="ml-1 text-blue-600 dark:text-blue-400">• {t('transfer')}</span>
+            )}
+          </div>
         </div>
       </div>
     </CardContent>
   </Card>
-);
+  );
+};
 
 const TransactionListPage = () => {
   const { t } = useTranslation();
@@ -180,8 +190,8 @@ const TransactionListPage = () => {
     } else if (isYesterday) {
       return t('yesterday').toUpperCase();
     } else {
-      // Format using date-fns to ensure consistent formatting
-      const formattedDate = date.toLocaleDateString("en-US", {
+      // Format using user's locale
+      const formattedDate = date.toLocaleDateString(undefined, {
         weekday: "short",
         month: "short",
         day: "numeric",
@@ -395,11 +405,18 @@ const TransactionListPage = () => {
     }
   }, [selectedTransaction, deleteTransaction, handleCloseModals, t]);
 
-  // Open edit modal with Transaction data
+  // Open edit modal with Transaction data (only for non-transfer transactions)
   const handleEditTransaction = useCallback(() => {
+    if (!selectedTransaction) return;
+    
+    // Prevent editing transfer transactions
+    if (selectedTransaction.type === TransactionType.TransferOut || selectedTransaction.type === TransactionType.TransferIn) {
+      return;
+    }
+    
     setIsViewModalOpen(false);
     setIsEditModalOpen(true);
-  }, []);
+  }, [selectedTransaction]);
 
   // Wrapper function to fix type mismatch with EditTransactionModal props
   const handleUpdateTransaction = useCallback(async (id: number, data: UpdateTransactionRequest) => {
@@ -495,7 +512,7 @@ const TransactionListPage = () => {
                 {t('noTransactionsFound')}
               </h3>
               <p className="text-muted-foreground mb-3">
-                {t('adjustFilters')} {t('transaction').toLowerCase()}
+                {t('adjustFiltersToFindTransactions', 'Adjust your filters to find transactions')}
               </p>
               <Button onClick={() => setIsAddModalOpen(true)}>
                 {t('addTransaction')}

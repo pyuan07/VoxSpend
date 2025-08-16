@@ -3,6 +3,8 @@
 // This file defines all the core types used throughout the application
 // =================================================================
 
+import type { CurrencyCodeType } from './currency';
+
 // ==================== Common Types ====================
 /**
  * Standard API response wrapper
@@ -224,6 +226,8 @@ export interface TagSuggestion {
 export enum TransactionType {
   Expense = 0,
   Income = 1,
+  TransferOut = 2,
+  TransferIn = 3,
 }
 
 // Re-export currency types from dedicated currency module
@@ -245,8 +249,20 @@ export interface Transaction {
   categoryIcon: string;
   categoryColor: string;
   categorySymbol: string;
+  accountId: number;
+  accountName?: string;
   notes?: string;
   tags?: Tag[];
+  
+  // Enhanced transaction fields
+  merchantName?: string;
+  location?: string;
+  
+  // Transfer fields
+  transferPairId?: string;
+  exchangeRate?: number;
+  originalAmount?: number;
+  
   createdAt: string;
   updatedAt: string;
 }
@@ -261,6 +277,7 @@ export interface CreateTransactionRequest {
   transactionDate: string;
   type: TransactionType;
   categoryId: number;
+  accountId: number;
   notes?: string;
   tagIds?: number[];
 }
@@ -275,6 +292,7 @@ export interface UpdateTransactionRequest {
   transactionDate: string;
   type: TransactionType;
   categoryId: number;
+  accountId: number;
   notes?: string;
   tagIds?: number[];
 }
@@ -321,4 +339,82 @@ export interface ExtractedTransaction {
   suggestedCategoryName?: string;
   transactionDate?: string;
   location?: string;
+}
+
+// ==================== Account Types ====================
+/**
+ * Account types enum matching AccountType enum
+ */
+export enum AccountType {
+  Checking = 0,
+  Savings = 1,
+  CreditCard = 2,
+  Cash = 3,
+  Investment = 4,
+  Loan = 5,
+  Other = 6,
+}
+
+/**
+ * Account entity matching AccountDto
+ */
+export interface Account {
+  id: number;
+  name: string;
+  description?: string;
+  type: AccountType;
+  balance: number;
+  currency: string;
+  icon: string;
+  color: string;
+  isActive: boolean;
+  isDefault: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Create account request matching CreateAccountDto
+ */
+export interface CreateAccountRequest {
+  name: string;
+  description?: string;
+  type: AccountType;
+  balance?: number;
+  currency: CurrencyCodeType;
+  icon?: string;
+  color?: string;
+  isDefault?: boolean;
+}
+
+/**
+ * Update account request matching UpdateAccountDto
+ */
+export interface UpdateAccountRequest {
+  name: string;
+  description?: string;
+  type: AccountType;
+  balance: number;
+  currency: CurrencyCodeType;
+  icon: string;
+  color: string;
+  isActive: boolean;
+  isDefault: boolean;
+}
+
+/**
+ * Account with transaction statistics matching AccountWithStatsDto
+ */
+export interface AccountWithStats extends Account {
+  transactionCount: number;
+  totalIncome: number;
+  totalExpenses: number;
+  lastTransactionDate?: string;
+}
+
+/**
+ * Update balance request
+ */
+export interface UpdateBalanceRequest {
+  balance: number;
 }

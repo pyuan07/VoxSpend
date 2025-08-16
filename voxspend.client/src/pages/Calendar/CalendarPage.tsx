@@ -118,19 +118,19 @@ const CalendarPage: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="p-6">
-        <div className="mb-6 flex items-center justify-between">
+      <div className="p-6 md:p-6 sm:p-4">
+        <div className="mb-6 md:mb-6 sm:mb-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <CalendarDaysIcon className="h-8 w-8 text-primary" />
-            <h1 className="text-3xl font-bold text-foreground">{t('calendar')}</h1>
+            <CalendarDaysIcon className="h-8 w-8 md:h-8 md:w-8 sm:h-6 sm:w-6 text-primary" />
+            <h1 className="text-3xl md:text-3xl sm:text-2xl font-bold text-foreground">{t('calendar')}</h1>
           </div>
         </div>
 
         <div className="bg-card border border-border rounded-lg shadow-sm">
           {/* Calendar Header */}
-          <div className="p-4 border-b border-border">
+          <div className="p-4 md:p-4 sm:p-3 border-b border-border">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-foreground">
+              <h2 className="text-xl md:text-xl sm:text-lg font-semibold text-foreground">
                 {format(currentDate, 'MMMM yyyy')}
               </h2>
               <div className="flex space-x-2">
@@ -157,21 +157,21 @@ const CalendarPage: React.FC = () => {
           </div>
 
           {/* Calendar Grid */}
-          <div className="p-4">
+          <div className="p-4 md:p-4 sm:p-3">
             {/* Week headers */}
-            <div className="grid grid-cols-7 gap-1 mb-2">
+            <div className="grid grid-cols-7 gap-1 md:gap-1 sm:gap-0 mb-2">
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-                <div key={day} className="p-2 text-center text-sm font-medium text-muted-foreground">
+                <div key={day} className="p-2 md:p-2 sm:p-1 text-center text-sm md:text-sm sm:text-xs font-medium text-muted-foreground">
                   {day}
                 </div>
               ))}
             </div>
 
             {/* Calendar days */}
-            <div className="grid grid-cols-7 gap-1">
+            <div className="grid grid-cols-7 gap-1 md:gap-1 sm:gap-0">
               {/* Padding days start */}
               {paddingDaysStart.map((_, index) => (
-                <div key={`padding-start-${index}`} className="h-24 p-1"></div>
+                <div key={`padding-start-${index}`} className="h-24 md:h-24 sm:h-10 p-1 md:p-1 sm:p-0"></div>
               ))}
 
               {/* Actual calendar days */}
@@ -185,38 +185,57 @@ const CalendarPage: React.FC = () => {
                   <div
                     key={format(date, 'yyyy-MM-dd')}
                     onClick={() => setSelectedDate(isSelected ? null : date)}
-                    className={`h-24 p-1 border rounded-md cursor-pointer transition-all ${
+                    className={`h-24 md:h-24 sm:h-10 p-1 md:p-1 sm:p-0 border md:border sm:border-0 rounded-md md:rounded-md sm:rounded-none cursor-pointer transition-all ${
                       isSelected 
-                        ? 'border-primary bg-primary/10' 
+                        ? 'border-primary bg-primary/10 md:border-primary md:bg-primary/10 sm:bg-primary/20' 
                         : isToday
-                        ? 'border-primary/60 bg-primary/5'
-                        : 'border-border hover:border-border/80 hover:bg-muted/50'
+                        ? 'border-primary/60 bg-primary/5 md:border-primary/60 md:bg-primary/5 sm:bg-primary/10'
+                        : 'border-border hover:border-border/80 hover:bg-muted/50 md:border-border md:hover:border-border/80 md:hover:bg-muted/50 sm:hover:bg-muted/30'
                     }`}
                   >
                     <div className="h-full flex flex-col">
-                      <div className="text-sm font-medium text-foreground mb-1">
-                        {format(date, 'd')}
-                      </div>
-                      
-                      {hasTransactions && data && (
-                        <div className="flex-1 space-y-1">
-                          {data.totalIncome > 0 && (
-                            <div className="flex items-center text-xs text-green-600 dark:text-green-400">
-                              <PlusIcon className="h-3 w-3 mr-1" />
-                              {formatCurrency(data.totalIncome)}
-                            </div>
-                          )}
-                          {data.totalExpense > 0 && (
-                            <div className="flex items-center text-xs text-red-600 dark:text-red-400">
-                              <MinusIcon className="h-3 w-3 mr-1" />
-                              {formatCurrency(data.totalExpense)}
-                            </div>
-                          )}
-                          <div className="text-xs text-muted-foreground">
-                            {data.transactions.length} {data.transactions.length === 1 ? t('transaction') : t('transactions')}
-                          </div>
+                      {/* Desktop view */}
+                      <div className="hidden md:flex md:flex-col md:h-full">
+                        <div className="text-sm font-medium text-foreground mb-1">
+                          {format(date, 'd')}
                         </div>
-                      )}
+                        {hasTransactions && data && (
+                          <div className="flex-1 space-y-1">
+                            {data.totalIncome > 0 && (
+                              <div className="flex items-center text-xs text-green-600 dark:text-green-400">
+                                <PlusIcon className="h-3 w-3 mr-1" />
+                                {formatCurrency(data.totalIncome)}
+                              </div>
+                            )}
+                            {data.totalExpense > 0 && (
+                              <div className="flex items-center text-xs text-red-600 dark:text-red-400">
+                                <MinusIcon className="h-3 w-3 mr-1" />
+                                {formatCurrency(data.totalExpense)}
+                              </div>
+                            )}
+                            <div className="text-xs text-muted-foreground">
+                              {data.transactions.length} {data.transactions.length === 1 ? t('transaction') : t('transactions')}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Mobile view - compact design */}
+                      <div className="md:hidden flex flex-col items-center justify-center h-full relative">
+                        <div className="text-sm font-medium text-foreground">
+                          {format(date, 'd')}
+                        </div>
+                        {hasTransactions && data && (
+                          <div className="absolute bottom-1 flex space-x-0.5">
+                            {data.totalIncome > 0 && (
+                              <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                            )}
+                            {data.totalExpense > 0 && (
+                              <div className="w-1.5 h-1.5 bg-red-500 rounded-full"></div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -224,7 +243,7 @@ const CalendarPage: React.FC = () => {
 
               {/* Padding days end */}
               {paddingDaysEnd.map((_, index) => (
-                <div key={`padding-end-${index}`} className="h-24 p-1"></div>
+                <div key={`padding-end-${index}`} className="h-24 md:h-24 sm:h-10 p-1 md:p-1 sm:p-0"></div>
               ))}
             </div>
           </div>

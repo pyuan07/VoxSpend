@@ -37,7 +37,7 @@ export const TransactionFilters = ({
               {t('search')}
             </label>
             <Input
-              placeholder={t('search') + ' ' + t('transactions') + '...'}
+              placeholder={t('searchTransactions', 'Search transactions...')}
               value={filter.searchTerm || ""}
               onChange={(e) => onFilterChange("searchTerm", e.target.value)}
               className="w-full"

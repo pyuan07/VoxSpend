@@ -7,7 +7,7 @@ import {
   CurrencyCodeType,
   Tag
 } from "../../../types";
-import { CurrencyCode, getCurrencySymbol } from "../../../types/currency";
+import { CurrencyCode, getCurrencySymbol, getCommonCurrencies } from "../../../types/currency";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -27,6 +27,8 @@ import CategorySelectModal from "../../categories/CategorySelectModal";
 import { useCategoryStore } from "../../../stores/categoryStore";
 import { useTagStore } from "../../../stores/tagStore";
 import { useTranslation } from "react-i18next";
+import { AccountSelect } from "../../accounts/AccountSelect";
+import { useAccountStore } from "../../../stores/accountStore";
 
 interface TransactionFormProps {
   transaction?: Transaction | CreateTransactionRequest;
@@ -45,6 +47,7 @@ interface TransactionFormValues {
   transactionDate: string;
   type: TransactionType;
   categoryId: number | string;
+  accountId: number | string;
   notes?: string;
   tags?: Tag[];
 }
@@ -64,6 +67,9 @@ const TransactionForm = ({
   
   // Initialize tag store
   const { getTags } = useTagStore();
+
+  // Initialize account store
+  const { defaultAccount, fetchDefaultAccount } = useAccountStore();
 
   // Local state for category selection
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -89,6 +95,7 @@ const TransactionForm = ({
       amount: transaction?.amount || 0,
       description: transaction?.description || "",
       categoryId: transaction?.categoryId?.toString() || "",
+      accountId: (transaction as Transaction)?.accountId?.toString() || "",
       transactionDate: transaction?.transactionDate
         ? getLocalDateString(parseDate(transaction.transactionDate))
         : getLocalDateString(new Date()),
@@ -115,10 +122,19 @@ const TransactionForm = ({
     }
   };
 
-  // Load tags when component mounts
+  // Load tags and default account when component mounts
   useEffect(() => {
     getTags();
-  }, [getTags]);
+    fetchDefaultAccount();
+  }, [getTags, fetchDefaultAccount]);
+
+  // Set default account when it's loaded
+  useEffect(() => {
+    const currentAccountId = watch("accountId");
+    if (defaultAccount && !transaction && (!currentAccountId || currentAccountId === "")) {
+      setValue("accountId", defaultAccount.id.toString(), { shouldValidate: true });
+    }
+  }, [defaultAccount, transaction, setValue, watch]);
 
   // Reset form when transaction changes
   useEffect(() => {
@@ -128,6 +144,7 @@ const TransactionForm = ({
         amount: transaction.amount,
         description: transaction.description,
         categoryId: transaction.categoryId?.toString() || "",
+        accountId: (transaction as Transaction)?.accountId?.toString() || "",
         transactionDate: transaction.transactionDate
           ? getLocalDateString(parseDate(transaction.transactionDate))
           : getLocalDateString(new Date()),
@@ -171,6 +188,7 @@ const TransactionForm = ({
       ...formValues,
       amount: parseFloat(formValues.amount.toString()),
       categoryId: Number(formValues.categoryId),
+      accountId: Number(formValues.accountId),
       transactionDate: utcIsoString,
       tagIds: selectedTags.map(tag => tag.id),
     };
@@ -275,6 +293,26 @@ const TransactionForm = ({
             </div>
           </div>
 
+          {/* Account */}
+          <div className="space-y-2">
+            <Label htmlFor="account" className="text-foreground">Account *</Label>
+            <Input 
+              type="hidden" 
+              {...register("accountId", { 
+                required: "Account is required" 
+              })} 
+            />
+            <AccountSelect
+              value={watch("accountId")}
+              onValueChange={(value) => setValue("accountId", value, { shouldValidate: true })}
+              placeholder="Select account"
+              showBalance={true}
+            />
+            {errors.accountId && (
+              <p className="text-sm text-destructive">{errors.accountId.message}</p>
+            )}
+          </div>
+
           {/* Amount */}
           <div className="space-y-2">
             <Label htmlFor="amount" className="text-foreground">{t('amount')}</Label>
@@ -310,7 +348,7 @@ const TransactionForm = ({
                     <SelectValue placeholder="USD" />
                   </SelectTrigger>
                   <SelectContent className="max-h-[200px]">
-                    {Object.keys(CurrencyCode).map((code) => (
+                    {getCommonCurrencies().map((code) => (
                       <SelectItem key={code} value={code}>
                         {code}
                       </SelectItem>

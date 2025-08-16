@@ -12,6 +12,7 @@ using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
 using VoxSpend.Data.Entities;
+using VoxSpend.Data.Enums;
 using VoxSpend.Data.Filters;
 using VoxSpend.Data.Interfaces.Repositories;
 
@@ -25,13 +26,15 @@ namespace VoxSpend.Core.Services
         private readonly ITransactionRepository _transactionRepository;
         private readonly ICategoryService _categoryService;
         private readonly ITagService _tagService;
+        private readonly IAccountService _accountService;
         private readonly IMapper _mapper;
 
-        public TransactionService(ITransactionRepository transactionRepository, ICategoryService categoryService, ITagService tagService, IMapper mapper)
+        public TransactionService(ITransactionRepository transactionRepository, ICategoryService categoryService, ITagService tagService, IAccountService accountService, IMapper mapper)
         {
             _transactionRepository = transactionRepository ?? throw new ArgumentNullException(nameof(transactionRepository));
             _categoryService = categoryService ?? throw new ArgumentNullException(nameof(categoryService));
             _tagService = tagService ?? throw new ArgumentNullException(nameof(tagService));
+            _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         }
 
@@ -141,6 +144,12 @@ namespace VoxSpend.Core.Services
                 await _tagService.AssociateTagsWithTransactionAsync(createdTransaction.Id, createTransactionDto.TagIds);
             }
 
+            // Update account balance
+            if (createTransactionDto.AccountId > 0)
+            {
+                await UpdateAccountBalanceAsync(createTransactionDto.AccountId, createdTransaction.Amount, createdTransaction.Type, userId);
+            }
+
             return createdTransaction;
         }
 
@@ -188,7 +197,24 @@ namespace VoxSpend.Core.Services
             }
 
             // Add all transactions in a single operation
-            return await _transactionRepository.AddRangeAsync(createdTransactions);
+            var savedTransactions = await _transactionRepository.AddRangeAsync(createdTransactions);
+
+            // Update account balances for each transaction
+            var transactionDtoList = createTransactionDtos.ToList();
+            var savedTransactionList = savedTransactions.ToList();
+            
+            for (int i = 0; i < savedTransactionList.Count; i++)
+            {
+                var transaction = savedTransactionList[i];
+                var originalDto = transactionDtoList[i];
+                
+                if (originalDto.AccountId > 0)
+                {
+                    await UpdateAccountBalanceAsync(originalDto.AccountId, transaction.Amount, transaction.Type, userId);
+                }
+            }
+
+            return savedTransactions;
         }
 
         public async Task<Transaction> UpdateTransactionAsync(long id, UpdateTransactionDto updateTransactionDto, Guid userId)
@@ -219,10 +245,17 @@ namespace VoxSpend.Core.Services
                 }
             }
 
+            // Store original values for account balance reversal
+            var originalAccountId = existingTransaction.AccountId;
+            var originalAmount = existingTransaction.Amount;
+            var originalType = existingTransaction.Type;
+            
+            // Update transaction properties
             existingTransaction.Amount = updateTransactionDto.Amount;
             existingTransaction.Description = updateTransactionDto.Description;
             existingTransaction.TransactionDate = updateTransactionDto.TransactionDate.ToUniversalTime();
-            existingTransaction.Category.Id = updateTransactionDto.CategoryId;
+            existingTransaction.CategoryId = updateTransactionDto.CategoryId;
+            existingTransaction.AccountId = updateTransactionDto.AccountId;
             existingTransaction.Notes = updateTransactionDto.Notes;
             existingTransaction.UpdatedAt = DateTimeOffset.UtcNow;
 
@@ -237,6 +270,33 @@ namespace VoxSpend.Core.Services
                 {
                     await _tagService.RemoveTagsFromTransactionAsync(id);
                 }
+            }
+
+            // Handle account balance updates
+            if (originalAccountId > 0 && updateTransactionDto.AccountId > 0)
+            {
+                if (originalAccountId == updateTransactionDto.AccountId)
+                {
+                    // Same account: reverse original transaction and apply new one
+                    await ReverseAccountBalanceAsync(originalAccountId, originalAmount, originalType, userId);
+                    await UpdateAccountBalanceAsync(updateTransactionDto.AccountId, updateTransactionDto.Amount, updateTransactionDto.Type, userId);
+                }
+                else
+                {
+                    // Different accounts: reverse from original account and add to new account
+                    await ReverseAccountBalanceAsync(originalAccountId, originalAmount, originalType, userId);
+                    await UpdateAccountBalanceAsync(updateTransactionDto.AccountId, updateTransactionDto.Amount, updateTransactionDto.Type, userId);
+                }
+            }
+            else if (originalAccountId > 0)
+            {
+                // Account was removed: reverse the original transaction
+                await ReverseAccountBalanceAsync(originalAccountId, originalAmount, originalType, userId);
+            }
+            else if (updateTransactionDto.AccountId > 0)
+            {
+                // Account was added: apply the new transaction
+                await UpdateAccountBalanceAsync(updateTransactionDto.AccountId, updateTransactionDto.Amount, updateTransactionDto.Type, userId);
             }
 
             await _transactionRepository.UpdateAsync(existingTransaction);
@@ -255,6 +315,12 @@ namespace VoxSpend.Core.Services
             if (Transaction.UserId != userId)
             {
                 throw new UnauthorizedException("You are not authorized to delete this Transaction");
+            }
+
+            // Reverse account balance if the transaction had an account
+            if (Transaction.AccountId > 0)
+            {
+                await ReverseAccountBalanceAsync(Transaction.AccountId, Transaction.Amount, Transaction.Type, userId);
             }
 
             await _transactionRepository.DeleteAsync(Transaction);
@@ -398,6 +464,58 @@ namespace VoxSpend.Core.Services
             // For now, return CSV as bytes - you can implement Excel generation later with a library like ClosedXML
             var csvContent = await ExportTransactionsToCsvAsync(filter);
             return Encoding.UTF8.GetBytes(csvContent);
+        }
+
+        /// <summary>
+        /// Update account balance when a transaction is created or updated
+        /// </summary>
+        /// <param name="accountId">The account ID to update</param>
+        /// <param name="amount">The transaction amount</param>
+        /// <param name="transactionType">The transaction type (Expense or Income)</param>
+        /// <param name="userId">The user ID for security validation</param>
+        private async Task UpdateAccountBalanceAsync(int accountId, decimal amount, TransactionType transactionType, Guid userId)
+        {
+            // Get the account to ensure it belongs to the user
+            var account = await _accountService.GetAccountByIdAsync(accountId, userId);
+            if (account == null)
+            {
+                throw new ValidationException($"Account with ID {accountId} does not exist or does not belong to the user");
+            }
+
+            // Calculate the balance change
+            // For expenses: subtract from account balance
+            // For income: add to account balance
+            decimal balanceChange = transactionType == TransactionType.Expense ? -amount : amount;
+
+            // Update the account balance
+            decimal newBalance = account.Balance + balanceChange;
+            await _accountService.UpdateAccountBalanceAsync(accountId, newBalance, userId);
+        }
+
+        /// <summary>
+        /// Reverse account balance change when a transaction is updated or deleted
+        /// </summary>
+        /// <param name="accountId">The account ID to update</param>
+        /// <param name="amount">The original transaction amount</param>
+        /// <param name="transactionType">The original transaction type</param>
+        /// <param name="userId">The user ID for security validation</param>
+        private async Task ReverseAccountBalanceAsync(int accountId, decimal amount, TransactionType transactionType, Guid userId)
+        {
+            // Get the account to ensure it belongs to the user
+            var account = await _accountService.GetAccountByIdAsync(accountId, userId);
+            if (account == null)
+            {
+                throw new ValidationException($"Account with ID {accountId} does not exist or does not belong to the user");
+            }
+
+            // Calculate the reverse balance change
+            // For expenses: add back to account balance (opposite of original subtraction)
+            // For income: subtract from account balance (opposite of original addition)
+            decimal reverseBalanceChange = transactionType == TransactionType.Expense ? amount : -amount;
+
+            // Update the account balance
+            decimal newBalance = account.Balance + reverseBalanceChange;
+            await _accountService.UpdateAccountBalanceAsync(accountId, newBalance, userId);
         }
     }
 }

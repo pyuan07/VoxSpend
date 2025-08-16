@@ -22,6 +22,83 @@ namespace VoxSpend.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("VoxSpend.Data.Entities.Account", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Balance")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasDefaultValue("#6366f1");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("wallet");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("IsDefault")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_Accounts_UserId");
+
+                    b.HasIndex("UserId", "IsActive")
+                        .HasDatabaseName("IX_Accounts_UserId_IsActive");
+
+                    b.HasIndex("UserId", "IsDefault")
+                        .HasDatabaseName("IX_Accounts_UserId_IsDefault");
+
+                    b.ToTable("Accounts", (string)null);
+                });
+
             modelBuilder.Entity("VoxSpend.Data.Entities.Budget", b =>
                 {
                     b.Property<int>("Id")
@@ -104,9 +181,6 @@ namespace VoxSpend.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
-
-                    b.Property<decimal?>("InterestRate")
-                        .HasColumnType("decimal(5,4)");
 
                     b.Property<bool>("IsSystem")
                         .ValueGeneratedOnAdd()
@@ -312,7 +386,6 @@ namespace VoxSpend.Data.Migrations
                             Color = "#9C27B0",
                             Description = "Dividends, interest, and capital gains",
                             Icon = "trending_up",
-                            InterestRate = 0.05m,
                             IsSystem = true,
                             Name = "Investments",
                             Symbol = "📈",
@@ -357,7 +430,6 @@ namespace VoxSpend.Data.Migrations
                             Color = "#795548",
                             Description = "Income from property rentals",
                             Icon = "apartment",
-                            InterestRate = 0.06m,
                             IsSystem = true,
                             Name = "Rental Income",
                             Symbol = "🏢",
@@ -424,12 +496,69 @@ namespace VoxSpend.Data.Migrations
                             Color = "#388E3C",
                             Description = "Emergency fund, retirement contributions",
                             Icon = "savings",
-                            InterestRate = 0.025m,
                             IsSystem = true,
                             Name = "Savings",
                             Symbol = "🏦",
                             Type = 0
                         });
+                });
+
+            modelBuilder.Entity("VoxSpend.Data.Entities.ExchangeRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FromCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<decimal>("Rate")
+                        .HasColumnType("decimal(18,8)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ToCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FetchedAt")
+                        .HasDatabaseName("IX_ExchangeRates_FetchedAt");
+
+                    b.HasIndex("IsActive", "FetchedAt")
+                        .HasDatabaseName("IX_ExchangeRates_IsActive_FetchedAt");
+
+                    b.HasIndex("FromCurrency", "ToCurrency", "IsActive")
+                        .HasDatabaseName("IX_ExchangeRates_FromCurrency_ToCurrency_IsActive");
+
+                    b.ToTable("ExchangeRates", (string)null);
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.Tag", b =>
@@ -487,6 +616,9 @@ namespace VoxSpend.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<int>("AccountId")
+                        .HasColumnType("integer");
+
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(18,2)");
 
@@ -508,6 +640,9 @@ namespace VoxSpend.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<decimal?>("ExchangeRate")
+                        .HasColumnType("decimal(10,6)");
+
                     b.Property<bool>("IsVoiceGenerated")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -525,20 +660,16 @@ namespace VoxSpend.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<decimal?>("OriginalAmount")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<string>("OriginalVoiceText")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<long?>("ParentTransactionId")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("ProcessedText")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
-
-                    b.Property<string>("ProcessingErrors")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
 
                     b.Property<string>("ReceiptImageUrl")
                         .HasMaxLength(500)
@@ -548,11 +679,11 @@ namespace VoxSpend.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<decimal?>("TaxAmount")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<DateTimeOffset>("TransactionDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TransferPairId")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("Type")
                         .HasColumnType("integer");
@@ -571,13 +702,13 @@ namespace VoxSpend.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AccountId");
+
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("IsVoiceGenerated");
 
                     b.HasIndex("MerchantName");
-
-                    b.HasIndex("ParentTransactionId");
 
                     b.HasIndex("TransactionDate");
 
@@ -619,6 +750,81 @@ namespace VoxSpend.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("TransactionTags");
+                });
+
+            modelBuilder.Entity("VoxSpend.Data.Entities.TransferRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal?>("ExchangeRate")
+                        .HasColumnType("decimal(18,8)");
+
+                    b.Property<int>("FromAccountId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("FromAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("FromCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<int>("ToAccountId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("ToAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ToCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<int>("TransactionCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TransferType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasDefaultValue("Manual");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromAccountId")
+                        .HasDatabaseName("IX_TransferRecords_FromAccountId");
+
+                    b.HasIndex("ToAccountId")
+                        .HasDatabaseName("IX_TransferRecords_ToAccountId");
+
+                    b.HasIndex("TransferType")
+                        .HasDatabaseName("IX_TransferRecords_TransferType");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_TransferRecords_UserId");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("IX_TransferRecords_UserId_CreatedAt");
+
+                    b.ToTable("TransferRecords", (string)null);
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.User", b =>
@@ -683,6 +889,17 @@ namespace VoxSpend.Data.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("VoxSpend.Data.Entities.Account", b =>
+                {
+                    b.HasOne("VoxSpend.Data.Entities.User", "User")
+                        .WithMany("Accounts")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("VoxSpend.Data.Entities.Budget", b =>
                 {
                     b.HasOne("VoxSpend.Data.Entities.Category", "Category")
@@ -724,16 +941,17 @@ namespace VoxSpend.Data.Migrations
 
             modelBuilder.Entity("VoxSpend.Data.Entities.Transaction", b =>
                 {
+                    b.HasOne("VoxSpend.Data.Entities.Account", "Account")
+                        .WithMany("Transactions")
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("VoxSpend.Data.Entities.Category", "Category")
                         .WithMany("Transactions")
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("VoxSpend.Data.Entities.Transaction", "ParentTransaction")
-                        .WithMany("ChildTransactions")
-                        .HasForeignKey("ParentTransactionId")
-                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("VoxSpend.Data.Entities.User", null)
                         .WithMany("Transactions")
@@ -741,9 +959,9 @@ namespace VoxSpend.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Category");
+                    b.Navigation("Account");
 
-                    b.Navigation("ParentTransaction");
+                    b.Navigation("Category");
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.TransactionTag", b =>
@@ -765,6 +983,38 @@ namespace VoxSpend.Data.Migrations
                     b.Navigation("Transaction");
                 });
 
+            modelBuilder.Entity("VoxSpend.Data.Entities.TransferRecord", b =>
+                {
+                    b.HasOne("VoxSpend.Data.Entities.Account", "FromAccount")
+                        .WithMany()
+                        .HasForeignKey("FromAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VoxSpend.Data.Entities.Account", "ToAccount")
+                        .WithMany()
+                        .HasForeignKey("ToAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("VoxSpend.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FromAccount");
+
+                    b.Navigation("ToAccount");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("VoxSpend.Data.Entities.Account", b =>
+                {
+                    b.Navigation("Transactions");
+                });
+
             modelBuilder.Entity("VoxSpend.Data.Entities.Category", b =>
                 {
                     b.Navigation("Budgets");
@@ -779,13 +1029,13 @@ namespace VoxSpend.Data.Migrations
 
             modelBuilder.Entity("VoxSpend.Data.Entities.Transaction", b =>
                 {
-                    b.Navigation("ChildTransactions");
-
                     b.Navigation("TransactionTags");
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.User", b =>
                 {
+                    b.Navigation("Accounts");
+
                     b.Navigation("Budgets");
 
                     b.Navigation("Transactions");

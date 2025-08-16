@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { X, Tag as TagIcon, Plus } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Tag, TagSuggestion } from '../../types';
@@ -32,8 +32,18 @@ export const TagInput: React.FC<TagInputProps> = ({
 
   const { getTagSuggestions, createTag, findTagById, tags } = useTagStore();
   
-  // Debug log to see if tag store has tags
-  console.log('TagInput: Available tags from store:', tags);
+  // Memoize selected tag IDs to prevent unnecessary re-renders
+  const selectedTagIds = useMemo(() => 
+    new Set(value.map(tag => tag.id)), 
+    [value]
+  );
+  
+  // Memoize filtered available tags
+  const availableTags = useMemo(() => 
+    tags.filter(tag => !selectedTagIds.has(tag.id)), 
+    [tags, selectedTagIds]
+  );
+  
 
   // Handle click outside to close dropdown
   useEffect(() => {
@@ -47,122 +57,88 @@ export const TagInput: React.FC<TagInputProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Efficient autocomplete: Filter existing tags first, then fetch if needed
+  // Optimized autocomplete: Filter existing tags first, then fetch if needed
   useEffect(() => {
-    const filterAndSuggest = () => {
-      if (!isOpen) {
-        setSuggestions([]);
-        setIsLoading(false);
-        return;
-      }
+    if (!isOpen) {
+      setSuggestions([]);
+      setIsLoading(false);
+      return;
+    }
 
-      // If no input, show all available tags
-      if (!inputValue.trim()) {
-        const allAvailable = tags
-          .filter(tag => !value.some(selectedTag => selectedTag.id === tag.id))
-          .map(tag => ({
-            id: tag.id,
-            name: tag.name,
-            color: tag.color,
-            usageCount: 0
-          }))
-          .slice(0, 8);
-        
-        console.log('TagInput: Showing all available tags:', allAvailable);
-        setSuggestions(allAvailable);
-        setIsLoading(false);
-        return;
-      }
-
-      const searchTerm = inputValue.toLowerCase().trim();
-      console.log('TagInput: Filtering tags for:', searchTerm);
-
-      // Step 1: Filter existing tags from store (instant, no API call)
-      const localMatches = tags
-        .filter(tag => {
-          // Exclude already selected tags
-          const isAlreadySelected = value.some(selectedTag => selectedTag.id === tag.id);
-          if (isAlreadySelected) return false;
-          
-          // Match by name
-          return tag.name.toLowerCase().includes(searchTerm);
-        })
+    // If no input, show all available tags
+    if (!inputValue.trim()) {
+      const allAvailable = availableTags
         .map(tag => ({
           id: tag.id,
           name: tag.name,
           color: tag.color,
-          usageCount: 0 // We don't have usage count in the Tag type
+          usageCount: 0
         }))
-        .slice(0, 8); // Limit results
+        .slice(0, 8);
+      
+      setSuggestions(allAvailable);
+      setIsLoading(false);
+      return;
+    }
 
-      console.log('TagInput: Local matches:', localMatches);
-      setSuggestions(localMatches);
+    const searchTerm = inputValue.toLowerCase().trim();
 
-      // Step 2: If we have fewer than 3 results, fetch more from server (debounced)
-      if (localMatches.length < 3) {
-        setIsLoading(true);
-        const debounceTimer = setTimeout(async () => {
-          try {
-            console.log('TagInput: Fetching additional suggestions from server');
-            const serverResults = await getTagSuggestions(searchTerm, 8);
-            
-            // Combine local + server results, remove duplicates
-            const combinedResults = [...localMatches];
-            serverResults.forEach(serverTag => {
-              const isDuplicate = combinedResults.some(existing => existing.id === serverTag.id);
-              if (!isDuplicate) {
-                combinedResults.push(serverTag);
-              }
-            });
+    // Step 1: Filter existing tags from store (instant, no API call)
+    const localMatches = availableTags
+      .filter(tag => tag.name.toLowerCase().includes(searchTerm))
+      .map(tag => ({
+        id: tag.id,
+        name: tag.name,
+        color: tag.color,
+        usageCount: 0
+      }))
+      .slice(0, 8);
 
-            console.log('TagInput: Combined suggestions:', combinedResults);
-            setSuggestions(combinedResults.slice(0, 8));
-          } catch (error) {
-            console.error('Failed to fetch additional tag suggestions:', error);
-            // Keep local results even if server fails
-          } finally {
-            setIsLoading(false);
-          }
-        }, 150);
+    setSuggestions(localMatches);
 
-        return () => clearTimeout(debounceTimer);
-      } else {
-        setIsLoading(false);
-      }
-    };
+    // Step 2: If we have fewer than 3 results, fetch more from server (debounced)
+    if (localMatches.length < 3) {
+      setIsLoading(true);
+      const debounceTimer = setTimeout(async () => {
+        try {
+          const serverResults = await getTagSuggestions(searchTerm, 8);
+          
+          // Combine local + server results, remove duplicates
+          const combinedResults = [...localMatches];
+          serverResults.forEach(serverTag => {
+            const isDuplicate = combinedResults.some(existing => existing.id === serverTag.id);
+            if (!isDuplicate) {
+              combinedResults.push(serverTag);
+            }
+          });
 
-    filterAndSuggest();
-  }, [inputValue, isOpen, value, tags, getTagSuggestions]);
+          setSuggestions(combinedResults.slice(0, 8));
+        } catch (error) {
+          console.error('Failed to fetch additional tag suggestions:', error);
+          // Keep local results even if server fails
+        } finally {
+          setIsLoading(false);
+        }
+      }, 300); // Increased debounce time to reduce API calls
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      return () => clearTimeout(debounceTimer);
+    } else {
+      setIsLoading(false);
+    }
+  }, [inputValue, isOpen, availableTags, getTagSuggestions]);
+
+  const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
-    console.log('TagInput: Input changed, new value:', newValue);
     setInputValue(newValue);
     if (!isOpen) {
-      console.log('TagInput: Opening suggestions dropdown');
       setIsOpen(true);
     }
-  };
+  }, [isOpen]);
 
-  const handleInputFocus = () => {
-    console.log('TagInput: Input focused, inputValue:', inputValue);
+  const handleInputFocus = useCallback(() => {
     // Always show suggestions on focus (either filtered by input or all tags)
     setIsOpen(true);
-  };
-
-  const handleKeyDown = async (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' || e.key === ',') {
-      e.preventDefault();
-      await handleAddTag();
-    } else if (e.key === 'Backspace' && !inputValue && value.length > 0) {
-      // Remove last tag when backspace is pressed on empty input
-      const newTags = [...value];
-      newTags.pop();
-      onChange(newTags);
-    } else if (e.key === 'Escape') {
-      setIsOpen(false);
-    }
-  };
+  }, []);
 
   const handleAddTag = useCallback(async () => {
     const trimmedValue = inputValue.trim();
@@ -199,9 +175,7 @@ export const TagInput: React.FC<TagInputProps> = ({
       } else if (allowCreate) {
         // Create new tag
         try {
-          console.log('Creating new tag with name:', trimmedValue);
           const result = await createTag({ name: trimmedValue });
-          console.log('Tag creation result:', result);
           
           // Refresh the tag store to include the newly created tag
           // No need to manually refresh suggestions - the useEffect will handle it
@@ -214,11 +188,9 @@ export const TagInput: React.FC<TagInputProps> = ({
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           };
-          console.log('Adding new tag to selected tags:', newTag);
           onChange([...value, newTag]);
         } catch (error) {
           console.error('Failed to create new tag:', error);
-          console.error('Error details:', error);
         }
       }
 
@@ -228,6 +200,20 @@ export const TagInput: React.FC<TagInputProps> = ({
       console.error('Error adding tag:', error);
     }
   }, [inputValue, value, maxTags, suggestions, findTagById, allowCreate, createTag, getTagSuggestions, onChange]);
+
+  const handleKeyDown = useCallback(async (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      await handleAddTag();
+    } else if (e.key === 'Backspace' && !inputValue && value.length > 0) {
+      // Remove last tag when backspace is pressed on empty input
+      const newTags = [...value];
+      newTags.pop();
+      onChange(newTags);
+    } else if (e.key === 'Escape') {
+      setIsOpen(false);
+    }
+  }, [inputValue, value, onChange, handleAddTag]);
 
   const handleSuggestionClick = useCallback((suggestion: TagSuggestion) => {
     const existingTag = findTagById(suggestion.id);
