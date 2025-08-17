@@ -12,8 +12,8 @@ using VoxSpend.Data;
 namespace VoxSpend.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250814173312_AddAccountSupportWithDataMigration")]
-    partial class AddAccountSupportWithDataMigration
+    [Migration("20250817132044_InitialMigrationWithNewCategories")]
+    partial class InitialMigrationWithNewCategories
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -33,10 +33,6 @@ namespace VoxSpend.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AccountNumber")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
                     b.Property<decimal>("Balance")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("decimal(18,2)")
@@ -51,9 +47,6 @@ namespace VoxSpend.Data.Migrations
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<decimal?>("CreditLimit")
-                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Currency")
                         .IsRequired()
@@ -70,13 +63,6 @@ namespace VoxSpend.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasDefaultValue("wallet");
-
-                    b.Property<string>("InstitutionName")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<decimal?>("InterestRate")
-                        .HasColumnType("decimal(5,4)");
 
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
@@ -199,9 +185,6 @@ namespace VoxSpend.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<decimal?>("InterestRate")
-                        .HasColumnType("decimal(5,4)");
-
                     b.Property<bool>("IsSystem")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -237,7 +220,7 @@ namespace VoxSpend.Data.Migrations
                     b.HasData(
                         new
                         {
-                            Id = 1,
+                            Id = 101,
                             Color = "#FF5733",
                             Description = "Restaurants, groceries, and food delivery",
                             Icon = "restaurant",
@@ -248,7 +231,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 2,
+                            Id = 102,
                             Color = "#33A8FF",
                             Description = "Car expenses, public transit, and ride sharing",
                             Icon = "directions_car",
@@ -259,7 +242,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 3,
+                            Id = 103,
                             Color = "#33FF57",
                             Description = "Rent, mortgage, and home maintenance",
                             Icon = "home",
@@ -270,7 +253,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 4,
+                            Id = 104,
                             Color = "#D133FF",
                             Description = "Movies, events, and leisure activities",
                             Icon = "movie",
@@ -281,7 +264,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 5,
+                            Id = 105,
                             Color = "#FF33E9",
                             Description = "Video games and gaming equipment",
                             Icon = "sports_esports",
@@ -292,7 +275,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 6,
+                            Id = 106,
                             Color = "#33FFE3",
                             Description = "Clothing, electronics, and personal items",
                             Icon = "shopping_cart",
@@ -303,7 +286,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 7,
+                            Id = 107,
                             Color = "#FFD133",
                             Description = "Electricity, water, internet, and phone bills",
                             Icon = "power",
@@ -314,7 +297,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 8,
+                            Id = 108,
                             Color = "#FF3352",
                             Description = "Medical expenses, insurance, and fitness",
                             Icon = "local_hospital",
@@ -325,7 +308,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 9,
+                            Id = 109,
                             Color = "#3352FF",
                             Description = "Vacations, flights, and hotels",
                             Icon = "flight",
@@ -336,7 +319,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 10,
+                            Id = 110,
                             Color = "#52FF33",
                             Description = "Tuition, books, and courses",
                             Icon = "school",
@@ -347,7 +330,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 11,
+                            Id = 111,
                             Color = "#FF9933",
                             Description = "Presents, charity, and donations",
                             Icon = "card_giftcard",
@@ -358,7 +341,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 12,
+                            Id = 112,
                             Color = "#FF33A8",
                             Description = "Haircuts, cosmetics, and self-care items",
                             Icon = "spa",
@@ -369,108 +352,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 13,
-                            Color = "#BBBBBB",
-                            Description = "Miscellaneous expenses",
-                            Icon = "more_horiz",
-                            IsSystem = true,
-                            Name = "Other Expenses",
-                            Symbol = "📦",
-                            Type = 0
-                        },
-                        new
-                        {
-                            Id = 14,
-                            Color = "#4CAF50",
-                            Description = "Regular employment income",
-                            Icon = "work",
-                            IsSystem = true,
-                            Name = "Salary",
-                            Symbol = "💼",
-                            Type = 1
-                        },
-                        new
-                        {
-                            Id = 15,
-                            Color = "#009688",
-                            Description = "Contract work and freelance projects",
-                            Icon = "computer",
-                            IsSystem = true,
-                            Name = "Freelance",
-                            Symbol = "💻",
-                            Type = 1
-                        },
-                        new
-                        {
-                            Id = 16,
-                            Color = "#9C27B0",
-                            Description = "Dividends, interest, and capital gains",
-                            Icon = "trending_up",
-                            InterestRate = 0.05m,
-                            IsSystem = true,
-                            Name = "Investments",
-                            Symbol = "📈",
-                            Type = 1
-                        },
-                        new
-                        {
-                            Id = 17,
-                            Color = "#E91E63",
-                            Description = "Money received as gifts",
-                            Icon = "redeem",
-                            IsSystem = true,
-                            Name = "Gifts",
-                            Symbol = "🎉",
-                            Type = 1
-                        },
-                        new
-                        {
-                            Id = 18,
-                            Color = "#03A9F4",
-                            Description = "Returns and reimbursements",
-                            Icon = "assignment_return",
-                            IsSystem = true,
-                            Name = "Refunds",
-                            Symbol = "💸",
-                            Type = 1
-                        },
-                        new
-                        {
-                            Id = 19,
-                            Color = "#FFC107",
-                            Description = "Work bonuses and incentives",
-                            Icon = "star",
-                            IsSystem = true,
-                            Name = "Bonus",
-                            Symbol = "⭐",
-                            Type = 1
-                        },
-                        new
-                        {
-                            Id = 20,
-                            Color = "#795548",
-                            Description = "Income from property rentals",
-                            Icon = "apartment",
-                            InterestRate = 0.06m,
-                            IsSystem = true,
-                            Name = "Rental Income",
-                            Symbol = "🏢",
-                            Type = 1
-                        },
-                        new
-                        {
-                            Id = 21,
-                            Color = "#607D8B",
-                            Description = "Miscellaneous income sources",
-                            Icon = "attach_money",
-                            IsSystem = true,
-                            Name = "Other Income",
-                            Symbol = "💰",
-                            Type = 1
-                        },
-                        new
-                        {
-                            Id = 22,
+                            Id = 113,
                             Color = "#4A90E2",
                             Description = "Health, auto, life, and other insurance premiums",
                             Icon = "security",
@@ -481,7 +363,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 23,
+                            Id = 114,
                             Color = "#9013FE",
                             Description = "Netflix, Spotify, software subscriptions",
                             Icon = "subscriptions",
@@ -492,7 +374,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 24,
+                            Id = 115,
                             Color = "#FF6D00",
                             Description = "Income tax, property tax, and other taxes",
                             Icon = "receipt_long",
@@ -503,7 +385,7 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 25,
+                            Id = 116,
                             Color = "#D32F2F",
                             Description = "Loan payments, credit card payments",
                             Icon = "payment",
@@ -514,16 +396,183 @@ namespace VoxSpend.Data.Migrations
                         },
                         new
                         {
-                            Id = 26,
+                            Id = 117,
                             Color = "#388E3C",
                             Description = "Emergency fund, retirement contributions",
                             Icon = "savings",
-                            InterestRate = 0.025m,
                             IsSystem = true,
                             Name = "Savings",
                             Symbol = "🏦",
                             Type = 0
+                        },
+                        new
+                        {
+                            Id = 199,
+                            Color = "#BBBBBB",
+                            Description = "Miscellaneous expenses",
+                            Icon = "more_horiz",
+                            IsSystem = true,
+                            Name = "Other Expenses",
+                            Symbol = "📦",
+                            Type = 0
+                        },
+                        new
+                        {
+                            Id = 201,
+                            Color = "#4CAF50",
+                            Description = "Regular employment income",
+                            Icon = "work",
+                            IsSystem = true,
+                            Name = "Salary",
+                            Symbol = "💼",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 202,
+                            Color = "#009688",
+                            Description = "Contract work and freelance projects",
+                            Icon = "computer",
+                            IsSystem = true,
+                            Name = "Freelance",
+                            Symbol = "💻",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 203,
+                            Color = "#9C27B0",
+                            Description = "Dividends, interest, and capital gains",
+                            Icon = "trending_up",
+                            IsSystem = true,
+                            Name = "Investments",
+                            Symbol = "📈",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 204,
+                            Color = "#E91E63",
+                            Description = "Money received as gifts",
+                            Icon = "redeem",
+                            IsSystem = true,
+                            Name = "Gifts",
+                            Symbol = "🎉",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 205,
+                            Color = "#03A9F4",
+                            Description = "Returns and reimbursements",
+                            Icon = "assignment_return",
+                            IsSystem = true,
+                            Name = "Refunds",
+                            Symbol = "💸",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 206,
+                            Color = "#FFC107",
+                            Description = "Work bonuses and incentives",
+                            Icon = "star",
+                            IsSystem = true,
+                            Name = "Bonus",
+                            Symbol = "⭐",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 207,
+                            Color = "#795548",
+                            Description = "Income from property rentals",
+                            Icon = "apartment",
+                            IsSystem = true,
+                            Name = "Rental Income",
+                            Symbol = "🏢",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 208,
+                            Color = "#607D8B",
+                            Description = "Income from business operations",
+                            Icon = "business",
+                            IsSystem = true,
+                            Name = "Business Income",
+                            Symbol = "🏪",
+                            Type = 1
+                        },
+                        new
+                        {
+                            Id = 299,
+                            Color = "#607D8B",
+                            Description = "Miscellaneous income sources",
+                            Icon = "attach_money",
+                            IsSystem = true,
+                            Name = "Other Income",
+                            Symbol = "💰",
+                            Type = 1
                         });
+                });
+
+            modelBuilder.Entity("VoxSpend.Data.Entities.ExchangeRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FromCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<decimal>("Rate")
+                        .HasColumnType("decimal(18,8)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ToCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FetchedAt")
+                        .HasDatabaseName("IX_ExchangeRates_FetchedAt");
+
+                    b.HasIndex("IsActive", "FetchedAt")
+                        .HasDatabaseName("IX_ExchangeRates_IsActive_FetchedAt");
+
+                    b.HasIndex("FromCurrency", "ToCurrency", "IsActive")
+                        .HasDatabaseName("IX_ExchangeRates_FromCurrency_ToCurrency_IsActive");
+
+                    b.ToTable("ExchangeRates", (string)null);
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.Tag", b =>
@@ -605,6 +654,9 @@ namespace VoxSpend.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<decimal?>("ExchangeRate")
+                        .HasColumnType("decimal(10,6)");
+
                     b.Property<bool>("IsVoiceGenerated")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -622,20 +674,20 @@ namespace VoxSpend.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<decimal?>("OriginalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("OriginalCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("integer");
+
                     b.Property<string>("OriginalVoiceText")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<long?>("ParentTransactionId")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("ProcessedText")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
-
-                    b.Property<string>("ProcessingErrors")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
 
                     b.Property<string>("ReceiptImageUrl")
                         .HasMaxLength(500)
@@ -645,11 +697,11 @@ namespace VoxSpend.Data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<decimal?>("TaxAmount")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<DateTimeOffset>("TransactionDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TransferPairId")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("Type")
                         .HasColumnType("integer");
@@ -675,8 +727,6 @@ namespace VoxSpend.Data.Migrations
                     b.HasIndex("IsVoiceGenerated");
 
                     b.HasIndex("MerchantName");
-
-                    b.HasIndex("ParentTransactionId");
 
                     b.HasIndex("TransactionDate");
 
@@ -846,11 +896,6 @@ namespace VoxSpend.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("VoxSpend.Data.Entities.Transaction", "ParentTransaction")
-                        .WithMany("ChildTransactions")
-                        .HasForeignKey("ParentTransactionId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("VoxSpend.Data.Entities.User", null)
                         .WithMany("Transactions")
                         .HasForeignKey("UserId")
@@ -860,8 +905,6 @@ namespace VoxSpend.Data.Migrations
                     b.Navigation("Account");
 
                     b.Navigation("Category");
-
-                    b.Navigation("ParentTransaction");
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.TransactionTag", b =>
@@ -902,8 +945,6 @@ namespace VoxSpend.Data.Migrations
 
             modelBuilder.Entity("VoxSpend.Data.Entities.Transaction", b =>
                 {
-                    b.Navigation("ChildTransactions");
-
                     b.Navigation("TransactionTags");
                 });
 

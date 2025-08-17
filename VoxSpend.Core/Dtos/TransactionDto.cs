@@ -43,6 +43,8 @@ namespace VoxSpend.Core.DTOs
         public Guid? TransferPairId { get; set; }
         public decimal? ExchangeRate { get; set; }
         public decimal? OriginalAmount { get; set; }
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public CurrencyCode? OriginalCurrency { get; set; }
 
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset UpdatedAt { get; set; }
@@ -59,7 +61,7 @@ namespace VoxSpend.Core.DTOs
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public CurrencyCode Currency { get; set; }
         public TransactionType Type { get; set; }
-        public DateTimeOffset TransactionDate { get; set; } = DateTimeOffset.UtcNow;
+        public DateTimeOffset TransactionDate { get; set; }
         public int CategoryId { get; set; }
         public int AccountId { get; set; }
         public string? Notes { get; set; }
@@ -83,6 +85,8 @@ namespace VoxSpend.Core.DTOs
         public Guid? TransferPairId { get; set; }
         public decimal? ExchangeRate { get; set; }
         public decimal? OriginalAmount { get; set; }
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public CurrencyCode? OriginalCurrency { get; set; }
     }
 
     /// <summary>
@@ -100,6 +104,12 @@ namespace VoxSpend.Core.DTOs
         public int AccountId { get; set; }
         public string? Notes { get; set; }
 
+        // Voice Processing Fields (updatable)
+        public string? OriginalVoiceText { get; set; }
+        public string? ProcessedText { get; set; }
+        public string? VoiceProvider { get; set; }
+        public bool IsVoiceGenerated { get; set; } = false;
+
         // Enhanced Fields (updatable)
         public string? MerchantName { get; set; }
         public string? Location { get; set; }
@@ -108,6 +118,13 @@ namespace VoxSpend.Core.DTOs
         // Receipt Processing - Keep for future use
         public string? ReceiptImageUrl { get; set; }
         public string? ReceiptOcrText { get; set; }
+        
+        // Transfer Fields
+        public Guid? TransferPairId { get; set; }
+        public decimal? ExchangeRate { get; set; }
+        public decimal? OriginalAmount { get; set; }
+        [JsonConverter(typeof(JsonStringEnumConverter))]
+        public CurrencyCode? OriginalCurrency { get; set; }
     }
 
     /// <summary>

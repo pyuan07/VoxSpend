@@ -3,14 +3,19 @@ import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
 import { formatCurrency } from "@/lib/formatters";
 import { CurrencyCodeType } from "../../../types";
+import { getCurrencySymbol } from "../../../types/currency";
 import { useTranslation } from "react-i18next";
 
 // Add CSS for safe area support if not already added
 
+export interface CurrencyTotal {
+  currency: CurrencyCodeType;
+  amount: number;
+}
+
 interface TransactionFooterProps {
   pendingTransactionsCount: number;
-  totalAmount: number;
-  currency: CurrencyCodeType;
+  currencyTotals: CurrencyTotal[];
   onCancel: () => void;
   onSubmit: () => void;
   isSubmitting: boolean;
@@ -19,8 +24,7 @@ interface TransactionFooterProps {
 
 const TransactionFooter: React.FC<TransactionFooterProps> = ({
   pendingTransactionsCount,
-  totalAmount,
-  currency,
+  currencyTotals,
   onCancel,
   onSubmit,
   isSubmitting,
@@ -36,12 +40,29 @@ const TransactionFooter: React.FC<TransactionFooterProps> = ({
         <div className="text-sm font-medium text-foreground">
           <span className="text-muted-foreground">{t('pending')}:</span> {pendingTransactionsCount} {pendingTransactionsCount === 1 ? t('transaction') : t('transactions')}
         </div>
-        {pendingTransactionsCount > 0 && (
+        {pendingTransactionsCount > 0 && currencyTotals.length > 0 && (
           <div className="text-sm font-medium text-foreground">
-            <span className="text-muted-foreground">{t('total')}:</span>{" "}
-            <span className={`font-semibold ${totalAmount >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
-              {totalAmount >= 0 ? '+' : '-'}{formatCurrency(Math.abs(totalAmount), currency)}
-            </span>
+            {currencyTotals.length === 1 ? (
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground">{t('total')}:</span>
+                <span className={`font-semibold ${currencyTotals[0].amount >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
+                  {currencyTotals[0].amount >= 0 ? '+' : '-'}{getCurrencySymbol(currencyTotals[0].currency)}{Math.abs(currencyTotals[0].amount).toFixed(2)} {currencyTotals[0].currency}
+                </span>
+              </div>
+            ) : (
+              <div className="flex flex-col items-end">
+                <span className="text-muted-foreground mb-1">{t('total')}:</span>
+                <div className="space-y-0.5">
+                  {currencyTotals.map((total) => (
+                    <div key={total.currency} className="text-right">
+                      <span className={`font-semibold ${total.amount >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
+                        {total.amount >= 0 ? '+' : '-'}{getCurrencySymbol(total.currency)}{Math.abs(total.amount).toFixed(2)} {total.currency}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

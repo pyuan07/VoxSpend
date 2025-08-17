@@ -42,7 +42,7 @@ const transactionService = {
       if (filter.searchTerm) searchParams.append('searchTerm', filter.searchTerm);
       if (filter.sortBy) searchParams.append('sortBy', filter.sortBy);
       if (filter.sortDescending !== undefined) searchParams.append('sortDescending', filter.sortDescending.toString());
-      if (filter.pageNumber) searchParams.append('pageNumber', filter.pageNumber.toString());
+      if (filter.pageNumber) searchParams.append('page', filter.pageNumber.toString());
       if (filter.pageSize) searchParams.append('pageSize', filter.pageSize.toString());
     }
 

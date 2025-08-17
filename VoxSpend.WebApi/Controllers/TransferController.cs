@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.DTOs;
+using VoxSpend.Data.DTOs;
 using VoxSpend.Data.Entities;
 using VoxSpend.WebApi.Models.Common;
 
@@ -30,20 +31,20 @@ namespace VoxSpend.WebApi.Controllers
         // REMOVED: Preview endpoint - now using separate currency API and local calculations
 
         /// <summary>
-        /// Execute a transfer operation using the new simplified flow
+        /// Execute a transfer operation
         /// Frontend should get exchange rate from Currency API first
         /// </summary>
         [HttpPost("execute")]
-        public async Task<ActionResult<ApiResponse<SimpleTransferResult>>> ExecuteTransfer([FromBody] SimpleTransferRequest request)
+        public async Task<ActionResult<ApiResponse<TransferResult>>> ExecuteTransfer([FromBody] TransferRequestDto request)
         {
             try
             {
                 var userId = GetCurrentUserId();
 
                 // Validate request
-                if (request.Amount <= 0)
+                if (!request.Amount.HasValue || request.Amount <= 0)
                 {
-                    return BadRequest(new ApiResponse<SimpleTransferResult>
+                    return BadRequest(new ApiResponse<TransferResult>
                     {
                         Success = false,
                         Message = "Transfer amount must be greater than zero"
@@ -52,63 +53,45 @@ namespace VoxSpend.WebApi.Controllers
 
                 if (request.FromAccountId == request.ToAccountId)
                 {
-                    return BadRequest(new ApiResponse<SimpleTransferResult>
+                    return BadRequest(new ApiResponse<TransferResult>
                     {
                         Success = false,
                         Message = "Cannot transfer to the same account"
                     });
                 }
 
-                // Convert to internal transfer request
-                var internalRequest = new TransferRequest
+                // Convert DTO to internal request
+                var internalRequest = new Core.Interfaces.TransferRequest
                 {
                     UserId = userId,
                     FromAccountId = request.FromAccountId,
                     ToAccountId = request.ToAccountId,
                     Amount = request.Amount,
-                    CustomExchangeRate = request.ExchangeRate,
+                    CustomExchangeRate = request.CustomExchangeRate,
                     Description = request.Description,
-                    TransferType = "MoneyTransfer"
+                    TransferType = request.TransferType ?? "MoneyTransfer",
+                    TransferBalance = request.TransferBalance ?? false,
+                    TransferTransactions = request.TransferTransactions ?? false,
+                    TransferDate = !string.IsNullOrEmpty(request.TransferDate) ? DateTimeOffset.Parse(request.TransferDate) : null
                 };
 
                 var result = await _transferService.TransferTransactionsAsync(internalRequest);
                 
                 if (result.Success)
                 {
-                    // Get account info for currencies
-                    var fromAccount = await _transferService.GetAccountAsync(request.FromAccountId, userId);
-                    var toAccount = await _transferService.GetAccountAsync(request.ToAccountId, userId);
-
-                    // Convert to simplified response
-                    var simpleResult = new SimpleTransferResult
+                    return Ok(new ApiResponse<TransferResult>
                     {
                         Success = true,
-                        Message = result.Message,
-                        TransferRecordId = result.TransferRecordId,
-                        AmountTransferred = result.BalanceTransferred,
-                        ConvertedAmount = result.ConvertedBalance,
-                        FromCurrency = fromAccount?.Currency.ToString() ?? "",
-                        ToCurrency = toAccount?.Currency.ToString() ?? "",
-                        ExchangeRateUsed = result.ExchangeRateUsed
-                    };
-
-                    return Ok(new ApiResponse<SimpleTransferResult>
-                    {
-                        Success = true,
-                        Data = simpleResult,
+                        Data = result,
                         Message = result.Message
                     });
                 }
                 else
                 {
-                    return BadRequest(new ApiResponse<SimpleTransferResult>
+                    return BadRequest(new ApiResponse<TransferResult>
                     {
                         Success = false,
-                        Data = new SimpleTransferResult
-                        {
-                            Success = false,
-                            Message = result.Message
-                        },
+                        Data = result,
                         Message = result.Message
                     });
                 }
@@ -116,7 +99,7 @@ namespace VoxSpend.WebApi.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error executing transfer");
-                return BadRequest(new ApiResponse<SimpleTransferResult>
+                return BadRequest(new ApiResponse<TransferResult>
                 {
                     Success = false,
                     Message = "Failed to execute transfer"
@@ -130,16 +113,14 @@ namespace VoxSpend.WebApi.Controllers
         /// Get transfer history for the current user
         /// </summary>
         [HttpGet("history")]
-        public async Task<ActionResult<ApiResponse<IReadOnlyList<TransferRecord>>>> GetTransferHistory(
-            [FromQuery] int page = 1, 
-            [FromQuery] int pageSize = 50)
+        public async Task<ActionResult<ApiResponse<IReadOnlyList<TransferSummary>>>> GetTransferHistory()
         {
             try
             {
                 var userId = GetCurrentUserId();
-                var history = await _transferService.GetTransferHistoryAsync(userId, page, pageSize);
+                var history = await _transferService.GetTransferHistoryAsync(userId);
                 
-                return Ok(new ApiResponse<IReadOnlyList<TransferRecord>>
+                return Ok(new ApiResponse<IReadOnlyList<TransferSummary>>
                 {
                     Success = true,
                     Data = history,
@@ -149,7 +130,7 @@ namespace VoxSpend.WebApi.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error getting transfer history");
-                return BadRequest(new ApiResponse<IReadOnlyList<TransferRecord>>
+                return BadRequest(new ApiResponse<IReadOnlyList<TransferSummary>>
                 {
                     Success = false,
                     Message = "Failed to get transfer history"

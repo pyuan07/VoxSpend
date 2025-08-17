@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.DTOs;
+using VoxSpend.Data.DTOs;
 using VoxSpend.Data.Entities;
-using VoxSpend.Data.Repositories.Interfaces;
 using VoxSpend.Data.Interfaces.Repositories;
 
 namespace VoxSpend.Core.Services
@@ -12,7 +12,6 @@ namespace VoxSpend.Core.Services
     /// </summary>
     public class TransferService : ITransferService
     {
-        private readonly ITransferRepository _transferRepository;
         private readonly IAccountRepository _accountRepository;
         private readonly ITransactionRepository _transactionRepository;
         private readonly ICurrencyRateService _currencyRateService;
@@ -20,14 +19,12 @@ namespace VoxSpend.Core.Services
         private readonly ILogger<TransferService> _logger;
 
         public TransferService(
-            ITransferRepository transferRepository,
             IAccountRepository accountRepository,
             ITransactionRepository transactionRepository,
             ICurrencyRateService currencyRateService,
             ICategoryService categoryService,
             ILogger<TransferService> logger)
         {
-            _transferRepository = transferRepository;
             _accountRepository = accountRepository;
             _transactionRepository = transactionRepository;
             _currencyRateService = currencyRateService;
@@ -168,7 +165,20 @@ namespace VoxSpend.Core.Services
 
                 // Create transfer pair ID to link transactions
                 var transferPairId = Guid.NewGuid();
-                var transferDate = DateTimeOffset.UtcNow;
+                
+                // Use provided transfer date or current UTC business date
+                DateTimeOffset transferDate;
+                if (request.TransferDate.HasValue)
+                {
+                    var userDate = request.TransferDate.Value;
+                    transferDate = new DateTimeOffset(userDate.Year, userDate.Month, userDate.Day, 12, 0, 0, TimeSpan.Zero);
+                }
+                else
+                {
+                    // Fallback to current UTC business date
+                    var now = DateTimeOffset.UtcNow;
+                    transferDate = new DateTimeOffset(now.Year, now.Month, now.Day, 12, 0, 0, TimeSpan.Zero);
+                }
 
                 // Create outgoing transaction (from source account)
                 var outgoingTransaction = new Transaction
@@ -180,10 +190,11 @@ namespace VoxSpend.Core.Services
                     Type = VoxSpend.Data.Enums.TransactionType.TransferOut,
                     TransactionDate = transferDate,
                     Description = $"Transfer to {toAccount.Name}" + (string.IsNullOrEmpty(request.Description) ? "" : $": {request.Description}"),
-                    CategoryId = await GetTransferCategoryIdAsync(), // We need a "Transfer" category
+                    CategoryId = await GetTransferCategoryIdAsync(),
                     TransferPairId = transferPairId,
                     ExchangeRate = requiresConversion ? exchangeRate : null,
                     OriginalAmount = requiresConversion ? transferAmount : null,
+                    OriginalCurrency = requiresConversion ? fromAccount.Currency : null,
                     CreatedAt = transferDate,
                     UpdatedAt = transferDate
                 };
@@ -202,50 +213,32 @@ namespace VoxSpend.Core.Services
                     TransferPairId = transferPairId,
                     ExchangeRate = requiresConversion ? exchangeRate : null,
                     OriginalAmount = requiresConversion ? transferAmount : null,
+                    OriginalCurrency = requiresConversion ? fromAccount.Currency : null,
                     CreatedAt = transferDate,
                     UpdatedAt = transferDate
                 };
 
-                // Create transfer record for audit
-                var transferRecord = new TransferRecord
-                {
-                    UserId = request.UserId,
-                    FromAccountId = request.FromAccountId,
-                    ToAccountId = request.ToAccountId,
-                    FromAmount = transferAmount,
-                    FromCurrency = fromAccount.Currency.ToString(),
-                    ToAmount = convertedAmount,
-                    ToCurrency = toAccount.Currency.ToString(),
-                    ExchangeRate = requiresConversion ? exchangeRate : null,
-                    TransactionCount = 0, // Not used for proper transfers
-                    TransferType = request.TransferBalance == true ? "AccountDeletion" : "MoneyTransfer",
-                    Description = request.Description,
-                    CreatedAt = transferDate
-                };
-
-                // Update account balances
+                // Update account balances with audit timestamp
+                var accountUpdateTimestamp = DateTimeOffset.UtcNow;
                 fromAccount.Balance -= transferAmount;
-                fromAccount.UpdatedAt = transferDate;
+                fromAccount.UpdatedAt = accountUpdateTimestamp;
                 
                 toAccount.Balance += convertedAmount;
-                toAccount.UpdatedAt = transferDate;
+                toAccount.UpdatedAt = accountUpdateTimestamp;
 
                 // Update accounts
                 await _accountRepository.UpdateAsync(fromAccount);
                 await _accountRepository.UpdateAsync(toAccount);
 
-                // Batch all operations - add transactions together
+                // Add transactions
                 var transactions = new List<Transaction> { outgoingTransaction, incomingTransaction };
                 await _transactionRepository.AddRangeAsync(transactions);
-
-                // Add transfer record
-                await _transferRepository.AddAsync(transferRecord);
 
                 // Handle account deactivation for delete operations
                 if (request.TransferBalance == true && request.TransferTransactions == true)
                 {
                     fromAccount.IsActive = false;
-                    fromAccount.UpdatedAt = transferDate;
+                    fromAccount.UpdatedAt = accountUpdateTimestamp;
                     await _accountRepository.UpdateAsync(fromAccount);
                 }
 
@@ -256,8 +249,7 @@ namespace VoxSpend.Core.Services
                 {
                     Success = true,
                     Message = "Transfer completed successfully",
-                    TransferRecordId = transferRecord.Id,
-                    TransactionsTransferred = 0, // Not applicable for proper transfers
+                    TransactionsTransferred = 0,
                     BalanceTransferred = transferAmount,
                     ConvertedBalance = convertedAmount,
                     ExchangeRateUsed = requiresConversion ? exchangeRate : null
@@ -324,9 +316,10 @@ namespace VoxSpend.Core.Services
             return allAccounts.Where(a => a.Id != sourceAccountId).ToList();
         }
 
-        public async Task<IReadOnlyList<TransferRecord>> GetTransferHistoryAsync(Guid userId, int page = 1, int pageSize = 50)
+        public async Task<IReadOnlyList<TransferSummary>> GetTransferHistoryAsync(Guid userId)
         {
-            return await _transferRepository.GetUserTransferHistoryAsync(userId, page, pageSize);
+            var transferHistory = await _transactionRepository.GetTransferHistoryAsync(userId);
+            return transferHistory.ToList();
         }
 
         public async Task<Account?> GetAccountAsync(int accountId, Guid userId)

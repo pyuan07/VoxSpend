@@ -22,13 +22,15 @@ import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TagInput } from "@/components/ui/tag-input";
 import { CheckIcon, ShoppingBag } from "lucide-react";
-import { parseDate, getLocalDateString, toLocalISOString } from "@/lib/dateUtils";
+import { parseDate, getLocalDateString, toLocalISOString, getTodayInUserTimezone } from "@/lib/dateUtils";
 import CategorySelectModal from "../../categories/CategorySelectModal";
 import { useCategoryStore } from "../../../stores/categoryStore";
 import { useTagStore } from "../../../stores/tagStore";
 import { useTranslation } from "react-i18next";
 import { AccountSelect } from "../../accounts/AccountSelect";
 import { useAccountStore } from "../../../stores/accountStore";
+import currencyService from "../../../services/api/currencyService";
+import { formatCrossCurrencyDisplay } from "../../../lib/currencyDisplay";
 
 interface TransactionFormProps {
   transaction?: Transaction | CreateTransactionRequest;
@@ -62,6 +64,21 @@ const TransactionForm = ({
   hideTitle = false
 }: TransactionFormProps) => {
   const { t } = useTranslation();
+  
+  // Helper function to translate category names
+  const getCategoryDisplayName = (categoryName: string) => {
+    if (!categoryName) return '';
+    
+    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
+    const key = categoryName.toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9]/g, '');
+    
+    // Try to get translation, with fallback to original name
+    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
+    
+    return translatedName;
+  };
   // Use category store to get categories for display
   const { categories } = useCategoryStore();
   
@@ -69,13 +86,18 @@ const TransactionForm = ({
   const { getTags } = useTagStore();
 
   // Initialize account store
-  const { defaultAccount, fetchDefaultAccount } = useAccountStore();
+  const { defaultAccount, fetchDefaultAccount, accounts } = useAccountStore();
 
   // Local state for category selection
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(
     transaction?.categoryId?.toString()
   );
+  
+  // Exchange rate state for cross-currency transactions
+  const [exchangeRate, setExchangeRate] = useState<string>('');
+  const [accountAmount, setAccountAmount] = useState<string>('');
+  const [rateMode, setRateMode] = useState<'rate' | 'amount'>('rate');
   
   // Local state for tags
   const [selectedTags, setSelectedTags] = useState<Tag[]>(
@@ -98,7 +120,7 @@ const TransactionForm = ({
       accountId: (transaction as Transaction)?.accountId?.toString() || "",
       transactionDate: transaction?.transactionDate
         ? getLocalDateString(parseDate(transaction.transactionDate))
-        : getLocalDateString(new Date()),
+        : getLocalDateString(getTodayInUserTimezone()),
       notes: transaction?.notes || "",
       currency: (transaction?.currency as CurrencyCodeType) || defaultCurrency,
       type: transaction?.type !== undefined ? transaction.type : TransactionType.Expense,
@@ -109,6 +131,80 @@ const TransactionForm = ({
 
   // Values being watched
   const currentType = watch("type");
+  const currentAccountId = watch("accountId");
+  const currentCurrency = watch("currency");
+  const currentAmount = watch("amount");
+
+  // Fetch exchange rate when account and transaction currencies differ
+  useEffect(() => {
+    const selectedAccount = accounts.find(acc => acc.id.toString() === currentAccountId);
+    if (selectedAccount && currentCurrency && selectedAccount.currency !== currentCurrency) {
+      // Different currencies - fetch real rate from API
+      fetchExchangeRateForTransaction(selectedAccount.currency, currentCurrency);
+    } else if (selectedAccount && currentCurrency && selectedAccount.currency === currentCurrency) {
+      // Same currency - clear exchange rate
+      setExchangeRate('');
+      setAccountAmount('');
+    }
+  }, [currentAccountId, currentCurrency, accounts]);
+
+  const fetchExchangeRateForTransaction = async (accountCurrency: string, transactionCurrency: string) => {
+    try {
+      // Get rate in the direction: 1 accountCurrency = X transactionCurrency
+      // This matches our UI input format: "1 SGD = ? TWD"
+      const rateData = await currencyService.getExchangeRate(accountCurrency, transactionCurrency);
+      if (rateData.isAvailable && rateData.rate) {
+        setExchangeRate(rateData.rate.toFixed(4));
+        updateTransactionCalculatedValues(currentAmount?.toString() || '', rateData.rate.toFixed(4), '');
+      } else {
+        // Fallback to 1.0 if API rate not available
+        setExchangeRate('1.0');
+        updateTransactionCalculatedValues(currentAmount?.toString() || '', '1.0', '');
+      }
+    } catch (error) {
+      console.error('Error fetching exchange rate for transaction:', error);
+      // Fallback to 1.0 if API fails
+      setExchangeRate('1.0');
+      updateTransactionCalculatedValues(currentAmount?.toString() || '', '1.0', '');
+    }
+  };
+
+  // Update calculated values based on current mode
+  const updateTransactionCalculatedValues = (transactionAmount: string, rate: string, accAmount: string) => {
+    const amountNum = parseFloat(transactionAmount) || 0;
+    const rateNum = parseFloat(rate) || 0;
+    const accAmountNum = parseFloat(accAmount) || 0;
+
+    if (rateMode === 'rate' && amountNum > 0 && rateNum > 0) {
+      // Calculate account amount from rate: account_amount = transaction_amount / rate
+      // If 1 SGD = 125 JPY, then SGD amount = JPY amount / 125
+      setAccountAmount((amountNum / rateNum).toFixed(2));
+    } else if (rateMode === 'amount' && amountNum > 0 && accAmountNum > 0) {
+      // Calculate rate from account amount: rate = transaction_amount / account_amount
+      // If 5000 JPY costs 40 SGD, then 1 SGD = 5000/40 = 125 JPY
+      const calculatedRate = amountNum / accAmountNum;
+      setExchangeRate(calculatedRate.toFixed(4));
+    }
+  };
+
+  // Handle rate input changes
+  const handleTransactionRateChange = (value: string) => {
+    setExchangeRate(value);
+    updateTransactionCalculatedValues(currentAmount?.toString() || '', value, accountAmount);
+  };
+
+  // Handle account amount input changes
+  const handleAccountAmountChange = (value: string) => {
+    setAccountAmount(value);
+    updateTransactionCalculatedValues(currentAmount?.toString() || '', exchangeRate, value);
+  };
+
+  // Update calculations when transaction amount changes
+  useEffect(() => {
+    if (exchangeRate && currentAmount) {
+      updateTransactionCalculatedValues(currentAmount.toString(), exchangeRate, accountAmount);
+    }
+  }, [currentAmount]);
 
   // Handle category selection from modal
   const handleCategorySelected = (categoryIds: number[]) => {
@@ -122,17 +218,32 @@ const TransactionForm = ({
     }
   };
 
+  // Handle account selection and auto-set currency
+  const handleAccountChange = (accountId: string) => {
+    setValue("accountId", accountId, { shouldValidate: true });
+    
+    // Find the selected account and set its currency
+    const selectedAccount = accounts.find(account => account.id.toString() === accountId);
+    if (selectedAccount && selectedAccount.currency) {
+      setValue("currency", selectedAccount.currency as CurrencyCodeType, { shouldValidate: true });
+    }
+  };
+
   // Load tags and default account when component mounts
   useEffect(() => {
     getTags();
     fetchDefaultAccount();
   }, [getTags, fetchDefaultAccount]);
 
-  // Set default account when it's loaded
+  // Set default account and currency when default account is loaded
   useEffect(() => {
     const currentAccountId = watch("accountId");
     if (defaultAccount && !transaction && (!currentAccountId || currentAccountId === "")) {
       setValue("accountId", defaultAccount.id.toString(), { shouldValidate: true });
+      // Also set the currency from the default account
+      if (defaultAccount.currency) {
+        setValue("currency", defaultAccount.currency as CurrencyCodeType, { shouldValidate: true });
+      }
     }
   }, [defaultAccount, transaction, setValue, watch]);
 
@@ -147,7 +258,7 @@ const TransactionForm = ({
         accountId: (transaction as Transaction)?.accountId?.toString() || "",
         transactionDate: transaction.transactionDate
           ? getLocalDateString(parseDate(transaction.transactionDate))
-          : getLocalDateString(new Date()),
+          : getLocalDateString(getTodayInUserTimezone()),
         notes: transaction.notes || "",
         currency: (transaction.currency as CurrencyCodeType) || defaultCurrency,
         type: transaction.type !== undefined ? transaction.type : TransactionType.Expense,
@@ -184,6 +295,10 @@ const TransactionForm = ({
     const transactionDate = parseDate(formValues.transactionDate);
     const utcIsoString = toLocalISOString(transactionDate);
     
+    // Check if this is a cross-currency transaction
+    const selectedAccount = accounts.find(acc => acc.id.toString() === formValues.accountId);
+    const requiresConversion = selectedAccount && formValues.currency && selectedAccount.currency !== formValues.currency;
+    
     const newTransaction: CreateTransactionRequest = {
       ...formValues,
       amount: parseFloat(formValues.amount.toString()),
@@ -191,6 +306,12 @@ const TransactionForm = ({
       accountId: Number(formValues.accountId),
       transactionDate: utcIsoString,
       tagIds: selectedTags.map(tag => tag.id),
+      // Include cross-currency fields if needed
+      ...(requiresConversion && {
+        originalCurrency: selectedAccount?.currency as CurrencyCodeType,
+        originalAmount: parseFloat(accountAmount) || undefined,
+        exchangeRate: parseFloat(exchangeRate) || undefined
+      })
     };
     
     onSubmitTransaction(newTransaction);
@@ -217,10 +338,10 @@ const TransactionForm = ({
             <Input
               id="description"
               type="text"
-              placeholder="E.g., Grocery shopping, Salary payment"
+              placeholder={t('descriptionPlaceholder') || "E.g., Grocery shopping, Salary payment"}
               {...register("description", {
-                required: "Description is required",
-                maxLength: { value: 100, message: "Description is too long" },
+                required: t('descriptionRequired'),
+                maxLength: { value: 100, message: t('descriptionTooLong') },
               })}
               className={`h-10 ${errors.description ? "border-destructive" : ""}`}
             />
@@ -265,7 +386,7 @@ const TransactionForm = ({
               <Input 
                 type="hidden" 
                 {...register("categoryId", { 
-                  required: "Category is required" 
+                  required: t('categoryRequired') 
                 })} 
               />
               <button
@@ -281,7 +402,7 @@ const TransactionForm = ({
                     >
                       <ShoppingBag className="h-4 w-4" />
                     </div>
-                    <span className="truncate text-foreground">{selectedCategory.name}</span>
+                    <span className="truncate text-foreground">{getCategoryDisplayName(selectedCategory.name)}</span>
                   </div>
                 ) : (
                   <span className="text-muted-foreground">{t('selectCategory')}</span>
@@ -295,17 +416,17 @@ const TransactionForm = ({
 
           {/* Account */}
           <div className="space-y-2">
-            <Label htmlFor="account" className="text-foreground">Account *</Label>
+            <Label htmlFor="account" className="text-foreground">{t('account')} *</Label>
             <Input 
               type="hidden" 
               {...register("accountId", { 
-                required: "Account is required" 
+                required: t('accountRequired') 
               })} 
             />
             <AccountSelect
               value={watch("accountId")}
-              onValueChange={(value) => setValue("accountId", value, { shouldValidate: true })}
-              placeholder="Select account"
+              onValueChange={handleAccountChange}
+              placeholder={t('selectAccount')}
               showBalance={true}
             />
             {errors.accountId && (
@@ -328,8 +449,8 @@ const TransactionForm = ({
                 step="0.01"
                 placeholder="0.00"
                 {...register("amount", {
-                  required: "Amount is required",
-                  min: { value: 0.01, message: "Amount must be greater than 0" },
+                  required: t('amountRequired'),
+                  min: { value: 0.01, message: t('amountMustBePositive') },
                   valueAsNumber: true,
                 })}
                 className={`h-10 pl-12 pr-24 ${errors.amount ? "border-destructive" : ""}`}
@@ -362,6 +483,135 @@ const TransactionForm = ({
             )}
           </div>
 
+          {/* Exchange Rate/Amount Selection for cross-currency transactions */}
+          {(() => {
+            const selectedAccount = accounts.find(acc => acc.id.toString() === currentAccountId);
+            const requiresConversion = selectedAccount && currentCurrency && selectedAccount.currency !== currentCurrency;
+            
+            if (!requiresConversion) return null;
+            
+            return (
+              <div className="space-y-4 p-4 border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800 rounded-lg">
+                <div className="flex items-center gap-4">
+                  <h4 className="font-medium text-sm">{t('currencyConversion')}:</h4>
+                  <div className="flex items-center gap-2">
+                    <label className="flex items-center gap-1 text-xs">
+                      <input
+                        type="radio"
+                        name="transactionRateMode"
+                        checked={rateMode === 'rate'}
+                        onChange={() => setRateMode('rate')}
+                        className="text-xs"
+                      />
+                      {t('setRate')}
+                    </label>
+                    <label className="flex items-center gap-1 text-xs">
+                      <input
+                        type="radio"
+                        name="transactionRateMode"
+                        checked={rateMode === 'amount'}
+                        onChange={() => setRateMode('amount')}
+                        className="text-xs"
+                      />
+                      {t('setAmount')}
+                    </label>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  {/* Exchange Rate Input */}
+                  <div className="space-y-2">
+                    <Label htmlFor="transactionExchangeRate" className="text-sm">
+                      {t('exchangeRate')}
+                      <span className="text-muted-foreground ml-1 text-xs">
+                        (1 {selectedAccount.currency} = ? {currentCurrency})
+                      </span>
+                    </Label>
+                    <Input
+                      id="transactionExchangeRate"
+                      type="number"
+                      step="0.0001"
+                      min="0.0001"
+                      value={exchangeRate}
+                      onChange={(e) => handleTransactionRateChange(e.target.value)}
+                      placeholder="Rate"
+                      disabled={rateMode === 'amount'}
+                      className={rateMode === 'amount' ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                    />
+                  </div>
+
+                  {/* Account Amount Input */}
+                  <div className="space-y-2">
+                    <Label htmlFor="transactionAccountAmount" className="text-sm">
+                      {t('accountDeducted')}
+                      <span className="text-muted-foreground ml-1 text-xs">
+                        ({selectedAccount.currency})
+                      </span>
+                    </Label>
+                    <Input
+                      id="transactionAccountAmount"
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      value={accountAmount}
+                      onChange={(e) => handleAccountAmountChange(e.target.value)}
+                      placeholder="Amount"
+                      disabled={rateMode === 'rate'}
+                      className={rateMode === 'rate' ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                    />
+                  </div>
+                </div>
+
+                {/* Transaction Preview */}
+                {currentAmount && currentAmount > 0 && (
+                  <div className="bg-white dark:bg-gray-900 p-3 rounded border">
+                    <div className="text-sm font-medium text-foreground mb-1">
+                      {t('transactionPreview')}:
+                    </div>
+                    {(() => {
+                      // Safely handle NaN and invalid values
+                      const safeAmount = isNaN(currentAmount) ? 0 : currentAmount;
+                      const safeAccountAmount = parseFloat(accountAmount) || 0;
+                      const safeExchangeRate = parseFloat(exchangeRate) || 0;
+                      
+                      // Only show preview if we have valid amounts
+                      if (safeAmount <= 0) {
+                        return <div className="text-xs text-muted-foreground">{t('enterAmount')}</div>;
+                      }
+                      
+                      const display = formatCrossCurrencyDisplay(
+                        safeAmount,
+                        currentCurrency,
+                        safeAccountAmount,
+                        selectedAccount.currency,
+                        safeExchangeRate,
+                        { showAccountInfo: true, showExchangeRate: true }
+                      );
+                      
+                      return (
+                        <div className="space-y-1">
+                          <div className="text-sm font-semibold text-blue-600">
+                            {display.primary}
+                          </div>
+                          {display.secondary && (
+                            <div className="text-xs text-muted-foreground">
+                              {display.secondary}
+                            </div>
+                          )}
+                          {display.rate && (
+                            <div className="text-xs text-gray-500">
+                              {display.rate}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* Date */}
           <div className="space-y-2">
             <Label htmlFor="transactionDate" className="text-foreground">{t('date')}</Label>
@@ -369,7 +619,7 @@ const TransactionForm = ({
               type="hidden"
               id="transactionDate"
               {...register("transactionDate", {
-                required: "Date is required",
+                required: t('dateRequired'),
               })}
             />
             <div className={errors.transactionDate ? "border-destructive" : ""}>

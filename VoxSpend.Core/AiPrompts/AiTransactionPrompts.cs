@@ -13,7 +13,7 @@ public class CreateTransactionDto
 {
     public string Description { get; set; }
     public decimal Amount { get; set; }
-    public DateTimeOffset TransactionDate { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset TransactionDate { get; set; }
     public TransactionType Type { get; set; } // Expense = 0, Income = 1
     public CurrencyCode Currency { get; set; } //Just set it to 146 by default
     public int CategoryId { get; set; }
@@ -22,27 +22,37 @@ public class CreateTransactionDto
 ```";
 
         private const string CATEGORIES = @"For the CategoryId, use one of these categories:
-- Food & Dining (Id: 1) - For restaurants, groceries, food delivery
-- Transportation (Id: 2) - For car expenses, public transit, ride sharing
-- Housing (Id: 3) - For rent, mortgage, home maintenance
-- Entertainment (Id: 4) - For movies, events, leisure activities
-- Gaming (Id: 5) - For video games and gaming equipment
-- Shopping (Id: 6) - For clothing, electronics, personal items
-- Utilities (Id: 7) - For electricity, water, internet, phone bills
-- Health (Id: 8) - For medical expenses, insurance, fitness
-- Travel (Id: 9) - For vacations, flights, hotels
-- Education (Id: 10) - For tuition, books, courses
-- Gifts & Donations (Id: 11) - For presents, charity, donations
-- Personal Care (Id: 12) - For haircuts, cosmetics, self-care items
-- Other Expenses (Id: 13) - For miscellaneous expenses
-- Salary (Id: 14) - For regular employment income
-- Freelance (Id: 15) - For contract work, freelance projects
-- Investments (Id: 16) - For dividends, interest, capital gains
-- Gifts (Id: 17) - For money received as gifts
-- Refunds (Id: 18) - For returns and reimbursements
-- Bonus (Id: 19) - For work bonuses and incentives
-- Rental Income (Id: 20) - For income from property rentals
-- Other Income (Id: 21) - For miscellaneous income sources";
+
+EXPENSE CATEGORIES:
+- Food & Dining (Id: 101) - For restaurants, groceries, food delivery
+- Transportation (Id: 102) - For car expenses, public transit, ride sharing
+- Housing (Id: 103) - For rent, mortgage, home maintenance
+- Entertainment (Id: 104) - For movies, events, leisure activities
+- Gaming (Id: 105) - For video games and gaming equipment
+- Shopping (Id: 106) - For clothing, electronics, personal items
+- Utilities (Id: 107) - For electricity, water, internet, phone bills
+- Health (Id: 108) - For medical expenses, insurance, fitness
+- Travel (Id: 109) - For vacations, flights, hotels
+- Education (Id: 110) - For tuition, books, courses
+- Gifts & Donations (Id: 111) - For presents, charity, donations
+- Personal Care (Id: 112) - For haircuts, cosmetics, self-care items
+- Insurance (Id: 113) - For health, auto, life, and other insurance premiums
+- Subscriptions (Id: 114) - For Netflix, Spotify, software subscriptions
+- Taxes (Id: 115) - For income tax, property tax, and other taxes
+- Debt Payments (Id: 116) - For loan payments, credit card payments
+- Savings (Id: 117) - For emergency fund, retirement contributions
+- Other Expenses (Id: 199) - For miscellaneous expenses
+
+INCOME CATEGORIES:
+- Salary (Id: 201) - For regular employment income
+- Freelance (Id: 202) - For contract work, freelance projects
+- Investments (Id: 203) - For dividends, interest, capital gains
+- Gifts (Id: 204) - For money received as gifts
+- Refunds (Id: 205) - For returns and reimbursements
+- Bonus (Id: 206) - For work bonuses and incentives
+- Rental Income (Id: 207) - For income from property rentals
+- Business Income (Id: 208) - For income from business operations
+- Other Income (Id: 299) - For miscellaneous income sources";
 
         /// <summary>
         /// Prompt for extracting a single transaction
@@ -196,15 +206,15 @@ For same-day multiple transactions, use logical times:
 **EXAMPLE INPUTS AND OUTPUTS:**
 Input: ""Yesterday I had breakfast at Starbucks for $8, lunch at McDonald's for $12, and dinner at home groceries $25""
 Expected Output: [
-  {{ ""description"": ""Breakfast"", ""amount"": 8.00, ""transactionDate"": ""{DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}T08:00:00Z"", ""categoryId"": 1 }},
-  {{ ""description"": ""Lunch"", ""amount"": 12.00, ""transactionDate"": ""{DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}T12:00:00Z"", ""categoryId"": 1 }},
-  {{ ""description"": ""Groceries"", ""amount"": 25.00, ""transactionDate"": ""{DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}T14:00:00Z"", ""categoryId"": 1 }}
+  {{ ""description"": ""Breakfast"", ""amount"": 8.00, ""transactionDate"": ""{DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}T08:00:00Z"", ""categoryId"": 101 }},
+  {{ ""description"": ""Lunch"", ""amount"": 12.00, ""transactionDate"": ""{DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}T12:00:00Z"", ""categoryId"": 101 }},
+  {{ ""description"": ""Groceries"", ""amount"": 25.00, ""transactionDate"": ""{DateTimeOffset.UtcNow.AddDays(-1):yyyy-MM-dd}T14:00:00Z"", ""categoryId"": 101 }}
 ]
 
 Input: ""Last week I got my salary $3000 and also spent $50 on gas""
 Expected Output: [
-  {{ ""description"": ""Salary"", ""amount"": 3000.00, ""transactionDate"": ""[last week date]T12:00:00Z"", ""type"": 1, ""categoryId"": 14 }},
-  {{ ""description"": ""Gas"", ""amount"": 50.00, ""transactionDate"": ""[last week date]T16:00:00Z"", ""type"": 0, ""categoryId"": 2 }}
+  {{ ""description"": ""Salary"", ""amount"": 3000.00, ""transactionDate"": ""[last week date]T12:00:00Z"", ""type"": 1, ""categoryId"": 201 }},
+  {{ ""description"": ""Gas"", ""amount"": 50.00, ""transactionDate"": ""[last week date]T16:00:00Z"", ""type"": 0, ""categoryId"": 102 }}
 ]
 
 **Return ONLY the JSON List object**, with no additional text or explanation.";

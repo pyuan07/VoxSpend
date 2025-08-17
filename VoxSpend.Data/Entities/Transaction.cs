@@ -96,9 +96,14 @@ namespace VoxSpend.Data.Entities
         public decimal? ExchangeRate { get; set; } // For currency conversion
         
         [Column(TypeName = "decimal(18,2)")]
-        public decimal? OriginalAmount { get; set; } // Amount before conversion
+        public decimal? OriginalAmount { get; set; } // Amount before conversion (transaction amount)
+        
+        [StringLength(3)]
+        public CurrencyCode? OriginalCurrency { get; set; } // Currency before conversion (transaction currency)
 
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset UpdatedAt { get; set; }
+
+        // Note: Transfer type checks can be done directly with Type == TransactionType.TransferOut/TransferIn
     }
 }

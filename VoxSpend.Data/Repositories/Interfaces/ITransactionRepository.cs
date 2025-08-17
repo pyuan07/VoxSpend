@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using VoxSpend.Data.DTOs;
 using VoxSpend.Data.Entities;
+using VoxSpend.Data.Enums;
 
 namespace VoxSpend.Data.Interfaces.Repositories
 {
@@ -41,5 +43,28 @@ namespace VoxSpend.Data.Interfaces.Repositories
         /// Get count of transactions for a specific account
         /// </summary>
         Task<int> GetTransactionCountByAccountAsync(Guid userId, int accountId);
+
+        
+        // Transfer-specific queries for Transaction-only approach
+        
+        /// <summary>
+        /// Get transfer history for a user, grouped by TransferPairId
+        /// </summary>
+        Task<IEnumerable<TransferSummary>> GetTransferHistoryAsync(Guid userId);
+        
+        /// <summary>
+        /// Get the counterpart transaction for a transfer (e.g., if given TransferOut, returns TransferIn)
+        /// </summary>
+        Task<Transaction?> GetTransferCounterpartAsync(Transaction transfer);
+        
+        /// <summary>
+        /// Get transactions by TransferPairId
+        /// </summary>
+        Task<IEnumerable<Transaction>> GetTransactionsByTransferPairAsync(Guid transferPairId);
+        
+        /// <summary>
+        /// Get a specific transaction by TransferPairId and type
+        /// </summary>
+        Task<Transaction?> GetTransactionByTransferPairAndTypeAsync(Guid transferPairId, TransactionType type);
     }
 } 

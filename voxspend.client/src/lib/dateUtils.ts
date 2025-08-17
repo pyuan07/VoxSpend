@@ -1,31 +1,38 @@
 /**
- * Date utility functions for the application
+ * Date utility functions with calendar date preservation.
+ * Ensures transaction dates show the same business date across all timezones.
  */
 import { DateRange } from "react-day-picker";
 import { format, isValid } from "date-fns";
 
 /**
- * Converts a string date to Date object safely while preserving the correct date
- * in the client's timezone
- * @param dateString - The date string to parse
- * @returns A valid Date object or current date if invalid
+ * Converts UTC ISO string to local Date object for display
  */
 export const parseDate = (dateString: string | undefined): Date => {
   if (!dateString) return new Date();
 
   try {
-    // For ISO strings with timezone info (like 2025-03-24T00:00:00+08:00)
-    if (dateString.includes('T') && (dateString.includes('+') || dateString.includes('Z'))) {
-      // Extract the date portion only (YYYY-MM-DD) from the ISO string
-      const datePart = dateString.split('T')[0];
-      const [year, month, day] = datePart.split('-').map(num => parseInt(num, 10));
+    if (dateString.includes('T')) {
+      const parsedDate = new Date(dateString);
       
-      // Create a new date in the local timezone with the same calendar date
-      // This ensures we use the date as it appears in the string, not after timezone conversion
+      if (isNaN(parsedDate.getTime())) {
+        console.warn("Invalid ISO date string:", dateString);
+        return new Date();
+      }
+      
+      // Extract UTC date components to preserve calendar date
+      const year = parsedDate.getUTCFullYear();
+      const month = parsedDate.getUTCMonth();
+      const day = parsedDate.getUTCDate();
+      
+      return new Date(year, month, day, 0, 0, 0);
+    }
+    
+    if (dateString.match(/^\d{4}-\d{2}-\d{2}$/)) {
+      const [year, month, day] = dateString.split('-').map(num => parseInt(num, 10));
       return new Date(year, month - 1, day, 0, 0, 0);
     }
     
-    // For simple date strings like "2025-03-24" (without time/timezone)
     const date = new Date(dateString);
     return isNaN(date.getTime()) ? new Date() : date;
   } catch (error) {
@@ -35,52 +42,27 @@ export const parseDate = (dateString: string | undefined): Date => {
 };
 
 /**
- * Formats a date to YYYY-MM-DD string
- * @param date - The date to format
- * @returns A date string in YYYY-MM-DD format
+ * Formats date to YYYY-MM-DD string
  */
 export const getLocalDateString = (date: Date | undefined): string => {
   if (!date || !isValid(date)) return "";
-  
   return format(date, "yyyy-MM-dd");
 };
 
 /**
- * Formats a date string to localized display format
- * @param dateString - The date string to format
- * @returns A formatted date string for display
+ * Formats date string for display
  */
 export const formatDisplayDate = (dateString: string): string => {
   try {
     if (!dateString) return "Invalid Date";
     
-    // If it's an ISO string with timezone info
-    if (dateString.includes('T') && (dateString.includes('+') || dateString.includes('Z'))) {
-      // Extract just the date part (YYYY-MM-DD)
-      const datePart = dateString.split('T')[0];
-      const [year, month, day] = datePart.split('-').map(num => parseInt(num, 10));
-      
-      // Create a date object using the calendar date from the string
-      const date = new Date(year, month - 1, day);
-      
-      if (isNaN(date.getTime())) return "Invalid Date";
-      
-      return date.toLocaleDateString(undefined, {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-    }
+    const date = parseDate(dateString);
+    if (!isValid(date)) return "Invalid Date";
     
-    // For simple date strings
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "Invalid Date";
-
     return date.toLocaleDateString(undefined, {
       weekday: "long",
       year: "numeric",
-      month: "long",
+      month: "long", 
       day: "numeric",
     });
   } catch (error) {
@@ -90,15 +72,12 @@ export const formatDisplayDate = (dateString: string): string => {
 };
 
 /**
- * Formats a date range for display
- * @param range - The DateRange to format
- * @returns A formatted date range string
+ * Formats date range for display
  */
 export const formatDateRange = (range: DateRange | undefined): string => {
   if (!range?.from) return "All dates";
   
   const fromStr = format(range.from, "MMM d, yyyy");
-  
   if (!range.to) return `From ${fromStr}`;
   
   const toStr = format(range.to, "MMM d, yyyy");
@@ -106,9 +85,7 @@ export const formatDateRange = (range: DateRange | undefined): string => {
 };
 
 /**
- * Converts a DateRange to filter string parameters
- * @param range - The DateRange to convert
- * @returns An object with startDate and endDate strings
+ * Converts DateRange to filter parameters
  */
 export const dateRangeToFilterParams = (range: DateRange | undefined): {
   startDate: string;
@@ -121,29 +98,32 @@ export const dateRangeToFilterParams = (range: DateRange | undefined): {
 };
 
 /**
- * Safely converts a Date object to an ISO string in the local timezone
- * @param date - The date to convert
- * @returns An ISO string representing the date in local timezone
+ * Converts calendar date to UTC ISO string for server storage
  */
 export const toLocalISOString = (date: Date): string => {
   if (!isValid(date)) return '';
   
-  // Create a UTC date string without timezone offset
-  // This ensures the date is sent as midnight UTC for the calendar date
   const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
+  const month = date.getMonth(); 
+  const day = date.getDate();
   
-  return `${year}-${month}-${day}T00:00:00.000Z`;
+  // Use UTC noon to preserve business date across timezones
+  const utcBusinessDate = new Date(Date.UTC(year, month, day, 12, 0, 0, 0));
+  
+  return utcBusinessDate.toISOString();
 };
 
 /**
- * Creates a Date object set to midnight in the local timezone
- * @param year - The year
- * @param month - The month (0-11)
- * @param day - The day of the month
- * @returns A Date object set to midnight in local timezone
+ * Creates local midnight date
  */
 export const createLocalMidnightDate = (year: number, month: number, day: number): Date => {
   return new Date(year, month, day, 0, 0, 0, 0);
+};
+
+/**
+ * Gets today's date in user timezone
+ */
+export const getTodayInUserTimezone = (): Date => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
 }; 

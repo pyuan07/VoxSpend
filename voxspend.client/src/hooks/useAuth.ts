@@ -11,7 +11,6 @@ export const useAuth = () => {
     user,
     isAuthenticated,
     isLoading,
-    rememberMe,
     login: storeLogin,
     register: storeRegister,
     logout: storeLogout,
@@ -20,9 +19,9 @@ export const useAuth = () => {
     isTokenExpired,
   } = useAuthStore();
 
-  // Enhanced login with remember me
-  const login = useCallback(async (credentials: LoginRequest, rememberMe = false) => {
-    await storeLogin(credentials, rememberMe);
+  // Login user
+  const login = useCallback(async (credentials: LoginRequest) => {
+    await storeLogin(credentials);
   }, [storeLogin]);
 
   // Register user
@@ -57,7 +56,6 @@ export const useAuth = () => {
     user,
     isAuthenticated,
     isLoading,
-    rememberMe,
     isTokenExpired: isTokenExpired(),
 
     // Actions

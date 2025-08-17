@@ -18,6 +18,8 @@ namespace VoxSpend.Core.Mapping
             CreateMap<Transaction, TransactionDto>()
                .ForMember(dest => dest.Currency, opt =>
                    opt.MapFrom(src => src.Currency.ToString()))
+               .ForMember(dest => dest.OriginalCurrency, opt =>
+                   opt.MapFrom(src => src.OriginalCurrency.HasValue ? src.OriginalCurrency.ToString() : null))
                .ForMember(dest => dest.CategoryName, opt =>
                    opt.MapFrom(src => src.Category.Name))
                .ForMember(dest => dest.CategoryIcon, opt =>
@@ -48,7 +50,22 @@ namespace VoxSpend.Core.Mapping
                 .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
                 .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore())
                 .ForMember(dest => dest.TransactionDate, opt => 
-                    opt.MapFrom(src => src.TransactionDate.ToUniversalTime()));
+                    opt.MapFrom(src => src.TransactionDate.ToUniversalTime()))
+                .ForMember(dest => dest.OriginalCurrency, opt => 
+                    opt.MapFrom(src => src.OriginalCurrency));
+
+            CreateMap<UpdateTransactionDto, Transaction>()
+                .ForMember(dest => dest.Id, opt => opt.Ignore())
+                .ForMember(dest => dest.UserId, opt => opt.Ignore())
+                .ForMember(dest => dest.Category, opt => opt.Ignore())
+                .ForMember(dest => dest.Account, opt => opt.Ignore())
+                .ForMember(dest => dest.TransactionTags, opt => opt.Ignore())
+                .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
+                .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore())
+                .ForMember(dest => dest.TransactionDate, opt => 
+                    opt.MapFrom(src => src.TransactionDate.ToUniversalTime()))
+                .ForMember(dest => dest.OriginalCurrency, opt => 
+                    opt.MapFrom(src => src.OriginalCurrency));
         }
     }
 } 

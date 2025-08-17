@@ -19,9 +19,8 @@ const authService = {
   /**
    * Register a new user
    */
-  register: async (userData: RegisterRequest): Promise<AuthResponse> => {
-    const response = await apiClient.post<AuthResponse>("/auth/register", userData);
-    return response.data;
+  register: async (userData: RegisterRequest): Promise<void> => {
+    await apiClient.post("/auth/register", userData);
   },
 
   /**

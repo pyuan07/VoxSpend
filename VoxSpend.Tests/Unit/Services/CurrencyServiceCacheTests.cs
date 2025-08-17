@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using VoxSpend.Core.Services;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Data.Interfaces.Repositories;
 using Moq;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
