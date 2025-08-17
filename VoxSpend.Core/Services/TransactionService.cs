@@ -44,32 +44,29 @@ namespace VoxSpend.Core.Services
         public async Task<PagedResult<TransactionDto>> GetTransactionsAsync(TransactionFilterSpecification filter)
         {
             var query = _transactionRepository.GetQueryable();
+            
+            // Apply all filtering and sorting in SQL
             query = filter.ApplyTo(query);
+            
+            // Include related data
+            query = query.Include(e => e.Category)
+                         .Include(e => e.TransactionTags)
+                         .ThenInclude(tt => tt.Tag);
 
-            // Get all transactions for the user - we'll filter by date in memory
-            var allUserTransactions = await query
-                .Include(e => e.Category)
-                .Include(e => e.TransactionTags)
-                    .ThenInclude(tt => tt.Tag)
-                .ToListAsync();
+            // Get total count before pagination
+            var totalCount = await query.CountAsync();
 
-            // Apply date filtering in memory
-            var dateFilteredTransactions = filter.ApplyDateFiltering(allUserTransactions);
-
-            // Get total count after date filtering
-            var totalCount = dateFilteredTransactions.Count;
-
-            // Apply paging in memory
+            // Apply pagination in SQL
             var skip = (filter.Page - 1) * filter.PageSize;
-            var pagedTransactions = dateFilteredTransactions
+            var pagedTransactions = await query
                 .Skip(skip)
                 .Take(filter.PageSize)
-                .ToList();
+                .ToListAsync();
 
-            // Apply in-memory sorting for DateTimeOffset fields
-            var sortedTransactions = filter.ApplySortingInMemory(pagedTransactions);
+            // Calculate total pages
+            var totalPages = totalCount > 0 ? (int)Math.Ceiling(totalCount / (double)filter.PageSize) : 0;
 
-            var transactionDtos = sortedTransactions.Select(e => e.MapTo<Transaction, TransactionDto>(_mapper)).ToList();
+            var transactionDtos = pagedTransactions.Select(e => e.MapTo<Transaction, TransactionDto>(_mapper)).ToList();
 
             return new PagedResult<TransactionDto>
             {
@@ -79,9 +76,30 @@ namespace VoxSpend.Core.Services
                     TotalCount = totalCount,
                     Page = filter.Page,
                     PageSize = filter.PageSize,
-                    TotalPages = (int)Math.Ceiling(totalCount / (double)filter.PageSize)
+                    TotalPages = totalPages
                 }
             };
+        }
+
+        /// <summary>
+        /// Apply simple pagination - simplified from smart pagination for better maintainability
+        /// </summary>
+        // This method is no longer needed since we use SQL pagination
+        [Obsolete("Use SQL pagination instead")]
+        private List<Transaction> ApplySmartPaging(List<Transaction> transactions, int page, int pageSize)
+        {
+            var skip = (page - 1) * pageSize;
+            return transactions.Skip(skip).Take(pageSize).ToList();
+        }
+
+        /// <summary>
+        /// Calculate total pages for pagination
+        /// </summary>
+        // This method is no longer needed since we use SQL pagination
+        [Obsolete("Use SQL pagination instead")]
+        private int CalculateSmartPaginationTotalPages(List<Transaction> transactions, int pageSize)
+        {
+            return transactions.Any() ? (int)Math.Ceiling(transactions.Count / (double)pageSize) : 0;
         }
 
         public async Task<Transaction> GetTransactionByIdAsync(int id, Guid userId)
@@ -147,7 +165,8 @@ namespace VoxSpend.Core.Services
             // Update account balance
             if (createTransactionDto.AccountId > 0)
             {
-                await UpdateAccountBalanceAsync(createTransactionDto.AccountId, createdTransaction.Amount, createdTransaction.Type, userId);
+                var balanceUpdateAmount = GetBalanceUpdateAmount(createTransactionDto.OriginalAmount, createdTransaction.Amount);
+                await UpdateAccountBalanceAsync(createTransactionDto.AccountId, balanceUpdateAmount, createdTransaction.Type, userId);
             }
 
             return createdTransaction;
@@ -210,7 +229,8 @@ namespace VoxSpend.Core.Services
                 
                 if (originalDto.AccountId > 0)
                 {
-                    await UpdateAccountBalanceAsync(originalDto.AccountId, transaction.Amount, transaction.Type, userId);
+                    var balanceUpdateAmount = GetBalanceUpdateAmount(originalDto.OriginalAmount, transaction.Amount);
+                    await UpdateAccountBalanceAsync(originalDto.AccountId, balanceUpdateAmount, transaction.Type, userId);
                 }
             }
 
@@ -247,7 +267,7 @@ namespace VoxSpend.Core.Services
 
             // Store original values for account balance reversal
             var originalAccountId = existingTransaction.AccountId;
-            var originalAmount = existingTransaction.Amount;
+            var originalAmount = GetBalanceUpdateAmount(existingTransaction.OriginalAmount, existingTransaction.Amount);
             var originalType = existingTransaction.Type;
             
             // Update transaction properties
@@ -279,13 +299,17 @@ namespace VoxSpend.Core.Services
                 {
                     // Same account: reverse original transaction and apply new one
                     await ReverseAccountBalanceAsync(originalAccountId, originalAmount, originalType, userId);
-                    await UpdateAccountBalanceAsync(updateTransactionDto.AccountId, updateTransactionDto.Amount, updateTransactionDto.Type, userId);
+                    
+                    var newBalanceUpdateAmount = GetBalanceUpdateAmount(updateTransactionDto.OriginalAmount, updateTransactionDto.Amount);
+                    await UpdateAccountBalanceAsync(updateTransactionDto.AccountId, newBalanceUpdateAmount, updateTransactionDto.Type, userId);
                 }
                 else
                 {
                     // Different accounts: reverse from original account and add to new account
                     await ReverseAccountBalanceAsync(originalAccountId, originalAmount, originalType, userId);
-                    await UpdateAccountBalanceAsync(updateTransactionDto.AccountId, updateTransactionDto.Amount, updateTransactionDto.Type, userId);
+                    
+                    var newBalanceUpdateAmount = GetBalanceUpdateAmount(updateTransactionDto.OriginalAmount, updateTransactionDto.Amount);
+                    await UpdateAccountBalanceAsync(updateTransactionDto.AccountId, newBalanceUpdateAmount, updateTransactionDto.Type, userId);
                 }
             }
             else if (originalAccountId > 0)
@@ -296,7 +320,8 @@ namespace VoxSpend.Core.Services
             else if (updateTransactionDto.AccountId > 0)
             {
                 // Account was added: apply the new transaction
-                await UpdateAccountBalanceAsync(updateTransactionDto.AccountId, updateTransactionDto.Amount, updateTransactionDto.Type, userId);
+                var newBalanceUpdateAmount = GetBalanceUpdateAmount(updateTransactionDto.OriginalAmount, updateTransactionDto.Amount);
+                await UpdateAccountBalanceAsync(updateTransactionDto.AccountId, newBalanceUpdateAmount, updateTransactionDto.Type, userId);
             }
 
             await _transactionRepository.UpdateAsync(existingTransaction);
@@ -320,7 +345,8 @@ namespace VoxSpend.Core.Services
             // Reverse account balance if the transaction had an account
             if (Transaction.AccountId > 0)
             {
-                await ReverseAccountBalanceAsync(Transaction.AccountId, Transaction.Amount, Transaction.Type, userId);
+                var reversalAmount = GetBalanceUpdateAmount(Transaction.OriginalAmount, Transaction.Amount);
+                await ReverseAccountBalanceAsync(Transaction.AccountId, reversalAmount, Transaction.Type, userId);
             }
 
             await _transactionRepository.DeleteAsync(Transaction);
@@ -464,6 +490,19 @@ namespace VoxSpend.Core.Services
             // For now, return CSV as bytes - you can implement Excel generation later with a library like ClosedXML
             var csvContent = await ExportTransactionsToCsvAsync(filter);
             return Encoding.UTF8.GetBytes(csvContent);
+        }
+
+        /// <summary>
+        /// Calculate the correct amount to use for account balance updates.
+        /// For cross-currency transactions, use the original amount (account currency).
+        /// For same-currency transactions, use the transaction amount.
+        /// </summary>
+        /// <param name="originalAmount">The original amount in account currency (for cross-currency transactions)</param>
+        /// <param name="transactionAmount">The transaction amount in transaction currency</param>
+        /// <returns>The amount to use for balance calculations</returns>
+        private static decimal GetBalanceUpdateAmount(decimal? originalAmount, decimal transactionAmount)
+        {
+            return originalAmount ?? transactionAmount;
         }
 
         /// <summary>

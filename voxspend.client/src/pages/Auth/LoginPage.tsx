@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { useNavigate, Link, useSearchParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AuthHero from "../../components/auth/AuthHero";
 import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
@@ -10,6 +10,7 @@ import { LanguageSwitcher } from "../../components/ui/language-switcher";
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const { t } = useTranslation();
@@ -18,6 +19,7 @@ const LoginPage = () => {
   const handleGoogleCallback = useAuthStore((state) => state.handleGoogleCallback);
   const isLoading = useAuthStore((state) => state.isLoading);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     email: "",
@@ -68,6 +70,26 @@ const LoginPage = () => {
         });
     }
   }, [searchParams, handleGoogleCallback, navigate, toast, t]);
+
+  // Handle registration success state
+  useEffect(() => {
+    if (location.state?.message) {
+      setSuccessMessage(location.state.message);
+      setError(null); // Clear any existing error
+      // Pre-fill email if provided
+      if (location.state.email) {
+        setFormData(prev => ({
+          ...prev,
+          email: location.state.email
+        }));
+      }
+      // Clear the success message after 5 seconds
+      const timer = setTimeout(() => {
+        setSuccessMessage(null);
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [location.state]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -175,6 +197,19 @@ const LoginPage = () => {
             <span className="flex-shrink mx-4 text-muted-foreground text-sm">Or</span>
             <div className="flex-grow border-t border-border"></div>
           </div>
+
+          {successMessage && (
+            <div className="rounded-md bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 p-4 mb-4">
+              <div className="flex">
+                <svg className="h-5 w-5 text-green-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+                <div className="ml-1">
+                  <h3 className="text-sm font-medium text-green-800 dark:text-green-400">{successMessage}</h3>
+                </div>
+              </div>
+            </div>
+          )}
 
           {error && (
             <div className="rounded-md bg-destructive/10 border border-destructive/20 p-4 mb-4">

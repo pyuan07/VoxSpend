@@ -103,7 +103,6 @@ try
     builder.Services.AddScoped<IUserRepository, UserRepository>();
     builder.Services.AddScoped<IBudgetRepository, BudgetRepository>();
     builder.Services.AddScoped<IAccountRepository, AccountRepository>();
-    builder.Services.AddScoped<ITransferRepository, TransferRepository>();
     builder.Services.AddScoped<IRepository<ExchangeRate>, Repository<ExchangeRate>>();
 
 

@@ -254,6 +254,12 @@ export interface Transaction {
   notes?: string;
   tags?: Tag[];
   
+  // Voice Processing Fields
+  originalVoiceText?: string;
+  processedText?: string;
+  voiceProvider?: string;
+  isVoiceGenerated?: boolean;
+  
   // Enhanced transaction fields
   merchantName?: string;
   location?: string;
@@ -262,6 +268,7 @@ export interface Transaction {
   transferPairId?: string;
   exchangeRate?: number;
   originalAmount?: number;
+  originalCurrency?: string;
   
   createdAt: string;
   updatedAt: string;
@@ -280,6 +287,11 @@ export interface CreateTransactionRequest {
   accountId: number;
   notes?: string;
   tagIds?: number[];
+  
+  // Cross-currency transaction fields
+  originalCurrency?: CurrencyCodeType;
+  originalAmount?: number;
+  exchangeRate?: number;
 }
 
 /**
@@ -295,6 +307,11 @@ export interface UpdateTransactionRequest {
   accountId: number;
   notes?: string;
   tagIds?: number[];
+  
+  // Cross-currency transaction fields  
+  originalCurrency?: CurrencyCodeType;
+  originalAmount?: number;
+  exchangeRate?: number;
 }
 
 /**

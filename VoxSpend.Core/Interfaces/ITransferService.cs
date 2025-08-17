@@ -1,3 +1,4 @@
+using VoxSpend.Data.DTOs;
 using VoxSpend.Data.Entities;
 
 namespace VoxSpend.Core.Interfaces
@@ -28,9 +29,9 @@ namespace VoxSpend.Core.Interfaces
         Task<IReadOnlyList<Account>> GetAvailableAccountsForTransferAsync(int sourceAccountId, Guid userId);
 
         /// <summary>
-        /// Get transfer history for a user
+        /// Get transfer history for a user using Transaction-based approach
         /// </summary>
-        Task<IReadOnlyList<TransferRecord>> GetTransferHistoryAsync(Guid userId, int page = 1, int pageSize = 50);
+        Task<IReadOnlyList<TransferSummary>> GetTransferHistoryAsync(Guid userId);
 
         /// <summary>
         /// Get account by ID for a specific user
@@ -52,6 +53,7 @@ namespace VoxSpend.Core.Interfaces
         public string TransferType { get; set; } = "Manual";
         public bool TransferBalance { get; set; } = false; // Whether to transfer entire balance (for delete operations)
         public bool TransferTransactions { get; set; } = false; // Whether to transfer transactions (for delete operations)
+        public DateTimeOffset? TransferDate { get; set; } // User's intended transfer date (from browser timezone)
     }
 
     /// <summary>
@@ -61,7 +63,7 @@ namespace VoxSpend.Core.Interfaces
     {
         public bool Success { get; set; }
         public string Message { get; set; } = string.Empty;
-        public long? TransferRecordId { get; set; }
+        // TransferRecordId removed - transfers now tracked via TransferPairId in transactions
         public int TransactionsTransferred { get; set; }
         public decimal BalanceTransferred { get; set; }
         public decimal ConvertedBalance { get; set; }

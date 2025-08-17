@@ -41,16 +41,19 @@ const CategorySelectModal = ({
   // Get categories from store
   const { categories, fetchCategories, isLoading } = useCategoryStore();
   
-  // Category name translation mapping
-  const translateCategoryName = (categoryName: string): string => {
-    const nameKey = categoryName.toLowerCase()
-      .replace(/\s+/g, '')
-      .replace(/&/g, 'and')
-      .replace(/[^\w]/g, '');
+  // Helper function to translate category names
+  const getCategoryDisplayName = (categoryName: string) => {
+    if (!categoryName) return '';
     
-    // Try to get translation, fallback to original name
-    const translated = t(`categories.${nameKey}`, { defaultValue: categoryName });
-    return translated;
+    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
+    const key = categoryName.toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9]/g, '');
+    
+    // Try to get translation, with fallback to original name
+    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
+    
+    return translatedName;
   };
   
   // Local state for selected categories
@@ -255,7 +258,7 @@ const CategorySelectModal = ({
                       htmlFor={`category-${category.id}`}
                       className="text-sm font-medium leading-none cursor-pointer select-none flex-1"
                     >
-                      {translateCategoryName(category.name)}
+                      {getCategoryDisplayName(category.name)}
                     </label>
                     <span 
                       className={`text-xs ml-auto px-2 py-1 rounded-full ${

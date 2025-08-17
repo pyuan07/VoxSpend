@@ -70,16 +70,26 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await TransactionService.getTransactions(get().filter);
-      set({
+      // Handle backend response pagination data (camelCase)
+      const paginationData = response.pagination;
+      const totalCount = paginationData.totalCount || 0;
+      const pageSize = paginationData.pageSize || 20;
+      const currentPage = paginationData.currentPage || 1;
+      const backendTotalPages = paginationData.totalPages || 0;
+      
+      // Calculate total pages to ensure correct pagination
+      const calculatedTotalPages = Math.ceil(totalCount / pageSize);
+      
+      set((state) => ({
         transactions: response.items,
         pagination: {
-          totalCount: response.pagination.totalCount,
-          pageNumber: response.pagination.currentPage,
-          pageSize: response.pagination.pageSize,
-          totalPages: response.pagination.totalPages,
+          totalCount: totalCount,
+          pageNumber: state.filter.pageNumber, // Use filter's pageNumber instead of backend response
+          pageSize: pageSize,
+          totalPages: Math.max(backendTotalPages, calculatedTotalPages),
         },
         isLoading: false,
-      });
+      }));
     } catch (error: any) {
       set({
         isLoading: false,
@@ -105,7 +115,9 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const transaction = await TransactionService.createTransaction(data);
-      get().fetchTransactions(); // Refresh transactions
+      
+      // Refresh transactions to ensure the new one appears
+      await get().fetchTransactions();
       set({ isLoading: false });
       return transaction;
     } catch (error: any) {

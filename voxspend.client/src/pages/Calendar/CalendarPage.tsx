@@ -28,6 +28,21 @@ const CalendarPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const { t } = useTranslation();
   
+  // Helper function to translate category names
+  const getCategoryDisplayName = (categoryName: string) => {
+    if (!categoryName) return '';
+    
+    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
+    const key = categoryName.toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9]/g, '');
+    
+    // Try to get translation, with fallback to original name
+    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
+    
+    return translatedName;
+  };
+  
   const { formatCurrency } = useCurrency();
 
   const monthStart = startOfMonth(currentDate);
@@ -300,7 +315,7 @@ const CalendarPage: React.FC = () => {
                           {transaction.description}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {transaction.categoryName} • {format(new Date(transaction.transactionDate), 'h:mm a')}
+                          {getCategoryDisplayName(transaction.categoryName)} • {format(new Date(transaction.transactionDate), 'h:mm a')}
                         </div>
                         {transaction.tags && transaction.tags.length > 0 && (
                           <div className="mt-1">

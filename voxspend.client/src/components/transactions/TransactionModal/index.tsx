@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
 import TransactionForm from "./TransactionForm";
 import PendingTransactionsList from "./PendingTransactionsList";
 import VoiceRecorder from "./VoiceRecorder";
-import TransactionFooter from "./TransactionFooter";
+import TransactionFooter, { CurrencyTotal } from "./TransactionFooter";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 
@@ -273,10 +273,22 @@ const TransactionModal = ({
     }, [startRecording, toast])
   };
 
-  // Calculate total amount for footer display
-  const totalAmount = localPendingTransactions.reduce(
-    (sum, tx) => sum + (tx.type === 0 ? -tx.amount : tx.amount), 0
-  );
+  // Calculate currency totals for footer display
+  const currencyTotals: CurrencyTotal[] = localPendingTransactions.reduce((totals, tx) => {
+    const amount = tx.type === 0 ? -tx.amount : tx.amount;
+    const existingTotal = totals.find(total => total.currency === tx.currency);
+    
+    if (existingTotal) {
+      existingTotal.amount += amount;
+    } else {
+      totals.push({
+        currency: tx.currency,
+        amount: amount
+      });
+    }
+    
+    return totals;
+  }, [] as CurrencyTotal[]);
 
   // Show voice recorder when either recording/processing is active OR when voice has been initiated
   const showVoiceRecorder = isRecording || isProcessing ;
@@ -367,8 +379,7 @@ const TransactionModal = ({
         {/* Footer buttons */}
         <TransactionFooter
           pendingTransactionsCount={localPendingTransactions.length}
-          totalAmount={totalAmount}
-          currency={effectiveCurrency}
+          currencyTotals={currencyTotals}
           onCancel={uiHandlers.cancel}
           onSubmit={transactionHandlers.submitAll}
           isSubmitting={localSubmitting || isSubmitting}

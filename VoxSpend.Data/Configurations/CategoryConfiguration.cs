@@ -72,9 +72,9 @@ namespace VoxSpend.Data.Configurations
         {
             return new List<Category>
             {
-                // Expense Categories
+                // Expense Categories (100-199)
                 new Category {
-                    Id = 1,
+                    Id = 101,
                     Name = "Food & Dining",
                     Icon = "restaurant",
                     Color = "#FF5733",
@@ -84,7 +84,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 2,
+                    Id = 102,
                     Name = "Transportation",
                     Icon = "directions_car",
                     Color = "#33A8FF",
@@ -94,7 +94,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 3,
+                    Id = 103,
                     Name = "Housing",
                     Icon = "home",
                     Color = "#33FF57",
@@ -104,7 +104,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 4,
+                    Id = 104,
                     Name = "Entertainment",
                     Icon = "movie",
                     Color = "#D133FF",
@@ -114,7 +114,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 5,
+                    Id = 105,
                     Name = "Gaming",
                     Icon = "sports_esports",
                     Color = "#FF33E9",
@@ -124,7 +124,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 6,
+                    Id = 106,
                     Name = "Shopping",
                     Icon = "shopping_cart",
                     Color = "#33FFE3",
@@ -134,7 +134,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 7,
+                    Id = 107,
                     Name = "Utilities",
                     Icon = "power",
                     Color = "#FFD133",
@@ -144,7 +144,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 8,
+                    Id = 108,
                     Name = "Health",
                     Icon = "local_hospital",
                     Color = "#FF3352",
@@ -154,7 +154,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 9,
+                    Id = 109,
                     Name = "Travel",
                     Icon = "flight",
                     Color = "#3352FF",
@@ -164,7 +164,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 10,
+                    Id = 110,
                     Name = "Education",
                     Icon = "school",
                     Color = "#52FF33",
@@ -174,7 +174,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 11,
+                    Id = 111,
                     Name = "Gifts & Donations",
                     Icon = "card_giftcard",
                     Color = "#FF9933",
@@ -184,7 +184,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 12,
+                    Id = 112,
                     Name = "Personal Care",
                     Icon = "spa",
                     Color = "#FF33A8",
@@ -194,101 +194,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 13,
-                    Name = "Other Expenses",
-                    Icon = "more_horiz",
-                    Color = "#BBBBBB",
-                    Symbol = "📦",
-                    Description = "Miscellaneous expenses",
-                    Type = TransactionType.Expense,
-                    IsSystem = true
-                },
-
-                // Income Categories
-                new Category {
-                    Id = 14,
-                    Name = "Salary",
-                    Icon = "work",
-                    Color = "#4CAF50",
-                    Symbol = "💼",
-                    Description = "Regular employment income",
-                    Type = TransactionType.Income,
-                    IsSystem = true
-                },
-                new Category {
-                    Id = 15,
-                    Name = "Freelance",
-                    Icon = "computer",
-                    Color = "#009688",
-                    Symbol = "💻",
-                    Description = "Contract work and freelance projects",
-                    Type = TransactionType.Income,
-                    IsSystem = true
-                },
-                new Category {
-                    Id = 16,
-                    Name = "Investments",
-                    Icon = "trending_up",
-                    Color = "#9C27B0",
-                    Symbol = "📈",
-                    Description = "Dividends, interest, and capital gains",
-                    Type = TransactionType.Income,
-                    IsSystem = true
-                },
-                new Category {
-                    Id = 17,
-                    Name = "Gifts",
-                    Icon = "redeem",
-                    Color = "#E91E63",
-                    Symbol = "🎉",
-                    Description = "Money received as gifts",
-                    Type = TransactionType.Income,
-                    IsSystem = true
-                },
-                new Category {
-                    Id = 18,
-                    Name = "Refunds",
-                    Icon = "assignment_return",
-                    Color = "#03A9F4",
-                    Symbol = "💸",
-                    Description = "Returns and reimbursements",
-                    Type = TransactionType.Income,
-                    IsSystem = true
-                },
-                new Category {
-                    Id = 19,
-                    Name = "Bonus",
-                    Icon = "star",
-                    Color = "#FFC107",
-                    Symbol = "⭐",
-                    Description = "Work bonuses and incentives",
-                    Type = TransactionType.Income,
-                    IsSystem = true
-                },
-                new Category {
-                    Id = 20,
-                    Name = "Rental Income",
-                    Icon = "apartment",
-                    Color = "#795548",
-                    Symbol = "🏢",
-                    Description = "Income from property rentals",
-                    Type = TransactionType.Income,
-                    IsSystem = true
-                },
-                new Category {
-                    Id = 21,
-                    Name = "Other Income",
-                    Icon = "attach_money",
-                    Color = "#607D8B",
-                    Symbol = "💰",
-                    Description = "Miscellaneous income sources",
-                    Type = TransactionType.Income,
-                    IsSystem = true
-                },
-
-                // Additional Important Categories
-                new Category {
-                    Id = 22,
+                    Id = 113,
                     Name = "Insurance",
                     Icon = "security",
                     Color = "#4A90E2",
@@ -298,7 +204,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 23,
+                    Id = 114,
                     Name = "Subscriptions",
                     Icon = "subscriptions",
                     Color = "#9013FE",
@@ -308,7 +214,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 24,
+                    Id = 115,
                     Name = "Taxes",
                     Icon = "receipt_long",
                     Color = "#FF6D00",
@@ -318,7 +224,7 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 25,
+                    Id = 116,
                     Name = "Debt Payments",
                     Icon = "payment",
                     Color = "#D32F2F",
@@ -328,13 +234,115 @@ namespace VoxSpend.Data.Configurations
                     IsSystem = true
                 },
                 new Category {
-                    Id = 26,
+                    Id = 117,
                     Name = "Savings",
                     Icon = "savings",
                     Color = "#388E3C",
                     Symbol = "🏦",
                     Description = "Emergency fund, retirement contributions",
                     Type = TransactionType.Expense,
+                    IsSystem = true
+                },
+                new Category {
+                    Id = 199,
+                    Name = "Other Expenses",
+                    Icon = "more_horiz",
+                    Color = "#BBBBBB",
+                    Symbol = "📦",
+                    Description = "Miscellaneous expenses",
+                    Type = TransactionType.Expense,
+                    IsSystem = true
+                },
+
+                // Income Categories (200-299)
+                new Category {
+                    Id = 201,
+                    Name = "Salary",
+                    Icon = "work",
+                    Color = "#4CAF50",
+                    Symbol = "💼",
+                    Description = "Regular employment income",
+                    Type = TransactionType.Income,
+                    IsSystem = true
+                },
+                new Category {
+                    Id = 202,
+                    Name = "Freelance",
+                    Icon = "computer",
+                    Color = "#009688",
+                    Symbol = "💻",
+                    Description = "Contract work and freelance projects",
+                    Type = TransactionType.Income,
+                    IsSystem = true
+                },
+                new Category {
+                    Id = 203,
+                    Name = "Investments",
+                    Icon = "trending_up",
+                    Color = "#9C27B0",
+                    Symbol = "📈",
+                    Description = "Dividends, interest, and capital gains",
+                    Type = TransactionType.Income,
+                    IsSystem = true
+                },
+                new Category {
+                    Id = 204,
+                    Name = "Gifts",
+                    Icon = "redeem",
+                    Color = "#E91E63",
+                    Symbol = "🎉",
+                    Description = "Money received as gifts",
+                    Type = TransactionType.Income,
+                    IsSystem = true
+                },
+                new Category {
+                    Id = 205,
+                    Name = "Refunds",
+                    Icon = "assignment_return",
+                    Color = "#03A9F4",
+                    Symbol = "💸",
+                    Description = "Returns and reimbursements",
+                    Type = TransactionType.Income,
+                    IsSystem = true
+                },
+                new Category {
+                    Id = 206,
+                    Name = "Bonus",
+                    Icon = "star",
+                    Color = "#FFC107",
+                    Symbol = "⭐",
+                    Description = "Work bonuses and incentives",
+                    Type = TransactionType.Income,
+                    IsSystem = true
+                },
+                new Category {
+                    Id = 207,
+                    Name = "Rental Income",
+                    Icon = "apartment",
+                    Color = "#795548",
+                    Symbol = "🏢",
+                    Description = "Income from property rentals",
+                    Type = TransactionType.Income,
+                    IsSystem = true
+                },
+                new Category {
+                    Id = 208,
+                    Name = "Business Income",
+                    Icon = "business",
+                    Color = "#607D8B",
+                    Symbol = "🏪",
+                    Description = "Income from business operations",
+                    Type = TransactionType.Income,
+                    IsSystem = true
+                },
+                new Category {
+                    Id = 299,
+                    Name = "Other Income",
+                    Icon = "attach_money",
+                    Color = "#607D8B",
+                    Symbol = "💰",
+                    Description = "Miscellaneous income sources",
+                    Type = TransactionType.Income,
                     IsSystem = true
                 }
             };

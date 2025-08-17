@@ -17,16 +17,13 @@ import { formatCurrency } from "@/lib/formatters";
 import { parseDate } from "@/lib/dateUtils";
 import { renderCategoryIcon } from "../../lib/categorySymbolMapping";
 import { TagList } from "@/components/ui/tag-badge";
+import { formatCrossCurrencyDisplay } from "../../lib/currencyDisplay";
 
 // Import Shadcn UI components
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Plus,
-  CreditCard,
-  Coffee,
-  ShoppingBag,
-  DollarSign,
 } from "lucide-react";
 
 // Import components
@@ -41,8 +38,8 @@ interface DayGroup {
   date: Date;
   formattedDate: string;
   transactions: Transaction[];
-  totalAmount: number;
-  currency: CurrencyCodeType;
+  totalAmounts: { [currency: string]: number };
+  currencies: CurrencyCodeType[];
 }
 
 
@@ -50,15 +47,28 @@ interface DayGroup {
 interface TransactionListItemProps {
   transaction: Transaction;
   onClick: (_transaction: Transaction) => void;
-  getCategoryIcon: (_categoryName: string, _type?: number) => React.ReactNode;
 }
 
 const TransactionListItem = ({ 
   transaction, 
-  onClick, 
-  getCategoryIcon 
+  onClick 
 }: TransactionListItemProps) => {
   const { t } = useTranslation();
+  
+  // Helper function to translate category names
+  const getCategoryDisplayName = (categoryName: string) => {
+    if (!categoryName) return '';
+    
+    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
+    const key = categoryName.toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9]/g, '');
+    
+    // Try to get translation, with fallback to original name
+    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
+    
+    return translatedName;
+  };
   
   return (
   <Card
@@ -80,7 +90,7 @@ const TransactionListItem = ({
         <div className="flex-1 min-w-0">
           <div className="font-medium text-foreground truncate">{transaction.description}</div>
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="text-sm text-muted-foreground">{transaction.categoryName}</div>
+            <div className="text-sm text-muted-foreground">{getCategoryDisplayName(transaction.categoryName)}</div>
             {transaction.tags && transaction.tags.length > 0 && (
               <TagList 
                 tags={transaction.tags} 
@@ -97,19 +107,41 @@ const TransactionListItem = ({
 
         {/* Amount */}
         <div className="font-medium text-right">
-          <span className={(transaction.type === TransactionType.Expense || transaction.type === TransactionType.TransferOut) ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400"}>
-            {(transaction.type === TransactionType.Expense || transaction.type === TransactionType.TransferOut) ? "-" : "+"}
-            <span className="whitespace-nowrap">
-              {getCurrencySymbol(transaction.currency as CurrencyCode) || '$'}
-              {formatCurrency(Math.abs(transaction.amount), transaction.currency as CurrencyCodeType, false)}
-            </span>
-          </span>
-          <div className="text-xs text-muted-foreground">
-            {transaction.currency}
-            {(transaction.type === TransactionType.TransferOut || transaction.type === TransactionType.TransferIn) && (
-              <span className="ml-1 text-blue-600 dark:text-blue-400">• {t('transfer')}</span>
-            )}
-          </div>
+          {(() => {
+            const display = formatCrossCurrencyDisplay(
+              transaction.amount,
+              transaction.currency,
+              transaction.originalAmount,
+              transaction.originalCurrency,
+              transaction.exchangeRate,
+              { compact: true, showAccountInfo: false }
+            );
+            
+            const isExpense = transaction.type === TransactionType.Expense || transaction.type === TransactionType.TransferOut;
+            const amountColor = isExpense ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400";
+            const amountPrefix = isExpense ? "-" : "+";
+            
+            return (
+              <div>
+                <span className={amountColor}>
+                  {amountPrefix}
+                  <span className="whitespace-nowrap">
+                    {display.primary}
+                  </span>
+                </span>
+                {display.secondary && (
+                  <div className="text-xs text-muted-foreground mt-0.5">
+                    {display.secondary}
+                  </div>
+                )}
+                <div className="text-xs text-muted-foreground">
+                  {(transaction.type === TransactionType.TransferOut || transaction.type === TransactionType.TransferIn) && (
+                    <span className="text-blue-600 dark:text-blue-400">• {t('transfer')}</span>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </CardContent>
@@ -148,6 +180,7 @@ const TransactionListPage = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [selectedTransaction, setLocalSelectedTransaction] =
     useState<Transaction | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -227,40 +260,39 @@ const TransactionListPage = () => {
         // Parse date directly from the YYYY-MM-DD string for display
         const date = parseDate(dateStr);
         
-        // Calculate net amount - consider transaction type
-        const totalAmount = transactions.reduce((sum, t) => {
-          // If type is expense (0) or amount is negative, subtract
-          const adjustedAmount =
-            t.type === 0 || t.amount < 0
-              ? -Math.abs(t.amount)
-              : Math.abs(t.amount);
-          return sum + adjustedAmount;
-        }, 0);
-
-        // Determine predominant currency in the group
-        const currencyCounts = transactions.reduce((acc, t) => {
-          const currency = t.currency as CurrencyCodeType;
-          acc[currency] = (acc[currency] || 0) + 1;
-          return acc;
-        }, {} as Record<string, number>);
-
-        // Find the most common currency
-        let predominantCurrency = "USD" as CurrencyCodeType;
-        let maxCount = 0;
+        // Calculate net amounts by currency, excluding transfers
+        const totalAmounts: { [currency: string]: number } = {};
         
-        Object.entries(currencyCounts).forEach(([currency, count]) => {
-          if (count > maxCount) {
-            maxCount = count;
-            predominantCurrency = currency as CurrencyCodeType;
+        transactions.forEach((t) => {
+          // Skip transfer transactions as they don't represent income/expense
+          if (t.type === TransactionType.TransferOut || t.type === TransactionType.TransferIn) {
+            return;
           }
+          
+          const currency = t.currency as CurrencyCodeType;
+          if (!totalAmounts[currency]) {
+            totalAmounts[currency] = 0;
+          }
+          
+          // Calculate adjusted amount based on transaction type
+          const adjustedAmount = t.type === TransactionType.Expense 
+            ? -Math.abs(t.amount)
+            : Math.abs(t.amount);
+          
+          totalAmounts[currency] += adjustedAmount;
         });
+
+        // Get all currencies that have transactions (excluding zero amounts)
+        const currencies = Object.keys(totalAmounts).filter(currency => 
+          totalAmounts[currency] !== 0
+        ) as CurrencyCodeType[];
 
         return {
           date,
           formattedDate: formatDayHeader(date),
           transactions,
-          totalAmount,
-          currency: predominantCurrency,
+          totalAmounts,
+          currencies,
         };
       }
     );
@@ -301,40 +333,6 @@ const TransactionListPage = () => {
   }, [setFilter]);
 
 
-  // Get icon for category
-  const getCategoryIcon = useCallback((categoryName: string, type?: number) => {
-    const isExpense = type === 0;
-
-    // Base background color on transaction type
-    const bgColorClass = isExpense ? "bg-red-100" : "bg-green-100";
-    const textColorClass = isExpense ? "text-red-500" : "text-green-500";
-
-    // Select icon based on category name
-    let Icon = ShoppingBag;
-
-    if (
-      categoryName.toLowerCase().includes("coffee") ||
-      categoryName.toLowerCase().includes("dining")
-    ) {
-      Icon = Coffee;
-    } else if (
-      categoryName.toLowerCase().includes("card") ||
-      categoryName.toLowerCase().includes("payment")
-    ) {
-      Icon = CreditCard;
-    } else if (
-      categoryName.toLowerCase().includes("salary") ||
-      categoryName.toLowerCase().includes("income")
-    ) {
-      Icon = DollarSign;
-    }
-
-    return (
-      <div className={`p-3 rounded-full ${bgColorClass} ${textColorClass}`}>
-        <Icon className="h-6 w-6" />
-      </div>
-    );
-  }, []);
 
   // Memoize total pages calculation
   const totalPages = useMemo(() => {
@@ -446,22 +444,26 @@ const TransactionListPage = () => {
       <div className="container mx-auto px-4 py-8">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold text-foreground">{t('transactions')}</h1>
-          <Button onClick={() => setIsAddModalOpen(true)} className="gap-2">
-            <Plus className="h-4 w-4" />
-            {t('addTransaction')}
-          </Button>
+          <div className="flex gap-2">
+            <TransactionFilters 
+              filter={filter}
+              onFilterChange={handleFilterChange}
+              onDateRangeChange={handleDateRangeChange}
+              dateRange={dateRange}
+              onOpenCategoryModal={() => setIsCategoryModalOpen(true)}
+              removeCategoryFilter={removeCategoryFilter}
+              clearCategoryFilter={clearCategoryFilter}
+              asButton={true}
+              isOpen={isFilterModalOpen}
+              onOpenChange={setIsFilterModalOpen}
+            />
+            <Button onClick={() => setIsAddModalOpen(true)} className="gap-2">
+              <Plus className="h-4 w-4" />
+              {t('addTransaction')}
+            </Button>
+          </div>
         </div>
 
-        {/* Filters */}
-        <TransactionFilters 
-          filter={filter}
-          onFilterChange={handleFilterChange}
-          onDateRangeChange={handleDateRangeChange}
-          dateRange={dateRange}
-          onOpenCategoryModal={() => setIsCategoryModalOpen(true)}
-          removeCategoryFilter={removeCategoryFilter}
-          clearCategoryFilter={clearCategoryFilter}
-        />
         
         {/* Category Select Modal */}
         <CategorySelectModal
@@ -540,18 +542,34 @@ const TransactionListPage = () => {
                     <div className="font-medium text-foreground">
                       {group.formattedDate}
                     </div>
-                    <div
-                      className={`font-bold ${
-                        group.totalAmount < 0
-                          ? "text-red-600 dark:text-red-400"
-                          : "text-green-600 dark:text-green-400"
-                      }`}
-                    >
-                      {group.totalAmount < 0 ? "-" : ""}
-                      <span className="whitespace-nowrap">
-                        {getCurrencySymbol(group.currency as CurrencyCode)}
-                        {formatCurrency(Math.abs(group.totalAmount), group.currency, false)}
-                      </span>
+                    <div className="text-right">
+                      {group.currencies.length === 0 ? (
+                        <div className="font-medium text-muted-foreground text-sm">
+                          {t('transfersOnly', 'Transfers only')}
+                        </div>
+                      ) : (
+                        <div className="flex gap-3 justify-end items-center">
+                          {group.currencies.map((currency) => {
+                            const amount = group.totalAmounts[currency];
+                            return (
+                              <div
+                                key={currency}
+                                className={`font-bold ${
+                                  amount < 0
+                                    ? "text-red-600 dark:text-red-400"
+                                    : "text-green-600 dark:text-green-400"
+                                }`}
+                              >
+                                {amount < 0 ? "-" : ""}
+                                <span className="whitespace-nowrap">
+                                  {getCurrencySymbol(currency as CurrencyCode)}
+                                  {formatCurrency(Math.abs(amount), currency as CurrencyCodeType, false)}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -561,7 +579,6 @@ const TransactionListPage = () => {
                       key={transaction.id}
                       transaction={transaction}
                       onClick={handleViewTransaction}
-                      getCategoryIcon={getCategoryIcon}
                     />
                   ))}
                 </div>

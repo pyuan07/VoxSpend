@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/contexts/ThemeContext";
+import { getCommonCurrencies, getCurrencyInfo, CurrencyCode } from "@/types/currency";
 
 const RegisterPage = () => {
   const { t } = useTranslation();
@@ -12,6 +13,7 @@ const RegisterPage = () => {
     email: "",
     password: "",
     confirmPassword: "",
+    defaultCurrency: "USD",
   });
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [passwordError, setPasswordError] = useState("");
@@ -39,6 +41,14 @@ const RegisterPage = () => {
     if (name === "password" || name === "confirmPassword") {
       setPasswordError("");
     }
+  };
+
+  const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
   const validateForm = () => {
@@ -73,6 +83,15 @@ const RegisterPage = () => {
         email: formData.email,
         password: formData.password,
         confirmPassword: formData.confirmPassword,
+        defaultCurrency: formData.defaultCurrency,
+      });
+      // Successfully registered, navigate to login page
+      navigate("/login", { 
+        replace: true,
+        state: { 
+          message: "Registration successful! Please log in with your new account.",
+          email: formData.email 
+        }
       });
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : t("error");
@@ -189,6 +208,26 @@ const RegisterPage = () => {
               {passwordError && (
                 <p className="mt-1 text-sm text-red-600 dark:text-red-400">{passwordError}</p>
               )}
+            </div>
+
+            <div>
+              <select
+                id="defaultCurrency"
+                name="defaultCurrency"
+                required
+                className="block w-full border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2.5 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                value={formData.defaultCurrency}
+                onChange={handleSelectChange}
+              >
+                {getCommonCurrencies().map((currency) => {
+                  const currencyInfo = getCurrencyInfo(currency);
+                  return (
+                    <option key={currency} value={currency}>
+                      {currency} - {currencyInfo.name}
+                    </option>
+                  );
+                })}
+              </select>
             </div>
 
             <div className="flex items-center">

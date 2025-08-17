@@ -19,6 +19,23 @@ const apiClient = axios.create({
 let isRefreshing = false;
 let refreshPromise: Promise<boolean> | null = null;
 
+// Helper functions for response processing
+function normalizeApiResponse(apiResponse: any) {
+  return {
+    success: apiResponse.Success ?? apiResponse.success ?? false,
+    message: apiResponse.Message ?? apiResponse.message ?? null,
+    data: apiResponse.Data ?? apiResponse.data ?? null
+  };
+}
+
+function handleApiError(success: boolean, message: string | null) {
+  if (!success) {
+    const errorMessage = message || "API request failed";
+    console.error("API Error:", errorMessage);
+    throw new Error(errorMessage);
+  }
+}
+
 // Add request interceptor to include token
 apiClient.interceptors.request.use(
   async (config) => {
@@ -43,24 +60,22 @@ apiClient.interceptors.response.use(
   (response) => {
     const apiResponse = response.data;
 
-    // Ensure we're working with an ApiResponse
+    // Handle different response structures
     if (!apiResponse || typeof apiResponse !== "object") {
       return response; // Non-standard response, return as is
     }
 
-    // Normalize case-sensitive properties
-    const success = apiResponse.Success ?? apiResponse.success ?? false;
-    const message = apiResponse.Message ?? apiResponse.message ?? null;
-    const data = apiResponse.Data ?? apiResponse.data ?? null;
-
-    // Handle failed API responses
-    if (!success) {
-      const errorMessage = message || "API request failed";
-      console.error("API Error:", errorMessage);
-      throw new Error(errorMessage);
+    // For 201 responses that don't follow ApiResponse pattern, assume success
+    if (response.status === 201 && 
+        !apiResponse.hasOwnProperty('Success') && 
+        !apiResponse.hasOwnProperty('success')) {
+      return response;
     }
 
-    // Maintain the response structure but replace data with unwrapped data
+    // Process ApiResponse format
+    const { success, message, data } = normalizeApiResponse(apiResponse);
+    handleApiError(success, message);
+    
     response.data = data;
     return response;
   },

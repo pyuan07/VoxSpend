@@ -20,6 +20,21 @@ export const ExportTransactions = () => {
 
   const { categories } = useCategoryStore();
   const { toast } = useToast();
+  
+  // Helper function to translate category names
+  const getCategoryDisplayName = (categoryName: string) => {
+    if (!categoryName) return '';
+    
+    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
+    const key = categoryName.toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9]/g, '');
+    
+    // Try to get translation, with fallback to original name
+    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
+    
+    return translatedName;
+  };
 
   const handleExport = async (format: 'csv' | 'excel') => {
     setIsExporting(true);
@@ -113,7 +128,7 @@ export const ExportTransactions = () => {
                     className="w-3 h-3 rounded-full"
                     style={{ backgroundColor: category.color }}
                   />
-                  <span className="text-sm text-foreground">{category.name}</span>
+                  <span className="text-sm text-foreground">{getCategoryDisplayName(category.name)}</span>
                 </label>
               ))}
             </div>

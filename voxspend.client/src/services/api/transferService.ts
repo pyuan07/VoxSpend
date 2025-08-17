@@ -1,26 +1,6 @@
 import apiClient from './apiClient';
 
-// New simplified interface for the two-step flow
-export interface SimpleTransferRequest {
-  fromAccountId: number;
-  toAccountId: number;
-  amount: number;
-  exchangeRate?: number; // Required if cross-currency, from Currency API
-  description?: string;
-}
-
-export interface SimpleTransferResult {
-  success: boolean;
-  message: string;
-  transferRecordId?: number;
-  amountTransferred: number;
-  convertedAmount: number;
-  fromCurrency: string;
-  toCurrency: string;
-  exchangeRateUsed?: number;
-}
-
-// Legacy interfaces (for backward compatibility during transition)
+// Main transfer interface - no more "simple" vs "complex" duplication
 export interface TransferRequest {
   fromAccountId: number;
   toAccountId: number;
@@ -30,18 +10,19 @@ export interface TransferRequest {
   transferType?: string;
   transferBalance?: boolean; // For delete operations
   transferTransactions?: boolean; // For delete operations
+  transferDate?: string; // User's intended transfer date in ISO format
 }
 
 export interface TransferResult {
   success: boolean;
   message: string;
-  transferRecordId?: number;
   transactionsTransferred: number;
   balanceTransferred: number;
   convertedBalance: number;
   exchangeRateUsed?: number;
   errorDetails?: string;
 }
+
 
 export interface TransferPreview {
   fromAccount: any; // Account type
@@ -65,27 +46,42 @@ export interface ExchangeRateResponse {
   lastUpdated: string;
 }
 
-export interface TransferRecord {
+export interface TransactionDto {
   id: number;
-  fromAccountId: number;
-  toAccountId: number;
+  description: string;
+  amount: number;
+  currency: string;
+  type: number; // TransactionType enum value
+  transactionDate: string;
+  categoryId: number;
+  categoryName: string;
+  accountId: number;
+  accountName: string;
+  notes?: string;
+  transferPairId?: string;
+  exchangeRate?: number;
+  originalAmount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TransferSummary {
+  transferPairId?: string;
+  outgoingTransaction?: TransactionDto;
+  incomingTransaction?: TransactionDto;
+  transferDate: string;
   fromAmount: number;
-  fromCurrency: string;
   toAmount: number;
+  fromCurrency: string;
   toCurrency: string;
   exchangeRate?: number;
-  transactionCount: number;
-  transferType: string;
   description?: string;
-  createdAt: string;
-  fromAccount: any;
-  toAccount: any;
 }
 
 class TransferService {
-  // NEW: Simplified transfer execution using the two-step flow
-  async executeTransfer(request: SimpleTransferRequest): Promise<SimpleTransferResult> {
-    const response = await apiClient.post<SimpleTransferResult>('/transfer/execute', request);
+  // Main transfer execution method
+  async executeTransfer(request: TransferRequest): Promise<TransferResult> {
+    const response = await apiClient.post<TransferResult>('/transfer/execute', request);
     return response.data;
   }
 
@@ -96,18 +92,9 @@ class TransferService {
     return response.data;
   }
 
-  // DEPRECATED: Legacy transfer method - use simplified executeTransfer instead
-  async executeLegacyTransfer(request: TransferRequest): Promise<TransferResult> {
-    console.warn('executeLegacyTransfer is deprecated. Use simplified executeTransfer instead.');
-    const response = await apiClient.post<TransferResult>('/transfer/execute', request);
-    return response.data;
-  }
 
-
-  async getTransferHistory(page = 1, pageSize = 50): Promise<TransferRecord[]> {
-    const response = await apiClient.get<TransferRecord[]>(
-      `/transfer/history?page=${page}&pageSize=${pageSize}`
-    );
+  async getTransferHistory(): Promise<TransferSummary[]> {
+    const response = await apiClient.get<TransferSummary[]>('/transfer/history');
     return response.data;
   }
 

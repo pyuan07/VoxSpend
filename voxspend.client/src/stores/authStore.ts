@@ -149,11 +149,9 @@ export const useAuthStore = create<AuthStore>()(
       register: async (userData) => {
         set({ isLoading: true });
         try {
-          const response = await authService.register(userData);
-          const state = get();
-          
-          state.updateTokens(response.token, response.refreshToken, response.user);
+          await authService.register(userData);
           set({ isLoading: false });
+          // Don't redirect here - let the component handle navigation
         } catch (error) {
           set({ isLoading: false });
           throw error;

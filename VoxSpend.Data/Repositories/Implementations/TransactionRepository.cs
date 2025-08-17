@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using VoxSpend.Data.DTOs;
 using VoxSpend.Data.Entities;
+using VoxSpend.Data.Enums;
 using VoxSpend.Data.Interfaces.Repositories;
 
 namespace VoxSpend.Data.Repositories.Implementations
@@ -117,6 +119,101 @@ namespace VoxSpend.Data.Repositories.Implementations
             return await _dbSet
                 .Where(t => t.UserId == userId && t.AccountId == accountId)
                 .CountAsync();
+        }
+
+        // Transfer-specific queries for Transaction-only approach
+        public async Task<IEnumerable<TransferSummary>> GetTransferHistoryAsync(Guid userId)
+        {
+            // Fetch transfer transactions and process in memory to avoid complex EF query
+            var transferTransactions = await _dbSet
+                .Where(t => t.UserId == userId && t.TransferPairId != null)
+                .Include(t => t.Account)
+                .Include(t => t.Category)
+                .OrderByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            // Group by transfer pair and create summaries
+            return transferTransactions
+                .GroupBy(t => t.TransferPairId)
+                .Select(CreateTransferSummary)
+                .OrderByDescending(t => t.TransferDate)
+                .ToList();
+        }
+
+        private static TransferSummary CreateTransferSummary(IGrouping<Guid?, Transaction> transferGroup)
+        {
+            var outgoingTransaction = transferGroup.FirstOrDefault(t => t.Type == TransactionType.TransferOut);
+            var incomingTransaction = transferGroup.FirstOrDefault(t => t.Type == TransactionType.TransferIn);
+
+            return new TransferSummary
+            {
+                TransferPairId = transferGroup.Key,
+                OutgoingTransaction = outgoingTransaction != null ? MapToTransactionDto(outgoingTransaction) : null,
+                IncomingTransaction = incomingTransaction != null ? MapToTransactionDto(incomingTransaction) : null,
+                TransferDate = transferGroup.Min(t => t.CreatedAt),
+                FromAmount = outgoingTransaction?.Amount ?? 0,
+                ToAmount = incomingTransaction?.Amount ?? 0,
+                FromCurrency = outgoingTransaction?.Currency ?? CurrencyCode.USD,
+                ToCurrency = incomingTransaction?.Currency ?? CurrencyCode.USD,
+                ExchangeRate = transferGroup.FirstOrDefault()?.ExchangeRate,
+                Description = transferGroup.FirstOrDefault()?.Description
+            };
+        }
+
+        private static TransactionDto MapToTransactionDto(Transaction transaction)
+        {
+            return new TransactionDto
+            {
+                Id = transaction.Id,
+                Description = transaction.Description,
+                Amount = transaction.Amount,
+                Currency = transaction.Currency,
+                Type = transaction.Type,
+                TransactionDate = transaction.TransactionDate,
+                CategoryId = transaction.CategoryId,
+                CategoryName = transaction.Category?.Name,
+                AccountId = transaction.AccountId,
+                AccountName = transaction.Account?.Name,
+                Notes = transaction.Notes,
+                TransferPairId = transaction.TransferPairId,
+                ExchangeRate = transaction.ExchangeRate,
+                OriginalAmount = transaction.OriginalAmount,
+                CreatedAt = transaction.CreatedAt,
+                UpdatedAt = transaction.UpdatedAt
+            };
+        }
+
+        public async Task<Transaction?> GetTransferCounterpartAsync(Transaction transfer)
+        {
+            if (!transfer.TransferPairId.HasValue || (transfer.Type != TransactionType.TransferOut && transfer.Type != TransactionType.TransferIn))
+                return null;
+
+            var targetType = transfer.Type == TransactionType.TransferOut
+                ? TransactionType.TransferIn
+                : TransactionType.TransferOut;
+
+            return await _dbSet
+                .Include(t => t.Account)
+                .Include(t => t.Category)
+                .FirstOrDefaultAsync(t => t.TransferPairId == transfer.TransferPairId && t.Type == targetType);
+        }
+
+        public async Task<IEnumerable<Transaction>> GetTransactionsByTransferPairAsync(Guid transferPairId)
+        {
+            return await _dbSet
+                .Where(t => t.TransferPairId == transferPairId)
+                .Include(t => t.Account)
+                .Include(t => t.Category)
+                .OrderBy(t => t.Type) // TransferOut first, then TransferIn
+                .ToListAsync();
+        }
+
+        public async Task<Transaction?> GetTransactionByTransferPairAndTypeAsync(Guid transferPairId, TransactionType type)
+        {
+            return await _dbSet
+                .Include(t => t.Account)
+                .Include(t => t.Category)
+                .FirstOrDefaultAsync(t => t.TransferPairId == transferPairId && t.Type == type);
         }
     }
 } 

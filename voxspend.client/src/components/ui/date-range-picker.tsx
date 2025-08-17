@@ -38,12 +38,7 @@ export function DateRangePicker({
   dateRange,
   onRangeChange,
 }: DateRangePickerProps) {
-  const [date, setDate] = React.useState<DateRange | undefined>(
-    dateRange || {
-      from: new Date(),
-      to: addDays(new Date(), 7),
-    }
-  );
+  const [date, setDate] = React.useState<DateRange | undefined>(dateRange);
   
   const [open, setOpen] = React.useState(false);
 
@@ -133,13 +128,24 @@ export function DateRangePicker({
                 format(date.from, "LLL dd, y")
               )
             ) : (
-              <span>Pick a date</span>
+              <span>All dates</span>
             )}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
           <div className="border-b border-gray-200 p-3">
             <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant={!date ? "default" : "outline"}
+                onClick={() => {
+                  handleDateChange(undefined);
+                  setOpen(false);
+                }}
+                className="text-xs"
+              >
+                All dates
+              </Button>
               {presets.map((preset) => (
                 <Button
                   key={preset.name}

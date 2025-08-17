@@ -20,7 +20,8 @@ import {
 } from '../ui';
 import { ArrowRight, AlertCircle, Info } from 'lucide-react';
 import { formatCurrency } from '../../lib/formatters';
-import transferService, { SimpleTransferRequest } from '../../services/api/transferService';
+import { toLocalISOString, getTodayInUserTimezone } from '../../lib/dateUtils';
+import transferService, { TransferRequest } from '../../services/api/transferService';
 import currencyService, { ExchangeRateResponse } from '../../services/api/currencyService';
 import accountService from '../../services/api/accountService';
 import { useToast } from '../ui';
@@ -200,13 +201,15 @@ export const TransferModal: React.FC<TransferModalProps> = ({
         }
       }
 
-      // Create simplified transfer request
-      const request: SimpleTransferRequest = {
+      // Create transfer request
+      const request: TransferRequest = {
         fromAccountId: sourceAccount.id,
         toAccountId: parseInt(selectedAccountId),
         amount: transferAmount,
-        exchangeRate: finalExchangeRate,
-        description: description || undefined
+        customExchangeRate: finalExchangeRate,
+        description: description || undefined,
+        transferType: "MoneyTransfer",
+        transferDate: toLocalISOString(getTodayInUserTimezone())
       };
 
       const result = await transferService.executeTransfer(request);

@@ -89,6 +89,13 @@ namespace VoxSpend.Data.Filters
             // Base filter by user ID
             query = query.Where(e => e.UserId == UserId);
 
+            // Date filtering
+            if (StartDate.HasValue)
+                query = query.Where(e => e.TransactionDate >= StartDate.Value);
+            
+            if (EndDate.HasValue)
+                query = query.Where(e => e.TransactionDate <= EndDate.Value);
+
             // Other simple filters that SQLite can handle
             if (CategoryIds.Any())
                 query = query.Where(e => CategoryIds.Contains(e.CategoryId));
@@ -98,18 +105,29 @@ namespace VoxSpend.Data.Filters
                     e.Description.ToLower().Contains(SearchTerm.ToLower()) ||
                     e.Notes != null && e.Notes.ToLower().Contains(SearchTerm.ToLower()));
 
-            // Apply sorting for fields SQLite can handle
-            if (SortBy?.ToLower() == "amount")
+            // Apply sorting in SQL for all supported cases
+            var sortByLower = SortBy?.ToLower();
+            switch (sortByLower)
             {
-                query = SortDescending
-                    ? query.OrderByDescending(e => e.Amount)
-                    : query.OrderBy(e => e.Amount);
-            }
-            else if (SortBy?.ToLower() == "category")
-            {
-                query = SortDescending
-                    ? query.OrderByDescending(e => e.Category.Name)
-                    : query.OrderBy(e => e.Category.Name);
+                case "amount":
+                    query = SortDescending
+                        ? query.OrderByDescending(e => e.Amount).ThenByDescending(e => e.Id)
+                        : query.OrderBy(e => e.Amount).ThenByDescending(e => e.Id);
+                    break;
+                    
+                case "category":
+                    query = SortDescending
+                        ? query.OrderByDescending(e => e.Category.Name).ThenByDescending(e => e.TransactionDate).ThenByDescending(e => e.Id)
+                        : query.OrderBy(e => e.Category.Name).ThenByDescending(e => e.TransactionDate).ThenByDescending(e => e.Id);
+                    break;
+                    
+                case "date":
+                case "transactiondate":
+                default:
+                    query = SortDescending
+                        ? query.OrderByDescending(e => e.TransactionDate).ThenByDescending(e => e.Id)
+                        : query.OrderBy(e => e.TransactionDate).ThenByDescending(e => e.Id);
+                    break;
             }
 
             return query;
@@ -139,23 +157,45 @@ namespace VoxSpend.Data.Filters
             switch (sortByLower)
             {
                 case "date":
-                case "Transactiondate":
+                case "transactiondate":
                     return SortDescending
-                        ? Transactions.OrderByDescending(e => e.TransactionDate).ToList()
-                        : Transactions.OrderBy(e => e.TransactionDate).ToList();
+                        ? Transactions.OrderByDescending(e => e.TransactionDate)
+                                      .ThenByDescending(e => e.Id) // Newest transactions first within same date
+                                      .ToList()
+                        : Transactions.OrderBy(e => e.TransactionDate)
+                                      .ThenByDescending(e => e.Id) // Still newest transactions first within same date
+                                      .ToList();
 
                 case "amount":
-                    // Already sorted in the database query
-                    return Transactions;
+                    return SortDescending
+                        ? Transactions.OrderByDescending(e => e.Amount)
+                                      .ThenByDescending(e => e.TransactionDate)
+                                      .ThenByDescending(e => e.Id)
+                                      .ToList()
+                        : Transactions.OrderBy(e => e.Amount)
+                                      .ThenByDescending(e => e.TransactionDate)
+                                      .ThenByDescending(e => e.Id)
+                                      .ToList();
 
                 case "category":
-                    // Already sorted in the database query
-                    return Transactions;
+                    return SortDescending
+                        ? Transactions.OrderByDescending(e => e.Category.Name)
+                                      .ThenByDescending(e => e.TransactionDate)
+                                      .ThenByDescending(e => e.Id)
+                                      .ToList()
+                        : Transactions.OrderBy(e => e.Category.Name)
+                                      .ThenByDescending(e => e.TransactionDate)
+                                      .ThenByDescending(e => e.Id)
+                                      .ToList();
 
                 default:
                     return SortDescending
-                        ? Transactions.OrderByDescending(e => e.TransactionDate).ToList()
-                        : Transactions.OrderBy(e => e.TransactionDate).ToList();
+                        ? Transactions.OrderByDescending(e => e.TransactionDate)
+                                      .ThenByDescending(e => e.Id) // Newest transactions first within same date
+                                      .ToList()
+                        : Transactions.OrderBy(e => e.TransactionDate)
+                                      .ThenByDescending(e => e.Id) // Still newest transactions first within same date
+                                      .ToList();
             }
         }
 

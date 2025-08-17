@@ -6,11 +6,11 @@
 import React from 'react';
 import { format } from 'date-fns';
 import { Transaction, TransactionType } from '../../types';
-import { getCategoryIconElement } from '../../lib/categoryUtils';
 import { renderCategoryIcon } from '../../lib/categorySymbolMapping';
-import { useCurrency } from '../../hooks/useCurrency';
 import { Card, CardContent } from '../ui/card';
 import { TagList } from '../ui/tag-badge';
+import { formatCrossCurrencyDisplay } from '../../lib/currencyDisplay';
+import { useTranslation } from 'react-i18next';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -37,7 +37,22 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   variant = 'default',
   onTagClick
 }) => {
-  const { formatCurrency } = useCurrency();
+  const { t } = useTranslation();
+  
+  // Helper function to translate category names
+  const getCategoryDisplayName = (categoryName: string) => {
+    if (!categoryName) return '';
+    
+    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
+    const key = categoryName.toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9]/g, '');
+    
+    // Try to get translation, with fallback to original name
+    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
+    
+    return translatedName;
+  };
 
   const handleClick = () => {
     if (onClick) {
@@ -91,7 +106,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               {showCategory && (
                 <span className="text-xs text-gray-500 truncate">
-                  {transaction.categoryName}
+                  {getCategoryDisplayName(transaction.categoryName)}
                 </span>
               )}
               {showTags && transaction.tags && transaction.tags.length > 0 && (
@@ -107,8 +122,28 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
           </div>
         </div>
         <div className={`text-sm font-medium ${amountColor}`}>
-          {amountPrefix}{formatCurrency(transaction.amount, transaction.currency)}
-        </div>
+          {(() => {
+            const display = formatCrossCurrencyDisplay(
+              transaction.amount,
+              transaction.currency,
+              transaction.originalAmount,
+              transaction.originalCurrency,
+              transaction.exchangeRate,
+              { compact: true, showAccountInfo: false }
+            );
+            
+            return (
+              <div className="text-right">
+                <div>{amountPrefix}{display.primary}</div>
+                {display.secondary && (
+                  <div className="text-xs text-gray-500 mt-0.5">
+                    {display.secondary}
+                  </div>
+                )}
+              </div>
+            );
+          })()
+        }</div>
       </div>
     );
   }
@@ -129,7 +164,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
                 </div>
                 {showCategory && (
                   <div className="text-sm text-gray-500 truncate">
-                    {transaction.categoryName}
+                    {getCategoryDisplayName(transaction.categoryName)}
                   </div>
                 )}
                 {dateTimeString && (
@@ -160,11 +195,33 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
               </div>
             </div>
             <div className={`font-medium text-right ml-3 ${amountColor}`}>
-              <div>{amountPrefix}{formatCurrency(transaction.amount, transaction.currency)}</div>
-              <div className="text-xs text-gray-500 mt-1">
-                {transaction.currency}
-              </div>
-            </div>
+              {(() => {
+                const display = formatCrossCurrencyDisplay(
+                  transaction.amount,
+                  transaction.currency,
+                  transaction.originalAmount,
+                  transaction.originalCurrency,
+                  transaction.exchangeRate,
+                  { compact: false, showAccountInfo: true, showExchangeRate: true }
+                );
+                
+                return (
+                  <div>
+                    <div>{amountPrefix}{display.primary}</div>
+                    {display.secondary && (
+                      <div className="text-xs text-gray-500 mt-1">
+                        {display.secondary}
+                      </div>
+                    )}
+                    {display.rate && (
+                      <div className="text-xs text-gray-400 mt-0.5">
+                        {display.rate}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()
+            }</div>
           </div>
         </CardContent>
       </Card>
@@ -184,7 +241,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
           <div className="flex-1">
             <div className="font-medium">{transaction.description}</div>
             <div className="text-sm text-gray-500 flex items-center gap-2">
-              {showCategory && <span>{transaction.categoryName}</span>}
+              {showCategory && <span>{getCategoryDisplayName(transaction.categoryName)}</span>}
               {dateTimeString && (
                 <>
                   {showCategory && <span>•</span>}
@@ -211,14 +268,33 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
           </div>
 
           <div className="font-medium text-right">
-            <span className={amountColor}>
-              {amountPrefix}
-              <span className="whitespace-nowrap">
-                {formatCurrency(transaction.amount, transaction.currency)}
-              </span>
-            </span>
-            <div className="text-xs text-gray-500">{transaction.currency}</div>
-          </div>
+            {(() => {
+              const display = formatCrossCurrencyDisplay(
+                transaction.amount,
+                transaction.currency,
+                transaction.originalAmount,
+                transaction.originalCurrency,
+                transaction.exchangeRate,
+                { compact: false, showAccountInfo: false }
+              );
+              
+              return (
+                <div>
+                  <span className={amountColor}>
+                    {amountPrefix}
+                    <span className="whitespace-nowrap">
+                      {display.primary}
+                    </span>
+                  </span>
+                  {display.secondary && (
+                    <div className="text-xs text-gray-500 mt-1">
+                      {display.secondary}
+                    </div>
+                  )}
+                </div>
+              );
+            })()
+          }</div>
         </div>
       </CardContent>
     </Card>

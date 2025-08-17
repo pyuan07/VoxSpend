@@ -10,7 +10,6 @@ import {
   FileText,
   Tag as TagIcon,
   Building2,
-  CreditCard,
   Clock,
   MapPin,
   Store,
@@ -18,11 +17,9 @@ import {
   Info,
 } from "lucide-react";
 import { formatDisplayDate } from "@/lib/dateUtils";
-import { formatCurrency } from "@/lib/formatters";
-import { getCurrencySymbol, getCurrencyName } from "../../types/currency";
 import { renderAccountIcon } from "@/lib/accountSymbolMapping";
-import accountService from "@/services/api/accountService";
 import { useTranslation } from "react-i18next";
+import { formatCrossCurrencyDisplay } from "../../lib/currencyDisplay";
 
 interface TransactionDetailProps {
   transaction: Transaction | undefined;
@@ -32,17 +29,6 @@ interface TransactionDetailProps {
   onDelete: () => void;
 }
 
-// Utility function for formatting amount with color and currency
-const formatCurrencyWithColor = (amount: number, currency: string, type?: number) => {
-  const isExpense = type === 0 || amount < 0;
-  const formattedAmount = formatCurrency(amount, currency as any);
-
-  return isExpense ? (
-    <span className="text-red-600 dark:text-red-400 text-2xl font-bold">-{formattedAmount}</span>
-  ) : (
-    <span className="text-green-600 dark:text-green-400 text-2xl font-bold">{formattedAmount}</span>
-  );
-};
 
 const getTransactionTypeText = (transaction: Transaction, t: any) => {
   return transaction.type === 0 || transaction.amount < 0
@@ -92,6 +78,21 @@ const TransactionDetail = ({
 }: TransactionDetailProps) => {
   const { t } = useTranslation();
   
+  // Helper function to translate category names
+  const getCategoryDisplayName = (categoryName: string) => {
+    if (!categoryName) return '';
+    
+    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
+    const key = categoryName.toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9]/g, '');
+    
+    // Try to get translation, with fallback to original name
+    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
+    
+    return translatedName;
+  };
+  
   if (!transaction) return null;
 
   const isExpense = transaction.type === 0 || transaction.amount < 0;
@@ -112,17 +113,53 @@ const TransactionDetail = ({
               </h2>
               <div className="flex items-center gap-2 mb-4">
                 <Badge variant="outline" className="text-sm font-medium">
-                  {transaction.categoryName}
+                  {getCategoryDisplayName(transaction.categoryName)}
                 </Badge>
                 <span className="text-sm text-muted-foreground">
                   {getTransactionTypeText(transaction, t)}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                {formatCurrencyWithColor(transaction.amount, transaction.currency, transaction.type)}
-                <Badge variant="outline" className="text-xs text-muted-foreground">
-                  {getCurrencyName(transaction.currency as any)}
-                </Badge>
+              <div className="space-y-2">
+                {(() => {
+                  const display = formatCrossCurrencyDisplay(
+                    transaction.amount,
+                    transaction.currency,
+                    transaction.originalAmount,
+                    transaction.originalCurrency,
+                    transaction.exchangeRate,
+                    { 
+                      showAccountInfo: true, 
+                      showExchangeRate: true,
+                      translations: {
+                        rate: t('rate'),
+                        from: t('from'),
+                        account: t('account')
+                      }
+                    }
+                  );
+                  
+                  const isExpense = transaction.type === 0 || transaction.amount < 0;
+                  const amountPrefix = isExpense ? "-" : "+";
+                  const amountColor = isExpense ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400";
+                  
+                  return (
+                    <>
+                      <div className={`text-2xl font-bold ${amountColor}`}>
+                        {amountPrefix}{display.primary}
+                      </div>
+                      {display.secondary && (
+                        <div className="text-sm text-muted-foreground">
+                          {display.secondary}
+                        </div>
+                      )}
+                      {display.rate && (
+                        <div className="text-xs text-muted-foreground">
+                          {display.rate}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -162,14 +199,14 @@ const TransactionDetail = ({
 
             <InfoField
               icon={<Clock className="h-4 w-4 mr-2" />}
-              label={t('lastModified', 'Last Modified')}
+              label={t('lastModified')}
               value={formatDisplayDate(transaction.updatedAt)}
             />
 
             {transaction.merchantName && (
               <InfoField
                 icon={<Store className="h-4 w-4 mr-2" />}
-                label={t('merchant', 'Merchant')}
+                label={t('merchant')}
                 value={transaction.merchantName}
               />
             )}
@@ -177,24 +214,41 @@ const TransactionDetail = ({
             {transaction.location && (
               <InfoField
                 icon={<MapPin className="h-4 w-4 mr-2" />}
-                label={t('location', 'Location')}
+                label={t('location')}
                 value={transaction.location}
               />
             )}
 
-            {transaction.transferPairId && (
+            {(transaction.transferPairId || (transaction.originalCurrency && transaction.originalCurrency !== transaction.currency)) && (
               <InfoField
                 icon={<ArrowRightLeft className="h-4 w-4 mr-2" />}
-                label={t('transfer')}
+                label={transaction.transferPairId ? t('transfer') : t('crossCurrencyTransaction')}
                 value={
-                  <div className="flex items-center gap-2">
-                    <Badge variant="secondary" className="text-xs">
-                      {t('transferTransaction', 'Transfer Transaction')}
-                    </Badge>
-                    {transaction.exchangeRate && transaction.exchangeRate !== 1 && (
-                      <span className="text-xs text-muted-foreground">
-                        {t('exchangeRate')}: {transaction.exchangeRate.toFixed(6)}
-                      </span>
+                  <div className="space-y-2">
+                    {transaction.transferPairId && (
+                      <Badge variant="secondary" className="text-xs">
+                        {t('transferTransaction')}
+                      </Badge>
+                    )}
+                    {transaction.originalCurrency && transaction.originalCurrency !== transaction.currency && (
+                      <div className="text-sm space-y-1">
+                        <div>
+                          <span className="text-muted-foreground">{t('transactionCurrency')}: </span>
+                          <span className="font-medium">{transaction.currency}</span>
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground">{t('accountCurrency')}: </span>
+                          <span className="font-medium">{transaction.originalCurrency}</span>
+                        </div>
+                        {transaction.exchangeRate && transaction.exchangeRate !== 1 && (
+                          <div>
+                            <span className="text-muted-foreground">{t('exchangeRate')}: </span>
+                            <span className="font-medium">
+                              1 {transaction.originalCurrency} = {transaction.exchangeRate.toFixed(4)} {transaction.currency}
+                            </span>
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
                 }
@@ -213,7 +267,7 @@ const TransactionDetail = ({
               <div className="col-span-2 space-y-1">
                 <div className="flex items-center text-muted-foreground text-sm mb-1">
                   <TagIcon className="h-4 w-4 mr-2" />
-                  {t('tags', 'Tags')}
+                  {t('tags')}
                 </div>
                 <TagList 
                   tags={transaction.tags} 
@@ -228,7 +282,7 @@ const TransactionDetail = ({
             {isTransfer ? (
               <div className="flex items-center gap-2 text-muted-foreground text-sm">
                 <Info className="h-4 w-4" />
-                <span>{t('transferTransaction')} - {t('cannotModify', 'Cannot be modified')}</span>
+                <span>{t('transferTransaction')} - {t('cannotModify')}</span>
               </div>
             ) : (
               <>

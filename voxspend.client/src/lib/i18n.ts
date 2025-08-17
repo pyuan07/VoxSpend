@@ -263,7 +263,6 @@ const resources = {
       failedToCreateAccount: "Failed to create account",
       failedToUpdateAccount: "Failed to update account",
       failedToDeleteAccount: "Failed to delete account",
-      accountRequired: "Account is required",
       selectAccount: "Select account",
       loadingAccounts: "Loading accounts...",
       addAccount: "Add Account",
@@ -309,6 +308,23 @@ const resources = {
       transferDescription: "Transfer description",
       failedToLoadAccounts: "Failed to load available accounts",
       
+      // Currency conversion translations
+      currencyConversion: "Currency Conversion",
+      setRate: "Set Rate",
+      setAmount: "Set Amount",
+      accountDeducted: "Account Deducted",
+      transactionPreview: "Transaction Preview",
+      
+      // Form validation messages
+      descriptionRequired: "Description is required",
+      descriptionTooLong: "Description is too long",
+      descriptionPlaceholder: "E.g., Grocery shopping, Salary payment",
+      categoryRequired: "Category is required",
+      accountRequired: "Account is required",
+      amountRequired: "Amount is required",
+      amountMustBePositive: "Amount must be greater than 0",
+      dateRequired: "Date is required",
+      
       // Tag Management translations
       tagManagement: "Tag Management",
       createAndManageTags: "Create and manage tags to organize your transactions",
@@ -337,10 +353,10 @@ const resources = {
       noMatchingTagsFound: "No matching tags found",
       tryAdjustingSearchTerm: "Try adjusting your search term",
       createFirstTagToOrganize: "Create your first tag to start organizing transactions",
-      tag: "Tag",
-      description: "Description",
-      created: "Created",
-      actions: "Actions",
+      tagLabel: "Tag",
+      descriptionLabel: "Description", 
+      createdLabel: "Created",
+      actionsLabel: "Actions",
       noDescription: "No description",
       loadingTags: "Loading tags...",
       saving: "Saving...",
@@ -349,15 +365,21 @@ const resources = {
       // Transaction Detail translations
       transactionDetails: "Transaction Details",
       account: "Account", 
+      created: "Created",
       lastModified: "Last Modified",
       merchant: "Merchant",
       location: "Location", 
       transferTransaction: "Transfer Transaction",
+      crossCurrencyTransaction: "Cross-Currency Transaction",
+      transactionCurrency: "Transaction Currency",
+      accountCurrency: "Account Currency",
       exchangeRate: "Exchange Rate",
       cannotModify: "Cannot be modified",
+      from: "from",
+      rate: "Rate",
       
-      // Category translations
-      categories: {
+      // Category name translations
+      categoryNames: {
         foodanddining: "Food & Dining",
         transportation: "Transportation", 
         housing: "Housing",
@@ -384,7 +406,10 @@ const resources = {
         taxes: "Taxes",
         debtpayments: "Debt Payments",
         savings: "Savings",
-        transfer: "Transfer"
+        transfer: "Transfer",
+        businessincome: "Business Income",
+        gifts: "Gifts",
+        refunds: "Refunds"
       }
     }
   },
@@ -647,7 +672,6 @@ const resources = {
       failedToCreateAccount: "账户创建失败",
       failedToUpdateAccount: "账户更新失败",
       failedToDeleteAccount: "账户删除失败",
-      accountRequired: "账户为必填项",
       selectAccount: "选择账户",
       loadingAccounts: "加载账户中...",
       addAccount: "添加账户",
@@ -693,6 +717,23 @@ const resources = {
       transferDescription: "转账描述",
       failedToLoadAccounts: "加载可用账户失败",
       
+      // Currency conversion translations
+      currencyConversion: "货币转换",
+      setRate: "设置汇率",
+      setAmount: "设置金额",
+      accountDeducted: "账户扣款",
+      transactionPreview: "交易预览",
+      
+      // Form validation messages
+      descriptionRequired: "描述是必填的",
+      descriptionTooLong: "描述太长",
+      descriptionPlaceholder: "例如：买菜、工资收入",
+      categoryRequired: "分类是必填的",
+      accountRequired: "账户是必填的",
+      amountRequired: "金额是必填的",
+      amountMustBePositive: "金额必须大于0",
+      dateRequired: "日期是必填的",
+      
       // Tag Management translations
       tagManagement: "标签管理",
       createAndManageTags: "创建和管理标签来组织您的交易",
@@ -721,10 +762,10 @@ const resources = {
       noMatchingTagsFound: "未找到匹配的标签",
       tryAdjustingSearchTerm: "尝试调整您的搜索词",
       createFirstTagToOrganize: "创建您的第一个标签以开始组织交易",
-      tag: "标签",
-      description: "描述",
-      created: "创建时间",
-      actions: "操作",
+      tagLabel: "标签",
+      descriptionLabel: "描述", 
+      createdLabel: "创建时间",
+      actionsLabel: "操作",
       noDescription: "无描述",
       loadingTags: "加载标签中...",
       saving: "保存中...",
@@ -733,15 +774,21 @@ const resources = {
       // Transaction Detail translations
       transactionDetails: "交易详情",
       account: "账户", 
+      created: "创建时间",
       lastModified: "最后修改",
       merchant: "商户",
       location: "位置", 
       transferTransaction: "转账交易",
+      crossCurrencyTransaction: "跨币种交易",
+      transactionCurrency: "交易币种",
+      accountCurrency: "账户币种",
       exchangeRate: "汇率",
       cannotModify: "无法修改",
+      from: "来自",
+      rate: "汇率",
       
-      // Category translations
-      categories: {
+      // Category name translations
+      categoryNames: {
         foodanddining: "餐饮",
         transportation: "交通", 
         housing: "住房",
@@ -768,7 +815,10 @@ const resources = {
         taxes: "税务",
         debtpayments: "债务偿付",
         savings: "储蓄",
-        transfer: "转账"
+        transfer: "转账",
+        businessincome: "商业收入",
+        gifts: "礼品",
+        refunds: "退款"
       }
     }
   },
@@ -1031,7 +1081,6 @@ const resources = {
       failedToCreateAccount: "帳戶建立失敗",
       failedToUpdateAccount: "帳戶更新失敗",
       failedToDeleteAccount: "帳戶刪除失敗",
-      accountRequired: "帳戶為必填項",
       selectAccount: "選擇帳戶",
       loadingAccounts: "載入帳戶中...",
       addAccount: "新增帳戶",
@@ -1077,6 +1126,23 @@ const resources = {
       transferDescription: "轉帳描述",
       failedToLoadAccounts: "載入可用帳戶失敗",
       
+      // Currency conversion translations
+      currencyConversion: "貨幣轉換",
+      setRate: "設定匯率",
+      setAmount: "設定金額",
+      accountDeducted: "帳戶扣款",
+      transactionPreview: "交易預覽",
+      
+      // Form validation messages
+      descriptionRequired: "描述是必填的",
+      descriptionTooLong: "描述太長",
+      descriptionPlaceholder: "例如：買菜、薪資收入",
+      categoryRequired: "分類是必填的",
+      accountRequired: "帳戶是必填的",
+      amountRequired: "金額是必填的",
+      amountMustBePositive: "金額必須大於0",
+      dateRequired: "日期是必填的",
+      
       // Tag Management translations
       tagManagement: "標籤管理",
       createAndManageTags: "建立和管理標籤來組織您的交易",
@@ -1105,10 +1171,10 @@ const resources = {
       noMatchingTagsFound: "未找到匹配的標籤",
       tryAdjustingSearchTerm: "嘗試調整您的搜尋詞",
       createFirstTagToOrganize: "建立您的第一個標籤以開始組織交易",
-      tag: "標籤",
-      description: "描述",
-      created: "建立時間",
-      actions: "操作",
+      tagLabel: "標籤",
+      descriptionLabel: "描述", 
+      createdLabel: "建立時間",
+      actionsLabel: "操作",
       noDescription: "無描述",
       loadingTags: "載入標籤中...",
       saving: "儲存中...",
@@ -1117,15 +1183,21 @@ const resources = {
       // Transaction Detail translations
       transactionDetails: "交易詳情",
       account: "帳戶", 
+      created: "建立時間",
       lastModified: "最後修改",
       merchant: "商戶",
       location: "位置", 
       transferTransaction: "轉帳交易",
+      crossCurrencyTransaction: "跨幣種交易",
+      transactionCurrency: "交易幣種",
+      accountCurrency: "帳戶幣種",
       exchangeRate: "匯率",
       cannotModify: "無法修改",
+      from: "來自",
+      rate: "匯率",
       
-      // Category translations
-      categories: {
+      // Category name translations
+      categoryNames: {
         foodanddining: "餐飲",
         transportation: "交通", 
         housing: "住房",
@@ -1152,7 +1224,10 @@ const resources = {
         taxes: "稅務",
         debtpayments: "債務償付",
         savings: "儲蓄",
-        transfer: "轉帳"
+        transfer: "轉帳",
+        businessincome: "商業收入",
+        gifts: "禮品",
+        refunds: "退款"
       }
     }
   }
