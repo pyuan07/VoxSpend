@@ -8,11 +8,18 @@ public class DashboardAnalyticsDto
     public decimal TotalIncome { get; set; }
     public decimal NetIncome { get; set; }
     public int TransactionCount { get; set; }
-    public decimal PercentageChange { get; set; }
+    public decimal PercentageChange { get; set; } // Expense percentage change
+    public decimal IncomePercentageChange { get; set; } // Income percentage change
+    public decimal NetIncomePercentageChange { get; set; } // Net income percentage change
     public string Period { get; set; }
     public List<MonthlySummaryDto> MonthlyTrends { get; set; } = new();
     public List<CategorySummaryDto> CategoryBreakdown { get; set; } = new();
     public List<TransactionDto> RecentTransactions { get; set; } = new();
+    
+    /// <summary>
+    /// Currency code for all amounts in this response (user's default currency)
+    /// </summary>
+    public string Currency { get; set; } = string.Empty;
 }
 
 public class MonthlySummaryDto

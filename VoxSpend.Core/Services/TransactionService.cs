@@ -28,14 +28,25 @@ namespace VoxSpend.Core.Services
         private readonly ITagService _tagService;
         private readonly IAccountService _accountService;
         private readonly IMapper _mapper;
+        private readonly ICurrencyRateService _currencyRateService;
+        private readonly IUserService _userService;
 
-        public TransactionService(ITransactionRepository transactionRepository, ICategoryService categoryService, ITagService tagService, IAccountService accountService, IMapper mapper)
+        public TransactionService(
+            ITransactionRepository transactionRepository, 
+            ICategoryService categoryService, 
+            ITagService tagService, 
+            IAccountService accountService, 
+            IMapper mapper,
+            ICurrencyRateService currencyRateService,
+            IUserService userService)
         {
             _transactionRepository = transactionRepository ?? throw new ArgumentNullException(nameof(transactionRepository));
             _categoryService = categoryService ?? throw new ArgumentNullException(nameof(categoryService));
             _tagService = tagService ?? throw new ArgumentNullException(nameof(tagService));
             _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+            _currencyRateService = currencyRateService ?? throw new ArgumentNullException(nameof(currencyRateService));
+            _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         }
 
         /// <summary>
@@ -374,86 +385,195 @@ namespace VoxSpend.Core.Services
             var startDateOffset = new DateTimeOffset(startDate.Year, startDate.Month, startDate.Day, 0, 0, 0, TimeSpan.Zero);
             var endDateOffset = new DateTimeOffset(endDate.Year, endDate.Month, endDate.Day, 23, 59, 59, 999, TimeSpan.Zero);
 
-            var query = _transactionRepository.GetQueryable()
-                .Where(t => t.UserId == userId && t.TransactionDate >= startDateOffset && t.TransactionDate <= endDateOffset)
-                .Include(t => t.Category);
+            // Get user's default currency for conversion
+            var user = await _userService.GetUserByIdAsync(userId);
+            if (user == null)
+                throw new ArgumentException($"User with ID {userId} not found");
 
-            var transactions = await query.ToListAsync();
+            var userDefaultCurrency = user.DefaultCurrency.ToString();
 
-            var totalExpenses = transactions.Where(t => t.Type == Data.Enums.TransactionType.Expense)
-                .Sum(t => t.Amount);
-            var totalIncome = transactions.Where(t => t.Type == Data.Enums.TransactionType.Income)
-                .Sum(t => t.Amount);
+            var baseQuery = _transactionRepository.GetQueryable()
+                .Where(t => t.UserId == userId && t.TransactionDate >= startDateOffset && t.TransactionDate <= endDateOffset);
+
+            // Get all transactions for currency conversion processing
+            var transactions = await baseQuery
+                .Select(t => new { 
+                    t.Amount, 
+                    t.Currency, 
+                    t.Type, 
+                    t.TransactionDate.Year,
+                    t.TransactionDate.Month,
+                    t.CategoryId,
+                    CategoryName = t.Category.Name,
+                    CategoryColor = t.Category.Color
+                })
+                .ToListAsync();
+
+            // Convert all amounts to user's default currency
+            var convertedTransactions = new List<(decimal ConvertedAmount, Data.Enums.TransactionType Type, int Year, int Month, int CategoryId, string CategoryName, string CategoryColor)>();
+            
+            foreach (var transaction in transactions)
+            {
+                decimal convertedAmount;
+                if (transaction.Currency.ToString() == userDefaultCurrency)
+                {
+                    convertedAmount = transaction.Amount;
+                }
+                else
+                {
+                    // Convert to user's default currency
+                    convertedAmount = await _currencyRateService.ConvertCurrencyAsync(
+                        transaction.Amount, 
+                        transaction.Currency.ToString(), 
+                        userDefaultCurrency);
+                }
+                
+                convertedTransactions.Add((convertedAmount, transaction.Type, transaction.Year, transaction.Month, transaction.CategoryId, transaction.CategoryName, transaction.CategoryColor));
+            }
+
+            // Calculate current period stats with converted amounts
+            var totalExpenses = convertedTransactions
+                .Where(t => t.Type == Data.Enums.TransactionType.Expense)
+                .Sum(t => t.ConvertedAmount);
+            
+            var totalIncome = convertedTransactions
+                .Where(t => t.Type == Data.Enums.TransactionType.Income)
+                .Sum(t => t.ConvertedAmount);
+            
+            var transactionCount = convertedTransactions.Count;
 
             // Get previous period for comparison
             var periodDays = (endDate - startDate).Days;
             var previousStart = startDate.AddDays(-periodDays);
             var previousEnd = startDate;
 
-            // Convert previous period dates to UTC DateTimeOffset as well
             var previousStartOffset = new DateTimeOffset(previousStart.Year, previousStart.Month, previousStart.Day, 0, 0, 0, TimeSpan.Zero);
             var previousEndOffset = new DateTimeOffset(previousEnd.Year, previousEnd.Month, previousEnd.Day, 0, 0, 0, TimeSpan.Zero);
 
+            // Get previous period transactions for comparison
             var previousTransactions = await _transactionRepository.GetQueryable()
-                .Where(t => t.UserId == userId && t.TransactionDate >= previousStartOffset && t.TransactionDate < previousEndOffset)
+                .Where(t => t.UserId == userId && 
+                           t.TransactionDate >= previousStartOffset && 
+                           t.TransactionDate < previousEndOffset &&
+                           t.Type == Data.Enums.TransactionType.Expense)
+                .Select(t => new { t.Amount, t.Currency })
                 .ToListAsync();
 
-            var previousExpenses = previousTransactions.Where(t => t.Type == Data.Enums.TransactionType.Expense)
-                .Sum(t => t.Amount);
+            // Convert previous period amounts to user's default currency
+            decimal previousExpenses = 0;
+            foreach (var prevTransaction in previousTransactions)
+            {
+                if (prevTransaction.Currency.ToString() == userDefaultCurrency)
+                {
+                    previousExpenses += prevTransaction.Amount;
+                }
+                else
+                {
+                    var convertedAmount = await _currencyRateService.ConvertCurrencyAsync(
+                        prevTransaction.Amount,
+                        prevTransaction.Currency.ToString(),
+                        userDefaultCurrency);
+                    previousExpenses += convertedAmount;
+                }
+            }
 
             var percentageChange = previousExpenses > 0 
                 ? ((totalExpenses - previousExpenses) / previousExpenses) * 100 
                 : 0;
 
-            // Monthly trends
-            var monthlyTrends = transactions
-                .GroupBy(t => new { t.TransactionDate.Year, t.TransactionDate.Month })
+            // Monthly trends with converted amounts
+            var monthlyTrends = convertedTransactions
+                .GroupBy(t => new { t.Year, t.Month })
                 .Select(g => new MonthlySummaryDto
                 {
                     Year = g.Key.Year,
                     Month = CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(g.Key.Month),
-                    TotalExpenses = g.Where(t => t.Type == Data.Enums.TransactionType.Expense).Sum(t => t.Amount),
-                    TotalIncome = g.Where(t => t.Type == Data.Enums.TransactionType.Income).Sum(t => t.Amount),
+                    TotalExpenses = g.Where(t => t.Type == Data.Enums.TransactionType.Expense).Sum(t => t.ConvertedAmount),
+                    TotalIncome = g.Where(t => t.Type == Data.Enums.TransactionType.Income).Sum(t => t.ConvertedAmount),
                     TransactionCount = g.Count()
                 })
                 .OrderBy(x => x.Year)
                 .ThenBy(x => DateTime.ParseExact(x.Month, "MMMM", CultureInfo.CurrentCulture).Month)
                 .ToList();
 
-            // Category breakdown
-            var categoryBreakdown = transactions
+            // Category breakdown with converted amounts (expenses only)
+            var categoryBreakdown = convertedTransactions
                 .Where(t => t.Type == Data.Enums.TransactionType.Expense)
-                .GroupBy(t => new { t.Category.Id, t.Category.Name, t.Category.Color })
+                .GroupBy(t => new { t.CategoryId, t.CategoryName, t.CategoryColor })
                 .Select(g => new CategorySummaryDto
                 {
-                    CategoryId = g.Key.Id,
-                    CategoryName = g.Key.Name,
-                    CategoryColor = g.Key.Color,
-                    TotalAmount = g.Sum(t => t.Amount),
+                    CategoryId = g.Key.CategoryId,
+                    CategoryName = g.Key.CategoryName,
+                    CategoryColor = g.Key.CategoryColor,
+                    TotalAmount = g.Sum(t => t.ConvertedAmount),
                     TransactionCount = g.Count(),
-                    Percentage = totalExpenses > 0 ? (g.Sum(t => t.Amount) / totalExpenses) * 100 : 0
+                    Percentage = totalExpenses > 0 ? (g.Sum(t => t.ConvertedAmount) / totalExpenses) * 100 : 0
                 })
                 .OrderByDescending(c => c.TotalAmount)
                 .ToList();
 
-            // Recent transactions (last 10)
-            var recentTransactions = transactions
+            // Recent transactions (last 10) - convert amounts to user default currency
+            var recentTransactionsRaw = await baseQuery
+                .Include(t => t.Category)
+                .Include(t => t.Account)
                 .OrderByDescending(t => t.TransactionDate)
                 .Take(10)
-                .Select(t => _mapper.Map<TransactionDto>(t))
-                .ToList();
+                .ToListAsync();
+
+            var recentTransactions = new List<TransactionDto>();
+            foreach (var transaction in recentTransactionsRaw)
+            {
+                decimal convertedAmount;
+                if (transaction.Currency.ToString() == userDefaultCurrency)
+                {
+                    convertedAmount = transaction.Amount;
+                }
+                else
+                {
+                    convertedAmount = await _currencyRateService.ConvertCurrencyAsync(
+                        transaction.Amount,
+                        transaction.Currency.ToString(),
+                        userDefaultCurrency);
+                }
+
+                recentTransactions.Add(new TransactionDto
+                {
+                    Id = transaction.Id,
+                    Description = transaction.Description,
+                    Amount = convertedAmount, // Converted amount
+                    Currency = user.DefaultCurrency, // User's default currency
+                    Type = transaction.Type,
+                    TransactionDate = transaction.TransactionDate,
+                    CategoryId = transaction.CategoryId,
+                    CategoryName = transaction.Category.Name,
+                    CategoryColor = transaction.Category.Color,
+                    AccountId = transaction.AccountId,
+                    AccountName = transaction.Account.Name,
+                    Notes = transaction.Notes,
+                    MerchantName = transaction.MerchantName,
+                    Location = transaction.Location,
+                    IsVoiceGenerated = transaction.IsVoiceGenerated,
+                    CreatedAt = transaction.CreatedAt,
+                    UpdatedAt = transaction.UpdatedAt,
+                    // Keep original transaction details for reference
+                    OriginalAmount = transaction.Currency != user.DefaultCurrency ? transaction.Amount : null,
+                    OriginalCurrency = transaction.Currency != user.DefaultCurrency ? transaction.Currency : null
+                });
+            }
 
             return new DashboardAnalyticsDto
             {
                 TotalExpenses = totalExpenses,
                 TotalIncome = totalIncome,
                 NetIncome = totalIncome - totalExpenses,
-                TransactionCount = transactions.Count,
+                TransactionCount = transactionCount,
                 PercentageChange = percentageChange,
                 Period = $"{startDate:MMM yyyy} - {endDate:MMM yyyy}",
                 MonthlyTrends = monthlyTrends,
                 CategoryBreakdown = categoryBreakdown,
-                RecentTransactions = recentTransactions
+                RecentTransactions = recentTransactions,
+                // Add currency information to the response
+                Currency = userDefaultCurrency
             };
         }
 
