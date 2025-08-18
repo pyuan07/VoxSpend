@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using VoxSpend.Core.DTOs;
+using VoxSpend.Core.Dtos;
 using VoxSpend.Data.Filters;
 using VoxSpend.WebApi.Models.Common;
 using VoxSpend.WebApi.Models.Responses;
@@ -89,16 +90,16 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+                var userId = GetCurrentUserId();
                 var Transaction = await _TransactionService.GetTransactionByIdAsync(id, userId);
                 
-                if (Transaction == null) return NotFound(ApiResponse<object>.IsError("Transaction not found"));
+                if (Transaction == null) return NotFoundResponse("Transaction not found");
                 
-                return Ok(ApiResponse<object>.IsSuccess(Transaction, "Transaction retrieved successfully"));
+                return SuccessResponse(Transaction, "Transaction retrieved successfully");
             }
             catch (Exception ex)
             {
-                return BadRequest(ApiResponse<object>.IsError($"Error retrieving Transaction: {ex.Message}"));
+                return HandleException(ex, "Error retrieving transaction");
             }
         }
         
@@ -137,20 +138,20 @@ namespace VoxSpend.WebApi.Controllers
             try
             {
                 if (!ModelState.IsValid)
-                    return BadRequest(ApiResponse<object>.IsError("Invalid model state", validationErrors: ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)));
+                    return ValidationErrorResponse();
 
-                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+                var userId = GetCurrentUserId();
 
                 var createdTransactions = await _TransactionService.CreateTransactionByBatchAsync(createTransactionDtos, userId);
                 
                 return StatusCode(
                     StatusCodes.Status201Created,
-                    ApiResponse<object>.IsSuccess(createdTransactions, "Transactions created successfully")
+                    SuccessResponse(createdTransactions, "Transactions created successfully")
                 );
             }
             catch (Exception ex)
             {
-                return BadRequest(ApiResponse<object>.IsError($"Error creating transactions: {ex.Message}"));
+                return HandleException(ex, "Error creating transactions");
             }
         }
         
@@ -163,18 +164,18 @@ namespace VoxSpend.WebApi.Controllers
             try
             {
                 if (!ModelState.IsValid)
-                    return BadRequest(ApiResponse<object>.IsError("Invalid model state", validationErrors: ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage)));
+                    return ValidationErrorResponse();
 
-                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+                var userId = GetCurrentUserId();
                 var updatedTransaction = await _TransactionService.UpdateTransactionAsync(id, updateTransactionDto, userId);
                 
-                if (updatedTransaction == null) return NotFound(ApiResponse<object>.IsError("Transaction not found"));
+                if (updatedTransaction == null) return NotFoundResponse("Transaction not found");
                 
-                return Ok(ApiResponse<object>.IsSuccess(updatedTransaction, "Transaction updated successfully"));
+                return SuccessResponse(updatedTransaction, "Transaction updated successfully");
             }
             catch (Exception ex)
             {
-                return BadRequest(ApiResponse<object>.IsError($"Error updating Transaction: {ex.Message}"));
+                return HandleException(ex, "Error updating transaction");
             }
         }
         
@@ -186,16 +187,16 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+                var userId = GetCurrentUserId();
                 var result = await _TransactionService.DeleteTransactionAsync(id, userId);
                 
-                if (!result) return NotFound(ApiResponse<object>.IsError("Transaction not found"));
+                if (!result) return NotFoundResponse("Transaction not found");
                 
-                return Ok(ApiResponse.IsSuccess("Transaction deleted successfully"));
+                return SuccessResponse("Transaction deleted successfully");
             }
             catch (Exception ex)
             {
-                return BadRequest(ApiResponse<object>.IsError($"Error deleting Transaction: {ex.Message}"));
+                return HandleException(ex, "Error deleting transaction");
             }
         }
         
@@ -203,9 +204,6 @@ namespace VoxSpend.WebApi.Controllers
         /// Get Transaction summary by category or time period
         /// </summary>
         [HttpGet("summary")]
-        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
-        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         public async Task<IActionResult> GetTransactionSummary(
             [FromQuery] DateTime startDate,
             [FromQuery] DateTime endDate,
@@ -213,22 +211,22 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                var userId = new Guid(_authService.GetUserIdFromToken(User.Identity.Name));
+                var userId = GetCurrentUserId();
                 
                 if (groupBy.ToLower() == "category")
                 {
                     var categorySummary = await _TransactionService.GetTransactionSummaryByCategoryAsync(userId, startDate, endDate);
-                    return Ok(ApiResponse<object>.IsSuccess(categorySummary));
+                    return SuccessResponse(categorySummary);
                 }
                 else
                 {
                     var timeSummary = await _TransactionService.GetTransactionSummaryByTimeAsync(userId, startDate, endDate, groupBy);
-                    return Ok(ApiResponse<object>.IsSuccess(timeSummary));
+                    return SuccessResponse(timeSummary);
                 }
             }
             catch (Exception ex)
             {
-                return BadRequest(ApiResponse<object>.IsError($"Error getting Transaction summary: {ex.Message}"));
+                return HandleException(ex, "Error getting transaction summary");
             }
         }
 
@@ -242,7 +240,7 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+                var userId = GetCurrentUserId();
                 
                 // Default to last 6 months if no dates provided, ensure UTC
                 var utcStartDate = startDate?.Date ?? DateTime.UtcNow.AddMonths(-6).Date;
@@ -250,13 +248,67 @@ namespace VoxSpend.WebApi.Controllers
 
                 var analytics = await _TransactionService.GetDashboardAnalyticsAsync(userId, utcStartDate, utcEndDate);
                 
-                return Ok(ApiResponse<object>.IsSuccess(analytics));
+                return SuccessResponse(analytics);
             }
             catch (Exception ex)
             {
-                return BadRequest(ApiResponse<object>.IsError($"Error getting dashboard analytics: {ex.Message}"));
+                return HandleException(ex, "Error getting dashboard analytics");
             }
         }
+
+        /// <summary>
+        /// Get monthly dashboard analytics for a specific month
+        /// </summary>
+        [HttpGet("analytics/monthly")]
+        public async Task<IActionResult> GetMonthlyAnalytics(
+            [FromQuery] int year,
+            [FromQuery] int month)
+        {
+            try
+            {
+                var userId = GetCurrentUserId();
+                
+                // Calculate start and end dates for the specified month
+                var startDate = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
+                var endDate = startDate.AddMonths(1).AddDays(-1).Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+
+                // Calculate previous month for comparison
+                var previousMonthStart = startDate.AddMonths(-1);
+                var previousMonthEnd = previousMonthStart.AddMonths(1).AddDays(-1).Date.AddHours(23).AddMinutes(59).AddSeconds(59);
+
+                // Get analytics for current month
+                var analytics = await _TransactionService.GetDashboardAnalyticsAsync(userId, startDate, endDate);
+                
+                // Get previous month analytics for percentage calculation
+                var previousMonthAnalytics = await _TransactionService.GetDashboardAnalyticsAsync(userId, previousMonthStart, previousMonthEnd);
+                
+                // Calculate percentage changes
+                var expensePercentageChange = previousMonthAnalytics.TotalExpenses > 0 
+                    ? ((analytics.TotalExpenses - previousMonthAnalytics.TotalExpenses) / previousMonthAnalytics.TotalExpenses) * 100 
+                    : 0;
+
+                var incomePercentageChange = previousMonthAnalytics.TotalIncome > 0 
+                    ? ((analytics.TotalIncome - previousMonthAnalytics.TotalIncome) / previousMonthAnalytics.TotalIncome) * 100 
+                    : 0;
+
+                var netIncomePercentageChange = previousMonthAnalytics.NetIncome != 0 
+                    ? ((analytics.NetIncome - previousMonthAnalytics.NetIncome) / Math.Abs(previousMonthAnalytics.NetIncome)) * 100 
+                    : 0;
+
+                // Update analytics with correct percentage changes
+                analytics.PercentageChange = expensePercentageChange;
+                analytics.IncomePercentageChange = incomePercentageChange;
+                analytics.NetIncomePercentageChange = netIncomePercentageChange;
+                analytics.Period = $"{startDate:MMM yyyy}";
+                
+                return SuccessResponse(analytics);
+            }
+            catch (Exception ex)
+            {
+                return HandleException(ex, "Error getting monthly analytics");
+            }
+        }
+
 
         /// <summary>
         /// Export transactions to CSV
@@ -270,7 +322,7 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+                var userId = GetCurrentUserId();
                 
                 var filter = new TransactionFilterSpecification(userId)
                     .WithDateRange(startDate, endDate)
@@ -284,7 +336,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ApiResponse<object>.IsError($"Error exporting transactions: {ex.Message}"));
+                return HandleException(ex, "Error exporting transactions");
             }
         }
 
@@ -300,7 +352,7 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+                var userId = GetCurrentUserId();
                 
                 var filter = new TransactionFilterSpecification(userId)
                     .WithDateRange(startDate, endDate)
@@ -314,7 +366,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return BadRequest(ApiResponse<object>.IsError($"Error exporting transactions: {ex.Message}"));
+                return HandleException(ex, "Error exporting transactions");
             }
         }
     }

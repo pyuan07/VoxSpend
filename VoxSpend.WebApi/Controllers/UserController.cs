@@ -9,10 +9,7 @@ using VoxSpend.WebApi.Models.Requests;
 
 namespace VoxSpend.WebApi.Controllers
 {
-    [ApiController]
-    [Authorize]
-    [Route("api/[controller]")]
-    public class UserController : ControllerBase
+    public class UserController : BaseController
     {
         private readonly IUserService _userService;
         private readonly HashSet<Language> _availableLanguages;
@@ -32,27 +29,34 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet("profile")]
         public async Task<IActionResult> GetProfile()
         {
-            var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
-            var user = await _userService.GetUserByIdAsync(userId);
-
-            if (user == null)
+            try
             {
-                return NotFound(ApiResponse.IsError("User not found"));
+                var userId = GetCurrentUserId();
+                var user = await _userService.GetUserByIdAsync(userId);
+
+                if (user == null)
+                {
+                    return NotFoundResponse("User not found");
+                }
+
+                var userDto = new UserDto
+                {
+                    Id = user.Id,
+                    Email = user.Email,
+                    Username = user.Username,
+                    IsEmailVerified = user.IsEmailVerified,
+                    DefaultCurrency = user.DefaultCurrency.ToString(),
+                    DefaultLanguage = user.DefaultLanguage,
+                    LastLogin = user.LastLogin,
+                    CreatedAt = user.CreatedAt
+                };
+
+                return SuccessResponse(userDto);
             }
-
-            var userDto = new UserDto
+            catch (Exception ex)
             {
-                Id = user.Id,
-                Email = user.Email,
-                Username = user.Username,
-                IsEmailVerified = user.IsEmailVerified,
-                DefaultCurrency = user.DefaultCurrency.ToString(),
-                DefaultLanguage = user.DefaultLanguage,
-                LastLogin = user.LastLogin,
-                CreatedAt = user.CreatedAt
-            };
-
-            return Ok(ApiResponse<UserDto>.IsSuccess(userDto));
+                return HandleException(ex, "Error retrieving user profile");
+            }
         }
 
         /// <summary>
@@ -61,38 +65,43 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPut("preferences")]
         public async Task<IActionResult> UpdatePreferences([FromBody] UpdateUserDto updateUserDto)
         {
-            var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
-
-            // Validate and parse currency code
-            if (!Enum.TryParse<CurrencyCode>(updateUserDto.DefaultCurrency, out var currencyCode))
-            {
-                return BadRequest(ApiResponse.IsError("Invalid currency code"));
-            }
-            if (!_availableLanguages.Select(x=>x.Code).Contains(updateUserDto.DefaultLanguage))
-            {
-                return BadRequest(ApiResponse.IsError("Language not supported"));
-            }
-
             try
             {
+                if (!ModelState.IsValid)
+                    return ValidationErrorResponse();
+
+                var userId = GetCurrentUserId();
+
+                // Validate and parse currency code
+                if (!Enum.TryParse<CurrencyCode>(updateUserDto.DefaultCurrency, out var currencyCode))
+                {
+                    return ErrorResponse("Invalid currency code");
+                }
+                if (!_availableLanguages.Select(x => x.Code).Contains(updateUserDto.DefaultLanguage))
+                {
+                    return ErrorResponse("Language not supported");
+                }
+
                 var result = await _userService.UpdateUserProfileAsync(
                     userId,
                     currencyCode,
                     updateUserDto.DefaultLanguage);
 
-                return Ok(ApiResponse.IsSuccess("User preferences updated successfully"));
+                return SuccessResponse("User preferences updated successfully");
             }
             catch (Exception ex)
             {
-                return BadRequest(ApiResponse.IsError(ex.Message));
+                return HandleException(ex, "Error updating user preferences");
             }
         }
 
-        //get available languages
+        /// <summary>
+        /// Get available languages
+        /// </summary>
         [HttpGet("languages")]
         public IActionResult GetSupportedLanguages()
         {
-            return Ok(ApiResponse<object>.IsSuccess(_availableLanguages));
+            return SuccessResponse(_availableLanguages);
         }
     }
 

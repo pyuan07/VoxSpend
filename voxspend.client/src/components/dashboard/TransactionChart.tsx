@@ -13,6 +13,8 @@ import {
 import { Line, Bar, Doughnut } from "react-chartjs-2";
 import { useTranslation } from "react-i18next";
 import { MonthlySummary, CategorySummary } from "../../services/api/analyticsService";
+import { formatCurrency } from "@/lib/formatters";
+import { CurrencyCodeType, CurrencyCode } from "@/types";
 
 ChartJS.register(
   CategoryScale,
@@ -57,9 +59,10 @@ interface TransactionChartProps {
   title: string;
   data?: MonthlySummary[] | CategorySummary[];
   showIncome?: boolean;
+  currency?: CurrencyCodeType;
 }
 
-const TransactionChart = ({ type, title, data, showIncome = true }: TransactionChartProps) => {
+const TransactionChart = ({ type, title, data, showIncome = true, currency = CurrencyCode.USD }: TransactionChartProps) => {
   const { t } = useTranslation();
   
   const getThemeColors = () => {
@@ -96,7 +99,7 @@ const TransactionChart = ({ type, title, data, showIncome = true }: TransactionC
         y: {
           beginAtZero: true,
           ticks: {
-            callback: (value: any) => `$${value.toLocaleString()}`,
+            callback: (value: any) => formatCurrency(value, currency),
             color: themeColors.mutedForeground,
           },
           grid: { color: themeColors.border, drawBorder: true },
@@ -147,21 +150,11 @@ const TransactionChart = ({ type, title, data, showIncome = true }: TransactionC
     const monthlyData = data as MonthlySummary[] || [];
     
     if (!monthlyData || monthlyData.length === 0) {
-      const sampleData = [
-        { month: 'Jan', year: '2024', totalExpenses: 1500, totalIncome: 2000 },
-        { month: 'Feb', year: '2024', totalExpenses: 1200, totalIncome: 2200 },
-        { month: 'Mar', year: '2024', totalExpenses: 1800, totalIncome: 2100 }
-      ];
-      
-      const labels = sampleData.map(item => `${item.month} ${item.year}`);
-      const datasets = createDatasets(
-        sampleData.map(item => item.totalExpenses),
-        sampleData.map(item => item.totalIncome)
-      );
-      
-      const chartData = { labels, datasets };
-      const options = createLineBarOptions(title + ' (Sample Data)');
-      
+      // Show empty chart with no data
+      const emptyLabels = [''];
+      const emptyDatasets = createDatasets([0], showIncome ? [0] : undefined);
+      const chartData = { labels: emptyLabels, datasets: emptyDatasets };
+      const options = createLineBarOptions(title);
       return renderChart(chartData, options);
     }
     
@@ -206,7 +199,7 @@ const TransactionChart = ({ type, title, data, showIncome = true }: TransactionC
                 const value = context.parsed;
                 const total = amounts.reduce((sum, amount) => sum + amount, 0);
                 const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : '0';
-                return `${context.label}: $${value.toLocaleString()} (${percentage}%)`;
+                return `${context.label}: ${formatCurrency(value, currency)} (${percentage}%)`;
               },
             },
           },
@@ -215,29 +208,18 @@ const TransactionChart = ({ type, title, data, showIncome = true }: TransactionC
     };
     
     if (!categoryData || categoryData.length === 0) {
-      const sampleData = [
-        { categoryName: 'Food', totalAmount: 800, categoryColor: '#ef4444' },
-        { categoryName: 'Transport', totalAmount: 400, categoryColor: '#3b82f6' },
-        { categoryName: 'Shopping', totalAmount: 600, categoryColor: '#10b981' },
-        { categoryName: 'Entertainment', totalAmount: 300, categoryColor: '#f59e0b' }
-      ];
-      
-      const labels = sampleData.map(item => item.categoryName);
-      const amounts = sampleData.map(item => item.totalAmount);
-      const colors = sampleData.map(item => item.categoryColor);
-
-      const chartData = {
-        labels,
+      // Show empty doughnut chart
+      const emptyChartData = {
+        labels: [''],
         datasets: [{
-          data: amounts,
-          backgroundColor: colors,
-          borderColor: colors.map(color => color + '80'),
-          borderWidth: 2,
+          data: [1],
+          backgroundColor: ['#f3f4f6'],
+          borderColor: ['#e5e7eb'],
+          borderWidth: 1,
         }],
       };
-
-      const options = createDoughnutOptions(title + ' (Sample Data)', amounts);
-      return renderChart(chartData, options);
+      const options = createDoughnutOptions(title, [1]);
+      return renderChart(emptyChartData, options);
     }
     
     const labels = categoryData.map(item => item.categoryName);

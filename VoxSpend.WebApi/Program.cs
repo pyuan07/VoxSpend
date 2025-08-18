@@ -58,6 +58,10 @@ try
     // Add HttpContextAccessor
     builder.Services.AddHttpContextAccessor();
 
+    // Add memory caching
+    builder.Services.AddMemoryCache();
+    builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
+
     // Register AutoMapper - explicitly specify assemblies to avoid ambiguity
     builder.Services.AddAutoMapper(config => {
         config.AddMaps(Assembly.GetAssembly(typeof(TransactionMappingProfile)));
@@ -243,7 +247,7 @@ try
     app.UseHttpsRedirection();
 
     // Use custom middleware
-    app.UseMiddleware<ExceptionHandlingMiddleware>();
+    app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
 
     // Use CORS
     app.UseCors("AllowVoxSpendClient");

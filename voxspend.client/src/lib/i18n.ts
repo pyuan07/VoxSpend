@@ -68,7 +68,6 @@ const resources = {
       // Dashboard
       totalExpense: "Total Expense",
       totalIncome: "Total Income",
-      recentTransactions: "Recent Transactions",
       expensesByCategory: "Expenses by Category",
       monthlyTrend: "Monthly Trend",
       
@@ -378,6 +377,28 @@ const resources = {
       from: "from",
       rate: "Rate",
       
+      // Month names
+      months: {
+        january: "January",
+        february: "February",
+        march: "March",
+        april: "April",
+        may: "May",
+        june: "June",
+        july: "July",
+        august: "August",
+        september: "September",
+        october: "October",
+        november: "November",
+        december: "December"
+      },
+
+      // Dashboard specific
+      trends: "Trends",
+      incomeVsExpenses: "Income vs Expenses",
+      selectMonth: "Select Month",
+      selectYear: "Select Year",
+
       // Category name translations
       categoryNames: {
         foodanddining: "Food & Dining",
@@ -476,7 +497,6 @@ const resources = {
       // Dashboard
       totalExpense: "总支出",
       totalIncome: "总收入",
-      recentTransactions: "最近交易",
       expensesByCategory: "分类支出",
       monthlyTrend: "月度趋势",
       
@@ -787,6 +807,28 @@ const resources = {
       from: "来自",
       rate: "汇率",
       
+      // Month names
+      months: {
+        january: "一月",
+        february: "二月",
+        march: "三月",
+        april: "四月",
+        may: "五月",
+        june: "六月",
+        july: "七月",
+        august: "八月",
+        september: "九月",
+        october: "十月",
+        november: "十一月",
+        december: "十二月"
+      },
+
+      // Dashboard specific
+      trends: "趋势",
+      incomeVsExpenses: "收支对比",
+      selectMonth: "选择月份",
+      selectYear: "选择年份",
+
       // Category name translations
       categoryNames: {
         foodanddining: "餐饮",
@@ -885,7 +927,6 @@ const resources = {
       // Dashboard
       totalExpense: "總支出",
       totalIncome: "總收入",
-      recentTransactions: "最近交易",
       expensesByCategory: "分類支出",
       monthlyTrend: "月度趨勢",
       
@@ -1196,6 +1237,28 @@ const resources = {
       from: "來自",
       rate: "匯率",
       
+      // Month names
+      months: {
+        january: "一月",
+        february: "二月",
+        march: "三月",
+        april: "四月",
+        may: "五月",
+        june: "六月",
+        july: "七月",
+        august: "八月",
+        september: "九月",
+        october: "十月",
+        november: "十一月",
+        december: "十二月"
+      },
+
+      // Dashboard specific
+      trends: "趨勢",
+      incomeVsExpenses: "收支對比",
+      selectMonth: "選擇月份",
+      selectYear: "選擇年份",
+
       // Category name translations
       categoryNames: {
         foodanddining: "餐飲",

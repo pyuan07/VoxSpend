@@ -5,11 +5,13 @@ export interface DashboardAnalytics {
   totalIncome: number;
   netIncome: number;
   transactionCount: number;
-  percentageChange: number;
+  percentageChange: number; // Expense percentage change
+  incomePercentageChange: number; // Income percentage change
+  netIncomePercentageChange: number; // Net income percentage change
   period: string;
   monthlyTrends: MonthlySummary[];
   categoryBreakdown: CategorySummary[];
-  recentTransactions: any[];
+  currency: string; // User's default currency (all amounts are converted to this)
 }
 
 export interface MonthlySummary {
@@ -46,6 +48,17 @@ export const analyticsService = {
     const response = await apiClient.get(`/transactions/analytics/dashboard?${params.toString()}`);
     return response.data;
   },
+
+  // Get monthly dashboard analytics
+  getMonthlyAnalytics: async (year: number, month: number): Promise<DashboardAnalytics> => {
+    const params = new URLSearchParams();
+    params.append('year', year.toString());
+    params.append('month', month.toString());
+
+    const response = await apiClient.get(`/transactions/analytics/monthly?${params.toString()}`);
+    return response.data;
+  },
+
 
   // Export transactions to CSV
   exportToCsv: async (params: ExportParams = {}): Promise<void> => {

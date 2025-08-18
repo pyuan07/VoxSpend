@@ -9,10 +9,7 @@ using VoxSpend.Core.Interfaces.Voices;
 
 namespace VoxSpend.WebApi.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    [Authorize]
-    public class VoiceController : ControllerBase
+    public class VoiceController : BaseController
     {
         private readonly VoskVoiceService _voskService;
         private readonly DeepgramVoiceService _deepgramService;
@@ -46,7 +43,7 @@ namespace VoxSpend.WebApi.Controllers
         {
             if (audioFile == null || audioFile.Length == 0)
             {
-                return BadRequest(ApiResponse.IsError("Audio file is missing or empty"));
+                return ErrorResponse("Audio file is missing or empty");
             }
 
             try
@@ -77,11 +74,11 @@ namespace VoxSpend.WebApi.Controllers
                     transcription = await _voskService.ConvertSpeechToTextAsync(stream, language);
                 }
                 
-                return Ok(ApiResponse<string>.IsSuccess(transcription));
+                return SuccessResponse(transcription);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponse.IsError($"Error transcribing audio: {ex.Message}"));
+                return HandleException(ex, "Error transcribing audio");
             }
         }
 
@@ -90,24 +87,24 @@ namespace VoxSpend.WebApi.Controllers
         {
             if (audioFile == null || audioFile.Length == 0)
             {
-                return BadRequest(ApiResponse.IsError("Audio file is missing or empty"));
+                return ErrorResponse("Audio file is missing or empty");
             }
 
             try
             {
-                var userId = Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty);
+                var userId = GetCurrentUserId();
                 using var stream = audioFile.OpenReadStream();
                 var result = await _transactionProcessing.ExtractMultipleTransactionsWithSpeechAsync(stream, userId, language);
                 if(result == null || !result.Any())
                 {
-                    return BadRequest(ApiResponse.IsError("Failed to extract transaction details. Could not understand the speech."));
+                    return ErrorResponse("Failed to extract transaction details. Could not understand the speech.");
                 }
 
-                return Ok(ApiResponse<IEnumerable<CreateTransactionDto>?>.IsSuccess(result));
+                return SuccessResponse(result);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, ApiResponse.IsError($"Error extracting transaction details: {ex.Message}"));
+                return HandleException(ex, "Error extracting transaction details");
             }
         }
 
@@ -126,7 +123,7 @@ namespace VoxSpend.WebApi.Controllers
                 AvailableServices = _voiceServiceProvider.GetAvailableServices()
             };
             
-            return Ok(ApiResponse<object>.IsSuccess(result));
+            return SuccessResponse(result);
         }
     }
 } 

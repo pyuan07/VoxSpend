@@ -15,11 +15,16 @@ namespace VoxSpend.Core.Services
     {
         private readonly ICategoryRepository _categoryRepository;
         private readonly IMapper _mapper;
+        private readonly ICacheService _cacheService;
+        private const string CACHE_KEY_ALL_CATEGORIES = "categories:all";
+        private const string CACHE_KEY_CATEGORY_PREFIX = "category:";
+        private static readonly TimeSpan CacheExpiration = TimeSpan.FromMinutes(30);
 
-        public CategoryService(ICategoryRepository categoryRepository, IMapper mapper)
+        public CategoryService(ICategoryRepository categoryRepository, IMapper mapper, ICacheService cacheService)
         {
             _categoryRepository = categoryRepository ?? throw new ArgumentNullException(nameof(categoryRepository));
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+            _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
         }
 
         /// <summary>
@@ -27,8 +32,21 @@ namespace VoxSpend.Core.Services
         /// </summary>
         public async Task<IEnumerable<CategoryDto>> GetCategoriesAsync()
         {
+            // Try to get from cache first
+            var cachedCategories = await _cacheService.GetAsync<List<CategoryDto>>(CACHE_KEY_ALL_CATEGORIES);
+            if (cachedCategories != null)
+            {
+                return cachedCategories;
+            }
+
+            // If not in cache, get from database
             var categories = await _categoryRepository.GetAllAsync();
-            return categories.Select(e => e.MapTo<Category, CategoryDto>(_mapper)).ToList();
+            var categoryDtos = categories.Select(e => e.MapTo<Category, CategoryDto>(_mapper)).ToList();
+            
+            // Cache the result
+            await _cacheService.SetAsync(CACHE_KEY_ALL_CATEGORIES, categoryDtos, CacheExpiration);
+            
+            return categoryDtos;
         }
 
         /// <summary>
@@ -36,12 +54,28 @@ namespace VoxSpend.Core.Services
         /// </summary>
         public async Task<CategoryDto?> GetCategoryByIdAsync(int id)
         {
+            var cacheKey = $"{CACHE_KEY_CATEGORY_PREFIX}{id}";
+            
+            // Try to get from cache first
+            var cachedCategory = await _cacheService.GetAsync<CategoryDto>(cacheKey);
+            if (cachedCategory != null)
+            {
+                return cachedCategory;
+            }
+
+            // If not in cache, get from database
             var category = await _categoryRepository.GetByIdAsync(id);
             if (category == null)
             {
                 return null;
             }
-            return category.MapTo<Category, CategoryDto>(_mapper);
+
+            var categoryDto = category.MapTo<Category, CategoryDto>(_mapper);
+            
+            // Cache the result
+            await _cacheService.SetAsync(cacheKey, categoryDto, CacheExpiration);
+            
+            return categoryDto;
         }
 
         /// <summary>
@@ -51,7 +85,12 @@ namespace VoxSpend.Core.Services
         {
             var category = categoryDto.MapTo<CategoryDto, Category>(_mapper);
             var createdCategory = await _categoryRepository.AddAsync(category);
-            return createdCategory.MapTo<Category, CategoryDto>(_mapper);
+            var result = createdCategory.MapTo<Category, CategoryDto>(_mapper);
+            
+            // Invalidate cache
+            await InvalidateCacheAsync();
+            
+            return result;
         }
 
         /// <summary>
@@ -74,7 +113,12 @@ namespace VoxSpend.Core.Services
             existingCategory.Type = categoryDto.Type;
 
             await _categoryRepository.UpdateAsync(existingCategory);
-            return existingCategory.MapTo<Category, CategoryDto>(_mapper);
+            var result = existingCategory.MapTo<Category, CategoryDto>(_mapper);
+            
+            // Invalidate cache
+            await InvalidateCacheAsync();
+            
+            return result;
         }
 
         /// <summary>
@@ -89,7 +133,23 @@ namespace VoxSpend.Core.Services
             }
 
             await _categoryRepository.DeleteAsync(category);
+            
+            // Invalidate cache
+            await InvalidateCacheAsync();
+            
             return true;
+        }
+
+        /// <summary>
+        /// Invalidate category cache
+        /// </summary>
+        private async Task InvalidateCacheAsync()
+        {
+            // Remove all categories cache
+            await _cacheService.RemoveAsync(CACHE_KEY_ALL_CATEGORIES);
+            
+            // Remove individual category cache entries
+            await _cacheService.RemoveByPatternAsync($"{CACHE_KEY_CATEGORY_PREFIX}*");
         }
     }
 }

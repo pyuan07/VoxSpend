@@ -1,12 +1,13 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import TransactionSummary from "../../components/dashboard/TransactionSummary";
 import TransactionChart from "../../components/dashboard/TransactionChart";
-import RecentTransactions from "../../components/dashboard/RecentTransactions";
 import { ExportTransactions } from "../../components/dashboard/ExportTransactions";
+import MonthSelector from "../../components/dashboard/MonthSelector";
 import { PageWrapper } from "../../components/common";
 import { analyticsService, DashboardAnalytics } from "../../services/api/analyticsService";
 import { useAsyncOperation } from "../../hooks/useAsyncOperation";
+import { CurrencyCode, CurrencyCodeType } from "@/types";
 
 const DashboardPage = () => {
   const { t } = useTranslation();
@@ -14,45 +15,53 @@ const DashboardPage = () => {
     initialLoading: true,
   });
 
+  // Current month/year state
+  const currentDate = new Date();
+  const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1);
+
   const loadAnalytics = async () => {
-    // Get analytics for last 6 months
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-    
-    const today = new Date();
-    return analyticsService.getDashboardAnalytics(
-      sixMonthsAgo.toISOString().split('T')[0],
-      today.toISOString().split('T')[0]
-    );
+    // Get monthly analytics for selected month
+    return analyticsService.getMonthlyAnalytics(selectedYear, selectedMonth);
   };
 
   const handleRetry = () => retry(loadAnalytics);
 
+  const handleMonthChange = (year: number, month: number) => {
+    setSelectedYear(year);
+    setSelectedMonth(month);
+  };
+
   useEffect(() => {
     execute(loadAnalytics);
-  }, [execute]);
+  }, [execute, selectedYear, selectedMonth]);
 
+  const currencyCode = analytics?.currency as CurrencyCodeType || CurrencyCode.USD;
+  
   const summaries = analytics ? [
     {
       id: 1,
       title: t('totalExpense'),
       amount: analytics.totalExpenses,
       change: analytics.percentageChange,
-      period: "from previous period",
+      period: "from previous month",
+      currency: currencyCode,
     },
     {
       id: 2,
       title: t('totalIncome'), 
       amount: analytics.totalIncome,
-      change: 0, // You can calculate income change similar to expenses if needed
-      period: "current period",
+      change: analytics.incomePercentageChange,
+      period: "from previous month",
+      currency: currencyCode,
     },
     {
       id: 3, 
       title: t('net') + " " + t('income'), 
       amount: analytics.netIncome,
-      change: 0, // Calculate net change if needed
-      period: "current period",
+      change: analytics.netIncomePercentageChange,
+      period: "from previous month",
+      currency: currencyCode,
     },
   ] : [];
 
@@ -64,14 +73,25 @@ const DashboardPage = () => {
       loadingMessage={`${t('loading')} dashboard analytics...`}
     >
       <div>
-        <div className="mb-6 flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-semibold text-foreground">{t('dashboard')}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {analytics ? `${analytics.period} • ${analytics.transactionCount} ${t('transactions')}` : "Welcome back! Here's an overview of your finances."}
-            </p>
+        <div className="mb-6">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h1 className="text-2xl font-semibold text-foreground">{t('dashboard')}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {analytics && `${analytics.period}`}
+              </p>
+            </div>
+            <ExportTransactions />
           </div>
-          <ExportTransactions />
+          
+          {/* Month Selector */}
+          <div className="flex justify-between items-center">
+            <MonthSelector
+              selectedYear={selectedYear}
+              selectedMonth={selectedMonth}
+              onMonthChange={handleMonthChange}
+            />
+          </div>
         </div>
 
         {/* Transaction Summaries */}
@@ -83,6 +103,8 @@ const DashboardPage = () => {
               amount={summary.amount}
               change={summary.change}
               period={summary.period}
+              currency={summary.currency}
+              metricType={summary.id === 1 ? 'expense' : summary.id === 2 ? 'income' : 'net'}
             />
           ))}
         </div>
@@ -91,14 +113,16 @@ const DashboardPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <TransactionChart 
             type="line" 
-            title={t('monthlyTrend')}
+            title={`${t('trends')} - ${t(`months.${new Date(selectedYear, selectedMonth - 1).toLocaleDateString('en-US', { month: 'long' }).toLowerCase()}`)} ${selectedYear}`}
             data={analytics?.monthlyTrends}
             showIncome={true}
+            currency={currencyCode}
           />
           <TransactionChart 
             type="doughnut" 
-            title={t('expensesByCategory')}
+            title={`${t('expensesByCategory')} - ${t(`months.${new Date(selectedYear, selectedMonth - 1).toLocaleDateString('en-US', { month: 'long' }).toLowerCase()}`)} ${selectedYear}`}
             data={analytics?.categoryBreakdown}
+            currency={currencyCode}
           />
         </div>
 
@@ -106,15 +130,11 @@ const DashboardPage = () => {
         <div className="grid grid-cols-1 mb-6">
           <TransactionChart 
             type="bar" 
-            title={t('monthlyIncomeVsExpenses')}
+            title={`${t('incomeVsExpenses')} - ${t(`months.${new Date(selectedYear, selectedMonth - 1).toLocaleDateString('en-US', { month: 'long' }).toLowerCase()}`)} ${selectedYear}`}
             data={analytics?.monthlyTrends}
             showIncome={true}
+            currency={currencyCode}
           />
-        </div>
-
-        {/* Recent Transactions */}
-        <div className="mb-6">
-          <RecentTransactions transactions={analytics?.recentTransactions} />
         </div>
       </div>
     </PageWrapper>
