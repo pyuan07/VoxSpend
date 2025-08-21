@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Import mobile-specific styles */
+@import './styles/mobile.css';
+
 @layer components {
   .card {
     @apply bg-white rounded-lg shadow-md p-6;

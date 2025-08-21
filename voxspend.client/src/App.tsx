@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -21,8 +22,13 @@ import PendingApprovalsPage from "./pages/RecurringTransactions/PendingApprovals
 import TestPage from "./pages/Test/TestPage";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { mobileService } from "./services/mobileService";
 
 function App() {
+  useEffect(() => {
+    // Initialize mobile service when app starts
+    mobileService.initialize();
+  }, []);
   return (
     <ThemeProvider>
       <Router>

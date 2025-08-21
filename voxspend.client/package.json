@@ -6,10 +6,26 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:mobile": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "cap:build": "npm run build:mobile && npx cap sync",
+    "cap:open:android": "npx cap open android",
+    "cap:run:android": "npm run cap:build && npx cap run android",
+    "mobile:dev": "npm run cap:build && npx cap run android --livereload --external",
+    "mobile:build": "npm run cap:build && cd android && gradlew.bat assembleDebug",
+    "mobile:release": "npm run cap:build && cd android && gradlew.bat bundleRelease"
   },
   "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/app": "^7.0.2",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "@capacitor/haptics": "^7.0.2",
+    "@capacitor/ios": "^7.4.3",
+    "@capacitor/keyboard": "^7.0.2",
+    "@capacitor/splash-screen": "^7.0.2",
+    "@capacitor/status-bar": "^7.0.2",
     "@heroicons/react": "^2.1.1",
     "@hookform/resolvers": "^5.2.1",
     "@radix-ui/react-checkbox": "^1.1.4",
