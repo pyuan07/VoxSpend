@@ -72,7 +72,7 @@ namespace VoxSpend.Core.DTOs
         public TransactionType Type { get; set; }
 
         [Required(ErrorMessage = "Transaction date is required")]
-        public DateTimeOffset TransactionDate { get; set; }
+        public DateTimeOffset Date { get; set; }
 
         [Required(ErrorMessage = "Category ID is required")]
         [Range(1, int.MaxValue, ErrorMessage = "Category ID must be a positive integer")]
@@ -96,6 +96,10 @@ namespace VoxSpend.Core.DTOs
         public string? VoiceProvider { get; set; }
 
         public bool IsVoiceGenerated { get; set; } = false;
+
+        // Recurring Transaction Fields
+        public bool IsFromRecurring { get; set; } = false;
+        public long? RecurringTransactionId { get; set; }
 
         // Enhanced Fields
         [StringLength(200, ErrorMessage = "Merchant name cannot exceed 200 characters")]

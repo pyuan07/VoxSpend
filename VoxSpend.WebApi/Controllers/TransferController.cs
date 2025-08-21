@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.DTOs;
-using VoxSpend.Data.DTOs;
 using VoxSpend.Data.Entities;
 using VoxSpend.WebApi.Models.Common;
 

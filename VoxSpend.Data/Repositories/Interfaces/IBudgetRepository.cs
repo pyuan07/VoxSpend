@@ -1,7 +1,7 @@
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Interfaces.Repositories;
 
-namespace VoxSpend.Data.Repositories.Interfaces
+namespace VoxSpend.Data.Interfaces.Repositories
 {
     /// <summary>
     /// Repository interface for Budget entity

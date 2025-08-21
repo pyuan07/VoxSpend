@@ -73,6 +73,10 @@ namespace VoxSpend.Data.Entities
         
         public bool IsVoiceGenerated { get; set; } = false;
 
+        // Recurring Transaction Fields
+        public bool IsFromRecurring { get; set; } = false;
+        public long? RecurringTransactionId { get; set; }
+
         // Enhanced Transaction Fields
         [StringLength(200)]
         public string? MerchantName { get; set; }

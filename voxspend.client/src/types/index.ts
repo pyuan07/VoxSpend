@@ -21,7 +21,7 @@ export interface ApiResponse<T> {
  * Pagination metadata matching backend PaginationMetadata
  */
 export interface PaginationMetadata {
-  currentPage: number;
+  page: number;
   totalPages: number;
   pageSize: number;
   totalCount: number;
@@ -435,3 +435,198 @@ export interface AccountWithStats extends Account {
 export interface UpdateBalanceRequest {
   balance: number;
 }
+
+// ==================== Recurring Transaction Types ====================
+/**
+ * Recurrence pattern enum matching RecurrencePattern
+ */
+export enum RecurrencePattern {
+  Custom = 0,
+  Monthly = 1,
+  Quarterly = 3,
+  SemiAnnually = 6,
+  Annually = 12,
+}
+
+/**
+ * Recurring transaction status enum matching RecurringTransactionStatus
+ */
+export enum RecurringTransactionStatus {
+  Active = 0,
+  Paused = 1,
+  Completed = 2,
+  Cancelled = 3,
+}
+
+/**
+ * Execution status enum matching ExecutionStatus
+ */
+export enum ExecutionStatus {
+  Pending = 0,
+  Approved = 1,
+  Executed = 2,
+  Failed = 3,
+  Cancelled = 4,
+  Skipped = 5,
+}
+
+/**
+ * Recurring transaction entity matching RecurringTransactionDto
+ */
+export interface RecurringTransaction {
+  id: number;
+  userId: string;
+  name: string;
+  description: string;
+  amount: number;
+  currency: string;
+  type: TransactionType;
+  categoryId: number;
+  categoryName?: string;
+  accountId: number;
+  accountName?: string;
+  pattern: RecurrencePattern;
+  recurrenceInterval: number;
+  startDate: string;
+  endDate?: string;
+  maxOccurrences?: number;
+  requiresApproval: boolean;
+  daysBeforeNotification: number;
+  status: RecurringTransactionStatus;
+  lastExecutedDate?: string;
+  nextExecutionDate?: string;
+  executionCount: number;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Create recurring transaction request matching CreateRecurringTransactionDto
+ */
+export interface CreateRecurringTransactionRequest {
+  name: string;
+  description: string;
+  amount: number;
+  currency: CurrencyCodeType;
+  type: TransactionType;
+  categoryId: number;
+  accountId: number;
+  pattern: RecurrencePattern;
+  recurrenceInterval?: number;
+  startDate: string;
+  endDate?: string;
+  maxOccurrences?: number;
+  requiresApproval?: boolean;
+  daysBeforeNotification?: number;
+  notes?: string;
+}
+
+/**
+ * Update recurring transaction request matching UpdateRecurringTransactionDto
+ */
+export interface UpdateRecurringTransactionRequest {
+  name: string;
+  description: string;
+  amount: number;
+  currency: CurrencyCodeType;
+  type: TransactionType;
+  categoryId: number;
+  accountId: number;
+  pattern: RecurrencePattern;
+  recurrenceInterval: number;
+  endDate?: string;
+  maxOccurrences?: number;
+  requiresApproval: boolean;
+  daysBeforeNotification: number;
+  status: RecurringTransactionStatus;
+  notes?: string;
+}
+
+/**
+ * Recurring transaction filter matching RecurringTransactionFilterDto
+ */
+export interface RecurringTransactionFilter {
+  status?: RecurringTransactionStatus;
+  type?: TransactionType;
+  categoryId?: number;
+  accountId?: number;
+  pattern?: RecurrencePattern;
+  startDate?: string;
+  endDate?: string;
+  pageNumber?: number;
+  pageSize?: number;
+  searchTerm?: string;
+}
+
+/**
+ * Recurring transaction execution entity matching RecurringTransactionExecutionDto
+ */
+export interface RecurringTransactionExecution {
+  id: number;
+  recurringTransactionId: number;
+  transactionId?: number;
+  scheduledDate: string;
+  executedDate?: string;
+  status: ExecutionStatus;
+  executedAmount?: number;
+  notes?: string;
+  statusReason?: string;
+  processedByUserId?: string;
+  createdAt: string;
+  updatedAt: string;
+  recurringTransaction?: RecurringTransaction;
+  transaction?: Transaction;
+}
+
+/**
+ * Approve execution request matching ApproveExecutionDto
+ */
+export interface ApproveExecutionRequest {
+  modifiedAmount?: number;
+  notes?: string;
+  executeImmediately?: boolean;
+}
+
+/**
+ * Reject execution request matching RejectExecutionDto
+ */
+export interface RejectExecutionRequest {
+  reason: string;
+  pauseRecurringTransaction?: boolean;
+}
+
+/**
+ * Bulk execution action request matching BulkExecutionActionDto
+ */
+export interface BulkExecutionActionRequest {
+  executionIds: number[];
+  action: BulkExecutionAction;
+  reason?: string;
+}
+
+/**
+ * Bulk execution action enum matching BulkExecutionAction
+ */
+export enum BulkExecutionAction {
+  Approve = 'Approve',
+  Reject = 'Reject',
+  Cancel = 'Cancel',
+  Execute = 'Execute',
+}
+
+/**
+ * Execution summary matching ExecutionSummaryDto
+ */
+export interface ExecutionSummary {
+  recurringTransactionId: number;
+  totalExecutions: number;
+  successfulExecutions: number;
+  failedExecutions: number;
+  pendingExecutions: number;
+  totalAmount: number;
+  averageAmount: number;
+  nextScheduledDate?: string;
+  lastExecutionDate?: string;
+}
+

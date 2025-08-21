@@ -1,8 +1,9 @@
 using Microsoft.Extensions.Logging;
+using System.Linq;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.DTOs;
-using VoxSpend.Data.DTOs;
 using VoxSpend.Data.Entities;
+using VoxSpend.Data.Enums;
 using VoxSpend.Data.Interfaces.Repositories;
 
 namespace VoxSpend.Core.Services
@@ -318,8 +319,28 @@ namespace VoxSpend.Core.Services
 
         public async Task<IReadOnlyList<TransferSummary>> GetTransferHistoryAsync(Guid userId)
         {
-            var transferHistory = await _transactionRepository.GetTransferHistoryAsync(userId);
-            return transferHistory.ToList();
+            var transferGroups = await _transactionRepository.GetTransferTransactionsGroupedAsync(userId);
+            
+            var transferSummaries = transferGroups.Select(CreateTransferSummary).ToList();
+            return transferSummaries;
+        }
+
+        private static TransferSummary CreateTransferSummary(IGrouping<Guid?, Transaction> transferGroup)
+        {
+            var outgoingTransaction = transferGroup.FirstOrDefault(t => t.Type == TransactionType.TransferOut);
+            var incomingTransaction = transferGroup.FirstOrDefault(t => t.Type == TransactionType.TransferIn);
+
+            return new TransferSummary
+            {
+                TransferPairId = transferGroup.Key,
+                TransferDate = transferGroup.Min(t => t.CreatedAt),
+                FromAmount = outgoingTransaction?.Amount ?? 0,
+                ToAmount = incomingTransaction?.Amount ?? 0,
+                FromCurrency = outgoingTransaction?.Currency ?? CurrencyCode.USD,
+                ToCurrency = incomingTransaction?.Currency ?? CurrencyCode.USD,
+                ExchangeRate = transferGroup.FirstOrDefault()?.ExchangeRate,
+                Description = transferGroup.FirstOrDefault()?.Description
+            };
         }
 
         public async Task<Account?> GetAccountAsync(int accountId, Guid userId)

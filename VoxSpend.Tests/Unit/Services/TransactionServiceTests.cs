@@ -7,7 +7,6 @@ using VoxSpend.Core.Services;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Filters;
 using VoxSpend.Data.Interfaces.Repositories;
-using VoxSpend.Data.Repositories.Interfaces;
 using VoxSpend.Tests.Helpers;
 
 namespace VoxSpend.Tests.Unit.Services;

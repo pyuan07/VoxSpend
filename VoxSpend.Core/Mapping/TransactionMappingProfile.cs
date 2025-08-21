@@ -50,7 +50,7 @@ namespace VoxSpend.Core.Mapping
                 .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
                 .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore())
                 .ForMember(dest => dest.TransactionDate, opt => 
-                    opt.MapFrom(src => src.TransactionDate.ToUniversalTime()))
+                    opt.MapFrom(src => src.Date.ToUniversalTime()))
                 .ForMember(dest => dest.OriginalCurrency, opt => 
                     opt.MapFrom(src => src.OriginalCurrency));
 
