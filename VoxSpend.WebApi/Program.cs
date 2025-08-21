@@ -5,11 +5,11 @@ using Microsoft.OpenApi.Models;
 using System.Text;
 using VoxSpend.WebApi.Middleware;
 using VoxSpend.Core.Mapping;
+using VoxSpend.WebApi.Mapping;
 using System.Reflection;
 using VoxSpend.Data.Interfaces.Repositories;
 using VoxSpend.Data;
 using VoxSpend.Data.Repositories.Implementations;
-using VoxSpend.Data.Repositories.Interfaces;
 using VoxSpend.Data.Converters;
 using NLog;
 using NLog.Web;
@@ -70,7 +70,7 @@ try
         config.AddMaps(Assembly.GetAssembly(typeof(BudgetMappingProfile)));
         config.AddMaps(Assembly.GetAssembly(typeof(TagMappingProfile)));
         config.AddMaps(Assembly.GetAssembly(typeof(AccountMappingProfile)));
-
+        config.AddMaps(Assembly.GetAssembly(typeof(RecurringTransactionMappingProfile)));
 
     });
 
@@ -108,6 +108,8 @@ try
     builder.Services.AddScoped<IBudgetRepository, BudgetRepository>();
     builder.Services.AddScoped<IAccountRepository, AccountRepository>();
     builder.Services.AddScoped<IRepository<ExchangeRate>, Repository<ExchangeRate>>();
+    builder.Services.AddScoped<IRecurringTransactionRepository, RecurringTransactionRepository>();
+    builder.Services.AddScoped<IRecurringTransactionExecutionRepository, RecurringTransactionExecutionRepository>();
 
 
     // Register services
@@ -121,9 +123,11 @@ try
     builder.Services.AddScoped<IAccountService, AccountService>();
     builder.Services.AddScoped<ICurrencyRateService, CurrencyRateService>();
     builder.Services.AddScoped<ITransferService, TransferService>();
+    builder.Services.AddScoped<IRecurringTransactionService, RecurringTransactionService>();
     
-    // Register background service for scheduled exchange rate updates
+    // Register background services
     builder.Services.AddHostedService<ExchangeRateBackgroundService>();
+    builder.Services.AddHostedService<RecurringTransactionBackgroundService>();
 
     builder.Services.AddScoped<IAiService, OpenRouterService>();
     

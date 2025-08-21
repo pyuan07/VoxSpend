@@ -3,7 +3,7 @@ using VoxSpend.Core.Dtos;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Entities;
-using VoxSpend.Data.Repositories.Interfaces;
+using VoxSpend.Data.Interfaces.Repositories;
 
 namespace VoxSpend.Core.Services
 {

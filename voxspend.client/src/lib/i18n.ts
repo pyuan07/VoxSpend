@@ -9,6 +9,7 @@ const resources = {
       // Navigation
       dashboard: "Dashboard",
       transactions: "Transactions",
+      recurring_transactions: "Recurring Transactions",
       accounts: "Accounts",
       tags: "Tags",
       calendar: "Calendar",
@@ -95,6 +96,8 @@ const resources = {
       search: "Search",
       filter: "Filter",
       export: "Export",
+      import: "Import",
+      bulkEdit: "Bulk Edit",
       settings: "Settings",
       language: "Language",
       theme: "Theme",
@@ -102,6 +105,10 @@ const resources = {
       darkMode: "Dark Mode",
       success: "Success",
       error: "Error",
+      
+      // Sidebar
+      expand_sidebar: "Expand Sidebar",
+      collapse_sidebar: "Collapse Sidebar",
       
       // Categories
       food: "Food",
@@ -361,6 +368,168 @@ const resources = {
       saving: "Saving...",
       charactersCount: "{{count}}/{{max}} characters",
       
+      // Recurring Transactions translations
+      manage_recurring_transactions: "Manage recurring transactions that automatically repeat on your schedule",
+      recurring_info_title: "Automated Transaction Management",
+      recurring_info_description: "Set up transactions that repeat automatically - from monthly bills to weekly allowances. Review and approve before they're added to your records.",
+      pending_approvals: "Pending Approvals",
+      manage_pending_approvals: "Review and approve recurring transactions scheduled for execution",
+      pending_info_title: "Review Required",
+      pending_info_description: "These recurring transactions are due for execution and require your approval before being added to your transaction history.",
+      dashboard_overview: "Recurring Transactions Dashboard",
+      dashboard_description: "Overview of your recurring transaction patterns, upcoming executions, and financial commitments",
+      dashboard_info_title: "Financial Insights",
+      dashboard_info_description: "Track your recurring financial commitments, identify patterns, and manage your automated transaction schedule.",
+      
+      // Recurring Transaction Specific
+      createRecurringTransaction: "Create Recurring Transaction",
+      editRecurringTransaction: "Edit Recurring Transaction",
+      recurringTransactionName: "Name",
+      recurringTransactionDescription: "Description", 
+      recurringTransactionAmount: "Amount",
+      recurringTransactionCurrency: "Currency",
+      recurringTransactionType: "Transaction Type",
+      recurringTransactionCategory: "Category",
+      recurringTransactionAccount: "Account",
+      recurringTransactionPattern: "Recurrence Pattern",
+      recurringTransactionStartDate: "Start Date",
+      recurringTransactionEndDate: "End Date",
+      recurringTransactionMaxOccurrences: "Max Occurrences",
+      recurringTransactionStatus: "Status",
+      recurrencePattern: "Recurrence Pattern",
+      recurrenceSettings: "Recurrence Settings",
+      basicInfo: "Basic Info",
+      startDate: "Start Date",
+      endDate: "End Date",
+      maxOccurrences: "Max Occurrences",
+      interval: "Interval (days)",
+      approvalSettings: "Approval Settings",
+      requiresApproval: "Requires approval before execution",
+      daysBeforeNotification: "Days before notification",
+      enabled: "Enabled",
+      infinite: "Infinite",
+      infiniteDescription: "No end date (runs indefinitely)",
+
+      // Placeholders
+      recurringTransactionNamePlaceholder: "e.g., Monthly rent, Weekly groceries",
+      recurringTransactionDescriptionPlaceholder: "Brief description of this recurring transaction",
+      maxOccurrencesPlaceholder: "Leave empty for unlimited",
+      notesPlaceholder: "Additional notes (optional)",
+      selectPattern: "Select recurrence pattern",
+      
+      // Actions
+      updateRecurringTransaction: "Update Recurring Transaction",
+      
+      // Recurrence Patterns
+      monthly: "Monthly",
+      quarterly: "Quarterly", 
+      semiAnnually: "Semi-Annually",
+      annually: "Annually",
+      custom: "Custom",
+      unknown: "Unknown",
+      
+      // Status Types
+      active: "Active",
+      paused: "Paused",
+      inactive: "Inactive",
+      completed: "Completed",
+      cancelled: "Cancelled",
+      
+      // Actions
+      pause: "Pause",
+      resume: "Resume",
+      approve: "Approve",
+      reject: "Reject",
+      approveAll: "Approve All",
+      rejectAll: "Reject All",
+      bulkApprove: "Bulk Approve",
+      bulkReject: "Bulk Reject",
+      viewHistory: "View History",
+      editTitle: "Edit Title",
+      
+      // Filters
+      statusFilter: "Status Filter",
+      allStatuses: "All Statuses",
+      common: "Common",
+      commonFilters: "Common Filters",
+      clearFilters: "Clear Filters",
+      applyFilters: "Apply Filters",
+      activeFilters: "Active Filters",
+      
+      // Dashboard metrics
+      totalRecurringTransactions: "Total Recurring Transactions",
+      monthlyCommitment: "Monthly Commitment",
+      annualCommitment: "Annual Commitment",
+      upcomingThisMonth: "Upcoming This Month",
+      recentExecutions: "Recent Executions",
+      upcomingExecutions: "Upcoming Executions",
+      noRecentExecutions: "No recent executions",
+      noUpcomingExecutions: "No upcoming executions",
+      
+      // Form validation
+      nameRequired: "Name is required",
+      nameTooLong: "Name is too long (max 200 characters)",
+      patternRequired: "Recurrence pattern is required",
+      startDateRequired: "Start date is required",
+      maxOccurrencesTooLarge: "Max occurrences cannot exceed 1000",
+      amountTooLarge: "Amount is too large",
+      intervalTooSmall: "Interval must be at least 1",
+      intervalTooLarge: "Interval cannot exceed 365 days",
+      notesTooLong: "Notes are too long (max 1000 characters)",
+      
+      // Empty states
+      noRecurringTransactions: "No recurring transactions",
+      createFirstRecurringTransaction: "Create your first recurring transaction to get started",
+      noPendingApprovals: "No pending approvals",
+      allCaughtUp: "You're all caught up! No recurring transactions need approval right now.",
+      
+      // Success/Error messages
+      recurringTransactionCreated: "Recurring transaction created successfully",
+      recurringTransactionUpdated: "Recurring transaction updated successfully", 
+      recurringTransactionDeleted: "Recurring transaction deleted successfully",
+      recurringTransactionPaused: "Recurring transaction paused",
+      recurringTransactionResumed: "Recurring transaction resumed", 
+      executionApproved: "Execution approved successfully",
+      executionRejected: "Execution rejected successfully",
+      bulkActionCompleted: "Bulk action completed successfully",
+      failedToCreateRecurringTransaction: "Failed to create recurring transaction",
+      failedToUpdateRecurringTransaction: "Failed to update recurring transaction",
+      failedToDeleteRecurringTransaction: "Failed to delete recurring transaction",
+      failedToApproveExecution: "Failed to approve execution",
+      failedToRejectExecution: "Failed to reject execution",
+      failedToPauseTransaction: "Failed to pause transaction",
+      failedToResumeTransaction: "Failed to resume transaction",
+      
+      // Execution details
+      executionDate: "Execution Date",
+      executionAmount: "Execution Amount",
+      executionStatus: "Status",
+      executedAt: "Executed At",
+      approvedBy: "Approved By",
+      rejectedBy: "Rejected By",
+      approved: "Approved",
+      rejected: "Rejected",
+      executed: "Executed",
+      failed: "Failed",
+      
+      // Time periods
+      nextExecution: "Next Execution",
+      lastExecution: "Last Execution",
+      executionHistory: "Execution History",
+      executionCount: "Executions",
+      every: "Every",
+      months: "months",
+      days: "days",
+      
+      // Confirmation dialogs
+      deleteRecurringTransactionConfirm: "Are you sure you want to delete this recurring transaction?",
+      pauseRecurringTransactionConfirm: "Are you sure you want to pause this recurring transaction?",
+      resumeRecurringTransactionConfirm: "Are you sure you want to resume this recurring transaction?",
+      approveExecutionConfirm: "Are you sure you want to approve this execution?",
+      rejectExecutionConfirm: "Are you sure you want to reject this execution?",
+      bulkApproveConfirm: "Are you sure you want to approve {{count}} executions?",
+      bulkRejectConfirm: "Are you sure you want to reject {{count}} executions?",
+      
       // Transaction Detail translations
       transactionDetails: "Transaction Details",
       account: "Account", 
@@ -439,6 +608,8 @@ const resources = {
       // Navigation
       dashboard: "仪表板",
       transactions: "交易记录",
+      recurring_transactions: "重复交易",
+      accounts: "账户",
       tags: "标签",
       calendar: "日历",
       profile: "个人资料",
@@ -524,6 +695,8 @@ const resources = {
       search: "搜索",
       filter: "筛选",
       export: "导出",
+      import: "导入",
+      bulkEdit: "批量编辑",
       settings: "设置",
       language: "语言",
       theme: "主题",
@@ -531,6 +704,10 @@ const resources = {
       darkMode: "深色模式",
       success: "成功",
       error: "错误",
+      
+      // Sidebar
+      expand_sidebar: "展开侧边栏",
+      collapse_sidebar: "收起侧边栏",
       
       // Categories
       food: "餐饮",
@@ -791,6 +968,168 @@ const resources = {
       saving: "保存中...",
       charactersCount: "{{count}}/{{max}} 个字符",
       
+      // Recurring Transactions translations
+      manage_recurring_transactions: "管理按您的计划自动重复的重复交易",
+      recurring_info_title: "自动交易管理",
+      recurring_info_description: "设置自动重复的交易 - 从月度账单到每周零用钱。在添加到您的记录之前审核和批准。",
+      pending_approvals: "待审批",
+      manage_pending_approvals: "审核和批准计划执行的重复交易",
+      pending_info_title: "需要审核",
+      pending_info_description: "这些重复交易到期执行，需要您批准后才能添加到交易历史中。",
+      dashboard_overview: "重复交易仪表板",
+      dashboard_description: "概览您的重复交易模式、即将执行的交易和财务承诺",
+      dashboard_info_title: "财务洞察",
+      dashboard_info_description: "跟踪您的重复财务承诺，识别模式，并管理您的自动交易计划。",
+      
+      // Recurring Transaction Specific
+      createRecurringTransaction: "创建重复交易",
+      editRecurringTransaction: "编辑重复交易",
+      recurringTransactionName: "名称",
+      recurringTransactionDescription: "描述", 
+      recurringTransactionAmount: "金额",
+      recurringTransactionCurrency: "货币",
+      recurringTransactionType: "交易类型",
+      recurringTransactionCategory: "分类",
+      recurringTransactionAccount: "账户",
+      recurringTransactionPattern: "重复模式",
+      recurringTransactionStartDate: "开始日期",
+      recurringTransactionEndDate: "结束日期",
+      recurringTransactionMaxOccurrences: "最大次数",
+      recurringTransactionStatus: "状态",
+      recurrencePattern: "重复模式",
+      recurrenceSettings: "重复设置",
+      basicInfo: "基本信息",
+      startDate: "开始日期",
+      endDate: "结束日期",
+      maxOccurrences: "最大次数",
+      interval: "间隔（天）",
+      approvalSettings: "审批设置",
+      requiresApproval: "执行前需要审批",
+      daysBeforeNotification: "提前通知天数",
+      enabled: "启用",
+      infinite: "无限",
+      infiniteDescription: "无结束日期（无限期运行）",
+      
+      // Placeholders
+      recurringTransactionNamePlaceholder: "例如：月租金、每周买菜",
+      recurringTransactionDescriptionPlaceholder: "此重复交易的简要说明",
+      maxOccurrencesPlaceholder: "留空表示无限制",
+      notesPlaceholder: "附加备注（可选）",
+      selectPattern: "选择重复模式",
+      
+      // Actions
+      updateRecurringTransaction: "更新重复交易",
+      
+      // Recurrence Patterns
+      monthly: "每月",
+      quarterly: "每季度", 
+      semiAnnually: "每半年",
+      annually: "每年",
+      custom: "自定义",
+      unknown: "未知",
+      
+      // Status Types
+      active: "激活",
+      paused: "暂停",
+      inactive: "非激活",
+      completed: "完成",
+      cancelled: "已取消",
+      
+      // Actions
+      pause: "暂停",
+      resume: "恢复",
+      approve: "批准",
+      reject: "拒绝",
+      approveAll: "全部批准",
+      rejectAll: "全部拒绝",
+      bulkApprove: "批量批准",
+      bulkReject: "批量拒绝",
+      viewHistory: "查看历史",
+      editTitle: "编辑标题",
+      
+      // Filters
+      statusFilter: "状态筛选",
+      allStatuses: "所有状态",
+      common: "常用",
+      commonFilters: "常用筛选",
+      clearFilters: "清除筛选",
+      applyFilters: "应用筛选",
+      activeFilters: "当前筛选",
+      
+      // Dashboard metrics
+      totalRecurringTransactions: "重复交易总数",
+      monthlyCommitment: "月度承诺",
+      annualCommitment: "年度承诺",
+      upcomingThisMonth: "本月即将到期",
+      recentExecutions: "近期执行",
+      upcomingExecutions: "即将执行",
+      noRecentExecutions: "暂无近期执行",
+      noUpcomingExecutions: "暂无即将执行",
+      
+      // Form validation
+      nameRequired: "名称是必填的",
+      nameTooLong: "名称太长（最多200个字符）",
+      patternRequired: "重复模式是必填的",
+      startDateRequired: "开始日期是必填的",
+      maxOccurrencesTooLarge: "最大次数不能超过1000",
+      amountTooLarge: "金额过大",
+      intervalTooSmall: "间隔至少为1天",
+      intervalTooLarge: "间隔不能超过365天",
+      notesTooLong: "备注太长（最多1000个字符）",
+      
+      // Empty states
+      noRecurringTransactions: "没有重复交易",
+      createFirstRecurringTransaction: "创建您的第一个重复交易开始使用",
+      noPendingApprovals: "没有待审批项",
+      allCaughtUp: "您已处理完毕！暂时没有重复交易需要审批。",
+      
+      // Success/Error messages
+      recurringTransactionCreated: "重复交易创建成功",
+      recurringTransactionUpdated: "重复交易更新成功", 
+      recurringTransactionDeleted: "重复交易删除成功",
+      recurringTransactionPaused: "重复交易已暂停",
+      recurringTransactionResumed: "重复交易已恢复", 
+      executionApproved: "执行已批准成功",
+      executionRejected: "执行已拒绝成功",
+      bulkActionCompleted: "批量操作完成成功",
+      failedToCreateRecurringTransaction: "创建重复交易失败",
+      failedToUpdateRecurringTransaction: "更新重复交易失败",
+      failedToDeleteRecurringTransaction: "删除重复交易失败",
+      failedToApproveExecution: "批准执行失败",
+      failedToRejectExecution: "拒绝执行失败",
+      failedToPauseTransaction: "暂停交易失败",
+      failedToResumeTransaction: "恢复交易失败",
+      
+      // Execution details
+      executionDate: "执行日期",
+      executionAmount: "执行金额",
+      executionStatus: "状态",
+      executedAt: "执行时间",
+      approvedBy: "批准人",
+      rejectedBy: "拒绝人",
+      approved: "已批准",
+      rejected: "已拒绝",
+      executed: "已执行",
+      failed: "失败",
+      
+      // Time periods
+      nextExecution: "下次执行",
+      lastExecution: "上次执行",
+      executionHistory: "执行历史",
+      executionCount: "执行次数",
+      every: "每",
+      months: "个月",
+      days: "天",
+      
+      // Confirmation dialogs
+      deleteRecurringTransactionConfirm: "确定要删除这个重复交易吗？",
+      pauseRecurringTransactionConfirm: "确定要暂停这个重复交易吗？",
+      resumeRecurringTransactionConfirm: "确定要恢复这个重复交易吗？",
+      approveExecutionConfirm: "确定要批准这次执行吗？",
+      rejectExecutionConfirm: "确定要拒绝这次执行吗？",
+      bulkApproveConfirm: "确定要批准{{count}}次执行吗？",
+      bulkRejectConfirm: "确定要拒绝{{count}}次执行吗？",
+      
       // Transaction Detail translations
       transactionDetails: "交易详情",
       account: "账户", 
@@ -869,6 +1208,8 @@ const resources = {
       // Navigation
       dashboard: "儀表板",
       transactions: "交易記錄",
+      recurring_transactions: "重複交易",
+      accounts: "帳戶",
       tags: "標籤",
       calendar: "日曆",
       profile: "個人資料",
@@ -954,6 +1295,8 @@ const resources = {
       search: "搜尋",
       filter: "篩選",
       export: "匯出",
+      import: "匯入",
+      bulkEdit: "批次編輯",
       settings: "設定",
       language: "語言",
       theme: "主題",
@@ -961,6 +1304,10 @@ const resources = {
       darkMode: "深色模式",
       success: "成功",
       error: "錯誤",
+      
+      // Sidebar
+      expand_sidebar: "展開側邊欄",
+      collapse_sidebar: "收起側邊欄",
       
       // Categories
       food: "餐飲",
@@ -1220,6 +1567,168 @@ const resources = {
       loadingTags: "載入標籤中...",
       saving: "儲存中...",
       charactersCount: "{{count}}/{{max}} 個字元",
+      
+      // Recurring Transactions translations
+      manage_recurring_transactions: "管理按您的計劃自動重複的重複交易",
+      recurring_info_title: "自動交易管理",
+      recurring_info_description: "設置自動重複的交易 - 從月度帳單到每週零用錢。在添加到您的記錄之前審核和批准。",
+      pending_approvals: "待審批",
+      manage_pending_approvals: "審核和批准計劃執行的重複交易",
+      pending_info_title: "需要審核",
+      pending_info_description: "這些重複交易到期執行，需要您批准後才能添加到交易歷史中。",
+      dashboard_overview: "重複交易儀表板",
+      dashboard_description: "概覽您的重複交易模式、即將執行的交易和財務承諾",
+      dashboard_info_title: "財務洞察",
+      dashboard_info_description: "跟踪您的重複財務承諾，識別模式，並管理您的自動交易計劃。",
+      
+      // Recurring Transaction Specific
+      createRecurringTransaction: "建立重複交易",
+      editRecurringTransaction: "編輯重複交易",
+      recurringTransactionName: "名稱",
+      recurringTransactionDescription: "描述", 
+      recurringTransactionAmount: "金額",
+      recurringTransactionCurrency: "貨幣",
+      recurringTransactionType: "交易類型",
+      recurringTransactionCategory: "分類",
+      recurringTransactionAccount: "帳戶",
+      recurringTransactionPattern: "重複模式",
+      recurringTransactionStartDate: "開始日期",
+      recurringTransactionEndDate: "結束日期",
+      recurringTransactionMaxOccurrences: "最大次數",
+      recurringTransactionStatus: "狀態",
+      recurrencePattern: "重複模式",
+      recurrenceSettings: "重複設定",
+      basicInfo: "基本資訊",
+      startDate: "開始日期",
+      endDate: "結束日期",
+      maxOccurrences: "最大次數",
+      interval: "間隔（天）",
+      approvalSettings: "審批設定",
+      requiresApproval: "執行前需要審批",
+      daysBeforeNotification: "提前通知天數",
+      enabled: "啟用",
+      infinite: "無限",
+      infiniteDescription: "無結束日期（無限期運行）",
+      
+      // Placeholders
+      recurringTransactionNamePlaceholder: "例如：月租金、每週買菜",
+      recurringTransactionDescriptionPlaceholder: "此重複交易的簡要說明",
+      maxOccurrencesPlaceholder: "留空表示無限制",
+      notesPlaceholder: "附加備註（可選）",
+      selectPattern: "選擇重複模式",
+      
+      // Actions
+      updateRecurringTransaction: "更新重複交易",
+      
+      // Recurrence Patterns
+      monthly: "每月",
+      quarterly: "每季度", 
+      semiAnnually: "每半年",
+      annually: "每年",
+      custom: "自訂",
+      unknown: "未知",
+      
+      // Status Types
+      active: "啟用",
+      paused: "暫停",
+      inactive: "非啟用",
+      completed: "完成",
+      cancelled: "已取消",
+      
+      // Actions
+      pause: "暫停",
+      resume: "恢復",
+      approve: "批准",
+      reject: "拒絕",
+      approveAll: "全部批准",
+      rejectAll: "全部拒絕",
+      bulkApprove: "批次批准",
+      bulkReject: "批次拒絕",
+      viewHistory: "檢視歷史",
+      editTitle: "編輯標題",
+      
+      // Filters
+      statusFilter: "狀態篩選",
+      allStatuses: "所有狀態",
+      common: "常用",
+      commonFilters: "常用篩選",
+      clearFilters: "清除篩選",
+      applyFilters: "套用篩選",
+      activeFilters: "當前篩選",
+      
+      // Dashboard metrics
+      totalRecurringTransactions: "重複交易總數",
+      monthlyCommitment: "月度承諾",
+      annualCommitment: "年度承諾",
+      upcomingThisMonth: "本月即將到期",
+      recentExecutions: "近期執行",
+      upcomingExecutions: "即將執行",
+      noRecentExecutions: "暫無近期執行",
+      noUpcomingExecutions: "暫無即將執行",
+      
+      // Form validation
+      nameRequired: "名稱是必填的",
+      nameTooLong: "名稱太長（最多200個字元）",
+      patternRequired: "重複模式是必填的",
+      startDateRequired: "開始日期是必填的",
+      maxOccurrencesTooLarge: "最大次數不能超過1000",
+      amountTooLarge: "金額過大",
+      intervalTooSmall: "間隔至少為1天",
+      intervalTooLarge: "間隔不能超過365天",
+      notesTooLong: "備註太長（最多1000個字元）",
+      
+      // Empty states
+      noRecurringTransactions: "沒有重複交易",
+      createFirstRecurringTransaction: "建立您的第一個重複交易開始使用",
+      noPendingApprovals: "沒有待審批項",
+      allCaughtUp: "您已處理完畢！暫時沒有重複交易需要審批。",
+      
+      // Success/Error messages
+      recurringTransactionCreated: "重複交易建立成功",
+      recurringTransactionUpdated: "重複交易更新成功", 
+      recurringTransactionDeleted: "重複交易刪除成功",
+      recurringTransactionPaused: "重複交易已暫停",
+      recurringTransactionResumed: "重複交易已恢復", 
+      executionApproved: "執行已批准成功",
+      executionRejected: "執行已拒絕成功",
+      bulkActionCompleted: "批次操作完成成功",
+      failedToCreateRecurringTransaction: "建立重複交易失敗",
+      failedToUpdateRecurringTransaction: "更新重複交易失敗",
+      failedToDeleteRecurringTransaction: "刪除重複交易失敗",
+      failedToApproveExecution: "批准執行失敗",
+      failedToRejectExecution: "拒絕執行失敗",
+      failedToPauseTransaction: "暫停交易失敗",
+      failedToResumeTransaction: "恢復交易失敗",
+      
+      // Execution details
+      executionDate: "執行日期",
+      executionAmount: "執行金額",
+      executionStatus: "狀態",
+      executedAt: "執行時間",
+      approvedBy: "批准人",
+      rejectedBy: "拒絕人",
+      approved: "已批准",
+      rejected: "已拒絕",
+      executed: "已執行",
+      failed: "失敗",
+      
+      // Time periods
+      nextExecution: "下次執行",
+      lastExecution: "上次執行",
+      executionHistory: "執行歷史",
+      executionCount: "執行次數",
+      every: "每",
+      months: "個月",
+      days: "天",
+      
+      // Confirmation dialogs
+      deleteRecurringTransactionConfirm: "確定要刪除這個重複交易嗎？",
+      pauseRecurringTransactionConfirm: "確定要暫停這個重複交易嗎？",
+      resumeRecurringTransactionConfirm: "確定要恢復這個重複交易嗎？",
+      approveExecutionConfirm: "確定要批准這次執行嗎？",
+      rejectExecutionConfirm: "確定要拒絕這次執行嗎？",
+      bulkApproveConfirm: "確定要批准{{count}}次執行嗎？",
+      bulkRejectConfirm: "確定要拒絕{{count}}次執行嗎？",
       
       // Transaction Detail translations
       transactionDetails: "交易詳情",

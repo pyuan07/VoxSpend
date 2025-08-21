@@ -4,7 +4,7 @@ using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
 using VoxSpend.Data.Entities;
-using VoxSpend.Data.Repositories.Interfaces;
+using VoxSpend.Data.Interfaces.Repositories;
 
 namespace VoxSpend.Core.Services
 {

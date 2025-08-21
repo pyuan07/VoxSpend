@@ -2,7 +2,6 @@ using Microsoft.Extensions.Configuration;
 using Moq;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Interfaces.Repositories;
-using VoxSpend.Data.Repositories.Interfaces;
 using System.Net.Http;
 using Microsoft.AspNetCore.Http;
 using System.Security.Claims;

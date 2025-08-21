@@ -1,0 +1,313 @@
+/**
+ * Recurring Transactions List Component
+ * Displays a paginated list of recurring transactions with filtering and actions
+ */
+
+import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useRecurringTransactionStore } from '../../stores/recurringTransactionStore';
+import { RecurringTransactionItem } from './RecurringTransactionItem';
+import { RecurringTransactionFilters } from './RecurringTransactionFilters';
+import { RecurringTransactionModal } from './RecurringTransactionModal';
+import { RecurringTransaction } from '../../types';
+import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
+import { Button } from '../ui/button';
+import { LoadingState } from '../ui/loading-state';
+import { ErrorState } from '../ui/error-state';
+import {
+  Plus,
+  Calendar,
+  Filter,
+  MoreVertical,
+  Download,
+  Upload,
+} from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu';
+
+interface RecurringTransactionsListProps {
+  variant?: 'default' | 'compact';
+  showFilters?: boolean;
+  showActions?: boolean;
+  title?: string;
+  emptyMessage?: string;
+  className?: string;
+}
+
+export const RecurringTransactionsList: React.FC<RecurringTransactionsListProps> = ({
+  variant = 'default',
+  showFilters = true,
+  showActions = true,
+  title,
+  emptyMessage,
+  className = '',
+}) => {
+  const { t } = useTranslation();
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState<RecurringTransaction | null>(null);
+  const [showFiltersPanel, setShowFiltersPanel] = useState(false);
+
+  const {
+    recurringTransactions,
+    isLoading,
+    error,
+    filter,
+    pagination,
+    fetchRecurringTransactions,
+    pauseRecurringTransaction,
+    resumeRecurringTransaction,
+    setFilter,
+    setSelectedRecurringTransaction,
+    clearError,
+  } = useRecurringTransactionStore();
+
+  // Fetch data on component mount and when filter changes
+  useEffect(() => {
+    fetchRecurringTransactions();
+  }, [fetchRecurringTransactions, filter]);
+
+  const handleTransactionClick = (transaction: RecurringTransaction) => {
+    setSelectedTransaction(transaction);
+    setSelectedRecurringTransaction(transaction);
+    setShowEditModal(true);
+  };
+
+  const handlePause = async (id: number) => {
+    try {
+      await pauseRecurringTransaction(id);
+    } catch (error) {
+      console.error('Failed to pause recurring transaction:', error);
+    }
+  };
+
+  const handleResume = async (id: number) => {
+    try {
+      await resumeRecurringTransaction(id);
+    } catch (error) {
+      console.error('Failed to resume recurring transaction:', error);
+    }
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setFilter({ pageNumber: newPage });
+  };
+
+  const handleFilterChange = (newFilter: any) => {
+    setFilter(newFilter);
+  };
+
+  const handleCreateSuccess = () => {
+    setShowCreateModal(false);
+    fetchRecurringTransactions();
+  };
+
+  const handleEditSuccess = () => {
+    setShowEditModal(false);
+    setSelectedTransaction(null);
+    setSelectedRecurringTransaction(null);
+    fetchRecurringTransactions();
+  };
+
+  const handleCloseModal = () => {
+    setShowEditModal(false);
+    setShowCreateModal(false);
+    setSelectedTransaction(null);
+    setSelectedRecurringTransaction(null);
+  };
+
+  if (error) {
+    return (
+      <ErrorState
+        message={error}
+        onRetry={() => {
+          clearError();
+          fetchRecurringTransactions();
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className={`space-y-4 ${className}`}>
+      {/* Header */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="flex items-center space-x-2">
+            <Calendar className="w-5 h-5" />
+            <span>{title || t('recurring_transactions')}</span>
+            {pagination.totalCount > 0 && (
+              <span className="text-sm font-normal text-gray-500">
+                ({pagination.totalCount})
+              </span>
+            )}
+          </CardTitle>
+
+          {showActions && (
+            <div className="flex items-center space-x-2">
+              {showFilters && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowFiltersPanel(!showFiltersPanel)}
+                  className="flex items-center space-x-1"
+                >
+                  <Filter className="w-4 h-4" />
+                  <span>{t('filter')}</span>
+                </Button>
+              )}
+
+              <Button
+                onClick={() => setShowCreateModal(true)}
+                size="sm"
+                className="flex items-center space-x-1"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{t('createRecurringTransaction')}</span>
+              </Button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm">
+                    <MoreVertical className="w-4 h-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem>
+                    <Download className="w-4 h-4 mr-2" />
+                    {t('export')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem>
+                    <Upload className="w-4 h-4 mr-2" />
+                    {t('import')}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem>
+                    <Calendar className="w-4 h-4 mr-2" />
+                    {t('bulkEdit')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
+        </CardHeader>
+
+        {showFiltersPanel && showFilters && (
+          <CardContent className="pt-0">
+            <RecurringTransactionFilters
+              filter={filter}
+              onFilterChange={handleFilterChange}
+            />
+          </CardContent>
+        )}
+      </Card>
+
+      {/* Loading State */}
+      {isLoading && <LoadingState message={t('loading')} />}
+
+      {/* Empty State */}
+      {!isLoading && recurringTransactions.length === 0 && (
+        <Card>
+          <CardContent className="py-12">
+            <div className="text-center">
+              <Calendar className="w-12 h-12 mx-auto text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                {emptyMessage || t('noRecurringTransactions')}
+              </h3>
+              <p className="text-gray-500 mb-6">
+                {t('createFirstRecurringTransaction')}
+              </p>
+              <Button
+                onClick={() => setShowCreateModal(true)}
+                className="flex items-center space-x-2"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{t('createRecurringTransaction')}</span>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Transactions List */}
+      {!isLoading && recurringTransactions.length > 0 && (
+        <div className="space-y-4">
+          {recurringTransactions.map((transaction) => (
+            <RecurringTransactionItem
+              key={transaction.id}
+              recurringTransaction={transaction}
+              onClick={handleTransactionClick}
+              onPause={handlePause}
+              onResume={handleResume}
+              variant={variant}
+              showActions={showActions}
+            />
+          ))}
+
+          {/* Pagination */}
+          {pagination.totalPages > 1 && (
+            <Card>
+              <CardContent className="py-4">
+                <div className="flex items-center justify-between">
+                  <div className="text-sm text-gray-500">
+                    {t('showing')} {(pagination.pageNumber - 1) * pagination.pageSize + 1}-{Math.min(pagination.pageNumber * pagination.pageSize, pagination.totalCount)} {t('of')} {pagination.totalCount} {t('results')}
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(pagination.pageNumber - 1)}
+                      disabled={pagination.pageNumber === 1}
+                    >
+                      {t('previous')}
+                    </Button>
+
+                    <span className="text-sm text-gray-700">
+                      {pagination.pageNumber} {t('of')} {pagination.totalPages}
+                    </span>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handlePageChange(pagination.pageNumber + 1)}
+                      disabled={pagination.pageNumber === pagination.totalPages}
+                    >
+                      {t('next')}
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* Create Modal */}
+      {showCreateModal && (
+        <RecurringTransactionModal
+          isOpen={showCreateModal}
+          onClose={handleCloseModal}
+          onSuccess={handleCreateSuccess}
+          mode="create"
+        />
+      )}
+
+      {/* Edit Modal */}
+      {showEditModal && selectedTransaction && (
+        <RecurringTransactionModal
+          isOpen={showEditModal}
+          onClose={handleCloseModal}
+          onSuccess={handleEditSuccess}
+          mode="edit"
+          recurringTransaction={selectedTransaction}
+        />
+      )}
+    </div>
+  );
+};

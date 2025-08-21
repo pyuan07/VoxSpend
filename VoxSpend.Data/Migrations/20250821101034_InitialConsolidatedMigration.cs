@@ -9,7 +9,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace VoxSpend.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialMigrationWithNewCategories : Migration
+    public partial class InitialConsolidatedMigration : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -170,6 +170,51 @@ namespace VoxSpend.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "RecurringTransactions",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Description = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    Amount = table.Column<decimal>(type: "numeric(18,2)", nullable: false),
+                    Currency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: false),
+                    Type = table.Column<string>(type: "text", nullable: false),
+                    CategoryId = table.Column<int>(type: "integer", nullable: false),
+                    AccountId = table.Column<int>(type: "integer", nullable: false),
+                    Pattern = table.Column<string>(type: "text", nullable: false),
+                    RecurrenceInterval = table.Column<int>(type: "integer", nullable: false, defaultValue: 1),
+                    StartDate = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    EndDate = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    RequiresApproval = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
+                    DaysBeforeNotification = table.Column<int>(type: "integer", nullable: false, defaultValue: 3),
+                    Status = table.Column<string>(type: "text", nullable: false, defaultValue: "Active"),
+                    LastExecutedDate = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    NextExecutionDate = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    ExecutionCount = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
+                    Notes = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "NOW()"),
+                    UpdatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "NOW()")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_RecurringTransactions", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_RecurringTransactions_Accounts_AccountId",
+                        column: x => x.AccountId,
+                        principalTable: "Accounts",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_RecurringTransactions_Categories_CategoryId",
+                        column: x => x.CategoryId,
+                        principalTable: "Categories",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Transactions",
                 columns: table => new
                 {
@@ -188,6 +233,8 @@ namespace VoxSpend.Data.Migrations
                     ProcessedText = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                     VoiceProvider = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
                     IsVoiceGenerated = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
+                    IsFromRecurring = table.Column<bool>(type: "boolean", nullable: false),
+                    RecurringTransactionId = table.Column<long>(type: "bigint", nullable: true),
                     MerchantName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     Location = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     ReceiptImageUrl = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
@@ -220,6 +267,41 @@ namespace VoxSpend.Data.Migrations
                         principalTable: "Users",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "RecurringTransactionExecutions",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    RecurringTransactionId = table.Column<long>(type: "bigint", nullable: false),
+                    TransactionId = table.Column<long>(type: "bigint", nullable: true),
+                    ScheduledDate = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    ExecutedDate = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    Status = table.Column<string>(type: "text", nullable: false, defaultValue: "Pending"),
+                    ExecutedAmount = table.Column<decimal>(type: "numeric(18,2)", nullable: true),
+                    Notes = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    StatusReason = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    ProcessedByUserId = table.Column<Guid>(type: "uuid", nullable: true),
+                    CreatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "NOW()"),
+                    UpdatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "NOW()")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_RecurringTransactionExecutions", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_RecurringTransactionExecutions_RecurringTransactions_Recurr~",
+                        column: x => x.RecurringTransactionId,
+                        principalTable: "RecurringTransactions",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_RecurringTransactionExecutions_Transactions_TransactionId",
+                        column: x => x.TransactionId,
+                        principalTable: "Transactions",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.SetNull);
                 });
 
             migrationBuilder.CreateTable(
@@ -345,6 +427,86 @@ namespace VoxSpend.Data.Migrations
                 columns: new[] { "IsActive", "FetchedAt" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactionExecutions_ExecutedDate",
+                table: "RecurringTransactionExecutions",
+                column: "ExecutedDate");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactionExecutions_RecurringTransactionId",
+                table: "RecurringTransactionExecutions",
+                column: "RecurringTransactionId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactionExecutions_RecurringTransactionId_Sched~",
+                table: "RecurringTransactionExecutions",
+                columns: new[] { "RecurringTransactionId", "ScheduledDate" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactionExecutions_RecurringTransactionId_Status",
+                table: "RecurringTransactionExecutions",
+                columns: new[] { "RecurringTransactionId", "Status" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactionExecutions_ScheduledDate",
+                table: "RecurringTransactionExecutions",
+                column: "ScheduledDate");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactionExecutions_Status",
+                table: "RecurringTransactionExecutions",
+                column: "Status");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactionExecutions_Status_ScheduledDate",
+                table: "RecurringTransactionExecutions",
+                columns: new[] { "Status", "ScheduledDate" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactionExecutions_TransactionId",
+                table: "RecurringTransactionExecutions",
+                column: "TransactionId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactions_AccountId",
+                table: "RecurringTransactions",
+                column: "AccountId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactions_CategoryId",
+                table: "RecurringTransactions",
+                column: "CategoryId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactions_NextExecutionDate",
+                table: "RecurringTransactions",
+                column: "NextExecutionDate");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactions_Status",
+                table: "RecurringTransactions",
+                column: "Status");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactions_Status_NextExecutionDate",
+                table: "RecurringTransactions",
+                columns: new[] { "Status", "NextExecutionDate" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactions_UserId",
+                table: "RecurringTransactions",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactions_UserId_Status",
+                table: "RecurringTransactions",
+                columns: new[] { "UserId", "Status" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_RecurringTransactions_UserId_Status_NextExecutionDate",
+                table: "RecurringTransactions",
+                columns: new[] { "UserId", "Status", "NextExecutionDate" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Tags_UserId",
                 table: "Tags",
                 column: "UserId");
@@ -434,7 +596,13 @@ namespace VoxSpend.Data.Migrations
                 name: "ExchangeRates");
 
             migrationBuilder.DropTable(
+                name: "RecurringTransactionExecutions");
+
+            migrationBuilder.DropTable(
                 name: "TransactionTags");
+
+            migrationBuilder.DropTable(
+                name: "RecurringTransactions");
 
             migrationBuilder.DropTable(
                 name: "Tags");

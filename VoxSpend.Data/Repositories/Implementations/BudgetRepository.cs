@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using VoxSpend.Data.Entities;
-using VoxSpend.Data.Repositories.Interfaces;
+using VoxSpend.Data.Interfaces.Repositories;
 
 namespace VoxSpend.Data.Repositories.Implementations
 {

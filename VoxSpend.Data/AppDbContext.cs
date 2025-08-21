@@ -28,6 +28,8 @@ namespace VoxSpend.Data
         public DbSet<TransactionTag> TransactionTags { get; set; }
         public DbSet<Account> Accounts { get; set; }
         public DbSet<ExchangeRate> ExchangeRates { get; set; }
+        public DbSet<RecurringTransaction> RecurringTransactions { get; set; }
+        public DbSet<RecurringTransactionExecution> RecurringTransactionExecutions { get; set; }
 
 
 
@@ -35,7 +37,7 @@ namespace VoxSpend.Data
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             var currentUserId = Guid.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId) ? userId : Guid.Empty;
-            var entries = ChangeTracker.Entries().Where(e => e.Entity is Transaction || e.Entity is User || e.Entity is Tag || e.Entity is TransactionTag || e.Entity is Account || e.Entity is ExchangeRate);
+            var entries = ChangeTracker.Entries().Where(e => e.Entity is Transaction || e.Entity is User || e.Entity is Tag || e.Entity is TransactionTag || e.Entity is Account || e.Entity is ExchangeRate || e.Entity is RecurringTransaction || e.Entity is RecurringTransactionExecution);
 
             foreach (var entry in entries)
             {
@@ -103,6 +105,34 @@ namespace VoxSpend.Data
                             break;
                     }
                 }
+                else if (entry.Entity is RecurringTransaction recurringTransaction)
+                {
+                    switch (entry.State)
+                    {
+                        case EntityState.Added:
+                            recurringTransaction.CreatedAt = DateTimeOffset.UtcNow;
+                            recurringTransaction.UpdatedAt = DateTimeOffset.UtcNow;
+                            break;
+                        case EntityState.Modified:
+                            recurringTransaction.UpdatedAt = DateTimeOffset.UtcNow;
+                            entry.Property(nameof(RecurringTransaction.CreatedAt)).IsModified = false;
+                            break;
+                    }
+                }
+                else if (entry.Entity is RecurringTransactionExecution execution)
+                {
+                    switch (entry.State)
+                    {
+                        case EntityState.Added:
+                            execution.CreatedAt = DateTimeOffset.UtcNow;
+                            execution.UpdatedAt = DateTimeOffset.UtcNow;
+                            break;
+                        case EntityState.Modified:
+                            execution.UpdatedAt = DateTimeOffset.UtcNow;
+                            entry.Property(nameof(RecurringTransactionExecution.CreatedAt)).IsModified = false;
+                            break;
+                    }
+                }
             }
 
             return base.SaveChangesAsync(cancellationToken);
@@ -121,6 +151,8 @@ namespace VoxSpend.Data
             modelBuilder.ApplyConfiguration(new TransactionTagConfiguration());
             modelBuilder.ApplyConfiguration(new AccountConfiguration());
             modelBuilder.ApplyConfiguration(new ExchangeRateConfiguration());
+            modelBuilder.ApplyConfiguration(new RecurringTransactionConfiguration());
+            modelBuilder.ApplyConfiguration(new RecurringTransactionExecutionConfiguration());
 
 
         }

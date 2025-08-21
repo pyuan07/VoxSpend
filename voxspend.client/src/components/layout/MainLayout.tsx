@@ -11,6 +11,10 @@ import {
   ArrowRightOnRectangleIcon,
   TagIcon,
   WalletIcon,
+  ClockIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  Cog6ToothIcon,
 } from "@heroicons/react/24/outline";
 import { useAuthStore } from "@/stores/authStore";
 import { ThemeToggle } from "../ui/theme-toggle";
@@ -22,12 +26,14 @@ interface MainLayoutProps {
 
 const MainLayout = ({ children }: MainLayoutProps) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const location = useLocation();
   const { t } = useTranslation();
 
   const navigation = [
     { name: t('dashboard'), href: "/dashboard", icon: HomeIcon },
     { name: t('transactions'), href: "/transactions", icon: CreditCardIcon },
+    { name: t('recurring_transactions'), href: "/recurring-transactions", icon: ClockIcon },
     { name: t('accounts'), href: "/accounts", icon: WalletIcon },
     { name: t('tags'), href: "/tags", icon: TagIcon },
     { name: t('calendar'), href: "/calendar", icon: CalendarDaysIcon },
@@ -115,28 +121,38 @@ const MainLayout = ({ children }: MainLayoutProps) => {
 
             <button
               onClick={handleLogout}
-              className="w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground mb-4"
+              className="w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <ArrowRightOnRectangleIcon className="mr-3 flex-shrink-0 h-6 w-6 text-muted-foreground group-hover:text-muted-foreground" />
               {t('logout')}
             </button>
-            
-            {/* Theme and Language Controls */}
-            <div className="space-y-2">
-              <ThemeToggle />
-              <LanguageSwitcher />
-            </div>
           </div>
         </div>
       </div>
 
       {/* Desktop sidebar */}
-      <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
+      <div className={`hidden lg:fixed lg:inset-y-0 lg:flex lg:flex-col transition-all duration-300 ${
+        sidebarCollapsed ? 'lg:w-16' : 'lg:w-64'
+      }`}>
         <div className="flex flex-col flex-1 min-h-0 bg-card border-r border-border">
-          <div className="flex items-center h-16 px-4 border-b border-border">
-            <span className="text-xl font-semibold text-primary">
-              VoxSpend
-            </span>
+          <div className="flex items-center justify-between h-16 px-4 border-b border-border">
+            {!sidebarCollapsed && (
+              <span className="text-xl font-semibold text-primary">
+                VoxSpend
+              </span>
+            )}
+            <button
+              type="button"
+              className="inline-flex items-center justify-center p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
+              onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+              title={sidebarCollapsed ? t('expand_sidebar') : t('collapse_sidebar')}
+            >
+              {sidebarCollapsed ? (
+                <ChevronRightIcon className="w-5 h-5" />
+              ) : (
+                <ChevronLeftIcon className="w-5 h-5" />
+              )}
+            </button>
           </div>
 
           {/* Main Navigation */}
@@ -145,69 +161,76 @@ const MainLayout = ({ children }: MainLayoutProps) => {
               <Link
                 key={item.name}
                 to={item.href}
-                className={`group flex items-center px-2 py-2 text-sm font-medium rounded-md ${
+                className={`group flex items-center ${
+                  sidebarCollapsed ? 'justify-center px-2' : 'px-2'
+                } py-2 text-sm font-medium rounded-md ${
                   isActive(item.href)
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
+                title={sidebarCollapsed ? item.name : undefined}
               >
                 <item.icon
-                  className={`mr-3 flex-shrink-0 h-6 w-6 ${
+                  className={`flex-shrink-0 h-6 w-6 ${
                     isActive(item.href)
                       ? "text-primary"
                       : "text-muted-foreground group-hover:text-muted-foreground"
-                  }`}
+                  } ${sidebarCollapsed ? '' : 'mr-3'}`}
                 />
-                {item.name}
+                {!sidebarCollapsed && item.name}
               </Link>
             ))}
           </nav>
 
           {/* Bottom Navigation */}
-          <div className="px-2 py-4 mt-auto border-t border-border">
+          <div className="px-2 py-4 mt-auto border-t border-border space-y-1">
             <Link
               to="/profile"
-              className={`group flex items-center px-2 py-2 text-sm font-medium rounded-md ${
+              className={`group flex items-center ${
+                sidebarCollapsed ? 'justify-center px-2' : 'px-2'
+              } py-2 text-sm font-medium rounded-md ${
                 isActive("/profile")
                   ? "bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              } mb-2`}
+              }`}
+              title={sidebarCollapsed ? t('profile') : undefined}
             >
               <UserCircleIcon
-                className={`mr-3 flex-shrink-0 h-6 w-6 ${
+                className={`flex-shrink-0 h-6 w-6 ${
                   isActive("/profile")
                     ? "text-primary"
                     : "text-muted-foreground group-hover:text-muted-foreground"
-                }`}
+                } ${sidebarCollapsed ? '' : 'mr-3'}`}
               />
-              {t('profile')}
+              {!sidebarCollapsed && t('profile')}
             </Link>
 
             <button
               onClick={handleLogout}
-              className="w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground mb-4"
+              className={`w-full group flex items-center ${
+                sidebarCollapsed ? 'justify-center px-2' : 'px-2'
+              } py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground`}
+              title={sidebarCollapsed ? t('logout') : undefined}
             >
-              <ArrowRightOnRectangleIcon className="mr-3 flex-shrink-0 h-6 w-6 text-muted-foreground group-hover:text-muted-foreground" />
-              {t('logout')}
+              <ArrowRightOnRectangleIcon className={`flex-shrink-0 h-6 w-6 text-muted-foreground group-hover:text-muted-foreground ${sidebarCollapsed ? '' : 'mr-3'}`} />
+              {!sidebarCollapsed && t('logout')}
             </button>
-            
-            {/* Theme and Language Controls */}
-            <div className="space-y-2">
-              <ThemeToggle />
-              <LanguageSwitcher />
-            </div>
           </div>
         </div>
       </div>
 
       {/* Main content */}
-      <div className="lg:pl-64 flex flex-col flex-1">
+      <div className={`flex flex-col flex-1 transition-all duration-300 ${
+        sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-64'
+      }`}>
+        {/* Mobile header */}
         <div className="sticky top-0 z-10 flex items-center justify-between h-16 px-4 bg-card border-b border-border lg:hidden">
           <span className="text-xl font-semibold text-primary">
             VoxSpend
           </span>
           <div className="flex items-center space-x-2">
             <ThemeToggle />
+            <LanguageSwitcher />
             <button
               type="button"
               className="inline-flex items-center justify-center p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -217,6 +240,15 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             </button>
           </div>
         </div>
+
+        {/* Desktop header */}
+        <div className="hidden lg:flex items-center justify-end h-16 px-4 bg-card border-b border-border">
+          <div className="flex items-center space-x-2">
+            <ThemeToggle />
+            <LanguageSwitcher />
+          </div>
+        </div>
+
         <main className="flex-1 p-4 sm:p-6 md:p-8">{children}</main>
       </div>
     </div>

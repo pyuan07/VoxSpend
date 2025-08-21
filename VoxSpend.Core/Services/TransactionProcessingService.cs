@@ -47,7 +47,7 @@ namespace VoxSpend.Core.Services
             if(result != null)
             {
                 result.Currency = user.DefaultCurrency;
-                _logger.Debug("AI processed transaction: {description} on {date}", result.Description, result.TransactionDate);
+                _logger.Debug("AI processed transaction: {description} on {date}", result.Description, result.Date);
             }
             return result;
         }
@@ -69,7 +69,7 @@ namespace VoxSpend.Core.Services
                 var processedResult = result.Select(transaction => 
                 {
                     transaction.Currency = user.DefaultCurrency;
-                    _logger.Debug("AI processed transaction: {description} on {date}", transaction.Description, transaction.TransactionDate);
+                    _logger.Debug("AI processed transaction: {description} on {date}", transaction.Description, transaction.Date);
                     return transaction;
                 }).ToList();
                 

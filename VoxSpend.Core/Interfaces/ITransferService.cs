@@ -1,4 +1,4 @@
-using VoxSpend.Data.DTOs;
+using VoxSpend.Core.DTOs;
 using VoxSpend.Data.Entities;
 
 namespace VoxSpend.Core.Interfaces

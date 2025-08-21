@@ -1,6 +1,6 @@
 using VoxSpend.Data.Enums;
 
-namespace VoxSpend.Data.DTOs
+namespace VoxSpend.Core.DTOs
 {
     /// <summary>
     /// Summary of a transfer operation showing both sides of the transaction pair
