@@ -21,13 +21,16 @@ export const formatCurrency = (
   const symbol = getCurrencySymbol(currency);
   const decimalPlaces = getCurrencyDecimalPlaces(currency);
   
+  // Handle undefined/null/NaN values
+  const safeAmount = (amount && !isNaN(amount)) ? amount : 0;
+  
   // Format the number with the correct decimal places based on currency
   const formatter = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: decimalPlaces,
     maximumFractionDigits: decimalPlaces,
   });
   
-  const formattedAmount = formatter.format(amount);
+  const formattedAmount = formatter.format(safeAmount);
   
   // Return formatted string with or without symbol
   return includeSymbol ? `${symbol}${formattedAmount}` : formattedAmount;
@@ -50,7 +53,8 @@ export const getCurrencySymbolFromCode = (currencyCode: CurrencyCodeType = Curre
  * @returns Formatted percentage string
  */
 export const formatPercentage = (value: number, decimals: number = 1): string => {
-  return `${(value * 100).toFixed(decimals)}%`;
+  const safeValue = (value && !isNaN(value)) ? value : 0;
+  return `${(safeValue * 100).toFixed(decimals)}%`;
 };
 
 /**

@@ -19,8 +19,8 @@ const TransactionSummary = ({
   currency = CurrencyCode.USD,
   metricType = 'income', // Default to income behavior (positive = good)
 }: TransactionSummaryProps) => {
-  // Format percentage to 1 decimal place
-  const formattedChange = Number(change.toFixed(1));
+  // Format percentage to 1 decimal place - handle undefined/null values
+  const formattedChange = Number((change || 0).toFixed(1));
   
   // Determine if the change is "good" based on metric type
   const isGood = metricType === 'expense' 

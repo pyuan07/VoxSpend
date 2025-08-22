@@ -6,13 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:mobile": "vite build",
+    "build:mobile": "vite build --mode mobile",
     "lint": "eslint .",
     "preview": "vite preview",
     "cap:build": "npm run build:mobile && npx cap sync",
     "cap:open:android": "npx cap open android",
     "cap:run:android": "npm run cap:build && npx cap run android",
-    "mobile:dev": "npm run cap:build && npx cap run android --livereload --external",
+    "mobile:dev": "npm run cap:build && npx cap run android --live-reload",
     "mobile:build": "npm run cap:build && cd android && gradlew.bat assembleDebug",
     "mobile:release": "npm run cap:build && cd android && gradlew.bat bundleRelease"
   },

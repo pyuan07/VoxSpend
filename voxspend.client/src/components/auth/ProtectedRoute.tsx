@@ -1,0 +1,26 @@
+import { ReactNode } from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { useAuthStore } from "@/stores/authStore";
+import { LoadingState } from "@/components/ui/loading-state";
+
+interface ProtectedRouteProps {
+  children: ReactNode;
+}
+
+export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
+  const { isAuthenticated, isLoading, token } = useAuthStore();
+  const location = useLocation();
+
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return <LoadingState message="Checking authentication..." />;
+  }
+
+  // If not authenticated or no token, redirect to login
+  if (!isAuthenticated || !token) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // User is authenticated, render the protected content
+  return <>{children}</>;
+};

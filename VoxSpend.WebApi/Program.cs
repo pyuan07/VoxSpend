@@ -179,12 +179,22 @@ try
     {
         options.AddPolicy("AllowVoxSpendClient", policy =>
         {
-            policy.WithOrigins(
-                      "https://localhost:5173", // HTTPS React dev server
-                      "http://localhost:5173")  // HTTP React dev server
-                  .AllowAnyMethod()
-                  .AllowAnyHeader()
-                  .AllowCredentials();
+            // For development: Allow all origins
+            if (builder.Environment.IsDevelopment())
+            {
+                policy.AllowAnyOrigin()
+                      .AllowAnyMethod()
+                      .AllowAnyHeader();
+            }
+            else
+            {
+                // For production: Restrict to specific origins
+                policy.WithOrigins(
+                          "https://your-production-domain.com") // Add your production domain
+                      .AllowAnyMethod()
+                      .AllowAnyHeader()
+                      .AllowCredentials();
+            }
         });
     });
 

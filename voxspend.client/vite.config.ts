@@ -47,6 +47,23 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          // Vendor chunks
+          'react-vendor': ['react', 'react-dom'],
+          'ui-vendor': ['@radix-ui/react-dialog', '@radix-ui/react-dropdown-menu', '@radix-ui/react-select'],
+          'chart-vendor': ['chart.js', 'react-chartjs-2'],
+          'form-vendor': ['react-hook-form', '@hookform/resolvers', 'zod'],
+          'router-vendor': ['react-router-dom'],
+          'date-vendor': ['date-fns', 'react-day-picker'],
+          'i18n-vendor': ['i18next', 'react-i18next', 'i18next-browser-languagedetector']
+        }
+      }
+    },
+    chunkSizeWarningLimit: 1000
+  },
   server: {
     proxy: {
       "/api": {
