@@ -5,6 +5,12 @@ import App from "./App";
 import axios from "axios";
 import "./lib/i18n";
 
+// Import mobile styles if in mobile environment
+import { MOBILE_CONFIG } from "./config/mobile.config";
+if (MOBILE_CONFIG.IS_MOBILE) {
+  import("./styles/mobile.css");
+}
+
 // Check backend health in development mode
 if (import.meta.env.DEV) {
   const checkBackendConnection = async () => {

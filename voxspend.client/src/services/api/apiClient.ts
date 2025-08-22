@@ -1,7 +1,8 @@
 import axios from "axios";
+import { getBackendUrl } from "@/config/mobile.config";
 
 // Configuration
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api";
+const API_BASE_URL = getBackendUrl();
 const REQUEST_TIMEOUT = 15000; // 15 seconds
 const isDevelopment = import.meta.env.DEV === true;
 

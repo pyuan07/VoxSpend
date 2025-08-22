@@ -23,6 +23,7 @@ import TestPage from "./pages/Test/TestPage";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { mobileService } from "./services/mobileService";
+import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 
 function App() {
   useEffect(() => {
@@ -40,26 +41,26 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           {/* Application Routes */}
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/test" element={<TestPage />} />
+          <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+          <Route path="/test" element={<ProtectedRoute><TestPage /></ProtectedRoute>} />
           {/* Placeholder */}
           {/* Transaction Routes */}
-          <Route path="/transactions" element={<TransactionListPage />} />
+          <Route path="/transactions" element={<ProtectedRoute><TransactionListPage /></ProtectedRoute>} />
           
           {/* Recurring Transaction Routes */}
-          <Route path="/recurring-transactions" element={<RecurringTransactionsPage />} />
-          <Route path="/recurring-transactions/pending-approvals" element={<PendingApprovalsPage />} />
+          <Route path="/recurring-transactions" element={<ProtectedRoute><RecurringTransactionsPage /></ProtectedRoute>} />
+          <Route path="/recurring-transactions/pending-approvals" element={<ProtectedRoute><PendingApprovalsPage /></ProtectedRoute>} />
           
           {/* Account Routes */}
-          <Route path="/accounts" element={<AccountManagementPage />} />
+          <Route path="/accounts" element={<ProtectedRoute><AccountManagementPage /></ProtectedRoute>} />
           
           {/* Tag Routes */}
-          <Route path="/tags" element={<TagManagementPage />} />
+          <Route path="/tags" element={<ProtectedRoute><TagManagementPage /></ProtectedRoute>} />
           
-          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
           {/* Catch-all */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<ProtectedRoute><Navigate to="/dashboard" replace /></ProtectedRoute>} />
         </Routes>
         <Toaster />
       </Router>
