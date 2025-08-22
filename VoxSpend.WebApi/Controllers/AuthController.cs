@@ -44,11 +44,15 @@ namespace VoxSpend.WebApi.Controllers
         public async Task<IActionResult> Login([FromBody] LoginRequest loginRequest)
         {
             var (token, refreshToken) = await _authService.AuthenticateAsync(loginRequest.Email, loginRequest.Password);
+            
+            // Set refresh token as HTTP-only cookie
+            SetRefreshTokenCookie(refreshToken);
                 
             var authResponse = new AuthResponse
             {
                 Token = token,
-                RefreshToken = refreshToken
+                // Don't send refresh token in response body anymore
+                RefreshToken = null
             };
                 
             return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Login Successfully!"));
@@ -111,25 +115,34 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpPost("refresh-token")]
         [AllowAnonymous]
-        public async Task<IActionResult> RefreshToken([FromBody] RefreshTokenRequest refreshTokenRequest)
+        public async Task<IActionResult> RefreshToken()
         {
             try
             {
-                if (!ModelState.IsValid)
-                    return BadRequest(ApiResponse.IsError("Invalid request"));
+                // Get refresh token from HTTP-only cookie
+                if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken) || string.IsNullOrEmpty(refreshToken))
+                {
+                    return Unauthorized(ApiResponse.IsError("Refresh token not found"));
+                }
 
-                var (newToken, newRefreshToken) = await _authService.RefreshTokenAsync(refreshTokenRequest.RefreshToken);
+                var (newToken, newRefreshToken) = await _authService.RefreshTokenAsync(refreshToken);
+                
+                // Set new refresh token as HTTP-only cookie
+                SetRefreshTokenCookie(newRefreshToken);
 
                 var authResponse = new AuthResponse
                 {
                     Token = newToken,
-                    RefreshToken = newRefreshToken
+                    // Don't send refresh token in response body
+                    RefreshToken = null
                 };
 
                 return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Token refreshed successfully"));
             }
             catch (Exception ex)
             {
+                // Clear invalid refresh token cookie
+                ClearRefreshTokenCookie();
                 return Unauthorized(ApiResponse.IsError($"Invalid refresh token: {ex.Message}"));
             }
         }
@@ -163,14 +176,31 @@ namespace VoxSpend.WebApi.Controllers
         public async Task<IActionResult> GoogleCallback([FromBody] GoogleCallbackRequest request)
         {
             var (token, refreshToken) = await _authService.AuthenticateGoogleUserAsync(request.Code, request.RedirectUri);
+            
+            // Set refresh token as HTTP-only cookie
+            SetRefreshTokenCookie(refreshToken);
                 
             var authResponse = new AuthResponse
             {
                 Token = token,
-                RefreshToken = refreshToken
+                // Don't send refresh token in response body
+                RefreshToken = null
             };
                 
             return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Google authentication successful"));
+        }
+
+        /// <summary>
+        /// Logout user and clear refresh token cookie
+        /// </summary>
+        [HttpPost("logout")]
+        [Authorize]
+        public IActionResult Logout()
+        {
+            // Clear refresh token cookie
+            ClearRefreshTokenCookie();
+            
+            return Ok(ApiResponse.IsSuccess("Logged out successfully"));
         }
 
         /// <summary>
@@ -193,6 +223,40 @@ namespace VoxSpend.WebApi.Controllers
             }
             
             return BadRequest(ApiResponse.IsError("Failed to link Google account"));
+        }
+
+        /// <summary>
+        /// Helper method to set refresh token as HTTP-only cookie
+        /// </summary>
+        private void SetRefreshTokenCookie(string refreshToken)
+        {
+            var cookieOptions = new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true, // HTTPS only
+                SameSite = SameSiteMode.Strict,
+                Expires = DateTimeOffset.UtcNow.AddDays(7), // Match refresh token expiry
+                Path = "/api/auth" // Restrict to auth endpoints
+            };
+            
+            Response.Cookies.Append("refreshToken", refreshToken, cookieOptions);
+        }
+
+        /// <summary>
+        /// Helper method to clear refresh token cookie
+        /// </summary>
+        private void ClearRefreshTokenCookie()
+        {
+            var cookieOptions = new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Strict,
+                Expires = DateTimeOffset.UtcNow.AddDays(-1), // Expire immediately
+                Path = "/api/auth"
+            };
+            
+            Response.Cookies.Append("refreshToken", "", cookieOptions);
         }
     }
 } 

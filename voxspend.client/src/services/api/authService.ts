@@ -121,13 +121,23 @@ const authService = {
   },
 
   /**
-   * Refresh authentication token
+   * Refresh authentication token (now uses HTTP-only cookies)
    */
-  refreshToken: async (refreshToken: string): Promise<AuthResponse> => {
-    const response = await apiClient.post<AuthResponse>("/auth/refresh-token", {
-      refreshToken,
-    });
+  refreshToken: async (): Promise<AuthResponse> => {
+    const response = await apiClient.post<AuthResponse>("/auth/refresh-token");
     return response.data;
+  },
+
+  /**
+   * Logout user and clear refresh token cookie
+   */
+  logout: async (): Promise<void> => {
+    try {
+      await apiClient.post("/auth/logout");
+    } catch (error) {
+      // Ignore logout errors as the user is logging out anyway
+      console.warn("Logout endpoint failed:", error);
+    }
   },
 
   /**

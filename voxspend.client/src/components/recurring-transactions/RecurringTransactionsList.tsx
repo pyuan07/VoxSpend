@@ -135,46 +135,47 @@ export const RecurringTransactionsList: React.FC<RecurringTransactionsListProps>
 
   return (
     <div className={`space-y-4 ${className}`}>
-      {/* Header */}
+      {/* Header - Mobile responsive */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col space-y-3 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 p-4 sm:p-6">
           <CardTitle className="flex items-center space-x-2">
-            <Calendar className="w-5 h-5" />
-            <span>{title || t('recurring_transactions')}</span>
+            <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
+            <span className="text-lg sm:text-xl">{title || t('recurring_transactions')}</span>
             {pagination.totalCount > 0 && (
-              <span className="text-sm font-normal text-gray-500">
+              <span className="text-xs sm:text-sm font-normal text-gray-500">
                 ({pagination.totalCount})
               </span>
             )}
           </CardTitle>
 
           {showActions && (
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 overflow-x-auto pb-2 sm:pb-0">
               {showFilters && (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setShowFiltersPanel(!showFiltersPanel)}
-                  className="flex items-center space-x-1"
+                  className="flex items-center space-x-1 text-xs sm:text-sm whitespace-nowrap"
                 >
-                  <Filter className="w-4 h-4" />
-                  <span>{t('filter')}</span>
+                  <Filter className="w-3 h-3 sm:w-4 sm:h-4" />
+                  <span className="hidden sm:inline">{t('filter')}</span>
                 </Button>
               )}
 
               <Button
                 onClick={() => setShowCreateModal(true)}
                 size="sm"
-                className="flex items-center space-x-1"
+                className="flex items-center space-x-1 text-xs sm:text-sm whitespace-nowrap"
               >
-                <Plus className="w-4 h-4" />
-                <span>{t('createRecurringTransaction')}</span>
+                <Plus className="w-3 h-3 sm:w-4 sm:h-4" />
+                <span className="hidden sm:inline">{t('createRecurringTransaction')}</span>
+                <span className="sm:hidden">{t('create')}</span>
               </Button>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm">
-                    <MoreVertical className="w-4 h-4" />
+                    <MoreVertical className="w-3 h-3 sm:w-4 sm:h-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -249,26 +250,28 @@ export const RecurringTransactionsList: React.FC<RecurringTransactionsListProps>
             />
           ))}
 
-          {/* Pagination */}
+          {/* Pagination - Mobile responsive */}
           {pagination.totalPages > 1 && (
             <Card>
-              <CardContent className="py-4">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-gray-500">
+              <CardContent className="py-3 sm:py-4">
+                <div className="flex flex-col space-y-3 sm:flex-row sm:items-center sm:justify-between sm:space-y-0">
+                  <div className="text-xs sm:text-sm text-gray-500 text-center sm:text-left">
                     {t('showing')} {(pagination.pageNumber - 1) * pagination.pageSize + 1}-{Math.min(pagination.pageNumber * pagination.pageSize, pagination.totalCount)} {t('of')} {pagination.totalCount} {t('results')}
                   </div>
 
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center justify-center space-x-2">
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handlePageChange(pagination.pageNumber - 1)}
                       disabled={pagination.pageNumber === 1}
+                      className="text-xs sm:text-sm"
                     >
-                      {t('previous')}
+                      <span className="sm:hidden">‹</span>
+                      <span className="hidden sm:inline">{t('previous')}</span>
                     </Button>
 
-                    <span className="text-sm text-gray-700">
+                    <span className="text-xs sm:text-sm text-gray-700 px-2">
                       {pagination.pageNumber} {t('of')} {pagination.totalPages}
                     </span>
 
@@ -277,8 +280,10 @@ export const RecurringTransactionsList: React.FC<RecurringTransactionsListProps>
                       size="sm"
                       onClick={() => handlePageChange(pagination.pageNumber + 1)}
                       disabled={pagination.pageNumber === pagination.totalPages}
+                      className="text-xs sm:text-sm"
                     >
-                      {t('next')}
+                      <span className="sm:hidden">›</span>
+                      <span className="hidden sm:inline">{t('next')}</span>
                     </Button>
                   </div>
                 </div>
