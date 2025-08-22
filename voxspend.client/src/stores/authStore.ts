@@ -95,13 +95,13 @@ export const useAuthStore = create<AuthStore>()(
         
         set({
           token,
-          refreshToken,
+          refreshToken: null, // Don't store refresh token in memory anymore
           user: user || state.user,
           isAuthenticated: true,
         });
       },
 
-      // Set token expiry timer for auto-refresh
+      // Set token expiry timer for auto-refresh (8 minutes for 10-minute tokens)
       setTokenExpiryTimer: (token: string) => {
         const state = get();
         state.clearTokenExpiryTimer();
@@ -109,8 +109,8 @@ export const useAuthStore = create<AuthStore>()(
         const expiryTime = getTokenExpiryTime(token);
         if (!expiryTime) return;
         
-        // Refresh 5 minutes before expiry
-        const refreshTime = expiryTime - Date.now() - (5 * 60 * 1000);
+        // Refresh 2 minutes before expiry (8 minutes for 10-minute tokens)
+        const refreshTime = expiryTime - Date.now() - (2 * 60 * 1000);
         
         if (refreshTime > 0) {
           const timer = setTimeout(() => {
@@ -137,7 +137,7 @@ export const useAuthStore = create<AuthStore>()(
           const response = await authService.login(credentials);
           const state = get();
           
-          state.updateTokens(response.token, response.refreshToken, response.user);
+          state.updateTokens(response.token, "", response.user);
           set({ isLoading: false });
         } catch (error) {
           set({ isLoading: false });
@@ -158,19 +158,13 @@ export const useAuthStore = create<AuthStore>()(
         }
       },
 
-      // Refresh tokens
+      // Refresh tokens (now uses HTTP-only cookies)
       refreshTokens: async (): Promise<boolean> => {
-        const { refreshToken } = get();
-        if (!refreshToken) {
-          get().logout();
-          return false;
-        }
-
         try {
-          const response = await authService.refreshToken(refreshToken);
+          const response = await authService.refreshToken();
           const state = get();
           
-          state.updateTokens(response.token, response.refreshToken, response.user);
+          state.updateTokens(response.token, "", response.user);
           return true;
         } catch (error) {
           console.error("Token refresh failed:", error);
@@ -182,10 +176,10 @@ export const useAuthStore = create<AuthStore>()(
       // Check authentication status
       checkAuthStatus: async (): Promise<boolean> => {
         const state = get();
-        const { token, refreshToken } = state;
+        const { token } = state;
 
-        // No tokens available
-        if (!token || !refreshToken) {
+        // No token available
+        if (!token) {
           state.logout(false);
           return false;
         }
@@ -223,6 +217,11 @@ export const useAuthStore = create<AuthStore>()(
         
         // Clear axios headers
         delete apiClient.defaults.headers.common["Authorization"];
+        
+        // Call logout endpoint to clear HTTP-only cookie
+        authService.logout().catch(() => {
+          // Ignore errors on logout
+        });
         
         // Reset state
         set({
@@ -273,7 +272,7 @@ export const useAuthStore = create<AuthStore>()(
           const response = await authService.handleGoogleCallback(code, redirectUri);
           const state = get();
           
-          state.updateTokens(response.token, response.refreshToken, response.user);
+          state.updateTokens(response.token, "", response.user);
           set({ isLoading: false });
         } catch (error) {
           set({ isLoading: false });
@@ -290,16 +289,14 @@ export const useAuthStore = create<AuthStore>()(
       partialize: (state) => ({
         user: state.user,
         token: state.token,
-        refreshToken: state.refreshToken,
+        // Don't persist refresh token anymore
         isAuthenticated: state.isAuthenticated,
       }),
       onRehydrateStorage: () => (state) => {
         // Initialize auth status on app start
-        if (state?.token && state?.refreshToken) {
+        if (state?.token) {
           // Set up axios headers
-          if (state.token) {
-            apiClient.defaults.headers.common["Authorization"] = `Bearer ${state.token}`;
-          }
+          apiClient.defaults.headers.common["Authorization"] = `Bearer ${state.token}`;
           
           // Check auth status in the background
           setTimeout(() => {
@@ -313,7 +310,7 @@ export const useAuthStore = create<AuthStore>()(
 
 // Initialize store on import
 const store = useAuthStore.getState();
-if (store.token && store.refreshToken) {
+if (store.token) {
   // Set up axios headers immediately
   apiClient.defaults.headers.common["Authorization"] = `Bearer ${store.token}`;
   

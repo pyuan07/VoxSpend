@@ -179,12 +179,15 @@ try
     {
         options.AddPolicy("AllowVoxSpendClient", policy =>
         {
-            // For development: Allow all origins
+            // For development: Allow localhost with credentials
             if (builder.Environment.IsDevelopment())
             {
-                policy.AllowAnyOrigin()
+                policy.WithOrigins(
+                          "http://localhost:5173",
+                          "https://localhost:5173")
                       .AllowAnyMethod()
-                      .AllowAnyHeader();
+                      .AllowAnyHeader()
+                      .AllowCredentials();
             }
             else
             {

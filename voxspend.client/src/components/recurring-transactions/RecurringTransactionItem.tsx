@@ -140,7 +140,7 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
         onClick={handleCardClick}
       >
         <CardContent className="p-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div className="flex items-center space-x-3 flex-1 min-w-0">
               {/* Category Icon */}
               <div
@@ -152,11 +152,11 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
               {/* Transaction Details */}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center space-x-2 flex-wrap">
                   <h3 className="font-medium text-gray-900 truncate">
                     {recurringTransaction.name}
                   </h3>
-                  <Badge className={`${statusDisplay.color} flex items-center space-x-1`}>
+                  <Badge className={`${statusDisplay.color} flex items-center space-x-1 text-xs`}>
                     {statusDisplay.icon}
                     <span className="text-xs">{statusDisplay.label}</span>
                   </Badge>
@@ -164,19 +164,22 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
                 <p className="text-sm text-gray-500 truncate">
                   {getPatternDisplay(recurringTransaction.pattern, recurringTransaction.recurrenceInterval)}
                 </p>
-              </div>
-
-              {/* Amount */}
-              <div className="text-right flex-shrink-0">
-                <p className={`font-semibold ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
-                  {isExpense ? '-' : '+'}{formatAmount(recurringTransaction.amount, recurringTransaction.currency)}
+                <p className="text-xs text-gray-400">
+                  {recurringTransaction.categoryName || t('unknown')}
                 </p>
-                {showNextExecution && recurringTransaction.nextExecutionDate && (
-                  <p className="text-xs text-gray-500">
-                    {format(new Date(recurringTransaction.nextExecutionDate), 'MMM dd')}
-                  </p>
-                )}
               </div>
+            </div>
+
+            {/* Amount - Stack on mobile */}
+            <div className="text-right flex-shrink-0">
+              <p className={`font-semibold text-sm sm:text-base ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
+                {isExpense ? '-' : '+'}{formatAmount(recurringTransaction.amount, recurringTransaction.currency)}
+              </p>
+              {showNextExecution && recurringTransaction.nextExecutionDate && (
+                <p className="text-xs text-gray-500">
+                  {format(new Date(recurringTransaction.nextExecutionDate), 'MMM dd')}
+                </p>
+              )}
             </div>
           </div>
         </CardContent>
@@ -190,11 +193,12 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
       onClick={handleCardClick}
     >
       <CardContent className="p-4">
-        <div className="flex items-start justify-between">
+        {/* Mobile-first layout */}
+        <div className="space-y-4 sm:space-y-0 sm:flex sm:items-start sm:justify-between">
           <div className="flex items-start space-x-4 flex-1">
             {/* Category Icon */}
             <div
-              className="w-12 h-12 rounded-full flex items-center justify-center text-white text-lg font-semibold flex-shrink-0"
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-white text-lg font-semibold flex-shrink-0"
               style={{ backgroundColor: recurringTransaction.categoryName ? '#6B7280' : '#9CA3AF' }}
             >
               {renderCategoryIcon('', recurringTransaction.categoryName || '')}
@@ -202,43 +206,44 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
             {/* Transaction Details */}
             <div className="flex-1 min-w-0">
-              <div className="flex items-center space-x-2 mb-1">
+              <div className="flex items-center space-x-2 mb-1 flex-wrap">
                 <h3 className="font-semibold text-gray-900 truncate">
                   {recurringTransaction.name}
                 </h3>
                 <Badge className={`${statusDisplay.color} flex items-center space-x-1`}>
                   {statusDisplay.icon}
-                  <span className="text-sm">{statusDisplay.label}</span>
+                  <span className="text-xs sm:text-sm">{statusDisplay.label}</span>
                 </Badge>
               </div>
 
-              <p className="text-gray-600 mb-1 line-clamp-2">
+              <p className="text-gray-600 mb-1 line-clamp-2 text-sm">
                 {recurringTransaction.description}
               </p>
 
-              <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
+              {/* Category display - mobile friendly */}
+              <p className="text-sm text-gray-500 mb-2">
+                <span className="font-medium">{t('category')}:</span> {recurringTransaction.categoryName || t('unknown')}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm text-gray-500">
                 <div className="flex items-center space-x-1">
-                  <RotateCcw className="w-4 h-4" />
+                  <RotateCcw className="w-3 h-3 sm:w-4 sm:h-4" />
                   <span>{getPatternDisplay(recurringTransaction.pattern, recurringTransaction.recurrenceInterval)}</span>
                 </div>
 
                 {showNextExecution && recurringTransaction.nextExecutionDate && (
                   <div className="flex items-center space-x-1">
-                    <Calendar className="w-4 h-4" />
-                    <span>
-                      {t('nextExecution')}: {' '}
-                      {format(new Date(recurringTransaction.nextExecutionDate), 'MMM dd, yyyy')}
-                    </span>
+                    <Calendar className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <span className="hidden sm:inline">{t('nextExecution')}: </span>
+                    <span>{format(new Date(recurringTransaction.nextExecutionDate), 'MMM dd, yyyy')}</span>
                   </div>
                 )}
 
                 {showLastExecution && recurringTransaction.lastExecutedDate && (
                   <div className="flex items-center space-x-1">
-                    <Clock className="w-4 h-4" />
-                    <span>
-                      {t('lastExecution')}: {' '}
-                      {format(new Date(recurringTransaction.lastExecutedDate), 'MMM dd, yyyy')}
-                    </span>
+                    <Clock className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <span className="hidden sm:inline">{t('lastExecution')}: </span>
+                    <span>{format(new Date(recurringTransaction.lastExecutedDate), 'MMM dd, yyyy')}</span>
                   </div>
                 )}
 
@@ -251,7 +256,7 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
               {recurringTransaction.requiresApproval && (
                 <div className="mt-2">
-                  <Badge variant="outline" className="text-orange-600 border-orange-600">
+                  <Badge variant="outline" className="text-orange-600 border-orange-600 text-xs">
                     <AlertCircle className="w-3 h-3 mr-1" />
                     {t('requiresApproval')}
                   </Badge>
@@ -260,14 +265,11 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
             </div>
           </div>
 
-          {/* Amount and Actions */}
-          <div className="flex flex-col items-end space-y-3">
-            <div className="text-right">
-              <p className={`text-2xl font-bold ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
+          {/* Amount and Actions - Mobile responsive */}
+          <div className="flex justify-between items-center sm:flex-col sm:items-end sm:space-y-3">
+            <div className="text-left sm:text-right">
+              <p className={`text-xl sm:text-2xl font-bold ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
                 {isExpense ? '-' : '+'}{formatAmount(recurringTransaction.amount, recurringTransaction.currency)}
-              </p>
-              <p className="text-sm text-gray-500">
-                {recurringTransaction.categoryName || t('unknown')}
               </p>
             </div>
 
@@ -279,17 +281,17 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
                     variant="outline"
                     size="sm"
                     onClick={handlePauseResume}
-                    className="flex items-center space-x-1"
+                    className="flex items-center space-x-1 text-xs sm:text-sm"
                   >
                     {recurringTransaction.status === RecurringTransactionStatus.Active ? (
                       <>
-                        <Pause className="w-4 h-4" />
-                        <span>{t('pause')}</span>
+                        <Pause className="w-3 h-3 sm:w-4 sm:h-4" />
+                        <span className="hidden sm:inline">{t('pause')}</span>
                       </>
                     ) : (
                       <>
-                        <Play className="w-4 h-4" />
-                        <span>{t('resume')}</span>
+                        <Play className="w-3 h-3 sm:w-4 sm:h-4" />
+                        <span className="hidden sm:inline">{t('resume')}</span>
                       </>
                     )}
                   </Button>

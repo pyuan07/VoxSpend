@@ -13,7 +13,7 @@ const apiClient = axios.create({
     "Content-Type": "application/json",
   },
   timeout: REQUEST_TIMEOUT,
-  withCredentials: isDevelopment,
+  withCredentials: true, // Enable credentials for HTTP-only cookies
 });
 
 // Flag to prevent multiple refresh attempts
