@@ -191,9 +191,9 @@ try
             }
             else
             {
-                // For production: Restrict to specific origins
-                policy.WithOrigins(
-                          "https://your-production-domain.com") // Add your production domain
+                // For production: Get frontend URL from environment
+                var frontendUrl = builder.Configuration["FRONTEND_URL"] ?? "https://voxspend.vercel.app";
+                policy.WithOrigins(frontendUrl)
                       .AllowAnyMethod()
                       .AllowAnyHeader()
                       .AllowCredentials();
@@ -237,6 +237,14 @@ try
     });
 
     var app = builder.Build();
+
+    // Ensure database is created and seed demo data
+    using (var scope = app.Services.CreateScope())
+    {
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await context.Database.EnsureCreatedAsync();
+        await SeedData.SeedDemoDataAsync(context);
+    }
 
     app.UseDefaultFiles();
     app.UseStaticFiles();
