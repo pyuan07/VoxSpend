@@ -529,7 +529,7 @@ const resources = {
       executionHistory: "Execution History",
       executionCount: "Executions",
       every: "Every",
-      months: "months",
+      monthsUnit: "months",
       days: "days",
       
       // Confirmation dialogs
@@ -551,7 +551,6 @@ const resources = {
       transferTransaction: "Transfer Transaction",
       crossCurrencyTransaction: "Cross-Currency Transaction",
       transactionCurrency: "Transaction Currency",
-      accountCurrency: "Account Currency",
       exchangeRate: "Exchange Rate",
       cannotModify: "Cannot be modified",
       from: "from",
@@ -871,7 +870,6 @@ const resources = {
       accountName: "账户名称",
       accountType: "账户类型",
       accountBalance: "账户余额",
-      accountCurrency: "账户货币",
       accountColor: "账户颜色",
       accountDescription: "账户描述",
       setAsDefault: "设为默认",
@@ -1140,7 +1138,7 @@ const resources = {
       executionHistory: "执行历史",
       executionCount: "执行次数",
       every: "每",
-      months: "个月",
+      monthsUnit: "个月",
       days: "天",
       
       // Confirmation dialogs
@@ -1162,7 +1160,6 @@ const resources = {
       transferTransaction: "转账交易",
       crossCurrencyTransaction: "跨币种交易",
       transactionCurrency: "交易币种",
-      accountCurrency: "账户币种",
       exchangeRate: "汇率",
       cannotModify: "无法修改",
       from: "来自",
@@ -1751,7 +1748,7 @@ const resources = {
       executionHistory: "執行歷史",
       executionCount: "執行次數",
       every: "每",
-      months: "個月",
+      monthsUnit: "個月",
       days: "天",
       
       // Confirmation dialogs
@@ -1773,7 +1770,6 @@ const resources = {
       transferTransaction: "轉帳交易",
       crossCurrencyTransaction: "跨幣種交易",
       transactionCurrency: "交易幣種",
-      accountCurrency: "帳戶幣種",
       exchangeRate: "匯率",
       cannotModify: "無法修改",
       from: "來自",
