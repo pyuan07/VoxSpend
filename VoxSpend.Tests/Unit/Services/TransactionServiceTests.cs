@@ -27,11 +27,20 @@ public class TransactionServiceTests : TestBase
         _categoryServiceMock = TestMockFactory.CreateCategoryServiceMock();
         _tagServiceMock = TestMockFactory.CreateTagServiceMock();
 
+        // Create additional required mocks
+        var accountServiceMock = new Mock<IAccountService>();
+        var currencyRateServiceMock = new Mock<ICurrencyRateService>();
+        var userServiceMock = new Mock<IUserService>();
+        var mapperMock = new Mock<IMapper>();
+
         _transactionService = new TransactionService(
             _transactionRepositoryMock.Object,
             _categoryServiceMock.Object,
             _tagServiceMock.Object,
-            Mapper);
+            accountServiceMock.Object,
+            mapperMock.Object,
+            currencyRateServiceMock.Object,
+            userServiceMock.Object);
     }
 
     [Test]
