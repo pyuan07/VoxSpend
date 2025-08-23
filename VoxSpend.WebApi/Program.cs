@@ -52,6 +52,7 @@ try
                 maxRetryCount: 3,
                 maxRetryDelay: TimeSpan.FromSeconds(5),
                 errorCodesToAdd: null);
+            npgsqlOptions.CommandTimeout(120); // Set command timeout to 2 minutes
         }));
 
 
@@ -70,8 +71,12 @@ try
         config.AddMaps(Assembly.GetAssembly(typeof(BudgetMappingProfile)));
         config.AddMaps(Assembly.GetAssembly(typeof(TagMappingProfile)));
         config.AddMaps(Assembly.GetAssembly(typeof(AccountMappingProfile)));
-        config.AddMaps(Assembly.GetAssembly(typeof(RecurringTransactionMappingProfile)));
-
+        
+        // Conditionally add RecurringTransaction mapping profile
+        if (builder.Configuration.GetValue<bool>("FeatureFlags:EnableRecurringTransactions", false))
+        {
+            config.AddMaps(Assembly.GetAssembly(typeof(RecurringTransactionMappingProfile)));
+        }
     });
 
     // Configure Authentication
@@ -108,8 +113,12 @@ try
     builder.Services.AddScoped<IBudgetRepository, BudgetRepository>();
     builder.Services.AddScoped<IAccountRepository, AccountRepository>();
     builder.Services.AddScoped<IRepository<ExchangeRate>, Repository<ExchangeRate>>();
-    builder.Services.AddScoped<IRecurringTransactionRepository, RecurringTransactionRepository>();
-    builder.Services.AddScoped<IRecurringTransactionExecutionRepository, RecurringTransactionExecutionRepository>();
+    // Conditionally register RecurringTransaction repositories
+    if (builder.Configuration.GetValue<bool>("FeatureFlags:EnableRecurringTransactions", false))
+    {
+        builder.Services.AddScoped<IRecurringTransactionRepository, RecurringTransactionRepository>();
+        builder.Services.AddScoped<IRecurringTransactionExecutionRepository, RecurringTransactionExecutionRepository>();
+    }
 
 
     // Register services
@@ -123,11 +132,15 @@ try
     builder.Services.AddScoped<IAccountService, AccountService>();
     builder.Services.AddScoped<ICurrencyRateService, CurrencyRateService>();
     builder.Services.AddScoped<ITransferService, TransferService>();
-    builder.Services.AddScoped<IRecurringTransactionService, RecurringTransactionService>();
+    // Conditionally register RecurringTransaction service and background service
+    if (builder.Configuration.GetValue<bool>("FeatureFlags:EnableRecurringTransactions", false))
+    {
+        builder.Services.AddScoped<IRecurringTransactionService, RecurringTransactionService>();
+        builder.Services.AddHostedService<RecurringTransactionBackgroundService>();
+    }
     
     // Register background services
     builder.Services.AddHostedService<ExchangeRateBackgroundService>();
-    builder.Services.AddHostedService<RecurringTransactionBackgroundService>();
 
     builder.Services.AddScoped<IAiService, OpenRouterService>();
     

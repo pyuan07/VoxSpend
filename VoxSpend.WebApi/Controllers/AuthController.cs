@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using System.Security.Claims;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
@@ -32,8 +34,25 @@ namespace VoxSpend.WebApi.Controllers
                 return BadRequest(ApiResponse.IsError("Passwords do not match"));
             }
 
-            var result = await _authService.RegisterUserAsync(registerUserDto);
-            return Ok(ApiResponse.IsSuccess("User Registered Successfully!"));
+            try
+            {
+                var result = await _authService.RegisterUserAsync(registerUserDto);
+                return Ok(ApiResponse.IsSuccess("User Registered Successfully!"));
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException pgEx && pgEx.SqlState == "23505")
+            {
+                // Handle duplicate key constraint violation (likely from timeout/retry scenario)
+                if (pgEx.ConstraintName == "PK_Users")
+                {
+                    return Conflict(ApiResponse.IsError("User registration is already in progress or user already exists"));
+                }
+                else if (pgEx.TableName == "Users")
+                {
+                    // Could be email or username unique constraint
+                    return Conflict(ApiResponse.IsError("Email or username is already taken"));
+                }
+                throw; // Re-throw if it's a different constraint
+            }
         }
         
         /// <summary>
