@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Loader2Icon, XIcon, MicIcon, CheckIcon, ArrowLeftIcon, RotateCcwIcon, PlayIcon, PauseIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useVoiceStore } from "@/stores/voiceStore";
 import { CreateTransactionRequest } from "../../../types";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   onTransactionsExtracted,
   onCancel
 }) => {
+  const { t } = useTranslation();
   // Single ref object for all recording-related flags
   const recordingState = useRef({
     normalStop: false,
@@ -229,7 +231,7 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
             <div className="flex items-center">
               <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse mr-2 flex-shrink-0"></div>
               <span className="text-blue-700 font-medium text-sm sm:text-base">
-                Recording... {formatTime(recordingTime)}
+                {t('recordingInProgress')} {formatTime(recordingTime)}
               </span>
             </div>
             <div className="flex space-x-2">
@@ -317,7 +319,7 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
           <div className="flex items-center justify-center">
             <Loader2Icon className="h-5 w-5 animate-spin mr-3 text-blue-600" />
             <span className="text-blue-700 font-medium text-sm sm:text-base">
-              Processing voice input...
+              {t('processingVoiceInput')}
             </span>
           </div>
         </div>

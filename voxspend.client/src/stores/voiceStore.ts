@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { CreateTransactionRequest } from "../types";
 import { handleApiError } from "../services/api";
 import { voiceService } from "../services/api";
+import { VoiceErrorHandler } from "../utils/voiceErrorHandler";
 
 interface VoiceState {
   // Recording state
@@ -61,23 +62,37 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         } 
       }).catch((err) => {
         console.error("Microphone access error:", err);
-        // Convert browser permission errors to more user-friendly messages
-        if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
-          throw new Error("Microphone access denied. Please allow microphone access in your browser settings.");
-        } else if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
-          throw new Error("No microphone found. Please connect a microphone and try again.");
-        }
-        throw err;
+        throw new Error(VoiceErrorHandler.getMicrophoneError(err));
       });
       
       console.log("Microphone access granted, setting up recorder...");
       
-      // Setup media recorder - use audio/webm MIME type for better browser compatibility
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm') 
-        ? 'audio/webm' 
-        : 'audio/ogg; codecs=opus';
+      // Setup media recorder with better browser compatibility
+      const getSupportedMimeType = () => {
+        const types = [
+          'audio/webm; codecs=opus',
+          'audio/webm',
+          'audio/ogg; codecs=opus',
+          'audio/mp4; codecs=mp4a.40.2',
+          'audio/mpeg',
+          'audio/wav'
+        ];
+        
+        for (const type of types) {
+          if (MediaRecorder.isTypeSupported(type)) {
+            console.log(`Using supported MIME type: ${type}`);
+            return type;
+          }
+        }
+        
+        // Fallback - let the browser decide
+        console.warn('No preferred MIME types supported, using browser default');
+        return '';
+      };
       
-      const mediaRecorder = new MediaRecorder(stream, { mimeType });
+      const mimeType = getSupportedMimeType();
+      
+      const mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
       const audioChunks: Blob[] = [];
       
       mediaRecorder.ondataavailable = (event) => {
@@ -90,7 +105,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       // Register error handler
       mediaRecorder.onerror = (event) => {
         console.error("MediaRecorder error:", event);
-        set({ error: "An error occurred during recording. Please try again." });
+        set({ error: VoiceErrorHandler.getRecordingError() });
       };
       
       // Start recording - collect data every second to ensure we get data even on quick recordings
@@ -118,7 +133,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       set({ 
         error: error instanceof Error 
           ? error.message 
-          : "Failed to access microphone. Please check permissions."
+          : VoiceErrorHandler.getMicrophoneError(new Error("Unknown microphone error"))
       });
       throw error; // Re-throw to allow components to handle the error
     }
@@ -164,7 +179,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       console.error("Error stopping MediaRecorder:", error);
       set({ 
         isRecording: false,
-        error: "Error stopping recorder. Please try again."
+        error: VoiceErrorHandler.getRecordingError(error instanceof Error ? error : undefined)
       });
     }
   },
@@ -220,13 +235,13 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     
     if (!audioBlob) {
       console.error("No audio blob available for processing", new Error().stack);
-      set({ error: "No recorded audio available. Please try recording again." });
+      set({ error: VoiceErrorHandler.getAudioValidationError(null) });
       return [];
     }
     
     if (audioBlob.size < 100) {
       console.error("Audio blob is too small to process", audioBlob.size);
-      set({ error: "Recording is too short or empty. Please try speaking clearly and recording again." });
+      set({ error: VoiceErrorHandler.getAudioValidationError(audioBlob) });
       return [];
     }
     
@@ -251,14 +266,8 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       const errorMessage = handleApiError(error);
       console.error("Error extracting transactions:", error);
       
-      // Check for specific error messages to provide better feedback
-      let userMessage = errorMessage;
-      if (errorMessage.includes("Could not understand")) {
-        userMessage = "Could not understand the recording. Please speak clearly and try again.";
-      }
-      else{
-        userMessage = errorMessage;
-      }
+      // Use localized error messages
+      const userMessage = VoiceErrorHandler.getProcessingError(errorMessage);
       
       set({ 
         error: userMessage,

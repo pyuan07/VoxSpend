@@ -191,9 +191,15 @@ try
             }
             else
             {
-                // For production: Get frontend URL from environment
-                var frontendUrl = builder.Configuration["FRONTEND_URL"] ?? "https://voxspend.vercel.app";
-                policy.WithOrigins(frontendUrl)
+                // For production: Allow multiple frontend origins
+                var frontendUrls = new[]
+                {
+                    builder.Configuration["FRONTEND_URL"] ?? "https://voxspend.vercel.app",
+                    "https://voxspend-demo.vercel.app", // Additional Vercel domains
+                    "https://*.vercel.app" // Vercel preview deployments
+                };
+                
+                policy.WithOrigins(frontendUrls.Where(url => !string.IsNullOrEmpty(url)).ToArray())
                       .AllowAnyMethod()
                       .AllowAnyHeader()
                       .AllowCredentials();

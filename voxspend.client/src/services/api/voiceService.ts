@@ -20,11 +20,25 @@ class VoiceService {
         formData.append('language', language);
       }
       
+      // Calculate timeout based on audio length and size
+      const calculateTimeout = (audioBlob: Blob): number => {
+        const baseSizeKB = audioBlob.size / 1024;
+        const baseTimeout = 30000; // 30 seconds base timeout
+        const sizeMultiplier = Math.max(1, Math.ceil(baseSizeKB / 100)); // +30s per 100KB
+        const calculatedTimeout = baseTimeout + (sizeMultiplier * 30000);
+        
+        // Ensure timeout is between 30s and 3 minutes
+        const timeout = Math.min(Math.max(calculatedTimeout, 30000), 180000);
+        
+        console.log(`Audio size: ${baseSizeKB.toFixed(2)}KB, Calculated timeout: ${timeout/1000}s`);
+        return timeout;
+      };
+      
       const response = await apiClient.post('/voice/voice-to-transaction', formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         },
-        timeout: 60000 //1min timeout (as it include voice-to-text and ai)
+        timeout: calculateTimeout(audioBlob)
       });
       
       return response.data || [];
@@ -52,10 +66,25 @@ class VoiceService {
         url += `?${params.toString()}`;
       }
       
+      // Calculate timeout based on audio size (transcription only, faster than full processing)
+      const calculateTranscriptionTimeout = (audioBlob: Blob): number => {
+        const baseSizeKB = audioBlob.size / 1024;
+        const baseTimeout = 15000; // 15 seconds base timeout
+        const sizeMultiplier = Math.max(1, Math.ceil(baseSizeKB / 100)); // +15s per 100KB
+        const calculatedTimeout = baseTimeout + (sizeMultiplier * 15000);
+        
+        // Ensure timeout is between 15s and 90s for transcription
+        const timeout = Math.min(Math.max(calculatedTimeout, 15000), 90000);
+        
+        console.log(`Transcription audio size: ${baseSizeKB.toFixed(2)}KB, Timeout: ${timeout/1000}s`);
+        return timeout;
+      };
+      
       const response = await apiClient.post(url, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
-        }
+        },
+        timeout: calculateTranscriptionTimeout(audioBlob)
       });
       
       return response.data || '';
