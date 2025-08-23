@@ -14,6 +14,14 @@ public class RecurringTransactionRepository : Repository<RecurringTransaction>, 
     {
     }
 
+    public override async Task<RecurringTransaction?> GetByIdAsync(object id)
+    {
+        return await _dbSet
+            .Include(rt => rt.Category)
+            .Include(rt => rt.Account)
+            .FirstOrDefaultAsync(rt => rt.Id.Equals(id));
+    }
+
     public async Task<IEnumerable<RecurringTransaction>> GetUserRecurringTransactionsAsync(Guid userId, RecurringTransactionStatus? status = null, int skip = 0, int take = 50)
     {
         var query = _dbSet

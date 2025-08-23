@@ -15,7 +15,7 @@ import { DateRange } from "react-day-picker";
 import { dateRangeToFilterParams } from "@/lib/dateUtils";
 import { formatCurrency } from "@/lib/formatters";
 import { parseDate } from "@/lib/dateUtils";
-import { renderCategoryIcon } from "../../lib/categorySymbolMapping";
+import { renderIcon } from "../../lib/iconRenderer";
 import { TagList } from "@/components/ui/tag-badge";
 import { formatCrossCurrencyDisplay } from "../../lib/currencyDisplay";
 
@@ -83,7 +83,7 @@ const TransactionListItem = ({
           className="w-12 h-12 rounded-full flex items-center justify-center text-white"
           style={{ backgroundColor: transaction.categoryColor || '#e5e7eb' }}
         >
-          {renderCategoryIcon(transaction.categoryName, transaction.type, "w-6 h-6 text-white")}
+          {renderIcon(transaction.categoryIcon, transaction.type, "w-6 h-6 text-white")}
         </div>
 
         {/* Description and category */}

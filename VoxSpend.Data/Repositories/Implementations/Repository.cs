@@ -24,7 +24,7 @@ namespace VoxSpend.Data.Repositories.Implementations
             _dbSet = _dbContext.Set<T>();
         }
 
-        public async Task<T> GetByIdAsync(object id)
+        public virtual async Task<T> GetByIdAsync(object id)
         {
             return await _dbSet.FindAsync(id);
         }

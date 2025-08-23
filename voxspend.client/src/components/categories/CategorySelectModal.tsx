@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { renderCategoryIcon } from "../../lib/categorySymbolMapping";
+import { renderIcon } from "../../lib/iconRenderer";
 import { 
   Dialog, 
   DialogContent, 
@@ -144,7 +144,7 @@ const CategorySelectModal = ({
 
   // Get icon component using Lucide React icons
   const getCategoryIcon = (category: Category) => {
-    return renderCategoryIcon(category.name, category.type, "h-4 w-4");
+    return renderIcon(category.icon, category.type, "h-4 w-4");
   };
 
   // Loading state

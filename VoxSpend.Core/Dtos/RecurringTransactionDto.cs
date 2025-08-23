@@ -18,16 +18,20 @@ public class RecurringTransactionDto
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public CurrencyCode Currency { get; set; }
     
-    [JsonConverter(typeof(JsonStringEnumConverter))]
+    // Changed: Remove JsonConverter to return as integer like regular transactions
     public TransactionType Type { get; set; }
     
     public int CategoryId { get; set; }
     public string? CategoryName { get; set; }
     
+    // Added: Category details to match regular transactions
+    public string CategoryIcon { get; set; } = string.Empty;
+    public string CategoryColor { get; set; } = string.Empty;
+    public string CategorySymbol { get; set; } = string.Empty;
+    
     public int AccountId { get; set; }
     public string? AccountName { get; set; }
     
-    [JsonConverter(typeof(JsonStringEnumConverter))]
     public RecurrencePattern Pattern { get; set; }
     
     public int RecurrenceInterval { get; set; }
@@ -41,7 +45,6 @@ public class RecurringTransactionDto
     public bool RequiresApproval { get; set; }
     public int DaysBeforeNotification { get; set; }
     
-    [JsonConverter(typeof(JsonStringEnumConverter))]
     public RecurringTransactionStatus Status { get; set; }
     
     public DateTimeOffset? LastExecutedDate { get; set; }
