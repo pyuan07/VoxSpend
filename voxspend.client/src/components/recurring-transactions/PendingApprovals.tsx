@@ -38,7 +38,7 @@ import {
   Eye,
 } from 'lucide-react';
 import { formatCrossCurrencyDisplay } from '../../lib/currencyDisplay';
-import { renderCategoryIcon } from '../../lib/categorySymbolMapping';
+import { renderIcon } from '../../lib/iconRenderer';
 
 interface PendingApprovalsProps {
   className?: string;
@@ -185,8 +185,8 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
   };
 
   const formatAmount = (amount: number, currency: string) => {
-    const display = formatCrossCurrencyDisplay(amount, currency, currency, amount, 1);
-    return typeof display === 'string' ? display : display.displayAmount;
+    const display = formatCrossCurrencyDisplay(amount, currency, null, null, null);
+    return display.primary;
   };
 
   if (error) {
@@ -295,7 +295,7 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
                           style={{ backgroundColor: '#f59e0b' }}
                         >
                           {execution.recurringTransaction?.categoryName
-                            ? renderCategoryIcon('', execution.recurringTransaction.categoryName)
+                            ? renderIcon(execution.recurringTransaction.categoryIcon || '', execution.recurringTransaction.type || 0, 'w-6 h-6')
                             : <DollarSign className="w-6 h-6" />
                           }
                         </div>

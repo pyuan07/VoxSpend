@@ -11,7 +11,7 @@ import {
   RecurrencePattern,
   TransactionType,
 } from '../../types';
-import { renderCategoryIcon } from '../../lib/categorySymbolMapping';
+import { renderIcon } from '../../lib/iconRenderer';
 import { Card, CardContent } from '../ui/card';
 import { Badge } from '../ui/badge';
 import { formatCrossCurrencyDisplay } from '../../lib/currencyDisplay';
@@ -68,17 +68,23 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
           icon: <Pause className="w-3 h-3" />,
           label: t('paused'),
         };
-      case RecurringTransactionStatus.Completed:
+      case RecurringTransactionStatus.Expired:
         return {
-          color: 'bg-blue-100 text-blue-800 hover:bg-blue-200',
-          icon: <CheckCircle className="w-3 h-3" />,
-          label: t('completed'),
+          color: 'bg-orange-100 text-orange-800 hover:bg-orange-200',
+          icon: <AlertCircle className="w-3 h-3" />,
+          label: t('expired'),
         };
       case RecurringTransactionStatus.Cancelled:
         return {
           color: 'bg-red-100 text-red-800 hover:bg-red-200',
           icon: <XCircle className="w-3 h-3" />,
           label: t('cancelled'),
+        };
+      case RecurringTransactionStatus.Completed:
+        return {
+          color: 'bg-blue-100 text-blue-800 hover:bg-blue-200',
+          icon: <CheckCircle className="w-3 h-3" />,
+          label: t('completed'),
         };
       default:
         return {
@@ -111,8 +117,8 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
   // Helper function to format currency amount
   const formatAmount = (amount: number, currency: string) => {
-    const display = formatCrossCurrencyDisplay(amount, currency, currency, amount, 1);
-    return typeof display === 'string' ? display : display.displayAmount;
+    const display = formatCrossCurrencyDisplay(amount, currency, null, null, null);
+    return display.primary;
   };
 
   const statusDisplay = getStatusDisplay(recurringTransaction.status);
@@ -145,9 +151,9 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
               {/* Category Icon */}
               <div
                 className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-semibold flex-shrink-0"
-                style={{ backgroundColor: recurringTransaction.categoryName ? '#6B7280' : '#9CA3AF' }}
+                style={{ backgroundColor: recurringTransaction.categoryColor ?? '#9CA3AF' }}
               >
-                {renderCategoryIcon('', recurringTransaction.categoryName || '')}
+                {renderIcon(recurringTransaction.categoryIcon ?? '', recurringTransaction.type, 'w-4 h-4')}
               </div>
 
               {/* Transaction Details */}
@@ -199,9 +205,9 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
             {/* Category Icon */}
             <div
               className="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center text-white text-lg font-semibold flex-shrink-0"
-              style={{ backgroundColor: recurringTransaction.categoryName ? '#6B7280' : '#9CA3AF' }}
+              style={{ backgroundColor: recurringTransaction.categoryColor ?? '#9CA3AF' }}
             >
-              {renderCategoryIcon('', recurringTransaction.categoryName || '')}
+              {renderIcon(recurringTransaction.categoryIcon ?? '', recurringTransaction.type, 'w-6 h-6')}
             </div>
 
             {/* Transaction Details */}

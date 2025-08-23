@@ -20,6 +20,12 @@ public class RecurringTransactionMappingProfile : BaseMappingProfile
         CreateMap<RecurringTransaction, RecurringTransactionDto>()
             .ForMember(dest => dest.CategoryName, opt =>
                 opt.MapFrom(src => src.Category != null ? src.Category.Name : null))
+            .ForMember(dest => dest.CategoryIcon, opt =>
+                opt.MapFrom(src => src.Category != null ? src.Category.Icon : string.Empty))
+            .ForMember(dest => dest.CategoryColor, opt =>
+                opt.MapFrom(src => src.Category != null ? src.Category.Color : string.Empty))
+            .ForMember(dest => dest.CategorySymbol, opt =>
+                opt.MapFrom(src => src.Category != null ? src.Category.Symbol : string.Empty))
             .ForMember(dest => dest.AccountName, opt =>
                 opt.MapFrom(src => src.Account != null ? src.Account.Name : null));
 

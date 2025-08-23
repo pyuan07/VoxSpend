@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { renderCategoryIcon, getCategoryIconWithFallback } from './categorySymbolMapping';
+import { renderIcon } from './iconRenderer';
 import {
   ShoppingBagIcon,
   HomeIcon,
@@ -15,61 +15,62 @@ import {
 } from "@heroicons/react/24/outline";
 
 /**
- * Get icon component for a category based on its name
- * @param categoryName - The name of the category
+ * Get icon component for a category based on its icon name
+ * @param iconName - The icon name from database (e.g., "utensils", "car-front")
  * @param type - Transaction type (0 = expense, 1 = income)
  * @param iconSet - Which icon set to use ('heroicons' or 'lucide')
  * @returns Icon component
  */
 export const getCategoryIcon = (
-  categoryName?: string, 
+  iconName?: string, 
   type?: number,
   iconSet: 'heroicons' | 'lucide' = 'lucide'
 ) => {
   // For backward compatibility, still support heroicons
   if (iconSet === 'heroicons') {
-    if (!categoryName) return CurrencyDollarIcon;
+    if (!iconName) return CurrencyDollarIcon;
     
-    const name = categoryName.toLowerCase();
-    if (name.includes('food') || name.includes('dining') || name.includes('coffee')) return ShoppingBagIcon;
-    if (name.includes('transport') || name.includes('gas')) return TruckIcon;
-    if (name.includes('housing') || name.includes('rent')) return HomeIcon;
+    const name = iconName.toLowerCase();
+    if (name.includes('food') || name.includes('dining') || name.includes('utensils')) return ShoppingBagIcon;
+    if (name.includes('transport') || name.includes('car') || name.includes('vehicle')) return TruckIcon;
+    if (name.includes('house') || name.includes('home') || name.includes('rent')) return HomeIcon;
     if (name.includes('utilities') || name.includes('internet')) return WifiIcon;
     if (name.includes('card') || name.includes('payment')) return CreditCardIcon;
-    if (name.includes('salary') || name.includes('income')) return CurrencyDollarIcon;
+    if (name.includes('salary') || name.includes('income') || name.includes('dollar')) return CurrencyDollarIcon;
     return ShoppingBagIcon;
   }
   
-  // Use standardized Lucide icon mapping
-  return getCategoryIconWithFallback(categoryName || '', type || 0);
+  // Use standardized Lucide icon mapping - return the icon component directly
+  // This is now a simplified approach since renderIcon handles the mapping
+  return null; // Let the caller use renderIcon directly for better control
 };
 
 /**
  * Get icon component as React element for category display
- * @param categoryName - The name of the category  
+ * @param iconName - The icon name from database (e.g., "utensils", "car-front")
  * @param type - Transaction type (0 = expense, 1 = income)
  * @param className - CSS classes to apply to icon
  * @returns React icon element
  */
 export const getCategoryIconElement = (
-  categoryName?: string, 
+  iconName?: string, 
   type?: number,
   className: string = "h-6 w-6"
 ): React.ReactElement => {
-  // Use the standardized renderCategoryIcon function
-  return renderCategoryIcon(categoryName || '', type || 0, className);
+  // Use the new renderIcon function
+  return renderIcon(iconName || '', type || 0, className);
 };
 
 /**
  * Get icon with circular background (like CategorySelectModal style)
- * @param categoryName - The name of the category  
+ * @param iconName - The icon name from database (e.g., "utensils", "car-front")
  * @param type - Transaction type (0 = expense, 1 = income)
  * @param categoryColor - Category color (hex)
  * @param iconClassName - CSS classes for the icon
  * @returns React element with circular background
  */
 export const getCategoryIconWithCircle = (
-  categoryName?: string, 
+  iconName?: string, 
   type?: number,
   categoryColor?: string,
   iconClassName: string = "h-4 w-4"
@@ -81,7 +82,7 @@ export const getCategoryIconWithCircle = (
       className="w-8 h-8 rounded-full flex items-center justify-center text-white"
       style={{ backgroundColor }}
     >
-      {renderCategoryIcon(categoryName || '', type || 0, `${iconClassName} text-white`)}
+      {renderIcon(iconName || '', type || 0, `${iconClassName} text-white`)}
     </div>
   );
 };

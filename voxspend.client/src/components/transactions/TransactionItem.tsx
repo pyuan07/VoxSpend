@@ -6,7 +6,7 @@
 import React from 'react';
 import { format } from 'date-fns';
 import { Transaction, TransactionType } from '../../types';
-import { renderCategoryIcon } from '../../lib/categorySymbolMapping';
+import { renderIcon } from '../../lib/iconRenderer';
 import { Card, CardContent } from '../ui/card';
 import { TagList } from '../ui/tag-badge';
 import { formatCrossCurrencyDisplay } from '../../lib/currencyDisplay';
@@ -86,7 +86,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
         className="w-8 h-8 rounded-full flex items-center justify-center text-white"
         style={{ backgroundColor: transaction.categoryColor || '#e5e7eb' }}
       >
-        {renderCategoryIcon(transaction.categoryName, transaction.type, `${size} text-white`)}
+        {renderIcon(transaction.categoryIcon, transaction.type, `${size} text-white`)}
       </div>
     );
   };

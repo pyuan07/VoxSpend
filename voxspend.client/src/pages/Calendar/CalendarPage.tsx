@@ -10,7 +10,7 @@ import TransactionDetail from '@/components/transactions/TransactionDetail';
 import EditTransactionModal from '@/components/transactions/EditTransactionModal';
 import { useCurrency } from '@/hooks/useCurrency';
 import { useTransactionModals } from '@/hooks/useTransactionModals';
-import { renderCategoryIcon } from '@/lib/categorySymbolMapping';
+import { renderIcon } from '@/lib/iconRenderer';
 import { TagList } from '@/components/ui/tag-badge';
 
 interface DayData {
@@ -308,7 +308,7 @@ const CalendarPage: React.FC = () => {
                         className="w-8 h-8 rounded-full flex items-center justify-center text-white"
                         style={{ backgroundColor: transaction.categoryColor || '#e5e7eb' }}
                       >
-                        {renderCategoryIcon(transaction.categoryName, transaction.type, "w-4 h-4 text-white")}
+                        {renderIcon(transaction.categoryIcon, transaction.type, "w-4 h-4 text-white")}
                       </div>
                       <div>
                         <div className="text-sm font-medium text-foreground">

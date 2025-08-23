@@ -454,8 +454,9 @@ export enum RecurrencePattern {
 export enum RecurringTransactionStatus {
   Active = 0,
   Paused = 1,
-  Completed = 2,
+  Expired = 2,
   Cancelled = 3,
+  Completed = 4,
 }
 
 /**
@@ -483,6 +484,9 @@ export interface RecurringTransaction {
   type: TransactionType;
   categoryId: number;
   categoryName?: string;
+  categoryIcon: string;
+  categoryColor: string;
+  categorySymbol: string;
   accountId: number;
   accountName?: string;
   pattern: RecurrencePattern;
