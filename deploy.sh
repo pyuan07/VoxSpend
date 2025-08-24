@@ -30,9 +30,8 @@ if docker-compose ps | grep -q "Up"; then
     echo "📊 API: http://localhost:5000"
     echo "🗄️  Database: localhost:5432"
     
-    # Run database migrations if needed
-    echo "🔄 Running database migrations..."
-    docker-compose exec -T api dotnet ef database update || echo "⚠️  Migration failed or no migrations needed"
+    # Database migrations run automatically on startup
+    echo "🔄 Database migrations completed on startup"
     
     echo "🎉 Deployment complete!"
 else
