@@ -74,7 +74,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
       const paginationData = response.pagination;
       const totalCount = paginationData.totalCount || 0;
       const pageSize = paginationData.pageSize || 20;
-      const currentPage = paginationData.currentPage || 1;
+      // Use pageNumber from filter state as backend may not provide it
       const backendTotalPages = paginationData.totalPages || 0;
       
       // Calculate total pages to ensure correct pagination
@@ -84,7 +84,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
         transactions: response.items,
         pagination: {
           totalCount: totalCount,
-          pageNumber: state.filter.pageNumber, // Use filter's pageNumber instead of backend response
+          pageNumber: state.filter.pageNumber || 1, // Use filter's pageNumber instead of backend response
           pageSize: pageSize,
           totalPages: Math.max(backendTotalPages, calculatedTotalPages),
         },

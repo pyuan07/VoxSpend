@@ -75,7 +75,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
     defaultValues
   });
 
-  const watchedType = watch('type');
+  // const watchedType = watch('type'); // Unused for now
   const watchedColor = watch('color');
 
   // Update form when account prop changes (for editing)

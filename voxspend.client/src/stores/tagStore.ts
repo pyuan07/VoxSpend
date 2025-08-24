@@ -155,7 +155,8 @@ export const useTagStore = create<TagState>()(
       },
 
       // Helper: Search tags by name/description
-      searchTags: (tags: Tag[], searchTerm: string) => {
+      searchTags: (searchTerm: string) => {
+        const { tags } = get();
         if (!searchTerm || typeof searchTerm !== 'string') return tags;
         const term = searchTerm.toLowerCase().trim();
         if (!term) return tags;

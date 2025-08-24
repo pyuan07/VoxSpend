@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   CreateTransactionRequest,
-  CurrencyCodeType
+  CurrencyCodeType,
+  CurrencyCode
 } from "../../../types";
 import { useVoiceStore } from "../../../stores/voiceStore";
 import { useUserStore } from "../../../stores/userStore";
@@ -52,7 +53,7 @@ const TransactionModal = ({
   isSubmitting,
   submitError,
   title,
-  defaultCurrency = "USD",
+  defaultCurrency = "USD" as CurrencyCode,
   pendingTransactions = [],
 }: TransactionModalProps) => {
   const { t } = useTranslation();
