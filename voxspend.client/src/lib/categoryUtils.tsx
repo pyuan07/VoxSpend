@@ -17,13 +17,11 @@ import {
 /**
  * Get icon component for a category based on its icon name
  * @param iconName - The icon name from database (e.g., "utensils", "car-front")
- * @param type - Transaction type (0 = expense, 1 = income)
  * @param iconSet - Which icon set to use ('heroicons' or 'lucide')
  * @returns Icon component
  */
 export const getCategoryIcon = (
   iconName?: string, 
-  type?: number,
   iconSet: 'heroicons' | 'lucide' = 'lucide'
 ) => {
   // For backward compatibility, still support heroicons

@@ -43,7 +43,6 @@ import { DatePicker } from '../ui/date-picker';
 import { CurrencySelect } from '../ui/currency-select';
 import { Checkbox } from '../ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import { Badge } from '../ui/badge';
 import { LoadingState } from '../ui/loading-state';
 import {
   Calendar,
@@ -268,7 +267,7 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
           recurrenceInterval: data.recurrenceInterval || 1,
           requiresApproval: data.requiresApproval || false,
           daysBeforeNotification: data.daysBeforeNotification || 3,
-          status: (data.isEnabled ? 'Active' : 'Paused') as RecurringTransactionStatus, // Convert enabled flag to status
+          status: data.isEnabled ? RecurringTransactionStatus.Active : RecurringTransactionStatus.Paused, // Convert enabled flag to status
           notes: data.notes,
           // Remove isEnabled from update request - using status instead
         };
@@ -306,8 +305,6 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
     }
   };
 
-  // Filter categories by transaction type
-  const filteredCategories = categories.filter(cat => cat.type === watchType);
 
   return (
     <>

@@ -5,9 +5,8 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../../components/ui/dialog';
-import { Badge } from '../../components/ui/badge';
+import { Card, CardContent } from '../../components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { TagBadge } from '../../components/ui/tag-badge';
 import { useTagStore } from '../../stores/tagStore';
 import { Tag, CreateTagRequest, UpdateTagRequest } from '../../types';
@@ -26,7 +25,6 @@ const TagManagementPage: React.FC = () => {
     createTag,
     updateTag,
     deleteTag,
-    searchTags,
     clearError
   } = useTagStore();
 
@@ -72,7 +70,10 @@ const TagManagementPage: React.FC = () => {
 
   // Filter tags based on search term
   const filteredTags = searchTerm.trim() 
-    ? searchTags(tags, searchTerm)
+    ? tags.filter(tag => 
+        tag.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        tag.description?.toLowerCase().includes(searchTerm.toLowerCase())
+      )
     : tags;
 
   const resetForm = () => {

@@ -7,7 +7,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 
 const ResetPasswordPage = () => {
   const { t } = useTranslation();
-  const { theme } = useTheme();
+  useTheme();
   const [formData, setFormData] = useState<ResetPasswordRequest>({
     email: "",
     token: "",

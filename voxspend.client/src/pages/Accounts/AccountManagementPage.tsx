@@ -19,7 +19,6 @@ const AccountManagementPage: React.FC = () => {
     error,
     fetchAccounts,
     setDefaultAccount,
-    deactivateAccount,
     deleteAccountWithTransfer
   } = useAccountStore();
   
@@ -48,7 +47,7 @@ const AccountManagementPage: React.FC = () => {
     }
   };
 
-  const handleAccountSuccess = async (account: Account) => {
+  const handleAccountSuccess = async () => {
     setIsFormOpen(false);
     setEditingAccount(undefined);
     await fetchAccounts(); // Refresh the list

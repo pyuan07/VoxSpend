@@ -3,7 +3,6 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import MainLayout from "../../components/layout/MainLayout";
 import { useUserStore } from "@/stores/userStore";
-import { CurrencyCodeType } from "../../types";
 import { CurrencyCode, getCurrencySymbol, getCommonCurrencies } from "../../types/currency";
 import userService, { UpdateUserPreferencesRequest, Language } from "@/services/api/userService";
 import { TransactionExport } from "../../components/transactions/TransactionExport";

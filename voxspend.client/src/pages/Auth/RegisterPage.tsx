@@ -3,11 +3,11 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/contexts/ThemeContext";
-import { getCommonCurrencies, getCurrencyInfo, CurrencyCode } from "@/types/currency";
+import { getCommonCurrencies, getCurrencyInfo } from "@/types/currency";
 
 const RegisterPage = () => {
   const { t } = useTranslation();
-  const { theme } = useTheme();
+  useTheme();
   const [formData, setFormData] = useState({
     username: "",
     email: "",

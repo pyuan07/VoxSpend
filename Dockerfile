@@ -21,6 +21,16 @@ RUN dotnet publish VoxSpend.WebApi/VoxSpend.WebApi.csproj -c Release -o out
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 
+# Install .NET SDK for EF tools (adds ~200MB to image)
+RUN apt-get update && apt-get install -y wget
+RUN wget https://packages.microsoft.com/config/debian/12/packages-microsoft-prod.deb -O packages-microsoft-prod.deb
+RUN dpkg -i packages-microsoft-prod.deb && rm packages-microsoft-prod.deb
+RUN apt-get update && apt-get install -y dotnet-sdk-8.0
+
+# Install EF Core tools
+RUN dotnet tool install --global dotnet-ef
+ENV PATH="${PATH}:/root/.dotnet/tools"
+
 # Copy the published app from the build stage
 COPY --from=build /app/out .
 

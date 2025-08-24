@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Loader2Icon, XIcon, MicIcon, CheckIcon, ArrowLeftIcon, RotateCcwIcon, PlayIcon, PauseIcon } from "lucide-react";
+import { Loader2Icon, MicIcon, CheckIcon, ArrowLeftIcon, RotateCcwIcon, PlayIcon, PauseIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useVoiceStore } from "@/stores/voiceStore";
 import { CreateTransactionRequest } from "../../../types";
@@ -24,7 +24,6 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
   // State for microphone device info
   const [currentMicDevice, setCurrentMicDevice] = useState<string | null>(null);
-  const [availableDevices, setAvailableDevices] = useState<MediaDeviceInfo[]>([]);
   
   // Debug mode state
   const [debugMode, setDebugMode] = useState<boolean>(false);
@@ -72,7 +71,6 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
         await navigator.mediaDevices.getUserMedia({ audio: true });
         const devices = await navigator.mediaDevices.enumerateDevices();
         const audioInputs = devices.filter(device => device.kind === 'audioinput');
-        setAvailableDevices(audioInputs);
         
         // Set default device
         const defaultDevice = audioInputs.find(device => device.deviceId === 'default') || audioInputs[0];

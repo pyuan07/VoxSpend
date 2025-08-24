@@ -4,7 +4,7 @@ import { LoadingState } from "../ui/loading-state";
 import { ErrorState } from "../ui/error-state";
 
 interface PageWrapperProps {
-  children: ReactNode;
+  children?: ReactNode;
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;

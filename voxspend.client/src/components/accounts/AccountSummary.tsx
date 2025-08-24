@@ -4,7 +4,7 @@ import { useAccountStore } from '../../stores/accountStore';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui';
 import { formatCurrency } from '../../lib/formatters';
 import { AccountType } from '../../types';
-import { getAccountIcon, renderAccountIcon } from '../../lib/accountSymbolMapping';
+import { renderAccountIcon } from '../../lib/accountSymbolMapping';
 import { 
   DollarSign,
   CreditCard, 
@@ -53,19 +53,8 @@ export const AccountSummary: React.FC = () => {
 
   // Get all currencies used
   const allCurrencies = Object.keys(accountsByCurrency);
-  const hasMultipleCurrencies = allCurrencies.length > 1;
 
-  // Get primary currency (most common among accounts)
-  const primaryCurrency = activeAccounts.length > 0 
-    ? activeAccounts.reduce((acc, account) => {
-        acc[account.currency] = (acc[account.currency] || 0) + 1;
-        return acc;
-      }, {} as Record<string, number>)
-    : {};
 
-  const mainCurrency = Object.keys(primaryCurrency).length > 0 
-    ? Object.entries(primaryCurrency).reduce((a, b) => a[1] > b[1] ? a : b)[0]
-    : 'USD';
 
   // Calculate totals by currency for summary cards
   const summaryByCurrency = allCurrencies.map(currency => {
