@@ -861,8 +861,6 @@ const resources = {
       clearAll: "清除全部",
       apply: "应用",
       
-      // Accounts
-      accounts: "账户",
       accountManagement: "账户管理",
       createAccount: "创建账户",
       editAccount: "编辑账户",
@@ -1470,8 +1468,7 @@ const resources = {
       clearAll: "清除全部",
       apply: "應用",
       
-      // Accounts
-      accounts: "帳戶",
+      // Accounts (removing duplicate)
       accountManagement: "帳戶管理",
       createAccount: "建立帳戶",
       editAccount: "編輯帳戶",

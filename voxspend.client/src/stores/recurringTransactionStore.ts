@@ -405,4 +405,10 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
   clearError: () => {
     set({ error: null });
   },
+
+  // Fetch dashboard summary (placeholder implementation)
+  fetchDashboardSummary: async () => {
+    // TODO: Implement dashboard summary fetching
+    console.warn('fetchDashboardSummary not yet implemented');
+  },
 }));

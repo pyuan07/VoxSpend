@@ -13,6 +13,7 @@ import {
   CreateRecurringTransactionRequest,
   UpdateRecurringTransactionRequest,
   RecurrencePattern,
+  RecurringTransactionStatus,
   TransactionType,
   CurrencyCode,
 } from '../../types';
@@ -227,7 +228,7 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
         requiresApproval: recurringTransaction.requiresApproval,
         daysBeforeNotification: recurringTransaction.daysBeforeNotification,
         notes: recurringTransaction.notes || '',
-        isEnabled: recurringTransaction.status === 'Active', // Convert status to enabled flag
+        // isEnabled: not part of form data - status is handled separately
       });
       setSelectedCategoryId(recurringTransaction.categoryId.toString());
     }
@@ -251,7 +252,7 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
           requiresApproval: data.requiresApproval,
           daysBeforeNotification: data.daysBeforeNotification,
           notes: data.notes,
-          isEnabled: data.isEnabled,
+          // Remove isEnabled from create request - using status instead
         };
         await createRecurringTransaction(createRequest);
       } else {
@@ -267,9 +268,9 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
           recurrenceInterval: data.recurrenceInterval || 1,
           requiresApproval: data.requiresApproval || false,
           daysBeforeNotification: data.daysBeforeNotification || 3,
-          status: data.isEnabled ? 'Active' : 'Paused', // Convert enabled flag to status
+          status: (data.isEnabled ? 'Active' : 'Paused') as RecurringTransactionStatus, // Convert enabled flag to status
           notes: data.notes,
-          isEnabled: data.isEnabled,
+          // Remove isEnabled from update request - using status instead
         };
         await updateRecurringTransaction(recurringTransaction!.id, updateRequest);
       }
@@ -434,7 +435,7 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                       control={control}
                       render={({ field }) => (
                         <CurrencySelect
-                          value={field.value}
+                          value={field.value as CurrencyCode}
                           onValueChange={field.onChange}
                           className={errors.currency ? 'border-red-500' : ''}
                         />
