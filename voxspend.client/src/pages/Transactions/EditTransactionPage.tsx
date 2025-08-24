@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { UpdateTransactionRequest } from "../../types";
 import { useTransactionStore } from "../../stores/transactionStore";
-import TransactionModal from "../../components/transactions/TransactionModal";
+import EditTransactionModal from "../../components/transactions/EditTransactionModal";
 
 const EditTransactionPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -32,12 +32,10 @@ const EditTransactionPage = () => {
     };
   }, [id, fetchTransaction, clearError]);
 
-  const handleSubmit = async (data: UpdateTransactionRequest) => {
-    if (!id) return;
-
+  const handleSubmit = async (transactionId: number, data: UpdateTransactionRequest) => {
     try {
       setSubmitError(undefined);
-      await updateTransaction(parseInt(id), data);
+      await updateTransaction(transactionId, data);
       handleClose();
     } catch (err) {
       console.error("Failed to update Transaction", err);
@@ -50,24 +48,19 @@ const EditTransactionPage = () => {
     navigate("/Transactions");
   };
 
-  const handleError = () => {
-    setIsModalOpen(false);
-    navigate("/Transactions");
-  };
 
   if (error) {
     return null; // The modal will not be shown if there's an error, we just navigate back
   }
 
   return (
-    <TransactionModal
+    <EditTransactionModal
       isOpen={isModalOpen && !error}
       onClose={handleClose}
       transaction={selectedTransaction || undefined}
       onSubmit={handleSubmit}
       isSubmitting={isLoading}
       submitError={submitError || undefined}
-      title="Edit Transaction"
     />
   );
 };

@@ -332,7 +332,7 @@ const CalendarPage: React.FC = () => {
                     <div className={`text-sm font-medium ${
                       transaction.type === TransactionType.Income ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
                     }`}>
-                      {transaction.type === TransactionType.Income ? '+' : '-'}{formatCurrency(transaction.amount, transaction.currency)}
+                      {transaction.type === TransactionType.Income ? '+' : '-'}{formatCurrency(transaction.amount, transaction.currency as any)}
                     </div>
                   </div>
                 ))}

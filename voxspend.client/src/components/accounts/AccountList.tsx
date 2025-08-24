@@ -58,7 +58,7 @@ export const AccountList: React.FC<AccountListProps> = ({
     }
   };
 
-  const handleAccountSuccess = (account: Account) => {
+  const handleAccountSuccess = () => {
     toast({
       title: t('success', 'Success'),
       description: editingAccount 

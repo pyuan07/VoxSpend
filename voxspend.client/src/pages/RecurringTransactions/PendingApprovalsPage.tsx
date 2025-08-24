@@ -9,7 +9,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { PendingApprovals } from '../../components/recurring-transactions';
 import { Card, CardContent } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
-import { AlertCircle, Clock, Calendar, BarChart3 } from 'lucide-react';
+import { Clock, Calendar } from 'lucide-react';
 import { PageWrapper } from '../../components/common';
 
 const PendingApprovalsPage: React.FC = () => {

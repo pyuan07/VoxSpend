@@ -1,12 +1,10 @@
 import React from "react";
-import { useTranslation } from "react-i18next";
-import { CheckIcon, CurrencyDollarIcon, ChartBarIcon, MicrophoneIcon } from "@heroicons/react/24/outline";
+import { CurrencyDollarIcon, ChartBarIcon, MicrophoneIcon } from "@heroicons/react/24/outline";
 
 /**
  * Hero component for authentication pages displaying VoxSpend product features
  */
 const AuthHero: React.FC = () => {
-  const { t } = useTranslation();
 
   return (
     <div className="hidden md:block md:w-1/2 bg-gradient-to-br from-emerald-700 via-teal-700 to-cyan-700 relative overflow-hidden">

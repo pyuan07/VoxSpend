@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
-import { CurrencyCode, CurrencyCodeType, getAllCurrencies, getCommonCurrencies, getCurrencyInfo } from "../../types/currency";
+import { CurrencyCodeType, getAllCurrencies, getCommonCurrencies, getCurrencyInfo } from "../../types/currency";
 
 interface CurrencySelectProps {
   value?: CurrencyCodeType;

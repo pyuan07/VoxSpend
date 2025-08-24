@@ -3,8 +3,7 @@ import {
   Tag, 
   TagSuggestion, 
   CreateTagRequest, 
-  UpdateTagRequest, 
-  ApiResponse 
+  UpdateTagRequest
 } from '../../types';
 
 class TagService {

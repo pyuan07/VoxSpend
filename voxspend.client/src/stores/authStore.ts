@@ -84,7 +84,7 @@ export const useAuthStore = create<AuthStore>()(
       },
 
       // Update tokens and manage expiry
-      updateTokens: (token: string, refreshToken: string, user?: User) => {
+      updateTokens: (token: string, _refreshToken: string, user?: User) => {
         const state = get();
         
         // Update axios headers

@@ -1,5 +1,4 @@
 import apiClient from './apiClient';
-import { ApiResponse } from '../../types';
 
 export interface ExchangeRateResponse {
   fromCurrency: string;

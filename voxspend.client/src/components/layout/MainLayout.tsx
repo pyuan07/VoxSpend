@@ -14,7 +14,6 @@ import {
   ClockIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  Cog6ToothIcon,
 } from "@heroicons/react/24/outline";
 import { useAuthStore } from "@/stores/authStore";
 import { ThemeToggle } from "../ui/theme-toggle";

@@ -11,7 +11,6 @@ import {
   RecurringTransactionExecution,
   ApproveExecutionRequest,
   RejectExecutionRequest,
-  BulkExecutionActionRequest,
   BulkExecutionAction,
 } from '../../types';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';

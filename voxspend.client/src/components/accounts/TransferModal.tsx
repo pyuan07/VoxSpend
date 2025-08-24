@@ -18,11 +18,11 @@ import {
   Label,
   Textarea
 } from '../ui';
-import { ArrowRight, AlertCircle, Info } from 'lucide-react';
+import { ArrowRight, AlertCircle } from 'lucide-react';
 import { formatCurrency } from '../../lib/formatters';
 import { toLocalISOString, getTodayInUserTimezone } from '../../lib/dateUtils';
 import transferService, { TransferRequest } from '../../services/api/transferService';
-import currencyService, { ExchangeRateResponse } from '../../services/api/currencyService';
+import currencyService from '../../services/api/currencyService';
 import accountService from '../../services/api/accountService';
 import { useToast } from '../ui';
 

@@ -1,7 +1,6 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
-import { formatCurrency } from "@/lib/formatters";
 import { CurrencyCodeType } from "../../../types";
 import { getCurrencySymbol } from "../../../types/currency";
 import { useTranslation } from "react-i18next";

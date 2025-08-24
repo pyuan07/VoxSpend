@@ -4,7 +4,6 @@ import { getBackendUrl } from "@/config/mobile.config";
 // Configuration
 const API_BASE_URL = getBackendUrl();
 const REQUEST_TIMEOUT = 15000; // 15 seconds
-const isDevelopment = import.meta.env.DEV === true;
 
 // Create axios instance
 const apiClient = axios.create({

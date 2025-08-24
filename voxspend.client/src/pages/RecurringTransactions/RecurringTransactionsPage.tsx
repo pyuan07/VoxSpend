@@ -9,7 +9,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { RecurringTransactionsList } from '../../components/recurring-transactions';
 import { Card, CardContent } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
-import { Calendar, Info, BarChart3, Clock } from 'lucide-react';
+import { Calendar, Info, Clock } from 'lucide-react';
 import { PageWrapper } from '../../components/common';
 
 const RecurringTransactionsPage: React.FC = () => {
