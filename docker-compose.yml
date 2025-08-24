@@ -7,9 +7,9 @@ services:
     container_name: voxspend-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: voxspend
-      POSTGRES_USER: voxspend
-      POSTGRES_PASSWORD: voxspend_secure_password
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backups:/backups
@@ -33,15 +33,34 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:8080
-      - ConnectionStrings__DefaultConnection=Host=db;Database=voxspend;Username=voxspend;Password=voxspend_secure_password;Port=5432
-      # Copy your API keys from appsettings.json here or use environment variables
-      - JwtSettings__Secret=YOUR_JWT_SECRET_HERE_REPLACE_WITH_ACTUAL_SECRET
-      - AiSettings__DeepSeek__ApiKey=YOUR_DEEPSEEK_API_KEY
-      - AiSettings__OpenRouter__ApiKey=YOUR_OPENROUTER_API_KEY
-      - DeepgramSettings__ApiKey=YOUR_DEEPGRAM_API_KEY
-      - ExternalServices__FixerIO__ApiKey=YOUR_FIXER_IO_API_KEY
-      - Authentication__Google__ClientId=YOUR_GOOGLE_CLIENT_ID
-      - Authentication__Google__ClientSecret=YOUR_GOOGLE_CLIENT_SECRET
+      # Database Connection (overrides appsettings.json)
+      - ConnectionStrings__DefaultConnection=Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Port=5432
+      # JWT Settings (overrides appsettings.json)
+      - JwtSettings__Secret=${JWT_SECRET}
+      - JwtSettings__Issuer=VoxSpend
+      - JwtSettings__Audience=VoxSpendClient
+      - JwtSettings__AccessTokenExpirationMinutes=10
+      - JwtSettings__RefreshTokenExpirationDays=7
+      # AI Service Settings (overrides appsettings.json)
+      - AiSettings__DeepSeek__ApiKey=${DEEPSEEK_API_KEY}
+      - AiSettings__DeepSeek__Endpoint=https://api.deepseek-ai.github.com/v1/chat/completions
+      - AiSettings__OpenRouter__ApiKey=${OPENROUTER_API_KEY}
+      - AiSettings__OpenRouter__Endpoint=https://openrouter.ai/api/v1/chat/completions
+      - AiSettings__OpenRouter__ModelName=deepseek/deepseek-r1:free
+      - AiSettings__OpenRouter__SiteUrl=
+      - AiSettings__OpenRouter__SiteName=VoxSpend
+      # Voice Settings (overrides appsettings.json)
+      - DeepgramSettings__ApiKey=${DEEPGRAM_API_KEY}
+      - DeepgramSettings__Endpoint=https://api.deepgram.com/v1/listen
+      - DeepgramSettings__Model=nova-2
+      - DeepgramSettings__Timeout=120
+      # External Services (overrides appsettings.json)
+      - ExternalServices__FixerIO__ApiKey=${FIXER_IO_API_KEY}
+      # Google OAuth (overrides appsettings.json)
+      - Authentication__Google__ClientId=${GOOGLE_CLIENT_ID}
+      - Authentication__Google__ClientSecret=${GOOGLE_CLIENT_SECRET}
+      # Feature Flags
+      - FeatureFlags__EnableRecurringTransactions=false
     depends_on:
       db:
         condition: service_healthy
