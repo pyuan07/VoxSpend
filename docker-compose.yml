@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:15
+    container_name: voxspend-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: voxspend
+      POSTGRES_USER: voxspend
+      POSTGRES_PASSWORD: voxspend_secure_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backups:/backups
+    ports:
+      - "5432:5432"
+    networks:
+      - voxspend-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voxspend -d voxspend"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # VoxSpend API
+  api:
+    build: .
+    container_name: voxspend-api
+    restart: unless-stopped
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Host=db;Database=voxspend;Username=voxspend;Password=voxspend_secure_password;Port=5432
+      # Copy your API keys from appsettings.json here or use environment variables
+      - JwtSettings__Secret=YOUR_JWT_SECRET_HERE_REPLACE_WITH_ACTUAL_SECRET
+      - AiSettings__DeepSeek__ApiKey=YOUR_DEEPSEEK_API_KEY
+      - AiSettings__OpenRouter__ApiKey=YOUR_OPENROUTER_API_KEY
+      - DeepgramSettings__ApiKey=YOUR_DEEPGRAM_API_KEY
+      - ExternalServices__FixerIO__ApiKey=YOUR_FIXER_IO_API_KEY
+      - Authentication__Google__ClientId=YOUR_GOOGLE_CLIENT_ID
+      - Authentication__Google__ClientSecret=YOUR_GOOGLE_CLIENT_SECRET
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - voxspend-network
+    volumes:
+      - ./VoskModels:/app/VoskModels
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+networks:
+  voxspend-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
