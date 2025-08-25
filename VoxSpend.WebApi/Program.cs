@@ -205,17 +205,31 @@ try
             else
             {
                 // For production: Allow multiple frontend origins
-                var frontendUrls = new[]
+                var configuredUrls = new[]
                 {
                     builder.Configuration["FRONTEND_URL"] ?? "https://voxspend.vercel.app",
-                    "https://voxspend-demo.vercel.app", // Additional Vercel domains
-                    "https://*.vercel.app" // Vercel preview deployments
+                    "https://voxspend-demo.vercel.app" // Additional Vercel domains
                 };
                 
-                policy.WithOrigins(frontendUrls.Where(url => !string.IsNullOrEmpty(url)).ToArray())
-                      .AllowAnyMethod()
-                      .AllowAnyHeader()
-                      .AllowCredentials();
+                // Allow any vercel.app subdomain by checking origin dynamically
+                policy.SetIsOriginAllowed(origin =>
+                {
+                    // Allow configured URLs
+                    if (configuredUrls.Contains(origin, StringComparer.OrdinalIgnoreCase))
+                        return true;
+                    
+                    // Allow any vercel.app subdomain
+                    if (Uri.TryCreate(origin, UriKind.Absolute, out var uri))
+                    {
+                        return uri.Host.EndsWith(".vercel.app", StringComparison.OrdinalIgnoreCase) ||
+                               uri.Host.Equals("vercel.app", StringComparison.OrdinalIgnoreCase);
+                    }
+                    
+                    return false;
+                })
+                .AllowAnyMethod()
+                .AllowAnyHeader()
+                .AllowCredentials();
             }
         });
     });
