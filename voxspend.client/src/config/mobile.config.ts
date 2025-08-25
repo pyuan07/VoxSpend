@@ -25,8 +25,18 @@ export const getBackendUrl = (): string => {
     return MOBILE_CONFIG.API_BASE_URL;
   }
   
-  // Web environment - use relative URLs
-  return '/api';
+  // Web environment - check if we have a custom API URL
+  if (MOBILE_CONFIG.API_BASE_URL && MOBILE_CONFIG.API_BASE_URL !== '/api') {
+    return MOBILE_CONFIG.API_BASE_URL;
+  }
+  
+  // Development - use relative URLs (proxy)
+  if (MOBILE_CONFIG.IS_DEV) {
+    return '/api';
+  }
+  
+  // Production fallback to your deployed API
+  return 'https://voxspend.pyuan07.online/api';
 };
 
 /**
