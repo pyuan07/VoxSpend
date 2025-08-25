@@ -80,34 +80,30 @@ namespace VoxSpend.Core.Services
         }
 
 
-        public async Task<IEnumerable<CreateTransactionDto>?> ExtractMultipleTransactionsWithSpeechAsync(Stream audioStream, Guid userId, string language = null)
+        public async Task<IEnumerable<TransactionDto>?> ExtractMultipleTransactionsWithSpeechAsync(Stream audioStream, Guid userId, string language = "en")
         {
-            if (string.IsNullOrEmpty(language))
-            {
-                var user = await _userService.GetUserByIdAsync(userId);
-                language = user.DefaultLanguage;
-            }
+            _logger.Debug("TransactionProcessingService.ExtractTransactionDetailsAsync called");
 
             var transcription = await _voiceService.ConvertSpeechToTextAsync(audioStream, language);
             _logger.Debug("Speech: {transcription}", transcription);
             if (string.IsNullOrEmpty(transcription) || transcription.Contains("No speech detected in the audio."))
             {
-                throw new Exception("Speech not Detected");
+                throw new InvalidOperationException("Speech not detected");
             }
 
             var result = await this.ExtractMultipleTransactionsAsync(transcription, userId);
             
-            // Populate voice processing fields for each transaction
-            if (result != null)
+            var user = await _userService.GetUserByIdAsync(userId);
+            
+            // Process transactions to set default timezone if needed
+            if (result != null && user != null)
             {
-                var voiceProvider = _voiceService.GetType().Name.Replace("VoiceService", "").ToLower();
-                
                 foreach (var transaction in result)
                 {
-                    transaction.OriginalVoiceText = transcription;
-                    transaction.ProcessedText = transcription; // Could be enhanced with AI processing
-                    transaction.VoiceProvider = voiceProvider;
-                    transaction.IsVoiceGenerated = true;
+                    if (transaction.Date.Offset == TimeSpan.Zero)
+                    {
+                        transaction.Date = transaction.Date.ToOffset(TimeSpan.FromHours(8)); // Default to UTC+8
+                    }
                 }
             }
             

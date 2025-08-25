@@ -130,10 +130,6 @@ namespace VoxSpend.WebApi.Controllers
                     new { id = recurringTransaction.Id }, 
                     ApiResponse<RecurringTransactionDto>.IsSuccess(recurringTransaction, "Recurring transaction created successfully"));
             }
-            catch (ArgumentException ex)
-            {
-                return ErrorResponse(ex.Message);
-            }
             catch (Exception ex)
             {
                 return HandleException(ex, "Failed to create recurring transaction");
@@ -169,10 +165,6 @@ namespace VoxSpend.WebApi.Controllers
                 }
 
                 return SuccessResponse(recurringTransaction, "Recurring transaction updated successfully");
-            }
-            catch (ArgumentException ex)
-            {
-                return ErrorResponse(ex.Message);
             }
             catch (Exception ex)
             {
@@ -300,10 +292,6 @@ namespace VoxSpend.WebApi.Controllers
                 var result = await _recurringTransactionService.ApproveExecutionAsync(executionId, approvalDto, userId);
                 
                 return SuccessResponse(result, "Execution approved successfully");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return ErrorResponse(ex.Message);
             }
             catch (Exception ex)
             {
