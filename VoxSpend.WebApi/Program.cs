@@ -261,7 +261,7 @@ try
     using (var scope = app.Services.CreateScope())
     {
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+        var dbLogger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
         
         try
@@ -270,7 +270,7 @@ try
             
             if (autoMigrate)
             {
-                logger.LogInformation("AutoMigrate enabled - checking for pending migrations");
+                dbLogger.LogInformation("AutoMigrate enabled - checking for pending migrations");
                 
                 // Check if database exists and has migration history
                 var canConnect = await context.Database.CanConnectAsync();
@@ -279,23 +279,23 @@ try
                     var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
                     if (pendingMigrations.Any())
                     {
-                        logger.LogInformation("Applying {Count} pending migrations", pendingMigrations.Count());
+                        dbLogger.LogInformation("Applying {Count} pending migrations", pendingMigrations.Count());
                         await context.Database.MigrateAsync();
                     }
                     else
                     {
-                        logger.LogInformation("Database is up to date");
+                        dbLogger.LogInformation("Database is up to date");
                     }
                 }
                 else
                 {
-                    logger.LogInformation("Creating database and applying migrations");
+                    dbLogger.LogInformation("Creating database and applying migrations");
                     await context.Database.MigrateAsync();
                 }
             }
             else
             {
-                logger.LogInformation("AutoMigrate disabled - validating database connection");
+                dbLogger.LogInformation("AutoMigrate disabled - validating database connection");
                 
                 // Just validate that we can connect to the database
                 var canConnect = await context.Database.CanConnectAsync();
@@ -308,11 +308,11 @@ try
                 var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
                 if (pendingMigrations.Any())
                 {
-                    logger.LogWarning("Found {Count} pending migrations. Run 'dotnet ef database update -p VoxSpend.Data -s VoxSpend.WebApi' to apply them.", pendingMigrations.Count());
+                    dbLogger.LogWarning("Found {Count} pending migrations. Run 'dotnet ef database update -p VoxSpend.Data -s VoxSpend.WebApi' to apply them.", pendingMigrations.Count());
                 }
                 else
                 {
-                    logger.LogInformation("Database connection validated - no pending migrations");
+                    dbLogger.LogInformation("Database connection validated - no pending migrations");
                 }
             }
             
@@ -321,7 +321,7 @@ try
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "An error occurred while initializing the database");
+            dbLogger.LogError(ex, "An error occurred while initializing the database");
             throw;
         }
     }

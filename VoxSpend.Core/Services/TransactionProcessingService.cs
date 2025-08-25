@@ -80,7 +80,7 @@ namespace VoxSpend.Core.Services
         }
 
 
-        public async Task<IEnumerable<TransactionDto>?> ExtractMultipleTransactionsWithSpeechAsync(Stream audioStream, Guid userId, string language = "en")
+        public async Task<IEnumerable<CreateTransactionDto>?> ExtractMultipleTransactionsWithSpeechAsync(Stream audioStream, Guid userId, string language = "en")
         {
             _logger.Debug("TransactionProcessingService.ExtractTransactionDetailsAsync called");
 
