@@ -257,12 +257,73 @@ try
 
     var app = builder.Build();
 
-    // Ensure database is created and seed demo data
+    // Initialize database with hybrid migration approach
     using (var scope = app.Services.CreateScope())
     {
         var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await context.Database.MigrateAsync();
-        await SeedData.SeedDemoDataAsync(context);
+        var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+        var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        
+        try
+        {
+            var autoMigrate = configuration.GetValue<bool>("DatabaseSettings:AutoMigrate", false);
+            
+            if (autoMigrate)
+            {
+                logger.LogInformation("AutoMigrate enabled - checking for pending migrations");
+                
+                // Check if database exists and has migration history
+                var canConnect = await context.Database.CanConnectAsync();
+                if (canConnect)
+                {
+                    var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
+                    if (pendingMigrations.Any())
+                    {
+                        logger.LogInformation("Applying {Count} pending migrations", pendingMigrations.Count());
+                        await context.Database.MigrateAsync();
+                    }
+                    else
+                    {
+                        logger.LogInformation("Database is up to date");
+                    }
+                }
+                else
+                {
+                    logger.LogInformation("Creating database and applying migrations");
+                    await context.Database.MigrateAsync();
+                }
+            }
+            else
+            {
+                logger.LogInformation("AutoMigrate disabled - validating database connection");
+                
+                // Just validate that we can connect to the database
+                var canConnect = await context.Database.CanConnectAsync();
+                if (!canConnect)
+                {
+                    throw new InvalidOperationException("Cannot connect to database. Ensure the database exists and migrations have been applied manually using 'dotnet ef database update'.");
+                }
+                
+                // Check for pending migrations and warn if any exist
+                var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
+                if (pendingMigrations.Any())
+                {
+                    logger.LogWarning("Found {Count} pending migrations. Run 'dotnet ef database update -p VoxSpend.Data -s VoxSpend.WebApi' to apply them.", pendingMigrations.Count());
+                }
+                else
+                {
+                    logger.LogInformation("Database connection validated - no pending migrations");
+                }
+            }
+            
+            // Seed demo data
+            await SeedData.SeedDemoDataAsync(context);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "An error occurred while initializing the database");
+            throw;
+        }
     }
 
     app.UseDefaultFiles();
