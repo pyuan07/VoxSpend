@@ -46,12 +46,6 @@ public class GlobalExceptionHandlingMiddleware
                 Message = argEx.Message,
                 Data = null
             },
-            ArgumentNullException argNullEx => new ApiResponse<object>
-            {
-                Success = false,
-                Message = argNullEx.Message,
-                Data = null
-            },
             InvalidOperationException invOpEx => new ApiResponse<object>
             {
                 Success = false,
@@ -106,7 +100,6 @@ public class GlobalExceptionHandlingMiddleware
         {
             UnauthorizedAccessException => (int)HttpStatusCode.Unauthorized,
             ArgumentException => (int)HttpStatusCode.BadRequest,
-            ArgumentNullException => (int)HttpStatusCode.BadRequest,
             InvalidOperationException => (int)HttpStatusCode.BadRequest,
             FileNotFoundException => (int)HttpStatusCode.NotFound,
             DirectoryNotFoundException => (int)HttpStatusCode.NotFound,
