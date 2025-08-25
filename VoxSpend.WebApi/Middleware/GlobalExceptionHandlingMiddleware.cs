@@ -37,13 +37,19 @@ public class GlobalExceptionHandlingMiddleware
             UnauthorizedAccessException => new ApiResponse<object>
             {
                 Success = false,
-                Message = "Unauthorized access",
+                Message = exception.Message,
                 Data = null
             },
             ArgumentException argEx => new ApiResponse<object>
             {
                 Success = false,
                 Message = argEx.Message,
+                Data = null
+            },
+            ArgumentNullException argNullEx => new ApiResponse<object>
+            {
+                Success = false,
+                Message = argNullEx.Message,
                 Data = null
             },
             InvalidOperationException invOpEx => new ApiResponse<object>
@@ -58,10 +64,34 @@ public class GlobalExceptionHandlingMiddleware
                 Message = "The requested resource was not found",
                 Data = null
             },
+            DirectoryNotFoundException => new ApiResponse<object>
+            {
+                Success = false,
+                Message = "The requested directory was not found",
+                Data = null
+            },
             TimeoutException => new ApiResponse<object>
             {
                 Success = false,
                 Message = "The operation timed out. Please try again",
+                Data = null
+            },
+            TaskCanceledException => new ApiResponse<object>
+            {
+                Success = false,
+                Message = "The operation was cancelled",
+                Data = null
+            },
+            NotSupportedException notSupported => new ApiResponse<object>
+            {
+                Success = false,
+                Message = notSupported.Message,
+                Data = null
+            },
+            FormatException formatEx => new ApiResponse<object>
+            {
+                Success = false,
+                Message = $"Invalid format: {formatEx.Message}",
                 Data = null
             },
             _ => new ApiResponse<object>
@@ -76,9 +106,14 @@ public class GlobalExceptionHandlingMiddleware
         {
             UnauthorizedAccessException => (int)HttpStatusCode.Unauthorized,
             ArgumentException => (int)HttpStatusCode.BadRequest,
+            ArgumentNullException => (int)HttpStatusCode.BadRequest,
             InvalidOperationException => (int)HttpStatusCode.BadRequest,
             FileNotFoundException => (int)HttpStatusCode.NotFound,
+            DirectoryNotFoundException => (int)HttpStatusCode.NotFound,
             TimeoutException => (int)HttpStatusCode.RequestTimeout,
+            TaskCanceledException => (int)HttpStatusCode.RequestTimeout,
+            NotSupportedException => (int)HttpStatusCode.BadRequest,
+            FormatException => (int)HttpStatusCode.BadRequest,
             _ => (int)HttpStatusCode.InternalServerError
         };
 

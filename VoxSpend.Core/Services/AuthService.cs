@@ -39,12 +39,12 @@ namespace VoxSpend.Core.Services
             var user = await _userService.GetUserByEmailAsync(email);
             if (user == null)
             {
-                throw new Exception("Invalid email or password");
+                throw new UnauthorizedAccessException("Invalid email or password");
             }
 
             if (!VerifyPasswordHash(password, user.PasswordHash))
             {
-                throw new Exception("Invalid email or password");
+                throw new UnauthorizedAccessException("Invalid email or password");
             }
 
             // Update last login
@@ -106,12 +106,12 @@ namespace VoxSpend.Core.Services
             var user = await _userService.GetUserByIdAsync(userId);
             if (user == null)
             {
-                throw new Exception("User not found");
+                throw new ArgumentException("User not found");
             }
 
             if (!VerifyPasswordHash(currentPassword, user.PasswordHash))
             {
-                throw new Exception("Invalid current password");
+                throw new UnauthorizedAccessException("Invalid current password");
             }
 
             // Create new password hash
@@ -129,7 +129,7 @@ namespace VoxSpend.Core.Services
 
             if (user == null)
             {
-                throw new Exception("User not found");
+                throw new ArgumentException("User not found");
             }
             //TODO: Verify the token and expiration time
             user.IsEmailVerified = true;
@@ -371,7 +371,7 @@ namespace VoxSpend.Core.Services
                 user = await _userService.GetUserByEmailAsync(googleUser.Email);
                 if (user == null)
                 {
-                    throw new Exception("Failed to create user account");
+                    throw new InvalidOperationException("Failed to create user account");
                 }
 
                 // Mark user as email verified since Google already verified it
@@ -412,7 +412,7 @@ namespace VoxSpend.Core.Services
             var user = await _userService.GetUserByIdAsync(userId);
             if (user == null)
             {
-                throw new Exception("User not found");
+                throw new ArgumentException("User not found");
             }
 
             // Get Google user info
@@ -423,7 +423,7 @@ namespace VoxSpend.Core.Services
             var existingUser = await _userService.GetUserByExternalIdAsync(googleUser.Id, "Google");
             if (existingUser != null && existingUser.Id != userId)
             {
-                throw new Exception("This Google account is already linked to another user");
+                throw new InvalidOperationException("This Google account is already linked to another user");
             }
 
             // Link the Google account

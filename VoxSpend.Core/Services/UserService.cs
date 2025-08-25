@@ -46,11 +46,11 @@ namespace VoxSpend.Core.Services
             var userDb = await _userRepository.GetByIdAsync(user.Id);
             if (userDb == null)
             {
-                throw new Exception("User not found");
+                throw new ArgumentException("User not found");
             }
             if (!userDb.Email.ToLower().Equals(user.Email.ToLower()))
             {
-                throw new Exception("User email cannot be changed");
+                throw new InvalidOperationException("User email cannot be changed");
             }
 
             await _userRepository.UpdateAsync(user);
@@ -62,7 +62,7 @@ namespace VoxSpend.Core.Services
             var user = await _userRepository.GetByIdAsync(userId);
             if (user == null)
             {
-                throw new Exception("User not found");
+                throw new ArgumentException("User not found");
             }
 
             user.DefaultCurrency = defaultCurrency;
@@ -77,13 +77,13 @@ namespace VoxSpend.Core.Services
             var existingUser = await GetUserByEmailAsync(email);
             if (existingUser != null)
             {
-                throw new Exception("Email is already registered");
+                throw new InvalidOperationException("Email is already registered");
             }
 
             var existingUsername = await GetUserByUsernameAsync(username);
             if (existingUsername != null)
             {
-                throw new Exception("Username is already taken");
+                throw new InvalidOperationException("Username is already taken");
             }
 
             var userCurrency = defaultCurrency ?? CurrencyCode.USD;
