@@ -72,6 +72,7 @@ namespace VoxSpend.Core.DTOs
         public TransactionType Type { get; set; }
 
         [Required(ErrorMessage = "Transaction date is required")]
+        [JsonPropertyName("transactionDate")]
         public DateTimeOffset Date { get; set; }
 
         [Required(ErrorMessage = "Category ID is required")]

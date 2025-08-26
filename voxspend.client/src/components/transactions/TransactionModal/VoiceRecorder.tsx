@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import { Loader2Icon, MicIcon, CheckIcon, ArrowLeftIcon, RotateCcwIcon, PlayIcon, PauseIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useVoiceStore } from "@/stores/voiceStore";
@@ -63,28 +63,30 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [debugMode]);
 
-  // Get available microphone devices
-  useEffect(() => {
-    const getAudioDevices = async () => {
-      try {
-        // Request permissions first
-        await navigator.mediaDevices.getUserMedia({ audio: true });
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const audioInputs = devices.filter(device => device.kind === 'audioinput');
-        
-        // Set default device
-        const defaultDevice = audioInputs.find(device => device.deviceId === 'default') || audioInputs[0];
-        if (defaultDevice) {
-          setCurrentMicDevice(defaultDevice.label || 'Default microphone');
-        }
-      } catch (error) {
-        console.error('Error getting audio devices:', error);
-        setCurrentMicDevice('Microphone access required');
+  // Get available microphone devices - only when recording starts
+  const getAudioDevices = useCallback(async () => {
+    try {
+      // This will be called after permission is already granted in startRecording
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const audioInputs = devices.filter(device => device.kind === 'audioinput');
+      
+      // Set default device
+      const defaultDevice = audioInputs.find(device => device.deviceId === 'default') || audioInputs[0];
+      if (defaultDevice) {
+        setCurrentMicDevice(defaultDevice.label || 'Default microphone');
       }
-    };
-
-    getAudioDevices();
+    } catch (error) {
+      console.error('Error getting audio devices:', error);
+      setCurrentMicDevice('Microphone access required');
+    }
   }, []);
+
+  // Get audio devices when recording starts
+  useEffect(() => {
+    if (isRecording) {
+      getAudioDevices();
+    }
+  }, [isRecording, getAudioDevices]);
 
   // Clean up recording when component unmounts
   useEffect(() => {

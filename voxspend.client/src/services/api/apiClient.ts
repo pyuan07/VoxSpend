@@ -39,17 +39,6 @@ function handleApiError(success: boolean, message: string | null) {
 // Add request interceptor to include token
 apiClient.interceptors.request.use(
   async (config) => {
-
-    // Temporarily log requests for debugging
-    const fullUrl = config.baseURL
-      ? new URL(config.url ?? "", config.baseURL).toString()
-      : config.url;
-    console.log("Axios Request:", {
-      method: config.method,
-      url: fullUrl,
-      headers: config.headers,
-    });
-
     try {
       // Import dynamically to avoid circular dependency
       const { useAuthStore } = await import("@/stores/authStore");

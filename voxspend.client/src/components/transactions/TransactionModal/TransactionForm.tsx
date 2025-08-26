@@ -23,6 +23,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { TagInput } from "@/components/ui/tag-input";
 import { CheckIcon, ShoppingBag } from "lucide-react";
 import { parseDate, getLocalDateString, toLocalISOString, getTodayInUserTimezone } from "@/lib/dateUtils";
+import { isValid } from "date-fns";
 import CategorySelectModal from "../../categories/CategorySelectModal";
 import { useCategoryStore } from "../../../stores/categoryStore";
 import { useTagStore } from "../../../stores/tagStore";
@@ -291,8 +292,11 @@ const TransactionForm = ({
     
     const formValues = getValues();
     
-    // Convert date string to standardized UTC ISO string
-    const transactionDate = parseDate(formValues.transactionDate);
+    // The transactionDate is already a string in YYYY-MM-DD format
+    // We need to convert it to a Date object and then to UTC ISO string
+    const transactionDate = formValues.transactionDate 
+      ? parseDate(formValues.transactionDate)
+      : getTodayInUserTimezone();
     const utcIsoString = toLocalISOString(transactionDate);
     
     // Check if this is a cross-currency transaction
@@ -620,16 +624,30 @@ const TransactionForm = ({
               id="transactionDate"
               {...register("transactionDate", {
                 required: t('dateRequired'),
+                validate: (value) => {
+                  if (!value) return t('dateRequired');
+                  // Ensure the date string is in correct format and valid
+                  if (!value.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                    return 'Invalid date format';
+                  }
+                  const [year] = value.split('-').map(Number);
+                  if (year < 1900 || year > 2100) {
+                    return 'Invalid year';
+                  }
+                  return true;
+                }
               })}
             />
             <div className={errors.transactionDate ? "border-destructive" : ""}>
               <DatePicker 
                 date={parseDate(watch("transactionDate"))}
                 onSelect={(date: Date) => {
-                  setValue("transactionDate", getLocalDateString(date), {
-                    shouldValidate: true,
-                    shouldDirty: true,
-                  });
+                  if (date && isValid(date)) {
+                    setValue("transactionDate", getLocalDateString(date), {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    });
+                  }
                 }}
               />
             </div>
