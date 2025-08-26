@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useTransactionStore } from "../../stores/transactionStore";
 import { useCategoryStore } from "../../stores/categoryStore";
+import { useTransactionModals } from "../../hooks/useTransactionModals";
 import {
   Transaction,
   CreateTransactionRequest,
@@ -174,16 +175,25 @@ const TransactionListPage = () => {
   const { categories, fetchCategories, filterByType } =
     useCategoryStore();
 
+  // Use the transaction modals hook for modal state management
+  const {
+    selectedTransaction,
+    isViewModalOpen,
+    isEditModalOpen,
+    isSubmitting,
+    handleCloseModals,
+    handleTransactionClick,
+    handleEditTransaction,
+    handleDeleteTransaction,
+    handleUpdateTransaction,
+  } = useTransactionModals();
+
   // Local UI state
   const [groupedTransactions, setGroupedTransactions] = useState<DayGroup[]>([]);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [selectedTransaction, setLocalSelectedTransaction] =
-    useState<Transaction | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAddSubmitting, setIsAddSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>();
 
   // Date state for the date picker - used with react-day-picker
@@ -346,17 +356,11 @@ const TransactionListPage = () => {
     }
   }, [totalPages, handleFilterChange]);
 
-  // Open view modal with Transaction data
-  const handleViewTransaction = useCallback((transaction: Transaction) => {
-    setLocalSelectedTransaction(transaction);
-    setSelectedTransaction(transaction);
-    setIsViewModalOpen(true);
-  }, [setSelectedTransaction]);
 
   // Handle create or update Transaction submission
   const handleSubmitTransaction = async (data: CreateTransactionRequest | CreateTransactionRequest[]) => {
     try {
-      setIsSubmitting(true);
+      setIsAddSubmitting(true);
       setSubmitError(undefined);
       
       // Handle different types of submissions
@@ -374,52 +378,18 @@ const TransactionListPage = () => {
       console.error("Failed to process transaction", err);
       setSubmitError(t('failedToProcess'));
     } finally {
-      setIsSubmitting(false);
+      setIsAddSubmitting(false);
     }
   };
 
-  // Close modals and reset states
-  const handleCloseModals = useCallback(() => {
+  // Close add modal and reset states
+  const handleCloseAddModal = useCallback(() => {
     setIsAddModalOpen(false);
-    setIsEditModalOpen(false);
-    setIsViewModalOpen(false);
-    setLocalSelectedTransaction(null);
-    setSelectedTransaction(null);
     setSubmitError(undefined);
-  }, [setSelectedTransaction]);
+  }, []);
 
-  // Handle delete Transaction
-  const handleDeleteTransaction = useCallback(async () => {
-    if (!selectedTransaction) return;
 
-    if (window.confirm(t('deleteConfirm'))) {
-      try {
-        await deleteTransaction(selectedTransaction.id);
-        handleCloseModals();
-      } catch (err) {
-        alert(t('failedToDelete'));
-        console.error(err);
-      }
-    }
-  }, [selectedTransaction, deleteTransaction, handleCloseModals, t]);
 
-  // Open edit modal with Transaction data (only for non-transfer transactions)
-  const handleEditTransaction = useCallback(() => {
-    if (!selectedTransaction) return;
-    
-    // Prevent editing transfer transactions
-    if (selectedTransaction.type === TransactionType.TransferOut || selectedTransaction.type === TransactionType.TransferIn) {
-      return;
-    }
-    
-    setIsViewModalOpen(false);
-    setIsEditModalOpen(true);
-  }, [selectedTransaction]);
-
-  // Wrapper function to fix type mismatch with EditTransactionModal props
-  const handleUpdateTransaction = useCallback(async (id: number, data: UpdateTransactionRequest) => {
-    await updateTransaction(id, data);
-  }, [updateTransaction]);
 
   // Set default filter values if not present
   useEffect(() => {
@@ -578,7 +548,7 @@ const TransactionListPage = () => {
                     <TransactionListItem 
                       key={transaction.id}
                       transaction={transaction}
-                      onClick={handleViewTransaction}
+                      onClick={handleTransactionClick}
                     />
                   ))}
                 </div>
@@ -621,9 +591,9 @@ const TransactionListPage = () => {
         {/* Add Transaction Modal */}
         <TransactionModal
           isOpen={isAddModalOpen}
-          onClose={handleCloseModals}
+          onClose={handleCloseAddModal}
           onSubmit={handleSubmitTransaction}
-          isSubmitting={isSubmitting}
+          isSubmitting={isAddSubmitting}
           submitError={submitError}
           title={t('addNewTransaction')}
         />

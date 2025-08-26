@@ -3,7 +3,8 @@
  */
 
 import { useState, useCallback } from 'react';
-import { Transaction, UpdateTransactionRequest } from '../types';
+import { useTranslation } from 'react-i18next';
+import { Transaction, UpdateTransactionRequest, TransactionType } from '../types';
 import { useTransactionStore } from '../stores/transactionStore';
 
 interface UseTransactionModalsOptions {
@@ -11,38 +12,48 @@ interface UseTransactionModalsOptions {
 }
 
 export const useTransactionModals = (options: UseTransactionModalsOptions = {}) => {
+  const { t } = useTranslation();
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const { updateTransaction, deleteTransaction } = useTransactionStore();
+  const { updateTransaction, deleteTransaction, setSelectedTransaction: setStoreSelectedTransaction } = useTransactionStore();
 
   // Close all modals and reset state
   const handleCloseModals = useCallback(() => {
     setIsViewModalOpen(false);
     setIsEditModalOpen(false);
     setSelectedTransaction(null);
+    setStoreSelectedTransaction(null);
     setIsSubmitting(false);
-  }, []);
+  }, [setStoreSelectedTransaction]);
 
   // Handle transaction click to open view modal
   const handleTransactionClick = useCallback((transaction: Transaction) => {
     setSelectedTransaction(transaction);
+    setStoreSelectedTransaction(transaction);
     setIsViewModalOpen(true);
-  }, []);
+  }, [setStoreSelectedTransaction]);
 
-  // Handle edit button click
+  // Handle edit button click (only for non-transfer transactions)
   const handleEditTransaction = useCallback(() => {
+    if (!selectedTransaction) return;
+    
+    // Prevent editing transfer transactions
+    if (selectedTransaction.type === TransactionType.TransferOut || selectedTransaction.type === TransactionType.TransferIn) {
+      return;
+    }
+    
     setIsViewModalOpen(false);
     setIsEditModalOpen(true);
-  }, []);
+  }, [selectedTransaction]);
 
   // Handle transaction deletion
   const handleDeleteTransaction = useCallback(async () => {
     if (!selectedTransaction) return;
 
-    if (window.confirm("Are you sure you want to delete this transaction?")) {
+    if (window.confirm(t('deleteConfirm'))) {
       try {
         setIsSubmitting(true);
         await deleteTransaction(selectedTransaction.id);
@@ -53,13 +64,13 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
           await options.onTransactionChange();
         }
       } catch (err) {
-        alert("Failed to delete transaction");
+        alert(t('failedToDelete'));
         console.error(err);
       } finally {
         setIsSubmitting(false);
       }
     }
-  }, [selectedTransaction, deleteTransaction, handleCloseModals, options]);
+  }, [selectedTransaction, deleteTransaction, handleCloseModals, options, t]);
 
   // Handle transaction update
   const handleUpdateTransaction = useCallback(async (id: number, data: UpdateTransactionRequest) => {
