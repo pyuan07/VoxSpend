@@ -7,7 +7,6 @@ import {
   Transaction,
   CreateTransactionRequest,
   CurrencyCodeType,
-  UpdateTransactionRequest,
   TransactionType,
 } from "../../types";
 import { CurrencyCode, getCurrencySymbol } from "../../types/currency";
@@ -164,9 +163,6 @@ const TransactionListPage = () => {
     setFilter,
     createTransaction,
     createTransactionBatch,
-    updateTransaction,
-    deleteTransaction,
-    setSelectedTransaction,
     addCategoryFilter,
     removeCategoryFilter,
     clearCategoryFilter,
