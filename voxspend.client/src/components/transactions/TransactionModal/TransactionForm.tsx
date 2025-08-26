@@ -23,7 +23,6 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { TagInput } from "@/components/ui/tag-input";
 import { CheckIcon, ShoppingBag } from "lucide-react";
 import { parseDate, getLocalDateString, toLocalISOString, getTodayInUserTimezone } from "@/lib/dateUtils";
-import { isValid } from "date-fns";
 import CategorySelectModal from "../../categories/CategorySelectModal";
 import { useCategoryStore } from "../../../stores/categoryStore";
 import { useTagStore } from "../../../stores/tagStore";
@@ -642,7 +641,7 @@ const TransactionForm = ({
               <DatePicker 
                 date={parseDate(watch("transactionDate"))}
                 onSelect={(date: Date) => {
-                  if (date && isValid(date)) {
+                  if (date && !isNaN(date.getTime())) {
                     setValue("transactionDate", getLocalDateString(date), {
                       shouldValidate: true,
                       shouldDirty: true,
