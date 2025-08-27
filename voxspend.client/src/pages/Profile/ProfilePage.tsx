@@ -26,6 +26,16 @@ const ProfilePage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [languages, setLanguages] = useState<Language[]>([]);
   const [isLanguagesLoading, setIsLanguagesLoading] = useState(false);
+  
+  // Check if user is authenticated via Google OAuth
+  const isGoogleUser = profile?.externalProvider === "Google";
+
+  // Switch to preferences tab if user is Google user and on security tab
+  useEffect(() => {
+    if (isGoogleUser && activeTab === "security") {
+      setActiveTab("preferences");
+    }
+  }, [isGoogleUser, activeTab]);
 
   useEffect(() => {
     fetchProfile().catch((err: Error) => {
@@ -145,16 +155,18 @@ const ProfilePage: React.FC = () => {
           >
             {t('preferences')}
           </button>
-          <button
-            className={`mr-4 py-2 px-1 font-medium ${
-              activeTab === "security"
-                ? "text-primary border-b-2 border-primary"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-            onClick={() => setActiveTab("security")}
-          >
-            {t('security')}
-          </button>
+          {!isGoogleUser && (
+            <button
+              className={`mr-4 py-2 px-1 font-medium ${
+                activeTab === "security"
+                  ? "text-primary border-b-2 border-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+              onClick={() => setActiveTab("security")}
+            >
+              {t('security')}
+            </button>
+          )}
           <button
             className={`mr-4 py-2 px-1 font-medium ${
               activeTab === "export"
@@ -260,11 +272,32 @@ const ProfilePage: React.FC = () => {
                 </button>
               </div>
             </form>
+            
+            {/* Google OAuth User Info */}
+            {isGoogleUser && (
+              <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                <div className="flex items-center">
+                  <div className="flex-shrink-0">
+                    <svg className="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                  <div className="ml-3">
+                    <h3 className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                      {t('signedInWithGoogle')}
+                    </h3>
+                    <div className="mt-1 text-sm text-blue-600 dark:text-blue-300">
+                      {t('googleAccountInfo')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         {/* Security Tab */}
-        {activeTab === "security" && (
+        {activeTab === "security" && !isGoogleUser && (
           <div className="bg-card border border-border p-6 rounded-lg shadow">
             <h2 className="text-lg font-medium text-foreground mb-4">
               {t('changePassword')}

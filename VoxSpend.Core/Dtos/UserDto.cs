@@ -21,6 +21,7 @@ namespace VoxSpend.Core.DTOs
         public string DefaultLanguage { get; set; } = "en";
         public DateTimeOffset? LastLogin { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
+        public string? ExternalProvider { get; set; }
     }
 
     /// <summary>

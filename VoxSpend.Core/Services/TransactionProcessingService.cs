@@ -22,18 +22,24 @@ namespace VoxSpend.Core.Services
         private readonly IAiService _aiService;
         private readonly IVoiceService _voiceService;
         private readonly IUserService _userService;
+        private readonly IAccountService _accountService;
 
         public TransactionProcessingService(
             IAiService aiService, 
             IVoiceService voiceService, 
-            IUserService userService)
+            IUserService userService,
+            IAccountService accountService)
         {
             _aiService = aiService ?? throw new ArgumentNullException(nameof(aiService));
             _voiceService = voiceService ?? throw new ArgumentNullException(nameof(voiceService));
             _userService = userService ?? throw new ArgumentNullException(nameof(userService));
+            _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
             _logger = LogManager.GetCurrentClassLogger();
         }
 
+        /// <summary>
+        /// Extracts a single transaction from the provided text
+        /// </summary>
         /// <summary>
         /// Extracts a single transaction from the provided text
         /// </summary>
@@ -47,11 +53,42 @@ namespace VoxSpend.Core.Services
             if(result != null)
             {
                 result.Currency = user.DefaultCurrency;
-                _logger.Debug("AI processed transaction: {description} on {date}", result.Description, result.Date);
+                
+                // Set default AccountId if not provided or invalid (0)
+                if (result.AccountId <= 0)
+                {
+                    var defaultAccount = await _accountService.GetDefaultAccountAsync(userId);
+                    if (defaultAccount != null)
+                    {
+                        result.AccountId = defaultAccount.Id;
+                    }
+                    else
+                    {
+                        // If no default account exists, use the first available account
+                        var accounts = await _accountService.GetUserAccountsAsync(userId);
+                        var firstAccount = accounts.FirstOrDefault();
+                        if (firstAccount != null)
+                        {
+                            result.AccountId = firstAccount.Id;
+                        }
+                        else
+                        {
+                            // This should not happen in a properly set up system, but as a fallback
+                            _logger.Warn("No accounts found for user {userId}. Setting AccountId to 1 as fallback.", userId);
+                            result.AccountId = 1;
+                        }
+                    }
+                }
+                
+                _logger.Debug("AI processed transaction: {description} on {date}, AccountId: {accountId}", 
+                    result.Description, result.Date, result.AccountId);
             }
             return result;
         }
 
+        /// <summary>
+        /// Extracts multiple transactions from the provided text
+        /// </summary>
         /// <summary>
         /// Extracts multiple transactions from the provided text
         /// </summary>
@@ -65,11 +102,41 @@ namespace VoxSpend.Core.Services
 
             if (result != null)
             {
-                // Apply currency to all transactions
+                // Get default account once for all transactions to avoid multiple DB calls
+                int defaultAccountId = 1; // fallback
+                var defaultAccount = await _accountService.GetDefaultAccountAsync(userId);
+                if (defaultAccount != null)
+                {
+                    defaultAccountId = defaultAccount.Id;
+                }
+                else
+                {
+                    // If no default account exists, use the first available account
+                    var accounts = await _accountService.GetUserAccountsAsync(userId);
+                    var firstAccount = accounts.FirstOrDefault();
+                    if (firstAccount != null)
+                    {
+                        defaultAccountId = firstAccount.Id;
+                    }
+                    else
+                    {
+                        _logger.Warn("No accounts found for user {userId}. Using AccountId 1 as fallback.", userId);
+                    }
+                }
+
+                // Apply currency and default AccountId to all transactions
                 var processedResult = result.Select(transaction => 
                 {
                     transaction.Currency = user.DefaultCurrency;
-                    _logger.Debug("AI processed transaction: {description} on {date}", transaction.Description, transaction.Date);
+                    
+                    // Set default AccountId if not provided or invalid (0)
+                    if (transaction.AccountId <= 0)
+                    {
+                        transaction.AccountId = defaultAccountId;
+                    }
+                    
+                    _logger.Debug("AI processed transaction: {description} on {date}, AccountId: {accountId}", 
+                        transaction.Description, transaction.Date, transaction.AccountId);
                     return transaction;
                 }).ToList();
                 
