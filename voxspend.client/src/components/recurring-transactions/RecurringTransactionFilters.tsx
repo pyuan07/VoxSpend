@@ -53,11 +53,11 @@ export const RecurringTransactionFilters: React.FC<RecurringTransactionFiltersPr
   // Helper function to get pattern options
   const getPatternOptions = () => [
     { value: '', label: t('all') },
+    { value: RecurrencePattern.Daily.toString(), label: t('daily') },
+    { value: RecurrencePattern.Weekly.toString(), label: t('weekly') },
     { value: RecurrencePattern.Monthly.toString(), label: t('monthly') },
     { value: RecurrencePattern.Quarterly.toString(), label: t('quarterly') },
-    { value: RecurrencePattern.SemiAnnually.toString(), label: t('semiAnnually') },
     { value: RecurrencePattern.Annually.toString(), label: t('annually') },
-    { value: RecurrencePattern.Custom.toString(), label: t('custom') },
   ];
 
   // Helper function to get transaction type options

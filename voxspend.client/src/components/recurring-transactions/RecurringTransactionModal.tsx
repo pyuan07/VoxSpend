@@ -134,14 +134,12 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
       endDate: '',
       isInfinite: true,
       isEnabled: true,
-      requiresApproval: true,
-      daysBeforeNotification: 3,
+      requiresApproval: false,
+      daysBeforeNotification: 1,
       notes: '',
     },
   });
 
-  // Watch pattern to show/hide interval field
-  const watchPattern = watch('pattern');
   const watchType = watch('type');
 
   // Handle category selection from modal
@@ -290,16 +288,16 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
   // Get pattern display name
   const getPatternName = (pattern: RecurrencePattern) => {
     switch (pattern) {
+      case RecurrencePattern.Daily:
+        return t('daily');
+      case RecurrencePattern.Weekly:
+        return t('weekly');
       case RecurrencePattern.Monthly:
         return t('monthly');
       case RecurrencePattern.Quarterly:
         return t('quarterly');
-      case RecurrencePattern.SemiAnnually:
-        return t('semiAnnually');
       case RecurrencePattern.Annually:
         return t('annually');
-      case RecurrencePattern.Custom:
-        return t('custom');
       default:
         return t('unknown');
     }
@@ -560,20 +558,20 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                             <SelectValue placeholder={t('selectPattern')} />
                           </SelectTrigger>
                           <SelectContent>
+                            <SelectItem value={RecurrencePattern.Daily.toString()}>
+                              {getPatternName(RecurrencePattern.Daily)}
+                            </SelectItem>
+                            <SelectItem value={RecurrencePattern.Weekly.toString()}>
+                              {getPatternName(RecurrencePattern.Weekly)}
+                            </SelectItem>
                             <SelectItem value={RecurrencePattern.Monthly.toString()}>
                               {getPatternName(RecurrencePattern.Monthly)}
                             </SelectItem>
                             <SelectItem value={RecurrencePattern.Quarterly.toString()}>
                               {getPatternName(RecurrencePattern.Quarterly)}
                             </SelectItem>
-                            <SelectItem value={RecurrencePattern.SemiAnnually.toString()}>
-                              {getPatternName(RecurrencePattern.SemiAnnually)}
-                            </SelectItem>
                             <SelectItem value={RecurrencePattern.Annually.toString()}>
                               {getPatternName(RecurrencePattern.Annually)}
-                            </SelectItem>
-                            <SelectItem value={RecurrencePattern.Custom.toString()}>
-                              {getPatternName(RecurrencePattern.Custom)}
                             </SelectItem>
                           </SelectContent>
                         </Select>
@@ -584,32 +582,33 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                     )}
                   </div>
 
-                  {watchPattern === RecurrencePattern.Custom && (
-                    <div className="space-y-2">
-                      <Label htmlFor="recurrenceInterval">
-                        {t('interval')} *
-                      </Label>
-                      <Controller
-                        name="recurrenceInterval"
-                        control={control}
-                        render={({ field }) => (
-                          <Input
-                            {...field}
-                            id="recurrenceInterval"
-                            type="number"
-                            min="1"
-                            max="365"
-                            placeholder="1"
-                            className={errors.recurrenceInterval ? 'border-red-500' : ''}
-                            onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
-                          />
-                        )}
-                      />
-                      {errors.recurrenceInterval && (
-                        <p className="text-sm text-red-500">{errors.recurrenceInterval.message}</p>
+                  <div className="space-y-2">
+                    <Label htmlFor="recurrenceInterval">
+                      {t('interval')} ({t('days')})
+                    </Label>
+                    <Controller
+                      name="recurrenceInterval"
+                      control={control}
+                      render={({ field }) => (
+                        <Input
+                          {...field}
+                          id="recurrenceInterval"
+                          type="number"
+                          min="1"
+                          max="365"
+                          placeholder="1"
+                          className={errors.recurrenceInterval ? 'border-red-500' : ''}
+                          onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
+                        />
                       )}
-                    </div>
-                  )}
+                    />
+                    {errors.recurrenceInterval && (
+                      <p className="text-sm text-red-500">{errors.recurrenceInterval.message}</p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {t('intervalHelp')}
+                    </p>
+                  </div>
                 </div>
 
                 {/* 5. Start Date and End Date (same row) */}

@@ -16,8 +16,6 @@ import CalendarPage from "./pages/Calendar/CalendarPage";
 import TransactionListPage from "./pages/Transactions/TransactionListPage";
 import TagManagementPage from "./pages/Tags/TagManagementPage";
 import AccountManagementPage from "./pages/Accounts/AccountManagementPage";
-import RecurringTransactionsPage from "./pages/RecurringTransactions/RecurringTransactionsPage";
-import PendingApprovalsPage from "./pages/RecurringTransactions/PendingApprovalsPage";
 
 import TestPage from "./pages/Test/TestPage";
 import { Toaster } from "@/components/ui/toaster";
@@ -48,9 +46,6 @@ function App() {
           {/* Transaction Routes */}
           <Route path="/transactions" element={<ProtectedRoute><TransactionListPage /></ProtectedRoute>} />
           
-          {/* Recurring Transaction Routes */}
-          <Route path="/recurring-transactions" element={<ProtectedRoute><RecurringTransactionsPage /></ProtectedRoute>} />
-          <Route path="/recurring-transactions/pending-approvals" element={<ProtectedRoute><PendingApprovalsPage /></ProtectedRoute>} />
           
           {/* Account Routes */}
           <Route path="/accounts" element={<ProtectedRoute><AccountManagementPage /></ProtectedRoute>} />

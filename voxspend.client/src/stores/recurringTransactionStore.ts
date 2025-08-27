@@ -9,7 +9,6 @@ import {
   RecurringTransactionExecution,
   ApproveExecutionRequest,
   RejectExecutionRequest,
-  BulkExecutionActionRequest,
   ExecutionSummary,
   RecurringTransactionStatus,
 } from "../types";
@@ -50,7 +49,6 @@ interface RecurringTransactionStore {
   fetchExecutionHistory: (recurringTransactionId: number) => Promise<void>;
   approveExecution: (executionId: number, approvalData: ApproveExecutionRequest) => Promise<void>;
   rejectExecution: (executionId: number, rejectionData: RejectExecutionRequest) => Promise<void>;
-  performBulkAction: (bulkActionData: BulkExecutionActionRequest) => Promise<void>;
   
   // Dashboard and summary
   fetchDashboardSummary: () => Promise<void>;
@@ -339,32 +337,6 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
     } catch (error: any) {
       set({
         error: error.response?.data?.message || "Failed to reject execution",
-        isLoading: false,
-      });
-      throw error;
-    }
-  },
-
-  // Perform bulk action
-  performBulkAction: async (bulkActionData: BulkExecutionActionRequest) => {
-    set({ isLoading: true, error: null });
-    try {
-      const updatedExecutions = await recurringTransactionService.performBulkAction(bulkActionData);
-      
-      // Update executions in state
-      set((state) => ({
-        pendingApprovals: state.pendingApprovals.filter(
-          (e) => !bulkActionData.executionIds.includes(e.id)
-        ),
-        executions: state.executions.map((e) => {
-          const updated = updatedExecutions.find((u) => u.id === e.id);
-          return updated || e;
-        }),
-        isLoading: false,
-      }));
-    } catch (error: any) {
-      set({
-        error: error.response?.data?.message || "Failed to perform bulk action",
         isLoading: false,
       });
       throw error;

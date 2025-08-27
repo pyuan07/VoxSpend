@@ -109,10 +109,10 @@ public class CreateRecurringTransactionDto
     /// </summary>
     public bool IsEnabled { get; set; } = true;
 
-    public bool RequiresApproval { get; set; } = true;
+    public bool RequiresApproval { get; set; } = false;
 
     [Range(0, 30, ErrorMessage = "Days before notification must be between 0 and 30")]
-    public int DaysBeforeNotification { get; set; } = 3;
+    public int DaysBeforeNotification { get; set; } = 1;
 
     [StringLength(1000, ErrorMessage = "Notes cannot exceed 1000 characters")]
     public string? Notes { get; set; }

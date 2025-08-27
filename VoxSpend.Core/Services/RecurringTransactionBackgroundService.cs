@@ -26,8 +26,8 @@ public class RecurringTransactionBackgroundService : BackgroundService
         _logger = logger;
         _configuration = configuration;
 
-        // Get check interval from configuration (default: 1 hour)
-        var intervalMinutes = _configuration.GetValue<double>("RecurringTransactions:CheckIntervalMinutes", 60.0);
+        // Get check interval from configuration (default: 15 minutes for better responsiveness)
+        var intervalMinutes = _configuration.GetValue<double>("RecurringTransactions:CheckIntervalMinutes", 15.0);
         _checkInterval = TimeSpan.FromMinutes(intervalMinutes);
 
         _logger.LogInformation("Recurring transaction background service initialized with {IntervalMinutes} minute check interval", intervalMinutes);
@@ -37,8 +37,8 @@ public class RecurringTransactionBackgroundService : BackgroundService
     {
         _logger.LogInformation("Recurring transaction background service starting");
 
-        // Wait a bit on startup to let the application fully initialize
-        await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+        // Wait briefly on startup to let the application fully initialize
+        await Task.Delay(TimeSpan.FromMinutes(0.5), stoppingToken);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -59,8 +59,8 @@ public class RecurringTransactionBackgroundService : BackgroundService
                 _consecutiveFailures++;
                 _logger.LogError(ex, "Error in recurring transaction background service (failure #{ConsecutiveFailures})", _consecutiveFailures);
                 
-                // Exponential backoff: 5min, 10min, 20min, 40min, then back to normal interval
-                var backoffMinutes = Math.Min(5 * Math.Pow(2, _consecutiveFailures - 1), 60);
+                // Simpler backoff: 2min, 5min, then back to normal interval
+                var backoffMinutes = _consecutiveFailures == 1 ? 2 : 5;
                 var delay = TimeSpan.FromMinutes(backoffMinutes);
                 
                 _logger.LogInformation("Backing off for {BackoffMinutes} minutes due to consecutive failures", backoffMinutes);
@@ -85,9 +85,6 @@ public class RecurringTransactionBackgroundService : BackgroundService
 
             // Calculate next execution dates for active recurring transactions
             await CalculateNextExecutionDatesAsync(recurringTransactionService, cancellationToken);
-
-            // Create pending executions for transactions requiring approval
-            await CreatePendingExecutionsAsync(recurringTransactionService, cancellationToken);
 
             _consecutiveFailures = 0; // Reset failure counter on success
             _logger.LogDebug("Successfully completed recurring transaction processing cycle");
@@ -127,22 +124,6 @@ public class RecurringTransactionBackgroundService : BackgroundService
         }
     }
 
-    private async Task CreatePendingExecutionsAsync(IRecurringTransactionService recurringTransactionService, CancellationToken cancellationToken)
-    {
-        try
-        {
-            _logger.LogDebug("Creating pending executions for approval-required transactions");
-            
-            // This would create executions for transactions that need approval
-            // Implementation would depend on the specific business logic
-            // For now, this is handled within ProcessDueRecurringTransactionsAsync
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error creating pending executions");
-            throw;
-        }
-    }
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {

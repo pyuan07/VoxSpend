@@ -11,7 +11,6 @@ import {
   ArrowRightOnRectangleIcon,
   TagIcon,
   WalletIcon,
-  ClockIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
@@ -32,7 +31,6 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const navigation = [
     { name: t('dashboard'), href: "/dashboard", icon: HomeIcon },
     { name: t('transactions'), href: "/transactions", icon: CreditCardIcon },
-    { name: t('recurring_transactions'), href: "/recurring-transactions", icon: ClockIcon },
     { name: t('accounts'), href: "/accounts", icon: WalletIcon },
     { name: t('tags'), href: "/tags", icon: TagIcon },
     { name: t('calendar'), href: "/calendar", icon: CalendarDaysIcon },
