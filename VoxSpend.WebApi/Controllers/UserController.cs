@@ -48,7 +48,8 @@ namespace VoxSpend.WebApi.Controllers
                     DefaultCurrency = user.DefaultCurrency.ToString(),
                     DefaultLanguage = user.DefaultLanguage,
                     LastLogin = user.LastLogin,
-                    CreatedAt = user.CreatedAt
+                    CreatedAt = user.CreatedAt,
+                    ExternalProvider = user.ExternalProvider
                 };
 
                 return SuccessResponse(userDto);

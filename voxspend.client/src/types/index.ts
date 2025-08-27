@@ -53,6 +53,7 @@ export interface User {
   firstName?: string;
   lastName?: string;
   profileImageUrl?: string;
+  externalProvider?: string;
 }
 
 /**
@@ -114,6 +115,14 @@ export interface ResetPasswordRequest {
  */
 export interface RefreshTokenRequest {
   refreshToken: string;
+}
+
+/**
+ * Google OAuth callback request
+ */
+export interface GoogleCallbackRequest {
+  code: string;
+  redirectUri: string;
 }
 
 // ==================== Auth Types ====================

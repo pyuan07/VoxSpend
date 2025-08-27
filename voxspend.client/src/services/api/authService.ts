@@ -5,6 +5,7 @@ import {
   RegisterRequest,
   ForgotPasswordRequest,
   ResetPasswordRequest,
+  GoogleCallbackRequest,
 } from "../../types";
 
 const authService = {
@@ -48,7 +49,8 @@ const authService = {
    */
   handleGoogleCallback: async (code: string, redirectUri: string): Promise<AuthResponse> => {
     try {
-      const response = await apiClient.post<AuthResponse>("/auth/google/callback", { code, redirectUri });
+      const request: GoogleCallbackRequest = { code, redirectUri };
+      const response = await apiClient.post<AuthResponse>("/auth/google/callback", request);
       return response.data;
     } catch (error: any) {
       // If Google auth is not configured on the server, throw a clear error
@@ -65,7 +67,8 @@ const authService = {
    */
   linkGoogleAccount: async (code: string, redirectUri: string): Promise<{ success: boolean; message: string }> => {
     try {
-      await apiClient.post("/auth/google/link", { code, redirectUri });
+      const request: GoogleCallbackRequest = { code, redirectUri };
+      await apiClient.post("/auth/google/link", request);
       return {
         success: true,
         message: "Google account linked successfully",
