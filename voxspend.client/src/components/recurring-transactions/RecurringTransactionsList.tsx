@@ -31,7 +31,6 @@ import {
 } from '../ui/dropdown-menu';
 
 interface RecurringTransactionsListProps {
-  variant?: 'default' | 'compact';
   showFilters?: boolean;
   showActions?: boolean;
   title?: string;
@@ -40,7 +39,6 @@ interface RecurringTransactionsListProps {
 }
 
 export const RecurringTransactionsList: React.FC<RecurringTransactionsListProps> = ({
-  variant = 'default',
   showFilters = true,
   showActions = true,
   title,
@@ -134,7 +132,7 @@ export const RecurringTransactionsList: React.FC<RecurringTransactionsListProps>
   }
 
   return (
-    <div className={`space-y-4 ${className}`}>
+    <div className={`space-y-6 ${className}`}>
       {/* Header - Mobile responsive */}
       <Card>
         <CardHeader className="flex flex-col space-y-3 sm:flex-row sm:items-center sm:justify-between sm:space-y-0 p-4 sm:p-6">
@@ -235,20 +233,22 @@ export const RecurringTransactionsList: React.FC<RecurringTransactionsListProps>
         </Card>
       )}
 
-      {/* Transactions List */}
+      {/* Transactions List - Grid Layout */}
       {!isLoading && recurringTransactions.length > 0 && (
-        <div className="space-y-4">
-          {recurringTransactions.map((transaction) => (
-            <RecurringTransactionItem
-              key={transaction.id}
-              recurringTransaction={transaction}
-              onClick={handleTransactionClick}
-              onPause={handlePause}
-              onResume={handleResume}
-              variant={variant}
-              showActions={showActions}
-            />
-          ))}
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {recurringTransactions.map((transaction) => (
+              <RecurringTransactionItem
+                key={transaction.id}
+                recurringTransaction={transaction}
+                onClick={handleTransactionClick}
+                onPause={handlePause}
+                onResume={handleResume}
+                variant="compact"
+                showActions={showActions}
+              />
+            ))}
+          </div>
 
           {/* Pagination - Mobile responsive */}
           {pagination.totalPages > 1 && (

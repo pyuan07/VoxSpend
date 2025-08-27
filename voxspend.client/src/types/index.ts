@@ -441,11 +441,11 @@ export interface UpdateBalanceRequest {
  * Recurrence pattern enum matching RecurrencePattern
  */
 export enum RecurrencePattern {
-  Custom = 0,
-  Monthly = 1,
-  Quarterly = 3,
-  SemiAnnually = 6,
-  Annually = 12,
+  Daily = 1,
+  Weekly = 7,
+  Monthly = 30,
+  Quarterly = 90,
+  Annually = 365,
 }
 
 /**
@@ -600,24 +600,6 @@ export interface RejectExecutionRequest {
   pauseRecurringTransaction?: boolean;
 }
 
-/**
- * Bulk execution action request matching BulkExecutionActionDto
- */
-export interface BulkExecutionActionRequest {
-  executionIds: number[];
-  action: BulkExecutionAction;
-  reason?: string;
-}
-
-/**
- * Bulk execution action enum matching BulkExecutionAction
- */
-export enum BulkExecutionAction {
-  Approve = 'Approve',
-  Reject = 'Reject',
-  Cancel = 'Cancel',
-  Execute = 'Execute',
-}
 
 /**
  * Execution summary matching ExecutionSummaryDto

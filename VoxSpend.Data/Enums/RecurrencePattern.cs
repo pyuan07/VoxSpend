@@ -6,27 +6,27 @@ namespace VoxSpend.Data.Enums;
 public enum RecurrencePattern
 {
     /// <summary>
-    /// Custom interval (use RecurrenceInterval property)
+    /// Daily recurrence (every day)
     /// </summary>
-    Custom = 0,
+    Daily = 1,
+    
+    /// <summary>
+    /// Weekly recurrence (every week)
+    /// </summary>
+    Weekly = 7,
     
     /// <summary>
     /// Monthly recurrence (every month)
     /// </summary>
-    Monthly = 1,
+    Monthly = 30,
     
     /// <summary>
     /// Quarterly recurrence (every 3 months)
     /// </summary>
-    Quarterly = 3,
+    Quarterly = 90,
     
     /// <summary>
-    /// Semi-annually recurrence (every 6 months)
+    /// Annual recurrence (every year)
     /// </summary>
-    SemiAnnually = 6,
-    
-    /// <summary>
-    /// Annual recurrence (every 12 months)
-    /// </summary>
-    Annually = 12
+    Annually = 365
 }

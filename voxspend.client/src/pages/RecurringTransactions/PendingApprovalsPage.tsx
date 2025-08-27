@@ -94,7 +94,7 @@ const PendingApprovalsPage: React.FC = () => {
         </Card>
 
         {/* Pending Approvals Component */}
-        <PendingApprovals showBulkActions={true} />
+        <PendingApprovals />
       </div>
     </PageWrapper>
   );

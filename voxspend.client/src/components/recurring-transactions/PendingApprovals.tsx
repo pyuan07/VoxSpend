@@ -11,7 +11,6 @@ import {
   RecurringTransactionExecution,
   ApproveExecutionRequest,
   RejectExecutionRequest,
-  BulkExecutionAction,
 } from '../../types';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
@@ -41,17 +40,14 @@ import { renderIcon } from '../../lib/iconRenderer';
 
 interface PendingApprovalsProps {
   className?: string;
-  showBulkActions?: boolean;
   maxItems?: number;
 }
 
 export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
   className = '',
-  showBulkActions = true,
   maxItems,
 }) => {
   const { t } = useTranslation();
-  const [selectedExecutions, setSelectedExecutions] = useState<number[]>([]);
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [currentExecution, setCurrentExecution] = useState<RecurringTransactionExecution | null>(null);
@@ -72,7 +68,6 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
     fetchPendingApprovals,
     approveExecution,
     rejectExecution,
-    performBulkAction,
     clearError,
   } = useRecurringTransactionStore();
 
@@ -85,21 +80,6 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
     ? pendingApprovals.slice(0, maxItems)
     : pendingApprovals;
 
-  const handleSelectExecution = (executionId: number, selected: boolean) => {
-    if (selected) {
-      setSelectedExecutions([...selectedExecutions, executionId]);
-    } else {
-      setSelectedExecutions(selectedExecutions.filter(id => id !== executionId));
-    }
-  };
-
-  const handleSelectAll = (selected: boolean) => {
-    if (selected) {
-      setSelectedExecutions(displayedExecutions.map(e => e.id));
-    } else {
-      setSelectedExecutions([]);
-    }
-  };
 
   const handleApproveClick = (execution: RecurringTransactionExecution) => {
     setCurrentExecution(execution);
@@ -152,36 +132,6 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
     }
   };
 
-  const handleBulkApprove = async () => {
-    setIsProcessing(true);
-    try {
-      await performBulkAction({
-        executionIds: selectedExecutions,
-        action: BulkExecutionAction.Approve,
-      });
-      setSelectedExecutions([]);
-    } catch (error) {
-      console.error('Failed to bulk approve:', error);
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const handleBulkReject = async () => {
-    setIsProcessing(true);
-    try {
-      await performBulkAction({
-        executionIds: selectedExecutions,
-        action: BulkExecutionAction.Reject,
-        reason: 'Bulk rejection',
-      });
-      setSelectedExecutions([]);
-    } catch (error) {
-      console.error('Failed to bulk reject:', error);
-    } finally {
-      setIsProcessing(false);
-    }
-  };
 
   const formatAmount = (amount: number, currency: string) => {
     const display = formatCrossCurrencyDisplay(amount, currency, null, null, null);
@@ -214,32 +164,6 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
             )}
           </CardTitle>
 
-          {showBulkActions && selectedExecutions.length > 0 && (
-            <div className="flex items-center space-x-2">
-              <span className="text-sm text-gray-500">
-                {t('recurringTransactions.pendingApprovals.selectedCount', { count: selectedExecutions.length })}
-              </span>
-              <Button
-                size="sm"
-                onClick={handleBulkApprove}
-                disabled={isProcessing}
-                className="bg-green-600 hover:bg-green-700"
-              >
-                <CheckCircle className="w-4 h-4 mr-1" />
-                {t('recurringTransactions.actions.approveSelected')}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleBulkReject}
-                disabled={isProcessing}
-                className="text-red-600 border-red-600 hover:bg-red-50"
-              >
-                <XCircle className="w-4 h-4 mr-1" />
-                {t('recurringTransactions.actions.rejectSelected')}
-              </Button>
-            </div>
-          )}
         </CardHeader>
 
         {isLoading && <LoadingState message={t('recurringTransactions.pendingApprovals.loading')} />}
@@ -260,19 +184,6 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
 
         {!isLoading && displayedExecutions.length > 0 && (
           <>
-            {showBulkActions && (
-              <CardContent className="pt-0 pb-4">
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    checked={selectedExecutions.length === displayedExecutions.length}
-                    onCheckedChange={handleSelectAll}
-                  />
-                  <span className="text-sm text-gray-600">
-                    {t('common.selectAll')}
-                  </span>
-                </div>
-              </CardContent>
-            )}
 
             <CardContent className="pt-0 space-y-4">
               {displayedExecutions.map((execution) => (
@@ -280,14 +191,6 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between">
                       <div className="flex items-start space-x-4 flex-1">
-                        {showBulkActions && (
-                          <Checkbox
-                            checked={selectedExecutions.includes(execution.id)}
-                            onCheckedChange={(checked) => handleSelectExecution(execution.id, checked as boolean)}
-                            className="mt-1"
-                          />
-                        )}
-
                         {/* Transaction Icon */}
                         <div
                           className="w-12 h-12 rounded-full flex items-center justify-center text-white text-lg font-semibold flex-shrink-0"

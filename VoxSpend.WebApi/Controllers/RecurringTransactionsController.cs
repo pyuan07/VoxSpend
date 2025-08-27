@@ -346,5 +346,105 @@ namespace VoxSpend.WebApi.Controllers
                 return HandleException(ex, "Failed to resume recurring transaction");
             }
         }
+
+        /// <summary>
+        /// TEST ONLY: Manually trigger processing of due recurring transactions (Development environment only)
+        /// </summary>
+        /// <returns>Success response</returns>
+        [HttpPost("test/process-due")]
+        [ProducesResponseType(typeof(ApiResponse<object>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<object>), 404)]
+        public async Task<IActionResult> TestProcessDueTransactions()
+        {
+            try
+            {
+                // Only available in development
+                if (!HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment())
+                {
+                    return NotFoundResponse("This endpoint is only available in development environment");
+                }
+
+                await _recurringTransactionService.ProcessDueRecurringTransactionsAsync();
+                await _recurringTransactionService.CalculateNextExecutionDatesAsync();
+                
+                return SuccessResponse("Processed due recurring transactions and calculated next execution dates");
+            }
+            catch (Exception ex)
+            {
+                return HandleException(ex, "Failed to process due recurring transactions");
+            }
+        }
+
+        /// <summary>
+        /// TEST ONLY: Get upcoming executions for testing (Development environment only)
+        /// </summary>
+        /// <param name="daysAhead">Number of days to look ahead</param>
+        /// <returns>Upcoming executions</returns>
+        [HttpGet("test/upcoming")]
+        [ProducesResponseType(typeof(ApiResponse<IEnumerable<RecurringTransactionExecutionDto>>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<object>), 404)]
+        public async Task<IActionResult> TestGetUpcomingExecutions([FromQuery] int daysAhead = 30)
+        {
+            try
+            {
+                if (!HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment())
+                {
+                    return NotFoundResponse("This endpoint is only available in development environment");
+                }
+
+                var userId = GetCurrentUserId();
+                var result = await _recurringTransactionService.GetUpcomingExecutionsAsync(userId, daysAhead);
+                
+                return SuccessResponse(result, $"Retrieved upcoming executions for next {daysAhead} days");
+            }
+            catch (Exception ex)
+            {
+                return HandleException(ex, "Failed to get upcoming executions");
+            }
+        }
+
+        /// <summary>
+        /// TEST ONLY: Create a test recurring transaction with immediate execution date (Development environment only)
+        /// </summary>
+        /// <param name="createDto">Test recurring transaction data</param>
+        /// <returns>Created test recurring transaction</returns>
+        [HttpPost("test/create-immediate")]
+        [ProducesResponseType(typeof(ApiResponse<RecurringTransactionDto>), 201)]
+        [ProducesResponseType(typeof(ApiResponse<object>), 400)]
+        [ProducesResponseType(typeof(ApiResponse<object>), 404)]
+        public async Task<IActionResult> CreateTestRecurringTransaction([FromBody] CreateRecurringTransactionDto createDto)
+        {
+            try
+            {
+                // Only available in development
+                if (!HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment())
+                {
+                    return NotFoundResponse("This endpoint is only available in development environment");
+                }
+
+                if (!ModelState.IsValid)
+                {
+                    return ValidationErrorResponse();
+                }
+
+                // Override start date to be in the past for immediate testing
+                createDto.StartDate = DateTimeOffset.UtcNow.AddMinutes(-1);
+                // Set requires approval to false for easier testing
+                createDto.RequiresApproval = false;
+
+                var userId = GetCurrentUserId();
+                var recurringTransaction = await _recurringTransactionService.CreateRecurringTransactionAsync(createDto, userId);
+                
+                return CreatedAtAction(
+                    nameof(GetRecurringTransaction), 
+                    new { id = recurringTransaction.Id }, 
+                    ApiResponse<RecurringTransactionDto>.IsSuccess(recurringTransaction, 
+                        "Test recurring transaction created with immediate execution date"));
+            }
+            catch (Exception ex)
+            {
+                return HandleException(ex, "Failed to create test recurring transaction");
+            }
+        }
     }
 }

@@ -8,7 +8,6 @@ import {
   RecurringTransactionExecution,
   ApproveExecutionRequest,
   RejectExecutionRequest,
-  BulkExecutionActionRequest,
   ExecutionSummary,
   PagedResponse,
 } from '../../types';
@@ -160,19 +159,6 @@ class RecurringTransactionService {
   }
 
   /**
-   * Perform bulk actions on executions
-   */
-  async performBulkAction(
-    bulkActionData: BulkExecutionActionRequest
-  ): Promise<RecurringTransactionExecution[]> {
-    const response = await apiClient.post<RecurringTransactionExecution[]>(
-      `/recurring-transactions/executions/bulk-action`,
-      bulkActionData
-    );
-    return response.data;
-  }
-
-  /**
    * Get execution summary for a recurring transaction
    */
   async getExecutionSummary(recurringTransactionId: number): Promise<ExecutionSummary> {
@@ -182,39 +168,14 @@ class RecurringTransactionService {
     return response.data;
   }
 
-
   /**
-   * Get upcoming executions for the next N days
+   * Get upcoming executions for the next N days (Test endpoint - Development only)
    */
   async getUpcomingExecutions(
     daysAhead: number = 30
   ): Promise<RecurringTransactionExecution[]> {
     const response = await apiClient.get<RecurringTransactionExecution[]>(
-      `/recurring-transactions/upcoming?daysAhead=${daysAhead}`
-    );
-    return response.data;
-  }
-
-  /**
-   * Get recurring transactions by category
-   */
-  async getRecurringTransactionsByCategory(
-    categoryId: number
-  ): Promise<RecurringTransaction[]> {
-    const response = await apiClient.get<RecurringTransaction[]>(
-      `/recurring-transactions/by-category/${categoryId}`
-    );
-    return response.data;
-  }
-
-  /**
-   * Get recurring transactions by account
-   */
-  async getRecurringTransactionsByAccount(
-    accountId: number
-  ): Promise<RecurringTransaction[]> {
-    const response = await apiClient.get<RecurringTransaction[]>(
-      `/recurring-transactions/by-account/${accountId}`
+      `/recurring-transactions/test/upcoming?daysAhead=${daysAhead}`
     );
     return response.data;
   }

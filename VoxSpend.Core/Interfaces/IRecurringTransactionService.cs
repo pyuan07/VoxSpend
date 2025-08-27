@@ -90,25 +90,4 @@ public interface IRecurringTransactionService
     /// Get execution summary/statistics for a recurring transaction
     /// </summary>
     Task<ExecutionSummaryDto> GetExecutionSummaryAsync(long recurringTransactionId, Guid userId);
-
-    /// <summary>
-    /// Bulk approve multiple executions
-    /// </summary>
-    Task<IEnumerable<RecurringTransactionExecutionDto>> BulkApproveExecutionsAsync(List<long> executionIds, Guid userId);
-
-    /// <summary>
-    /// Bulk reject multiple executions
-    /// </summary>
-    Task<IEnumerable<RecurringTransactionExecutionDto>> BulkRejectExecutionsAsync(List<long> executionIds, string reason, Guid userId);
-
-    /// <summary>
-    /// Get recurring transactions by category
-    /// </summary>
-    Task<IEnumerable<RecurringTransactionDto>> GetRecurringTransactionsByCategoryAsync(int categoryId, Guid userId);
-
-    /// <summary>
-    /// Get recurring transactions by account
-    /// </summary>
-    Task<IEnumerable<RecurringTransactionDto>> GetRecurringTransactionsByAccountAsync(int accountId, Guid userId);
-
 }
