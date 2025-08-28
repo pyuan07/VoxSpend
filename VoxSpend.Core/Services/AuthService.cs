@@ -9,7 +9,6 @@ using System.Text.Json.Serialization;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Entities;
-using Microsoft.Extensions.Caching.Memory;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -24,15 +23,20 @@ namespace VoxSpend.Core.Services
         private readonly IUserService _userService;
         private readonly IConfiguration _configuration;
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly ICacheService _cacheService;
         private const char SALT_SEPARATOR = ':';
-        private static readonly MemoryCache _resetTokenCache = new MemoryCache(new MemoryCacheOptions());
         private const int TOKEN_EXPIRY_MINUTES = 30;
 
-        public AuthService(IUserService userService, IConfiguration configuration, IHttpClientFactory httpClientFactory)
+        public AuthService(
+            IUserService userService, 
+            IConfiguration configuration, 
+            IHttpClientFactory httpClientFactory,
+            ICacheService cacheService)
         {
             _userService = userService ?? throw new ArgumentNullException(nameof(userService));
             _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
             _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
+            _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
         }
 
         public async Task<(string Token, string RefreshToken)> AuthenticateAsync(string email, string password)
@@ -57,10 +61,7 @@ namespace VoxSpend.Core.Services
             var refreshToken = GenerateRefreshToken();
 
             // Store refresh token in cache (24 hours expiry)
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
-                .SetAbsoluteExpiration(TimeSpan.FromHours(24));
-            
-            _resetTokenCache.Set($"refresh_{refreshToken}", user.Id.ToString(), cacheEntryOptions);
+            _cacheService.Set($"refresh_{refreshToken}", user.Id.ToString(), TimeSpan.FromHours(24));
 
             return (token, refreshToken);
         }
@@ -153,12 +154,8 @@ namespace VoxSpend.Core.Services
 
             var resetToken = GenerateResetToken();
             
-            // Store token in memory cache with expiration
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
-                .SetAbsoluteExpiration(TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES));
-            
-            // Use email as the key for the token
-            _resetTokenCache.Set(resetToken, email, cacheEntryOptions);
+            // Store token in cache with expiration
+            _cacheService.Set(resetToken, email, TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES));
 
             // TODO: In a real application, send an email with the reset token/link
 
@@ -168,7 +165,7 @@ namespace VoxSpend.Core.Services
         public async Task<bool> ResetPasswordAsync(string token, string newPassword)
         {
             // Check if token exists in cache and retrieve associated email
-            if (!_resetTokenCache.TryGetValue(token, out string email))
+            if (!_cacheService.TryGetValue(token, out string? email) || string.IsNullOrEmpty(email))
             {
                 return false; // Token not found or expired
             }
@@ -188,7 +185,7 @@ namespace VoxSpend.Core.Services
             await _userService.UpdateUser(user);
             
             // Remove the token from cache after successful password reset
-            _resetTokenCache.Remove(token);
+            _cacheService.Remove(token);
             
             return true;
         }
@@ -197,8 +194,8 @@ namespace VoxSpend.Core.Services
         public async Task<(string Token, string RefreshToken)> RefreshTokenAsync(string refreshToken)
         {
             // Check if refresh token exists in cache
-            if (!_resetTokenCache.TryGetValue($"refresh_{refreshToken}", out object cachedUserIdObj) || 
-                cachedUserIdObj is not string cachedUserId)
+            if (!_cacheService.TryGetValue($"refresh_{refreshToken}", out string? cachedUserId) || 
+                string.IsNullOrEmpty(cachedUserId))
             {
                 throw new UnauthorizedAccessException("Invalid or expired refresh token");
             }
@@ -221,13 +218,10 @@ namespace VoxSpend.Core.Services
             var newRefreshToken = GenerateRefreshToken();
 
             // Remove old refresh token from cache
-            _resetTokenCache.Remove($"refresh_{refreshToken}");
+            _cacheService.Remove($"refresh_{refreshToken}");
 
             // Store new refresh token in cache (24 hours expiry)
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
-                .SetAbsoluteExpiration(TimeSpan.FromHours(24));
-            
-            _resetTokenCache.Set($"refresh_{newRefreshToken}", user.Id.ToString(), cacheEntryOptions);
+            _cacheService.Set($"refresh_{newRefreshToken}", user.Id.ToString(), TimeSpan.FromHours(24));
 
             // Update last login
             user.LastLogin = DateTimeOffset.UtcNow;
@@ -403,10 +397,7 @@ namespace VoxSpend.Core.Services
             var refreshToken = GenerateRefreshToken();
 
             // Store refresh token in cache (24 hours expiry)  
-            var cacheEntryOptions = new MemoryCacheEntryOptions()
-                .SetAbsoluteExpiration(TimeSpan.FromHours(24));
-            
-            _resetTokenCache.Set($"refresh_{refreshToken}", user.Id.ToString(), cacheEntryOptions);
+            _cacheService.Set($"refresh_{refreshToken}", user.Id.ToString(), TimeSpan.FromHours(24));
 
             return (token, refreshToken);
         }
