@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Text;
+using VoxSpend.WebApi.Extensions;
 using VoxSpend.WebApi.Middleware;
 using VoxSpend.Core.Mapping;
 using VoxSpend.WebApi.Mapping;
@@ -59,9 +60,19 @@ try
     // Add HttpContextAccessor
     builder.Services.AddHttpContextAccessor();
 
-    // Add memory caching
-    builder.Services.AddMemoryCache();
+    // Add memory caching with proper limits to prevent memory leaks
+    builder.Services.AddMemoryCache(options =>
+    {
+        options.SizeLimit = 1024; // Limit cache size to prevent unbounded growth
+        options.TrackStatistics = true; // Enable statistics for monitoring
+        options.CompactionPercentage = 0.25; // Remove 25% of entries when limit is reached
+    });
+    
+    // Register cache service with proper lifecycle management
     builder.Services.AddSingleton<ICacheService, MemoryCacheService>();
+
+    // Register rate limiting monitoring service
+    builder.Services.AddSingleton<VoxSpend.WebApi.Services.IRateLimitMonitoringService, VoxSpend.WebApi.Services.RateLimitMonitoringService>();
 
     // Register AutoMapper - explicitly specify assemblies to avoid ambiguity
     builder.Services.AddAutoMapper(config => {
@@ -104,6 +115,9 @@ try
     {
         options.AddPolicy("UserPolicy", policy => policy.RequireClaim(ClaimTypes.NameIdentifier)); // Maps to "sub" or "nameid"
     });
+
+    // Add comprehensive rate limiting with configuration-based policies
+    builder.Services.AddVoxSpendRateLimiting(builder.Configuration);
 
     // Register repositories
     builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
@@ -372,6 +386,9 @@ try
 
     // Use CORS
     app.UseCors("AllowVoxSpendClient");
+
+    // Add rate limiting middleware before authentication
+    app.UseRateLimiter();
 
     // Add authentication middleware before authorization
     app.UseAuthentication();

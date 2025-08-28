@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -18,6 +19,9 @@ namespace VoxSpend.WebApi.Controllers
 {
     [Route("api/transactions")]
     [Produces("application/json")]
+    [ApiController]
+    [Authorize]
+    [EnableRateLimiting("ApiPolicy")]
     public class TransactionsController : BaseController
     {
         private readonly ITransactionService _TransactionService;

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
 using Npgsql;
 using System.Security.Claims;
 using VoxSpend.Core.DTOs;
@@ -27,6 +28,7 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpPost("register")]
         [AllowAnonymous]
+        [EnableRateLimiting("RegisterPolicy")]
         public async Task<IActionResult> Register([FromBody] RegisterUserDto registerUserDto)
         {
             if (registerUserDto.Password != registerUserDto.ConfirmPassword)
@@ -60,6 +62,7 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpPost("login")]
         [AllowAnonymous]
+        [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> Login([FromBody] LoginRequest loginRequest)
         {
             var (token, refreshToken) = await _authService.AuthenticateAsync(loginRequest.Email, loginRequest.Password);
@@ -79,6 +82,7 @@ namespace VoxSpend.WebApi.Controllers
 
         [HttpPost("reset-password")]
         [AllowAnonymous]
+        [EnableRateLimiting("PasswordResetPolicy")]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest resetPasswordRequest)
         {
             if (resetPasswordRequest.NewPassword != resetPasswordRequest.ConfirmPassword)
@@ -121,6 +125,7 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpPost("forgot-password")]
         [AllowAnonymous]
+        [EnableRateLimiting("PasswordResetPolicy")]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
         {
             await _authService.ForgotPasswordAsync(request.Email);
@@ -134,6 +139,7 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpPost("refresh-token")]
         [AllowAnonymous]
+        [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> RefreshToken()
         {
             try
@@ -192,6 +198,7 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpPost("google/callback")]
         [AllowAnonymous]
+        [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> GoogleCallback([FromBody] GoogleCallbackRequest request)
         {
             var (token, refreshToken) = await _authService.AuthenticateGoogleUserAsync(request.Code, request.RedirectUri);
