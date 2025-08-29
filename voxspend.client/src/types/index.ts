@@ -125,6 +125,14 @@ export interface GoogleCallbackRequest {
   redirectUri: string;
 }
 
+/**
+ * Microsoft OAuth callback request
+ */
+export interface MicrosoftCallbackRequest {
+  code: string;
+  redirectUri: string;
+}
+
 // ==================== Auth Types ====================
 /**
  * Authentication response

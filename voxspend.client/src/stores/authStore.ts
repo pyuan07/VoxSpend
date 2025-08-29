@@ -58,6 +58,11 @@ interface AuthStore {
   handleGoogleCallback: (code: string, redirectUri: string) => Promise<void>;
   linkGoogleAccount: (code: string, redirectUri: string) => Promise<{ success: boolean; message: string }>;
   
+  // Microsoft OAuth methods
+  getMicrosoftAuthUrl: (redirectUri: string) => Promise<string>;
+  handleMicrosoftCallback: (code: string, redirectUri: string) => Promise<void>;
+  linkMicrosoftAccount: (code: string, redirectUri: string) => Promise<{ success: boolean; message: string }>;
+  
   // Internal methods
   setTokenExpiryTimer: (token: string) => void;
   clearTokenExpiryTimer: () => void;
@@ -282,6 +287,29 @@ export const useAuthStore = create<AuthStore>()(
 
       linkGoogleAccount: async (code, redirectUri) => {
         return await authService.linkGoogleAccount(code, redirectUri);
+      },
+
+      // Microsoft OAuth methods
+      getMicrosoftAuthUrl: async (redirectUri) => {
+        return await authService.getMicrosoftAuthUrl(redirectUri);
+      },
+
+      handleMicrosoftCallback: async (code, redirectUri) => {
+        set({ isLoading: true });
+        try {
+          const response = await authService.handleMicrosoftCallback(code, redirectUri);
+          const state = get();
+          
+          state.updateTokens(response.token, "", response.user);
+          set({ isLoading: false });
+        } catch (error) {
+          set({ isLoading: false });
+          throw error;
+        }
+      },
+
+      linkMicrosoftAccount: async (code, redirectUri) => {
+        return await authService.linkMicrosoftAccount(code, redirectUri);
       },
     }),
     {
