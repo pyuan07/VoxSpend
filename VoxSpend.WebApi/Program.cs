@@ -18,6 +18,7 @@ using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Services;
 using VoxSpend.Core.Services.Ai;
 using VoxSpend.Core.Services.Voices;
+using VoxSpend.Core.Services.OAuth;
 using System.Security.Claims;
 using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Interfaces.Voices;
@@ -135,8 +136,19 @@ try
     }
 
 
-    // Register services
+    // Register refactored authentication services
+    builder.Services.AddScoped<ITokenService, TokenService>();
+    builder.Services.AddScoped<IPasswordService, PasswordService>();
+    
+    // Register OAuth services
+    builder.Services.AddScoped<GoogleOAuthService>();
+    builder.Services.AddScoped<MicrosoftOAuthService>();
+    builder.Services.AddScoped<IOAuthServiceFactory, OAuthServiceFactory>();
+    
+    // Register clean auth service
     builder.Services.AddScoped<IAuthService, AuthService>();
+
+    // Register other services
     builder.Services.AddScoped<ITransactionService, TransactionService>();
     builder.Services.AddScoped<ICategoryService, CategoryService>();
     builder.Services.AddScoped<ITagService, TagService>();

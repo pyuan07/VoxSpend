@@ -6,6 +6,7 @@ import {
   ForgotPasswordRequest,
   ResetPasswordRequest,
   GoogleCallbackRequest,
+  MicrosoftCallbackRequest,
 } from "../../types";
 
 const authService = {
@@ -77,6 +78,63 @@ const authService = {
       return {
         success: false,
         message: error instanceof Error ? error.message : "Failed to link Google account",
+      };
+    }
+  },
+
+  /**
+   * Get Microsoft OAuth URL
+   */
+  getMicrosoftAuthUrl: async (redirectUri: string): Promise<string> => {
+    try {
+      const response = await apiClient.get<string>(`/auth/microsoft/url?redirectUri=${encodeURIComponent(redirectUri)}`);
+      if (!response.data || typeof response.data !== 'string') {
+        throw new Error('Invalid Microsoft auth URL response from server');
+      }
+      return response.data;
+    } catch (error: any) {
+      // If Microsoft auth is not configured on the server, throw a clear error
+      if (error.response?.status === 404 || error.response?.status === 501) {
+        throw new Error('Microsoft authentication is not configured on this server');
+      }
+      // Re-throw other errors
+      throw error;
+    }
+  },
+
+  /**
+   * Handle Microsoft OAuth callback
+   */
+  handleMicrosoftCallback: async (code: string, redirectUri: string): Promise<AuthResponse> => {
+    try {
+      const request: MicrosoftCallbackRequest = { code, redirectUri };
+      const response = await apiClient.post<AuthResponse>("/auth/microsoft/callback", request);
+      return response.data;
+    } catch (error: any) {
+      // If Microsoft auth is not configured on the server, throw a clear error
+      if (error.response?.status === 404 || error.response?.status === 501) {
+        throw new Error('Microsoft authentication is not configured on this server');
+      }
+      // Re-throw other errors
+      throw error;
+    }
+  },
+
+  /**
+   * Link Microsoft account to existing account
+   */
+  linkMicrosoftAccount: async (code: string, redirectUri: string): Promise<{ success: boolean; message: string }> => {
+    try {
+      const request: MicrosoftCallbackRequest = { code, redirectUri };
+      await apiClient.post("/auth/microsoft/link", request);
+      return {
+        success: true,
+        message: "Microsoft account linked successfully",
+      };
+    } catch (error: unknown) {
+      return {
+        success: false,
+        message: error instanceof Error ? error.message : "Failed to link Microsoft account",
       };
     }
   },

@@ -189,8 +189,19 @@ namespace VoxSpend.WebApi.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> GetGoogleUrl([FromQuery] string redirectUri)
         {
-            var url = await _authService.GetGoogleAuthUrlAsync(redirectUri);
-            return Ok(ApiResponse<string>.IsSuccess(url, "Google OAuth URL generated successfully"));
+            try
+            {
+                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Google, redirectUri);
+                return Ok(ApiResponse<string>.IsSuccess(url, "Google OAuth URL generated successfully"));
+            }
+            catch (NotSupportedException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Google OAuth is not supported: {ex.Message}"));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Google OAuth configuration error: {ex.Message}"));
+            }
         }
 
         /// <summary>
@@ -201,19 +212,30 @@ namespace VoxSpend.WebApi.Controllers
         [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> GoogleCallback([FromBody] GoogleCallbackRequest request)
         {
-            var (token, refreshToken) = await _authService.AuthenticateGoogleUserAsync(request.Code, request.RedirectUri);
-            
-            // Set refresh token as HTTP-only cookie
-            SetRefreshTokenCookie(refreshToken);
-                
-            var authResponse = new AuthResponse
+            try
             {
-                Token = token,
-                // Don't send refresh token in response body
-                RefreshToken = null
-            };
+                var (token, refreshToken) = await _authService.AuthenticateOAuthUserAsync(Core.Models.OAuth.OAuthProvider.Google, request.Code, request.RedirectUri);
                 
-            return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Google authentication successful"));
+                // Set refresh token as HTTP-only cookie
+                SetRefreshTokenCookie(refreshToken);
+                    
+                var authResponse = new AuthResponse
+                {
+                    Token = token,
+                    // Don't send refresh token in response body
+                    RefreshToken = null
+                };
+                    
+                return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Google authentication successful"));
+            }
+            catch (NotSupportedException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Google OAuth is not supported: {ex.Message}"));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Google OAuth error: {ex.Message}"));
+            }
         }
 
         /// <summary>
@@ -241,14 +263,116 @@ namespace VoxSpend.WebApi.Controllers
             {
                 return Unauthorized(ApiResponse.IsError("User is not authenticated"));
             }
-            var result = await _authService.LinkGoogleAccountAsync(userId, request.Code, request.RedirectUri);
-            
-            if (result)
+
+            try
             {
-                return Ok(ApiResponse.IsSuccess("Google account linked successfully"));
+                var result = await _authService.LinkOAuthAccountAsync(Core.Models.OAuth.OAuthProvider.Google, userId, request.Code, request.RedirectUri);
+                
+                if (result)
+                {
+                    return Ok(ApiResponse.IsSuccess("Google account linked successfully"));
+                }
+                
+                return BadRequest(ApiResponse.IsError("Failed to link Google account"));
             }
-            
-            return BadRequest(ApiResponse.IsError("Failed to link Google account"));
+            catch (NotSupportedException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Google OAuth is not supported: {ex.Message}"));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Google OAuth error: {ex.Message}"));
+            }
+        }
+
+        /// <summary>
+        /// Get Microsoft OAuth URL for login/signup
+        /// </summary>
+        [HttpGet("microsoft/url")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetMicrosoftUrl([FromQuery] string redirectUri)
+        {
+            try
+            {
+                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Microsoft, redirectUri);
+                return Ok(ApiResponse<string>.IsSuccess(url, "Microsoft OAuth URL generated successfully"));
+            }
+            catch (NotSupportedException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Microsoft OAuth is not supported: {ex.Message}"));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Microsoft OAuth configuration error: {ex.Message}"));
+            }
+        }
+
+        /// <summary>
+        /// Handle Microsoft OAuth callback for login/signup
+        /// </summary>
+        [HttpPost("microsoft/callback")]
+        [AllowAnonymous]
+        [EnableRateLimiting("AuthPolicy")]
+        public async Task<IActionResult> MicrosoftCallback([FromBody] MicrosoftCallbackRequest request)
+        {
+            try
+            {
+                var (token, refreshToken) = await _authService.AuthenticateOAuthUserAsync(Core.Models.OAuth.OAuthProvider.Microsoft, request.Code, request.RedirectUri);
+                
+                // Set refresh token as HTTP-only cookie
+                SetRefreshTokenCookie(refreshToken);
+                    
+                var authResponse = new AuthResponse
+                {
+                    Token = token,
+                    // Don't send refresh token in response body
+                    RefreshToken = null
+                };
+                    
+                return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Microsoft authentication successful"));
+            }
+            catch (NotSupportedException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Microsoft OAuth is not supported: {ex.Message}"));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Microsoft OAuth error: {ex.Message}"));
+            }
+        }
+
+        /// <summary>
+        /// Link an existing account with Microsoft
+        /// </summary>
+        [HttpPost("microsoft/link")]
+        [Authorize]
+        public async Task<IActionResult> LinkMicrosoftAccount([FromBody] MicrosoftCallbackRequest request)
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(ApiResponse.IsError("User is not authenticated"));
+            }
+
+            try
+            {
+                var result = await _authService.LinkOAuthAccountAsync(Core.Models.OAuth.OAuthProvider.Microsoft, userId, request.Code, request.RedirectUri);
+                
+                if (result)
+                {
+                    return Ok(ApiResponse.IsSuccess("Microsoft account linked successfully"));
+                }
+                
+                return BadRequest(ApiResponse.IsError("Failed to link Microsoft account"));
+            }
+            catch (NotSupportedException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Microsoft OAuth is not supported: {ex.Message}"));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"Microsoft OAuth error: {ex.Message}"));
+            }
         }
 
         /// <summary>

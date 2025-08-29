@@ -17,6 +17,8 @@ const LoginPage = () => {
   const login = useAuthStore((state) => state.login);
   const getGoogleAuthUrl = useAuthStore((state) => state.getGoogleAuthUrl);
   const handleGoogleCallback = useAuthStore((state) => state.handleGoogleCallback);
+  const getMicrosoftAuthUrl = useAuthStore((state) => state.getMicrosoftAuthUrl);
+  const handleMicrosoftCallback = useAuthStore((state) => state.handleMicrosoftCallback);
   const isLoading = useAuthStore((state) => state.isLoading);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -26,10 +28,11 @@ const LoginPage = () => {
     password: "",
   });
 
-  // Handle Google OAuth callback
+  // Handle OAuth callback (Google & Microsoft)
   useEffect(() => {
     const code = searchParams.get("code");
     const error = searchParams.get("error");
+    const state = searchParams.get("state");
     
     // Handle OAuth error responses
     if (error) {
@@ -48,28 +51,54 @@ const LoginPage = () => {
     // Handle successful OAuth callback
     if (code) {
       const redirectUri = `${window.location.origin}/login`;
-      handleGoogleCallback(code, redirectUri)
-        .then(() => {
-          toast({
-            title: t("success"),
-            description: "You have successfully logged in with Google.",
-            variant: "success",
+      
+      // Determine provider based on state parameter or referrer
+      const isMicrosoftProvider = state?.includes("microsoft") || 
+                                 document.referrer.includes("login.microsoftonline.com");
+      
+      if (isMicrosoftProvider) {
+        // Handle Microsoft OAuth callback
+        handleMicrosoftCallback(code, redirectUri)
+          .then(() => {
+            toast({
+              title: t("success"),
+              description: "You have successfully logged in with Microsoft.",
+              variant: "success",
+            });
+            navigate("/dashboard");
+          })
+          .catch((error) => {
+            console.error("Microsoft authentication failed:", error);
+            toast({
+              title: t("error"),
+              description: error?.message || "Failed to authenticate with Microsoft. Please try again.",
+              variant: "destructive",
+            });
+            navigate("/login", { replace: true });
           });
-          // Navigate to dashboard without replacing history to allow back navigation
-          navigate("/dashboard");
-        })
-        .catch((error) => {
-          console.error("Google authentication failed:", error);
-          toast({
-            title: t("error"),
-            description: error?.message || "Failed to authenticate with Google. Please try again.",
-            variant: "destructive",
+      } else {
+        // Handle Google OAuth callback (default)
+        handleGoogleCallback(code, redirectUri)
+          .then(() => {
+            toast({
+              title: t("success"),
+              description: "You have successfully logged in with Google.",
+              variant: "success",
+            });
+            navigate("/dashboard");
+          })
+          .catch((error) => {
+            console.error("Google authentication failed:", error);
+            toast({
+              title: t("error"),
+              description: error?.message || "Failed to authenticate with Google. Please try again.",
+              variant: "destructive",
+            });
+            navigate("/login", { replace: true });
           });
-          // Clean up URL on error
-          navigate("/login", { replace: true });
-        });
+      }
     }
-  }, [searchParams, handleGoogleCallback, navigate, toast, t]);
+  }, [searchParams, handleGoogleCallback, handleMicrosoftCallback, navigate, toast, t]);
 
   // Handle registration success state
   useEffect(() => {
@@ -142,6 +171,27 @@ const LoginPage = () => {
     }
   };
 
+  const handleMicrosoftLogin = async () => {
+    try {
+      const redirectUri = `${window.location.origin}/login`;
+      const url = await getMicrosoftAuthUrl(redirectUri);
+      
+      // Validate URL before redirecting
+      if (!url || !url.includes('login.microsoftonline.com')) {
+        throw new Error('Invalid Microsoft authentication URL received');
+      }
+      
+      window.location.href = url;
+    } catch (error) {
+      console.error("Failed to get Microsoft auth URL:", error);
+      toast({
+        title: t("error"),
+        description: error instanceof Error ? error.message : "Failed to initiate Microsoft login. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-background">
       {/* Left side - Form */}
@@ -182,13 +232,16 @@ const LoginPage = () => {
               />
               {t('signIn')} with Google
             </button>
-            <button className="flex items-center justify-center bg-[#1DA1F2] text-white rounded-md py-2 px-4 hover:bg-[#1a8cd8] transition-colors">
+            <button
+              onClick={handleMicrosoftLogin}
+              className="flex items-center justify-center bg-[#0078d4] text-white rounded-md py-2 px-4 hover:bg-[#106ebe] transition-colors"
+            >
               <img
-                src="/images/twitter-icon.svg"
-                alt="Twitter"
+                src="/images/microsoft-icon.svg"
+                alt="Microsoft"
                 className="w-5 h-5 mr-2"
               />
-              {t('signIn')} with Twitter
+              {t('signIn')} with Microsoft
             </button>
           </div>
 
