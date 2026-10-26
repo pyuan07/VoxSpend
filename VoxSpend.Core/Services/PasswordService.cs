@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Net;
+using Microsoft.Extensions.Configuration;
 using VoxSpend.Core.Interfaces;
 
 namespace VoxSpend.Core.Services;
@@ -12,6 +14,10 @@ public class PasswordService : IPasswordService
 {
     private readonly IUserService _userService;
     private readonly ICacheService _cacheService;
+    private readonly IEmailSender _emailSender;
+    private readonly IRefreshTokenService _refreshTokenService;
+    private readonly IConfiguration _configuration;
+    private const string RESET_TOKEN_CACHE_PREFIX = "pwreset_";
     private const char SALT_SEPARATOR = ':';
     private const int TOKEN_EXPIRY_MINUTES = 30;
 
@@ -19,10 +25,18 @@ public class PasswordService : IPasswordService
     private const int MIN_PASSWORD_LENGTH = 8;
     private const int MAX_PASSWORD_LENGTH = 128;
 
-    public PasswordService(IUserService userService, ICacheService cacheService)
+    public PasswordService(
+        IUserService userService,
+        ICacheService cacheService,
+        IEmailSender emailSender,
+        IRefreshTokenService refreshTokenService,
+        IConfiguration configuration)
     {
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
+        _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
+        _refreshTokenService = refreshTokenService ?? throw new ArgumentNullException(nameof(refreshTokenService));
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
     }
 
     public async Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
@@ -74,10 +88,17 @@ public class PasswordService : IPasswordService
         var resetToken = GenerateSecureToken();
         
         // Store token in cache with expiration
-        _cacheService.Set(resetToken, email, TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES));
+        _cacheService.Set(RESET_TOKEN_CACHE_PREFIX + resetToken, user.Email, TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES));
 
-        // TODO: In a real application, send an email with the reset token/link
-        // await _emailService.SendPasswordResetEmailAsync(email, resetToken);
+        var frontendUrl = (_configuration["App:FrontendUrl"] ?? _configuration["FRONTEND_URL"] ?? "http://localhost:5173").TrimEnd('/');
+        var resetLink = $"{frontendUrl}/reset-password?token={WebUtility.UrlEncode(resetToken)}";
+
+        await _emailSender.SendAsync(
+            user.Email,
+            "Reset your VoxSpend password",
+            $"<p>We received a request to reset your VoxSpend password.</p>" +
+            $"<p><a href=\"{resetLink}\">Reset your password</a> (valid for {TOKEN_EXPIRY_MINUTES} minutes).</p>" +
+            "<p>If you didn't ask for this, you can ignore this email.</p>");
 
         return true;
     }
@@ -85,7 +106,8 @@ public class PasswordService : IPasswordService
     public async Task<bool> ResetPasswordAsync(string token, string newPassword)
     {
         // Check if token exists in cache and retrieve associated email
-        if (!_cacheService.TryGetValue(token, out string? email) || string.IsNullOrEmpty(email))
+        if (string.IsNullOrEmpty(token) ||
+            !_cacheService.TryGetValue(RESET_TOKEN_CACHE_PREFIX + token, out string? email) || string.IsNullOrEmpty(email))
         {
             return false; // Token not found or expired
         }
@@ -112,7 +134,10 @@ public class PasswordService : IPasswordService
         await _userService.UpdateUser(user);
         
         // Remove the token from cache after successful password reset
-        _cacheService.Remove(token);
+        _cacheService.Remove(RESET_TOKEN_CACHE_PREFIX + token);
+
+        // Anyone holding an old session is signed out
+        await _refreshTokenService.RevokeAllForUserAsync(user.Id);
         
         return true;
     }

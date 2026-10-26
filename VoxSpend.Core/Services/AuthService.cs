@@ -124,11 +124,12 @@ namespace VoxSpend.Core.Services
             {
                 throw new ArgumentException("User not found");
             }
-            //TODO: Verify the token and expiration time
-            user.IsEmailVerified = true;
-            await _userService.UpdateUser(user);
-
-            return true;
+            // Email verification tokens are not issued yet (no endpoint or email is sent at registration),
+            // so no token can be valid. Previously any token marked the email as verified.
+            // To finish the feature: issue a hashed, expiring token at registration, email the link,
+            // validate it here, and expose a verify-email endpoint.
+            _ = token;
+            return false;
         }
 
         #endregion
