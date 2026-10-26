@@ -14,20 +14,20 @@ namespace VoxSpend.Core.Services
         private readonly ITokenService _tokenService;
         private readonly IPasswordService _passwordService;
         private readonly IOAuthServiceFactory _oauthServiceFactory;
-        private readonly ICacheService _cacheService;
+        private readonly IRefreshTokenService _refreshTokenService;
 
         public AuthService(
             IUserService userService, 
             ITokenService tokenService,
             IPasswordService passwordService,
             IOAuthServiceFactory oauthServiceFactory,
-            ICacheService cacheService)
+            IRefreshTokenService refreshTokenService)
         {
             _userService = userService ?? throw new ArgumentNullException(nameof(userService));
             _tokenService = tokenService ?? throw new ArgumentNullException(nameof(tokenService));
             _passwordService = passwordService ?? throw new ArgumentNullException(nameof(passwordService));
             _oauthServiceFactory = oauthServiceFactory ?? throw new ArgumentNullException(nameof(oauthServiceFactory));
-            _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
+            _refreshTokenService = refreshTokenService ?? throw new ArgumentNullException(nameof(refreshTokenService));
         }
 
         #region Core Authentication
@@ -51,10 +51,7 @@ namespace VoxSpend.Core.Services
 
             // Generate tokens
             var token = _tokenService.GenerateJwtToken(user);
-            var refreshToken = _tokenService.GenerateRefreshToken();
-
-            // Store refresh token in cache (24 hours expiry)
-            _cacheService.Set($"refresh_{refreshToken}", user.Id.ToString(), TimeSpan.FromHours(24));
+            var refreshToken = await _refreshTokenService.IssueAsync(user.Id);
 
             return (token, refreshToken);
         }
@@ -66,40 +63,37 @@ namespace VoxSpend.Core.Services
 
         public async Task<(string Token, string RefreshToken)> RefreshTokenAsync(string refreshToken)
         {
-            // Check if refresh token exists in cache
-            if (!_cacheService.TryGetValue($"refresh_{refreshToken}", out string? cachedUserId) || 
-                string.IsNullOrEmpty(cachedUserId))
+            // Consumes the old token and issues a replacement (rotation)
+            var rotated = await _refreshTokenService.RotateAsync(refreshToken);
+            if (rotated == null)
             {
                 throw new UnauthorizedAccessException("Invalid or expired refresh token");
             }
 
-            // Parse user ID
-            if (!Guid.TryParse(cachedUserId, out var userId))
-            {
-                throw new UnauthorizedAccessException("Invalid refresh token data");
-            }
+            var (userId, newRefreshToken) = rotated.Value;
 
             var user = await _userService.GetUserByIdAsync(userId);
             if (user == null)
             {
+                await _refreshTokenService.RevokeAllForUserAsync(userId);
                 throw new UnauthorizedAccessException("User not found");
             }
 
-            // Generate new tokens
             var newToken = _tokenService.GenerateJwtToken(user);
-            var newRefreshToken = _tokenService.GenerateRefreshToken();
-
-            // Remove old refresh token from cache
-            _cacheService.Remove($"refresh_{refreshToken}");
-
-            // Store new refresh token in cache (24 hours expiry)
-            _cacheService.Set($"refresh_{newRefreshToken}", user.Id.ToString(), TimeSpan.FromHours(24));
 
             // Update last login
             user.LastLogin = DateTimeOffset.UtcNow;
             await _userService.UpdateUser(user);
 
             return (newToken, newRefreshToken);
+        }
+
+        public async Task LogoutAsync(string? refreshToken)
+        {
+            if (!string.IsNullOrEmpty(refreshToken))
+            {
+                await _refreshTokenService.RevokeAsync(refreshToken);
+            }
         }
 
         #endregion
@@ -143,7 +137,14 @@ namespace VoxSpend.Core.Services
 
         public async Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
         {
-            return await _passwordService.ChangePasswordAsync(userId, currentPassword, newPassword);
+            var changed = await _passwordService.ChangePasswordAsync(userId, currentPassword, newPassword);
+            if (changed)
+            {
+                // Sign out every other session once the password changes
+                await _refreshTokenService.RevokeAllForUserAsync(userId);
+            }
+
+            return changed;
         }
 
         public async Task<bool> ForgotPasswordAsync(string email)

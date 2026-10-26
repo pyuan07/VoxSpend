@@ -14,6 +14,8 @@ public static class ApplicationServicesExtensions
     {
         // Auth services
         services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<IUriValidationService, UriValidationService>();
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<IAuthService, AuthService>();
 
