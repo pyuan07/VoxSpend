@@ -82,14 +82,19 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 ### Authentication Flow
 - JWT access tokens (10-minute expiry) in `Authorization` header
 - Refresh tokens in HTTP-only `Secure` cookie (7-day expiry) scoped to `/api/auth`
-- Refresh tokens are stored in `ICacheService` (in-memory), keyed as `refresh_<token>`
+- Refresh tokens are persisted via `IRefreshTokenService` in the `RefreshTokens` table (SHA-256 hash only). Rotation deletes the consumed row; logout and password change/reset revoke sessions. Issue tokens only through this service (AuthService and both OAuth services do)
+- Password-reset tokens are still in `ICacheService` (30 min, key `pwreset_<token>`); emails go through `IEmailSender`, currently `LoggingEmailSender` (logs bodies only in Development)
+- `AuthController` extends `BaseAuthController`; every OAuth URL/callback/link endpoint calls `ValidateRedirectUri` (allow-list: `OAuth:AllowedRedirectHosts`)
 - OAuth supported for Google and Microsoft via `OAuthServiceFactory` / `IOAuthService`
 
 ### Feature Flags
 `FeatureFlags:EnableRecurringTransactions` (default: `false`) gates recurring transaction repositories, services, and background service registration in `Extensions/RepositoryExtensions.cs` and `Extensions/ApplicationServicesExtensions.cs`. Check this flag before adding code that depends on these services.
 
+### Configuration Loading
+`Program.cs` calls `ExpandEnvironmentPlaceholders()` (resolves `${ENV_VAR}` values such as those in `appsettings.Production.json`) and then `ValidateVoxSpendConfiguration()`, which throws at startup if the connection string or a JWT secret of at least 32 bytes is missing. Local secrets live in .NET user-secrets for `VoxSpend.WebApi`, not in appsettings files.
+
 ### Database Startup Behavior
-`DatabaseSettings:AutoMigrate` (default: `false`) controls whether `Program.cs` calls `MigrateAsync()` on startup. When disabled (production default), the app validates connection and warns about pending migrations. `SeedData.SeedDemoDataAsync` runs on every startup regardless.
+`DatabaseSettings:AutoMigrate` (default: `false`) controls whether `Program.cs` calls `MigrateAsync()` on startup. When disabled (production default), the app validates connection and warns about pending migrations. `SeedData.SeedDemoDataAsync` runs only when `DatabaseSettings:SeedDemoData` is true (defaults to Development only), because the demo account's password is public.
 
 ### Rate Limiting
 Configured in `appsettings.json` under `RateLimiting`. Policies: `Auth` (sliding window), `Register`, `PasswordReset`, `Api` (token bucket), `Global`. Extensions are in `VoxSpend.WebApi/Extensions/RateLimitingExtensions.cs`.
