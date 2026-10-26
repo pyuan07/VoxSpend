@@ -20,6 +20,13 @@ try
 
     builder.Host.UseNLog();
 
+    builder.Configuration.ExpandEnvironmentPlaceholders();
+    builder.Configuration.ValidateVoxSpendConfiguration(builder.Environment);
+
+    // Voice uploads are the only large request bodies; cap them globally (per-endpoint limits are in VoiceController).
+    builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
+        options.MultipartBodyLengthLimit = VoxSpend.WebApi.Controllers.VoiceController.MaxAudioUploadBytes);
+
     // Configure FFMpegCore binary location from appsettings if provided.
     // If empty or absent, FFMpegCore defaults to searching the system PATH.
     var ffmpegBinaryFolder = builder.Configuration["FFMpeg:BinaryFolder"];
@@ -54,6 +61,9 @@ try
         .AddVoxSpendVoiceServices(builder.Configuration)
         .AddVoxSpendCors(builder.Configuration, builder.Environment)
         .AddVoxSpendSwagger();
+
+    builder.Services.AddHealthChecks()
+        .AddDbContextCheck<AppDbContext>("database");
 
     var app = builder.Build();
 
@@ -114,7 +124,12 @@ try
                 }
             }
 
-            await SeedData.SeedDemoDataAsync(context);
+            // The demo account has a publicly known password, so only seed it where explicitly allowed.
+            var seedDemoData = configuration.GetValue("DatabaseSettings:SeedDemoData", app.Environment.IsDevelopment());
+            if (seedDemoData)
+            {
+                await SeedData.SeedDemoDataAsync(context);
+            }
         }
         catch (Exception ex)
         {
@@ -140,7 +155,12 @@ try
         await next();
     });
 
-    app.MapGet("/healthcheck", () => "Healthy");
+    app.MapHealthChecks("/healthcheck");
+
+    if (!app.Environment.IsDevelopment())
+    {
+        app.UseHsts();
+    }
 
     app.UseHttpsRedirection();
     app.UseMiddleware<ExceptionHandlingMiddleware>();

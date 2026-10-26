@@ -1,0 +1,68 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace VoxSpend.WebApi.Extensions;
+
+public static class ConfigurationExtensions
+{
+    private static readonly Regex PlaceholderPattern = new(@"\$\{([A-Za-z0-9_]+)\}", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Resolves "${ENV_VAR}" placeholders in configuration values (as used in appsettings.Production.json)
+    /// from environment variables. .NET configuration does not do this natively, so without it the literal
+    /// text "${DATABASE_URL}" would be used as the connection string.
+    /// Unresolved placeholders are left as-is so <see cref="ValidateVoxSpendConfiguration"/> can report them.
+    /// </summary>
+    public static ConfigurationManager ExpandEnvironmentPlaceholders(this ConfigurationManager configuration)
+    {
+        var resolved = new Dictionary<string, string?>();
+
+        foreach (var (key, value) in configuration.AsEnumerable())
+        {
+            if (string.IsNullOrEmpty(value) || !value.Contains("${"))
+                continue;
+
+            var expanded = PlaceholderPattern.Replace(value, match =>
+                Environment.GetEnvironmentVariable(match.Groups[1].Value) ?? match.Value);
+
+            if (expanded != value)
+                resolved[key] = expanded;
+        }
+
+        if (resolved.Count > 0)
+            configuration.AddInMemoryCollection(resolved);
+
+        return configuration;
+    }
+
+    /// <summary>
+    /// Fails fast at startup when required secrets are missing or still placeholders,
+    /// instead of failing on the first request that needs them.
+    /// </summary>
+    public static void ValidateVoxSpendConfiguration(this IConfiguration configuration, IHostEnvironment environment)
+    {
+        var errors = new List<string>();
+
+        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        if (IsMissingOrPlaceholder(connectionString))
+            errors.Add("ConnectionStrings:DefaultConnection is not set (env: ConnectionStrings__DefaultConnection or DATABASE_URL).");
+
+        var jwtSecret = configuration["JwtSettings:Secret"];
+        if (IsMissingOrPlaceholder(jwtSecret))
+            errors.Add("JwtSettings:Secret is not set (env: JwtSettings__Secret or JWT_SECRET).");
+        else if (Encoding.UTF8.GetByteCount(jwtSecret!) < 32)
+            errors.Add("JwtSettings:Secret must be at least 32 bytes (256 bits) for HMAC-SHA256.");
+
+        if (errors.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"Invalid configuration for environment '{environment.EnvironmentName}':{Environment.NewLine}- " +
+                string.Join($"{Environment.NewLine}- ", errors));
+        }
+    }
+
+    private static bool IsMissingOrPlaceholder(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+        || value.StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase)
+        || PlaceholderPattern.IsMatch(value);
+}
