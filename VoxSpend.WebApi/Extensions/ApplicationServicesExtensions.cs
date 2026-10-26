@@ -15,7 +15,8 @@ public static class ApplicationServicesExtensions
         // Auth services
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
-        services.AddScoped<IUriValidationService, UriValidationService>();
+        // Stateless (reads config once); singleton avoids rebuilding the allow-list on every request
+        services.AddSingleton<IUriValidationService, UriValidationService>();
         // Email: SendGrid when an API key is configured, otherwise log-only (no email is sent)
         var sendGridKey = configuration[SendGridEmailSender.ApiKeySetting];
         if (!string.IsNullOrWhiteSpace(sendGridKey) && !sendGridKey.StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase))
