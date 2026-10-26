@@ -16,6 +16,7 @@ public static class ApplicationServicesExtensions
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IUriValidationService, UriValidationService>();
+        services.AddScoped<IEmailSender, LoggingEmailSender>(); // replace with a real provider
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<IAuthService, AuthService>();
 

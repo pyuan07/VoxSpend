@@ -36,7 +36,12 @@ public class AuthServiceTests : TestBase
             })
             .Build();
 
-        _passwordService = new PasswordService(_userServiceMock.Object, new Mock<ICacheService>().Object);
+        _passwordService = new PasswordService(
+            _userServiceMock.Object,
+            new Mock<ICacheService>().Object,
+            new Mock<IEmailSender>().Object,
+            _refreshTokenServiceMock.Object,
+            configuration);
 
         _authService = new AuthService(
             _userServiceMock.Object,
