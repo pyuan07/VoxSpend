@@ -61,6 +61,8 @@ namespace VoxSpend.Core.Services
                 {
                     if (request.CustomExchangeRate.HasValue)
                     {
+                        if (request.CustomExchangeRate.Value <= 0)
+                            throw new ArgumentException("Exchange rate must be greater than zero");
                         exchangeRate = request.CustomExchangeRate.Value;
                         isDefaultRate = false;
                     }
@@ -151,6 +153,8 @@ namespace VoxSpend.Core.Services
                 {
                     if (request.CustomExchangeRate.HasValue)
                     {
+                        if (request.CustomExchangeRate.Value <= 0)
+                            throw new ArgumentException("Exchange rate must be greater than zero");
                         exchangeRate = request.CustomExchangeRate.Value;
                     }
                     else
@@ -221,27 +225,32 @@ namespace VoxSpend.Core.Services
 
                 // Update account balances with audit timestamp
                 var accountUpdateTimestamp = DateTimeOffset.UtcNow;
-                fromAccount.Balance -= transferAmount;
-                fromAccount.UpdatedAt = accountUpdateTimestamp;
-                
-                toAccount.Balance += convertedAmount;
-                toAccount.UpdatedAt = accountUpdateTimestamp;
-
-                // Update accounts
-                await _accountRepository.UpdateAsync(fromAccount);
-                await _accountRepository.UpdateAsync(toAccount);
-
-                // Add transactions
-                var transactions = new List<Transaction> { outgoingTransaction, incomingTransaction };
-                await _transactionRepository.AddRangeAsync(transactions);
-
-                // Handle account deactivation for delete operations
-                if (request.TransferBalance == true && request.TransferTransactions == true)
+                // Both balances and both transaction rows commit together or not at all
+                await _transactionRepository.ExecuteInTransactionAsync(async () =>
                 {
-                    fromAccount.IsActive = false;
+                    fromAccount.Balance -= transferAmount;
                     fromAccount.UpdatedAt = accountUpdateTimestamp;
+                
+                    toAccount.Balance += convertedAmount;
+                    toAccount.UpdatedAt = accountUpdateTimestamp;
+
+                    // Update accounts
                     await _accountRepository.UpdateAsync(fromAccount);
-                }
+                    await _accountRepository.UpdateAsync(toAccount);
+
+                    // Add transactions
+                    var transactions = new List<Transaction> { outgoingTransaction, incomingTransaction };
+                    await _transactionRepository.AddRangeAsync(transactions);
+
+                    // Handle account deactivation for delete operations
+                    if (request.TransferBalance == true && request.TransferTransactions == true)
+                    {
+                        fromAccount.IsActive = false;
+                        fromAccount.UpdatedAt = accountUpdateTimestamp;
+                        await _accountRepository.UpdateAsync(fromAccount);
+                    }
+                    return true;
+                });
 
                 _logger.LogInformation("Successfully transferred {Amount} {FromCurrency} from account {FromId} to account {ToId} (converted to {ConvertedAmount} {ToCurrency})",
                     transferAmount, fromAccount.Currency, request.FromAccountId, request.ToAccountId, convertedAmount, toAccount.Currency);
@@ -353,15 +362,8 @@ namespace VoxSpend.Core.Services
 
         private async Task<int> GetTransferCategoryIdAsync()
         {
-            // Look for an existing "Transfer" category, or create one
-            var categories = await _categoryService.GetCategoriesAsync();
-            var transferCategory = categories.FirstOrDefault(c => c.Name.Equals("Transfer", StringComparison.OrdinalIgnoreCase));
-            
-            if (transferCategory != null)
-                return transferCategory.Id;
-
-            // Create a Transfer category if it doesn't exist
-            var newCategory = new CategoryDto
+            // Shared system "Transfer" category (created once, visible to every user)
+            var template = new CategoryDto
             {
                 Name = "Transfer", // Note: This will be localized in the frontend
                 Description = "Money transfers between accounts",
@@ -369,8 +371,8 @@ namespace VoxSpend.Core.Services
                 Icon = "↔️"
             };
 
-            var createdCategory = await _categoryService.CreateCategoryAsync(newCategory);
-            return createdCategory.Id;
+            var transferCategory = await _categoryService.GetOrCreateSystemCategoryAsync(template);
+            return transferCategory.Id;
         }
     }
 }

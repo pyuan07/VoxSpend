@@ -13,6 +13,22 @@ public class AccountBalanceService : IAccountBalanceService
         _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
     }
 
+    public async Task EnsureAccountAccessibleAsync(int accountId, Guid userId)
+    {
+        _ = await _accountService.GetAccountByIdAsync(accountId, userId)
+            ?? throw new ValidationException($"Account with ID {accountId} does not exist or does not belong to the user");
+    }
+
+    /// <summary>
+    /// Money leaving the account (Expense, TransferOut) is negative; money entering (Income, TransferIn) is positive.
+    /// </summary>
+    internal static decimal SignedEffect(decimal amount, TransactionType transactionType) => transactionType switch
+    {
+        TransactionType.Expense or TransactionType.TransferOut => -amount,
+        TransactionType.Income or TransactionType.TransferIn => amount,
+        _ => throw new ArgumentOutOfRangeException(nameof(transactionType), transactionType, "Unknown transaction type")
+    };
+
     public decimal ResolveBalanceAmount(decimal? originalAmount, decimal transactionAmount)
         => originalAmount ?? transactionAmount;
 
@@ -21,7 +37,7 @@ public class AccountBalanceService : IAccountBalanceService
         var account = await _accountService.GetAccountByIdAsync(accountId, userId)
             ?? throw new ValidationException($"Account with ID {accountId} does not exist or does not belong to the user");
 
-        decimal balanceChange = transactionType == TransactionType.Expense ? -amount : amount;
+        var balanceChange = SignedEffect(amount, transactionType);
         await _accountService.UpdateAccountBalanceAsync(accountId, account.Balance + balanceChange, userId);
     }
 
@@ -30,7 +46,7 @@ public class AccountBalanceService : IAccountBalanceService
         var account = await _accountService.GetAccountByIdAsync(accountId, userId)
             ?? throw new ValidationException($"Account with ID {accountId} does not exist or does not belong to the user");
 
-        decimal reverseChange = transactionType == TransactionType.Expense ? amount : -amount;
+        var reverseChange = -SignedEffect(amount, transactionType);
         await _accountService.UpdateAccountBalanceAsync(accountId, account.Balance + reverseChange, userId);
     }
 }

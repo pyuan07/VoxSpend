@@ -47,6 +47,8 @@ public class TransactionServiceTests : TestBase
         var transaction = DataBuilder.CreateTransaction(userId, null, t => 
         {
             t.Id = transactionId;
+            t.TransferPairId = null; // plain transaction, not a transfer leg
+            t.AccountId = 0;
         });
 
         _transactionRepositoryMock.Setup(x => x.FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<System.Func<Transaction, bool>>>()))
@@ -82,7 +84,7 @@ public class TransactionServiceTests : TestBase
             t.Amount = createDto.Amount;
         });
 
-        _categoryServiceMock.Setup(x => x.GetCategoryByIdAsync(categoryId))
+        _categoryServiceMock.Setup(x => x.GetCategoryByIdAsync(categoryId, It.IsAny<Guid>()))
             .ReturnsAsync(categoryDto);
 
         _transactionRepositoryMock.Setup(x => x.AddAsync(It.IsAny<Transaction>()))
@@ -107,6 +109,8 @@ public class TransactionServiceTests : TestBase
         var transaction = DataBuilder.CreateTransaction(userId, null, t => 
         {
             t.Id = transactionId;
+            t.TransferPairId = null; // plain transaction, not a transfer leg
+            t.AccountId = 0;
         });
 
         _transactionRepositoryMock.Setup(x => x.FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<System.Func<Transaction, bool>>>()))
