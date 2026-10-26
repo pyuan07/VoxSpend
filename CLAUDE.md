@@ -83,7 +83,7 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 - JWT access tokens (10-minute expiry) in `Authorization` header
 - Refresh tokens in HTTP-only `Secure` cookie (7-day expiry) scoped to `/api/auth`
 - Refresh tokens are persisted via `IRefreshTokenService` in the `RefreshTokens` table (SHA-256 hash only). Rotation deletes the consumed row; logout and password change/reset revoke sessions. Issue tokens only through this service (AuthService and both OAuth services do)
-- Password-reset tokens are still in `ICacheService` (30 min, key `pwreset_<token>`); emails go through `IEmailSender`, currently `LoggingEmailSender` (logs bodies only in Development)
+- Password-reset tokens are still in `ICacheService` (30 min, key `pwreset_<token>`); emails go through `IEmailSender`: `SendGridEmailSender` when `Email:SendGrid:ApiKey` is set (also requires `Email:FromAddress`, checked at startup), otherwise `LoggingEmailSender` (logs bodies only in Development, sends nothing)
 - `AuthController` extends `BaseAuthController`; every OAuth URL/callback/link endpoint calls `ValidateRedirectUri` (allow-list: `OAuth:AllowedRedirectHosts`)
 - OAuth supported for Google and Microsoft via `OAuthServiceFactory` / `IOAuthService`
 
