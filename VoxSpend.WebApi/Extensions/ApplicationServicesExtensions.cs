@@ -38,8 +38,23 @@ public static class ApplicationServicesExtensions
         services.AddScoped<ICurrencyRateService, CurrencyRateService>();
         services.AddScoped<ITransferService, TransferService>();
 
-        // AI
-        services.AddScoped<IAiService, OpenRouterService>();
+        // AI: typed client with retries (429/5xx/timeouts) and bounded timeouts.
+        // Reasoning models can take tens of seconds, so the per-attempt timeout is generous.
+        var aiAttemptTimeout = TimeSpan.FromSeconds(configuration.GetValue("AiSettings:AttemptTimeoutSeconds", 60));
+        var aiTotalTimeout = TimeSpan.FromSeconds(configuration.GetValue("AiSettings:TotalTimeoutSeconds", 150));
+        services.AddHttpClient<IAiService, OpenRouterService>(client =>
+            {
+                // Timeouts are enforced by the resilience pipeline below
+                client.Timeout = Timeout.InfiniteTimeSpan;
+            })
+            .AddStandardResilienceHandler(options =>
+            {
+                options.AttemptTimeout.Timeout = aiAttemptTimeout;
+                options.TotalRequestTimeout.Timeout = aiTotalTimeout;
+                options.Retry.MaxRetryAttempts = configuration.GetValue("AiSettings:MaxRetries", 2);
+                // Must be at least twice the attempt timeout
+                options.CircuitBreaker.SamplingDuration = aiAttemptTimeout * 2;
+            });
 
         // Currency rate HttpClient
         services.AddHttpClient<CurrencyRateService>(client =>
