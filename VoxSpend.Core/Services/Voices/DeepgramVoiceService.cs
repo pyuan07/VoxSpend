@@ -78,15 +78,7 @@ namespace VoxSpend.Core.Services.Voices
 
                 _logger.Info($"Processing audio stream with Deepgram: {audioStream.Length} bytes");
 
-                // Use the specified language or fall back to default
-                string requestedLanguage = !string.IsNullOrEmpty(language) ? language : _defaultLanguage;
-
-                // Map to Deepgram language code
-                if (!_languageMap.TryGetValue(requestedLanguage, out string deepgramLanguage))
-                {
-                    _logger.Warn($"Language '{requestedLanguage}' not supported by Deepgram, falling back to English (en-US)");
-                    deepgramLanguage = "en-US";
-                }
+                bool autoDetect = string.IsNullOrEmpty(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase);
 
                 // Reset stream position to beginning
                 audioStream.Position = 0;
@@ -106,20 +98,30 @@ namespace VoxSpend.Core.Services.Voices
                 // Set up request headers
                 httpClient.DefaultRequestHeaders.Add("Authorization", $"Token {_apiKey}");
 
-                // Create query parameters
+                // Best Practice: For containerized audio (like WebM from browser), do NOT specify encoding/sample_rate.
+                // Deepgram will auto-detect from the file header.
+                // NOTE: do NOT set language= and detect_language=true together — they conflict.
                 var queryParams = new List<string>
                 {
                     $"model={_model}",
                     "punctuate=true",
                     "diarize=true",
-                    $"language={deepgramLanguage}",
                     "smart_format=true"
                 };
 
-                // If no language is specified, enable auto-detection
-                if (string.IsNullOrEmpty(language))
+                if (autoDetect)
                 {
                     queryParams.Add("detect_language=true");
+                    _logger.Info("Deepgram auto language detection enabled");
+                }
+                else
+                {
+                    if (!_languageMap.TryGetValue(language, out string deepgramLanguage))
+                    {
+                        _logger.Warn($"Language '{language}' not supported by Deepgram, falling back to English (en-US)");
+                        deepgramLanguage = "en-US";
+                    }
+                    queryParams.Add($"language={deepgramLanguage}");
                 }
 
                 // Build the URL with query parameters
@@ -127,9 +129,10 @@ namespace VoxSpend.Core.Services.Voices
 
                 // Create content with appropriate headers
                 var content = new ByteArrayContent(audioData);
-                content.Headers.ContentType = new MediaTypeHeaderValue("audio/wav");
+                // Use application/octet-stream and let Deepgram inspect the file header (WebM/WAV)
+                content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream"); 
 
-                _logger.Info($"Sending request to Deepgram API with language: {deepgramLanguage}, model: {_model}");
+                _logger.Info($"Sending request to Deepgram API (auto-detect: {autoDetect}, language: {language ?? "none"}), model: {_model}, size: {audioData.Length} bytes");
 
                 // Send request
                 var response = await httpClient.PostAsync(url, content);
@@ -176,8 +179,10 @@ namespace VoxSpend.Core.Services.Voices
             catch (Exception ex)
             {
                 _logger.Error(ex, $"Error in Deepgram transcription: {ex.Message}");
+                // More helpful error if ffmpeg is somehow still involved or if network fails
                 return $"Error during speech recognition: {ex.Message}";
             }
+
         }
     }
 }

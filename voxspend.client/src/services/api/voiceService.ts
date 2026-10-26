@@ -15,26 +15,26 @@ class VoiceService {
     try {
       const formData = new FormData();
       formData.append('audioFile', audioBlob, 'recording.wav');
-      
-      if (language) {
-        formData.append('language', language);
+
+      // Language must be a query param — controller reads [FromQuery], not FormData
+      const params = new URLSearchParams();
+      if (language && language !== 'auto') {
+        params.append('language', language);
       }
-      
+      const url = `/voice/voice-to-transaction${params.size > 0 ? `?${params}` : ''}`;
+
       // Calculate timeout based on audio length and size
-      const calculateTimeout = (audioBlob: Blob): number => {
-        const baseSizeKB = audioBlob.size / 1024;
-        const baseTimeout = 30000; // 30 seconds base timeout
-        const sizeMultiplier = Math.max(1, Math.ceil(baseSizeKB / 100)); // +30s per 100KB
+      const calculateTimeout = (blob: Blob): number => {
+        const baseSizeKB = blob.size / 1024;
+        const baseTimeout = 30000;
+        const sizeMultiplier = Math.max(1, Math.ceil(baseSizeKB / 100));
         const calculatedTimeout = baseTimeout + (sizeMultiplier * 30000);
-        
-        // Ensure timeout is between 30s and 3 minutes
         const timeout = Math.min(Math.max(calculatedTimeout, 30000), 180000);
-        
         console.log(`Audio size: ${baseSizeKB.toFixed(2)}KB, Calculated timeout: ${timeout/1000}s`);
         return timeout;
       };
-      
-      const response = await apiClient.post('/voice/voice-to-transaction', formData, {
+
+      const response = await apiClient.post(url, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         },

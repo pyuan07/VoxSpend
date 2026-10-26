@@ -1,0 +1,223 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import authService from "../services/api/authService";
+import apiClient from "../services/api/apiClient";
+import {
+  LoginRequest,
+  RegisterRequest,
+  ForgotPasswordRequest,
+  ResetPasswordRequest,
+  User,
+} from "../types";
+import { useTokenStore } from "./useTokenStore";
+import { useOAuthStore } from "./useOAuthStore";
+
+interface AuthStore {
+  // State
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+
+  // Actions
+  login: (credentials: LoginRequest) => Promise<void>;
+  register: (userData: RegisterRequest) => Promise<void>;
+  forgotPassword: (data: ForgotPasswordRequest) => Promise<void>;
+  resetPassword: (data: ResetPasswordRequest) => Promise<void>;
+  logout: (redirect?: boolean) => void;
+
+  // Pass-throughs to useTokenStore (required by consumers)
+  token: string | null;
+  refreshToken: string | null;
+  tokenExpiryTimer: NodeJS.Timeout | null;
+  refreshTokens: () => Promise<boolean>;
+  checkAuthStatus: () => Promise<boolean>;
+  getToken: () => string | null;
+  getUser: () => User | null;
+  isTokenExpired: () => boolean;
+  updateTokens: (token: string, refreshToken: string, user?: User) => void;
+  setTokenExpiryTimer: (token: string) => void;
+  clearTokenExpiryTimer: () => void;
+
+  // Pass-throughs to useOAuthStore (required by consumers)
+  getGoogleAuthUrl: (redirectUri: string) => Promise<string>;
+  handleGoogleCallback: (code: string, redirectUri: string) => Promise<void>;
+  linkGoogleAccount: (
+    code: string,
+    redirectUri: string
+  ) => Promise<{ success: boolean; message: string }>;
+  getMicrosoftAuthUrl: (redirectUri: string) => Promise<string>;
+  handleMicrosoftCallback: (code: string, redirectUri: string) => Promise<void>;
+  linkMicrosoftAccount: (
+    code: string,
+    redirectUri: string
+  ) => Promise<{ success: boolean; message: string }>;
+}
+
+export const useAuthStore = create<AuthStore>()(
+  persist(
+    (set, get) => ({
+      // Initial state
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+
+      // -----------------------------------------------------------------------
+      // Pass-through token state — kept in sync via useTokenStore subscriptions
+      // but also mirrored here so that getState().token works for apiClient.ts
+      // -----------------------------------------------------------------------
+      token: null,
+      refreshToken: null,
+      tokenExpiryTimer: null,
+
+      // Getters (delegate to useTokenStore)
+      getToken: () => useTokenStore.getState().token,
+      getUser: () => get().user,
+      isTokenExpired: () => useTokenStore.getState().isTokenExpired(),
+
+      // Internal methods (delegate to useTokenStore)
+      updateTokens: (token: string, _refreshToken: string, user?: User) => {
+        useTokenStore.getState().updateTokens(token, user);
+      },
+      setTokenExpiryTimer: (token: string) => {
+        useTokenStore.getState().setTokenExpiryTimer(token);
+      },
+      clearTokenExpiryTimer: () => {
+        useTokenStore.getState().clearTokenExpiryTimer();
+      },
+
+      // Token actions (delegate to useTokenStore)
+      refreshTokens: () => useTokenStore.getState().refreshTokens(),
+      checkAuthStatus: () => useTokenStore.getState().checkAuthStatus(),
+
+      // -----------------------------------------------------------------------
+      // Auth actions
+      // -----------------------------------------------------------------------
+      login: async (credentials) => {
+        set({ isLoading: true });
+        try {
+          const response = await authService.login(credentials);
+          useTokenStore.getState().updateTokens(response.token, response.user);
+          set({ isLoading: false });
+        } catch (error) {
+          set({ isLoading: false });
+          throw error;
+        }
+      },
+
+      register: async (userData) => {
+        set({ isLoading: true });
+        try {
+          await authService.register(userData);
+          set({ isLoading: false });
+        } catch (error) {
+          set({ isLoading: false });
+          throw error;
+        }
+      },
+
+      forgotPassword: async (data) => {
+        set({ isLoading: true });
+        try {
+          await authService.forgotPassword(data);
+          set({ isLoading: false });
+        } catch (error) {
+          set({ isLoading: false });
+          throw error;
+        }
+      },
+
+      resetPassword: async (data) => {
+        set({ isLoading: true });
+        try {
+          await authService.resetPassword(data);
+          set({ isLoading: false });
+        } catch (error) {
+          set({ isLoading: false });
+          throw error;
+        }
+      },
+
+      logout: (redirect = true) => {
+        // Clear token timer
+        useTokenStore.getState().clearTokenExpiryTimer();
+
+        // Clear token from token store
+        useTokenStore.setState({ token: null, tokenExpiryTimer: null });
+
+        // Clear axios headers
+        delete apiClient.defaults.headers.common["Authorization"];
+
+        // Call logout endpoint to clear HTTP-only cookie
+        authService.logout().catch(() => {
+          // Ignore errors on logout
+        });
+
+        // Reset auth state
+        set({
+          user: null,
+          token: null,
+          refreshToken: null,
+          isAuthenticated: false,
+        });
+
+        if (redirect) {
+          window.location.href = "/login";
+        }
+      },
+
+      // -----------------------------------------------------------------------
+      // OAuth pass-throughs — delegate to useOAuthStore but mirror isLoading
+      // here so consumers that read useAuthStore(state => state.isLoading) still work.
+      // -----------------------------------------------------------------------
+      getGoogleAuthUrl: (redirectUri) =>
+        useOAuthStore.getState().getGoogleAuthUrl(redirectUri),
+
+      handleGoogleCallback: async (code, redirectUri) => {
+        set({ isLoading: true });
+        try {
+          await useOAuthStore.getState().handleGoogleCallback(code, redirectUri);
+        } finally {
+          set({ isLoading: false });
+        }
+      },
+
+      linkGoogleAccount: (code, redirectUri) =>
+        useOAuthStore.getState().linkGoogleAccount(code, redirectUri),
+
+      getMicrosoftAuthUrl: (redirectUri) =>
+        useOAuthStore.getState().getMicrosoftAuthUrl(redirectUri),
+
+      handleMicrosoftCallback: async (code, redirectUri) => {
+        set({ isLoading: true });
+        try {
+          await useOAuthStore.getState().handleMicrosoftCallback(code, redirectUri);
+        } finally {
+          set({ isLoading: false });
+        }
+      },
+
+      linkMicrosoftAccount: (code, redirectUri) =>
+        useOAuthStore.getState().linkMicrosoftAccount(code, redirectUri),
+    }),
+    {
+      name: "auth-storage",
+      partialize: (state) => ({
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+        // token is persisted in useTokenStore under "token-storage"
+      }),
+    }
+  )
+);
+
+// Keep useAuthStore.token in sync with useTokenStore.token so that
+// useAuthStore.getState().token works without any consumer changes.
+useTokenStore.subscribe((tokenState) => {
+  useAuthStore.setState({ token: tokenState.token });
+});
+
+// Seed token from useTokenStore on startup (before subscribe fires)
+const initialToken = useTokenStore.getState().token;
+if (initialToken !== null) {
+  useAuthStore.setState({ token: initialToken });
+}

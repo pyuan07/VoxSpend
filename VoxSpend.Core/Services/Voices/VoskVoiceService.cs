@@ -9,6 +9,7 @@ using Vosk;
 using System.Text.Json;
 using System.Collections.Generic;
 using VoxSpend.Core.Interfaces.Voices;
+using FFMpegCore;
 
 namespace VoxSpend.Core.Services.Voices
 {
@@ -63,6 +64,9 @@ namespace VoxSpend.Core.Services.Voices
 
         public async Task<string> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
         {
+            string tempInputFile = null;
+            string tempOutputFile = null;
+
             try
             {
                 if (audioStream == null || audioStream.Length == 0)
@@ -81,7 +85,7 @@ namespace VoxSpend.Core.Services.Voices
                 // Check if model exists
                 if (!Directory.Exists(modelPath) || !Directory.GetFiles(modelPath, "*", SearchOption.AllDirectories).Any())
                 {
-                    _logger.Info($"Vosk model not found for language '{language}' at {modelPath}. Auto-downloading...");
+                    _logger.Info($"Vosk model not found for language '{language}'. Auto-downloading...");
 
                     // Auto-download the model for the specified language
                     var downloadResult = await EnsureModelExistsAsync(language);
@@ -102,77 +106,100 @@ namespace VoxSpend.Core.Services.Voices
 
                 _logger.Info($"Processing audio with Vosk using model for language '{language}' at {modelPath}");
 
-                // IMPORTANT: Vosk expects 16kHz mono PCM audio
-                // We'll log what we receive to help debug
-                audioStream.Position = 0;
-                var headerBytes = new byte[44]; // WAV header is typically 44 bytes
-                await audioStream.ReadAsync(headerBytes, 0, Math.Min(44, (int)audioStream.Length));
-                audioStream.Position = 0;
+                // TRANSCODING: Convert input audio (WebM/Opus/etc) to 16kHz Mono WAV (PCM)
+                tempInputFile = Path.GetTempFileName();
+                tempOutputFile = Path.ChangeExtension(Path.GetTempFileName(), ".wav");
 
-                _logger.Debug($"First bytes of audio file: {BitConverter.ToString(headerBytes)}");
-
-                try
+                // Save input stream to temp file
+                using (var fileStream = File.Create(tempInputFile))
                 {
-                    // Create the Vosk model
-                    using (Model model = new Model(modelPath))
+                    audioStream.Position = 0;
+                    await audioStream.CopyToAsync(fileStream);
+                }
+
+                _logger.Info($"Transcoding audio from {tempInputFile} to {tempOutputFile} (16kHz Mono WAV)...");
+
+                try 
+                {
+                    // Use FFMpeg to convert to 16kHz mono WAV
+                    // This requires ffmpeg to be in PATH or configured in FFMpegCore
+                    await FFMpegArguments
+                        .FromFileInput(tempInputFile)
+                        .OutputToFile(tempOutputFile, true, options => options
+                            .WithCustomArgument("-ar 16000")
+                            .WithCustomArgument("-ac 1")
+                            .ForceFormat("wav"))
+                        .ProcessAsynchronously();
+                    
+                    _logger.Info("Transcoding successful");
+                }
+                catch (Exception ffmpegEx)
+                {
+                    _logger.Error(ffmpegEx, "FFMpeg transcoding failed. Logic will attempt to process original file, but it may fail if format is incorrect.");
+                    // Fallback: try to use the input file directly if it happened to be WAV
+                    if (File.Exists(tempOutputFile)) File.Delete(tempOutputFile);
+                    File.Copy(tempInputFile, tempOutputFile);
+                }
+
+                // Read the transcoded file
+                using (var processedStream = File.OpenRead(tempOutputFile))
+                {
+                    _logger.Debug($"Processed audio length: {processedStream.Length} bytes");
+                    
+                    try
                     {
-                        // Create a new recognizer - Vosk expects 16kHz sample rate
-                        using (VoskRecognizer recognizer = new VoskRecognizer(model, 16000.0f))
+                        // Create the Vosk model
+                        using (Model model = new Model(modelPath))
                         {
-                            // Configure the recognizer with more detailed settings
-                            recognizer.SetMaxAlternatives(0);
-                            recognizer.SetWords(true);
-
-                            byte[] buffer = new byte[4096];
-                            int bytesRead;
-
-                            // Reset the position of the stream
-                            audioStream.Position = 0;
-
-                            string partialResult = string.Empty;
-
-                            // Process the audio stream in chunks
-                            while ((bytesRead = await audioStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                            // Create a new recognizer - Vosk expects 16kHz sample rate
+                            using (VoskRecognizer recognizer = new VoskRecognizer(model, 16000.0f))
                             {
-                                if (recognizer.AcceptWaveform(buffer, bytesRead))
-                                {
-                                    // Get intermediate results
-                                    var resultJson = recognizer.Result();
-                                    _logger.Debug($"Intermediate recognition result: {resultJson}");
+                                // Configure the recognizer with more detailed settings
+                                recognizer.SetMaxAlternatives(0);
+                                recognizer.SetWords(true);
 
-                                    var resultObj = JsonSerializer.Deserialize<VoskResult>(resultJson);
-                                    if (!string.IsNullOrEmpty(resultObj?.Text))
+                                byte[] buffer = new byte[4096];
+                                int bytesRead;
+
+                                string partialResult = string.Empty;
+
+                                // Process the audio stream in chunks
+                                while ((bytesRead = await processedStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                                {
+                                    if (recognizer.AcceptWaveform(buffer, bytesRead))
                                     {
-                                        partialResult += resultObj.Text + " ";
+                                        // Get intermediate results
+                                        var resultJson = recognizer.Result();
+                                        // _logger.Debug($"Intermediate recognition result: {resultJson}"); // Reduced verbosity
+
+                                        var resultObj = JsonSerializer.Deserialize<VoskResult>(resultJson);
+                                        if (!string.IsNullOrEmpty(resultObj?.Text))
+                                        {
+                                            partialResult += resultObj.Text + " ";
+                                        }
                                     }
                                 }
-                                else
-                                {
-                                    // Log partial results too
-                                    var partialJson = recognizer.PartialResult();
-                                    _logger.Debug($"Partial recognition result: {partialJson}");
-                                }
+
+                                // Get the final result
+                                var finalResultJson = recognizer.FinalResult();
+                                _logger.Info($"Final recognition result: {finalResultJson}");
+
+                                var finalResult = JsonSerializer.Deserialize<VoskResult>(finalResultJson);
+
+                                // Combine all results
+                                string fullText = (partialResult + " " + (finalResult?.Text ?? "")).Trim();
+
+                                _logger.Info($"Transcription complete. Result length: {fullText.Length} characters");
+
+                                return !string.IsNullOrEmpty(fullText) ? fullText : "No speech detected.";
                             }
-
-                            // Get the final result
-                            var finalResultJson = recognizer.FinalResult();
-                            _logger.Info($"Final recognition result: {finalResultJson}");
-
-                            var finalResult = JsonSerializer.Deserialize<VoskResult>(finalResultJson);
-
-                            // Combine all results
-                            string fullText = (partialResult + " " + (finalResult?.Text ?? "")).Trim();
-
-                            _logger.Info($"Transcription complete. Result length: {fullText.Length} characters");
-
-                            return !string.IsNullOrEmpty(fullText) ? fullText : "Could not transcribe the audio. No speech was recognized.";
                         }
                     }
-                }
-                catch (Exception modelEx)
-                {
-                    _logger.Error(modelEx, $"Error during speech recognition: {modelEx.Message}");
-                    return $"Error during transcription: {modelEx.Message}";
+                    catch (Exception modelEx)
+                    {
+                        _logger.Error(modelEx, $"Error during speech recognition: {modelEx.Message}");
+                        return $"Error during transcription: {modelEx.Message}";
+                    }
                 }
             }
             catch (Exception ex)
@@ -186,6 +213,19 @@ namespace VoxSpend.Core.Services.Voices
                 }
 
                 throw;
+            }
+            finally
+            {
+                // Cleanup temp files
+                try 
+                {
+                    if (tempInputFile != null && File.Exists(tempInputFile)) File.Delete(tempInputFile);
+                    if (tempOutputFile != null && File.Exists(tempOutputFile)) File.Delete(tempOutputFile);
+                }
+                catch (Exception cleanupEx)
+                {
+                    _logger.Warn(cleanupEx, "Failed to clean up temporary audio files");
+                }
             }
         }
 
