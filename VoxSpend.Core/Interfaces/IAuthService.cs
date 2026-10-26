@@ -19,6 +19,7 @@ namespace VoxSpend.Core.Interfaces
         Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword);
 
         Task<(string Token, string RefreshToken)> RefreshTokenAsync(string refreshToken);
+        Task LogoutAsync(string? refreshToken);
         
         // Google OAuth methods (legacy - kept for backward compatibility)
         Task<string> GetGoogleAuthUrlAsync(string redirectUri);

@@ -96,6 +96,11 @@ public static class TestMockFactory
     {
         var mock = new Mock<HttpContext>();
         var user = new ClaimsPrincipal();
+
+        // Real request/response so controllers can read and write cookies
+        var realContext = new DefaultHttpContext();
+        mock.Setup(x => x.Request).Returns(realContext.Request);
+        mock.Setup(x => x.Response).Returns(realContext.Response);
         
         if (userId.HasValue || !string.IsNullOrEmpty(email))
         {
