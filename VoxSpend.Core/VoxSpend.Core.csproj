@@ -30,4 +30,7 @@
     <None Remove="C:\Users\Pyuan\.nuget\packages\vosk\0.3.38\build\lib\win-x64\libwinpthread-1.dll" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="VoxSpend.Tests" />
+  </ItemGroup>
 </Project>

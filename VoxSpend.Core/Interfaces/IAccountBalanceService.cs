@@ -5,7 +5,14 @@ namespace VoxSpend.Core.Interfaces;
 public interface IAccountBalanceService
 {
     /// <summary>
-    /// Apply a transaction's effect to an account balance (expense subtracts, income adds).
+    /// Throws a ValidationException unless the account exists and belongs to the user.
+    /// Call before persisting anything that references the account.
+    /// </summary>
+    Task EnsureAccountAccessibleAsync(int accountId, Guid userId);
+
+    /// <summary>
+    /// Apply a transaction's effect to an account balance
+    /// (Expense and TransferOut subtract; Income and TransferIn add).
     /// </summary>
     Task ApplyTransactionAsync(int accountId, decimal amount, TransactionType transactionType, Guid userId);
 
