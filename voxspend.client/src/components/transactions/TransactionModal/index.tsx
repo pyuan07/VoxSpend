@@ -108,7 +108,7 @@ const TransactionModal = ({
         description: voiceError,
       });
     }
-  }, [voiceError, toast]);
+  }, [voiceError, toast, t]);
 
   // Fetch user profile if needed
   useEffect(() => {
@@ -122,7 +122,7 @@ const TransactionModal = ({
         });
       });
     }
-  }, [isOpen, profile, fetchProfile, toast]);
+  }, [isOpen, profile, fetchProfile, toast, t]);
 
   // Transaction handling functions
   const transactionHandlers = {
@@ -158,7 +158,7 @@ const TransactionModal = ({
       } finally {
         updateModalState('localSubmitting', false);
       }
-    }, [localPendingTransactions, onSubmit, onClose, updateModalState, toast]),
+    }, [localPendingTransactions, onSubmit, onClose, updateModalState, toast, t]),
 
     // Remove transaction at specified index
     remove: useCallback((index: number) => {
@@ -167,7 +167,7 @@ const TransactionModal = ({
         title: t('transactionRemoved'),
         description: t('transactionRemovedFromList'),
       });
-    }, [toast]),
+    }, [toast, t]),
     
     // Toggle expanded state of transaction
     toggleExpand: useCallback((index: number | null) => {
@@ -216,7 +216,7 @@ const TransactionModal = ({
       setTimeout(() => {
         updateModalState('formSuccess', false);
       }, 2000);
-    }, [isEditingPendingTx, updateModalState, toast]),
+    }, [isEditingPendingTx, updateModalState, toast, t]),
 
     // Add processed voice transactions
     addFromVoice: useCallback((transactions: CreateTransactionRequest[]) => {
@@ -237,7 +237,7 @@ const TransactionModal = ({
         });
       }
       
-    }, [toast, isRecording, isProcessing])
+    }, [toast, t, isRecording, isProcessing])
   };
 
   // UI action handlers
