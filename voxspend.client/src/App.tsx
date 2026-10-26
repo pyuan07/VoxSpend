@@ -22,38 +22,40 @@ import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { mobileService } from "./services/mobileService";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
+import { ErrorBoundary } from "./components/common/ErrorBoundary";
 
 function App() {
   useEffect(() => {
-    // Initialize mobile service when app starts
     mobileService.initialize();
   }, []);
+
   return (
     <ThemeProvider>
       <Router>
         <Routes>
           {/* Auth Routes */}
           <Route path="/" element={<Navigate to="/login" replace />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/login" element={<ErrorBoundary><LoginPage /></ErrorBoundary>} />
+          <Route path="/register" element={<ErrorBoundary><RegisterPage /></ErrorBoundary>} />
+          <Route path="/forgot-password" element={<ErrorBoundary><ForgotPasswordPage /></ErrorBoundary>} />
+          <Route path="/reset-password" element={<ErrorBoundary><ResetPasswordPage /></ErrorBoundary>} />
+
           {/* Application Routes */}
-          <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
-          <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-          <Route path="/test" element={<ProtectedRoute><TestPage /></ProtectedRoute>} />
-          {/* Placeholder */}
+          <Route path="/dashboard" element={<ProtectedRoute><ErrorBoundary><DashboardPage /></ErrorBoundary></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><ErrorBoundary><ProfilePage /></ErrorBoundary></ProtectedRoute>} />
+          <Route path="/test" element={<ProtectedRoute><ErrorBoundary><TestPage /></ErrorBoundary></ProtectedRoute>} />
+
           {/* Transaction Routes */}
-          <Route path="/transactions" element={<ProtectedRoute><TransactionListPage /></ProtectedRoute>} />
-          
-          
+          <Route path="/transactions" element={<ProtectedRoute><ErrorBoundary><TransactionListPage /></ErrorBoundary></ProtectedRoute>} />
+
           {/* Account Routes */}
-          <Route path="/accounts" element={<ProtectedRoute><AccountManagementPage /></ProtectedRoute>} />
-          
+          <Route path="/accounts" element={<ProtectedRoute><ErrorBoundary><AccountManagementPage /></ErrorBoundary></ProtectedRoute>} />
+
           {/* Tag Routes */}
-          <Route path="/tags" element={<ProtectedRoute><TagManagementPage /></ProtectedRoute>} />
-          
-          <Route path="/calendar" element={<ProtectedRoute><CalendarPage /></ProtectedRoute>} />
+          <Route path="/tags" element={<ProtectedRoute><ErrorBoundary><TagManagementPage /></ErrorBoundary></ProtectedRoute>} />
+
+          <Route path="/calendar" element={<ProtectedRoute><ErrorBoundary><CalendarPage /></ErrorBoundary></ProtectedRoute>} />
+
           {/* Catch-all */}
           <Route path="*" element={<ProtectedRoute><Navigate to="/dashboard" replace /></ProtectedRoute>} />
         </Routes>

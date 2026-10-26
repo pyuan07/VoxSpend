@@ -67,7 +67,8 @@ public class MemoryCacheService : ICacheService, IDisposable
             var options = new MemoryCacheEntryOptions
             {
                 AbsoluteExpirationRelativeToNow = expiration,
-                Priority = CacheItemPriority.Normal
+                Priority = CacheItemPriority.Normal,
+                Size = 1
             };
 
             // Register callback to remove from tracking when item expires

@@ -21,8 +21,8 @@ RUN dotnet publish VoxSpend.WebApi/VoxSpend.WebApi.csproj -c Release -o out
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 
-# Install .NET SDK for EF tools (adds ~200MB to image)
-RUN apt-get update && apt-get install -y wget
+# Install ffmpeg (required for audio transcoding) + wget for MS package feed
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg wget && rm -rf /var/lib/apt/lists/*
 RUN wget https://packages.microsoft.com/config/debian/12/packages-microsoft-prod.deb -O packages-microsoft-prod.deb
 RUN dpkg -i packages-microsoft-prod.deb && rm packages-microsoft-prod.deb
 RUN apt-get update && apt-get install -y dotnet-sdk-8.0

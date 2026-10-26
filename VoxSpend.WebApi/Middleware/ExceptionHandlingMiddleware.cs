@@ -35,30 +35,28 @@ namespace VoxSpend.WebApi.Middleware
         private static async Task HandleExceptionAsync(HttpContext context, Exception exception)
         {
             context.Response.ContentType = "application/json";
-            
+
             var response = exception switch
             {
-                EntityNotFoundException ex => 
+                EntityNotFoundException ex =>
                     CreateErrorResponse(HttpStatusCode.NotFound, ex.Message, ex.ErrorCode),
-                
-                ValidationException ex => 
+
+                ValidationException ex =>
                     CreateErrorResponse(HttpStatusCode.BadRequest, ex.Message, ex.ErrorCode, ex.ValidationErrors),
-                
-                UnauthorizedException ex => 
+
+                UnauthorizedException ex =>
                     CreateErrorResponse(HttpStatusCode.Unauthorized, ex.Message, ex.ErrorCode),
-                
-                DomainException ex => 
+
+                DomainException ex =>
                     CreateErrorResponse(HttpStatusCode.BadRequest, ex.Message, ex.ErrorCode),
 
-                Exception ex =>
-                    CreateErrorResponse(HttpStatusCode.BadRequest, ex.Message, "INTERNAL_SERVER_ERROR"),
-
-                _ => CreateErrorResponse(HttpStatusCode.InternalServerError, 
+                _ => CreateErrorResponse(HttpStatusCode.InternalServerError,
                     "An unexpected error occurred. Please try again later.", "INTERNAL_SERVER_ERROR")
             };
 
             context.Response.StatusCode = (int)response.statusCode;
-            await context.Response.WriteAsync(JsonSerializer.Serialize(response.apiResponse));
+            var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+            await context.Response.WriteAsync(JsonSerializer.Serialize(response.apiResponse, jsonOptions));
         }
 
         private static (HttpStatusCode statusCode, object apiResponse) CreateErrorResponse(
