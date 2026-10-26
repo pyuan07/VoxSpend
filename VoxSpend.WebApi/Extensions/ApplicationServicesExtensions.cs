@@ -16,7 +16,16 @@ public static class ApplicationServicesExtensions
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IUriValidationService, UriValidationService>();
-        services.AddScoped<IEmailSender, LoggingEmailSender>(); // replace with a real provider
+        // Email: SendGrid when an API key is configured, otherwise log-only (no email is sent)
+        var sendGridKey = configuration[SendGridEmailSender.ApiKeySetting];
+        if (!string.IsNullOrWhiteSpace(sendGridKey) && !sendGridKey.StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<IEmailSender, SendGridEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        }
+        else
+        {
+            services.AddScoped<IEmailSender, LoggingEmailSender>();
+        }
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<IAuthService, AuthService>();
 

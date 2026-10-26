@@ -53,6 +53,10 @@ public static class ConfigurationExtensions
         else if (Encoding.UTF8.GetByteCount(jwtSecret!) < 32)
             errors.Add("JwtSettings:Secret must be at least 32 bytes (256 bits) for HMAC-SHA256.");
 
+        var sendGridKey = configuration["Email:SendGrid:ApiKey"];
+        if (!IsMissingOrPlaceholder(sendGridKey) && string.IsNullOrWhiteSpace(configuration["Email:FromAddress"]))
+            errors.Add("Email:FromAddress must be set to a SendGrid-verified sender when Email:SendGrid:ApiKey is configured.");
+
         if (errors.Count > 0)
         {
             throw new InvalidOperationException(
