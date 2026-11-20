@@ -21,6 +21,8 @@ class VoiceService {
       if (language && language !== 'auto') {
         params.append('language', language);
       }
+      // Lets the server work out "today" / "yesterday" in the user's own time zone
+      params.append('timeZone', Intl.DateTimeFormat().resolvedOptions().timeZone);
       const url = `/voice/voice-to-transaction${params.size > 0 ? `?${params}` : ''}`;
 
       // Calculate timeout based on audio length and size
@@ -30,7 +32,6 @@ class VoiceService {
         const sizeMultiplier = Math.max(1, Math.ceil(baseSizeKB / 100));
         const calculatedTimeout = baseTimeout + (sizeMultiplier * 30000);
         const timeout = Math.min(Math.max(calculatedTimeout, 30000), 180000);
-        console.log(`Audio size: ${baseSizeKB.toFixed(2)}KB, Calculated timeout: ${timeout/1000}s`);
         return timeout;
       };
 
@@ -76,7 +77,6 @@ class VoiceService {
         // Ensure timeout is between 15s and 90s for transcription
         const timeout = Math.min(Math.max(calculatedTimeout, 15000), 90000);
         
-        console.log(`Transcription audio size: ${baseSizeKB.toFixed(2)}KB, Timeout: ${timeout/1000}s`);
         return timeout;
       };
       

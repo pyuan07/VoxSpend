@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using VoxSpend.WebApi.Configuration;
 using VoxSpend.WebApi.Extensions;
-using Xunit;
 
 namespace VoxSpend.Tests.Unit.Configuration;
 
@@ -12,33 +11,33 @@ namespace VoxSpend.Tests.Unit.Configuration;
 /// </summary>
 public class RateLimitOptionsTests
 {
-    [Fact]
+    [Test]
     public void RateLimitOptions_DefaultValues_ShouldBeValid()
     {
         // Arrange
         var options = new RateLimitOptions();
 
         // Assert
-        Assert.Equal(5, options.Auth.PermitLimit);
-        Assert.Equal(15, options.Auth.WindowMinutes);
-        Assert.Equal(3, options.Auth.SegmentsPerWindow);
+        Assert.That(options.Auth.PermitLimit, Is.EqualTo(5));
+        Assert.That(options.Auth.WindowMinutes, Is.EqualTo(15));
+        Assert.That(options.Auth.SegmentsPerWindow, Is.EqualTo(3));
         
-        Assert.Equal(3, options.Register.PermitLimit);
-        Assert.Equal(1, options.Register.WindowHours);
+        Assert.That(options.Register.PermitLimit, Is.EqualTo(3));
+        Assert.That(options.Register.WindowHours, Is.EqualTo(1));
         
-        Assert.Equal(3, options.PasswordReset.PermitLimit);
-        Assert.Equal(30, options.PasswordReset.WindowMinutes);
+        Assert.That(options.PasswordReset.PermitLimit, Is.EqualTo(3));
+        Assert.That(options.PasswordReset.WindowMinutes, Is.EqualTo(30));
         
-        Assert.Equal(50, options.Api.TokenLimit);
-        Assert.Equal(20, options.Api.TokensPerPeriod);
-        Assert.Equal(1, options.Api.ReplenishmentPeriodMinutes);
-        Assert.Equal(5, options.Api.QueueLimit);
+        Assert.That(options.Api.TokenLimit, Is.EqualTo(50));
+        Assert.That(options.Api.TokensPerPeriod, Is.EqualTo(20));
+        Assert.That(options.Api.ReplenishmentPeriodMinutes, Is.EqualTo(1));
+        Assert.That(options.Api.QueueLimit, Is.EqualTo(5));
         
-        Assert.True(options.General.Enabled);
-        Assert.Equal(429, options.General.RejectionStatusCode);
+        Assert.That(options.General.Enabled, Is.True);
+        Assert.That(options.General.RejectionStatusCode, Is.EqualTo(429));
     }
 
-    [Fact]
+    [Test]
     public void RateLimitOptions_FromConfiguration_ShouldBindCorrectly()
     {
         // Arrange
@@ -64,16 +63,16 @@ public class RateLimitOptionsTests
         var options = serviceProvider.GetService<IOptions<RateLimitOptions>>()?.Value;
 
         // Assert
-        Assert.NotNull(options);
-        Assert.False(options.General.Enabled);
-        Assert.Equal(10, options.Auth.PermitLimit);
-        Assert.Equal(20, options.Auth.WindowMinutes);
-        Assert.Equal(5, options.Register.PermitLimit);
-        Assert.Equal(100, options.Api.TokenLimit);
-        Assert.Equal(500, options.Global.PermitLimit);
+        Assert.That(options, Is.Not.Null);
+        Assert.That(options.General.Enabled, Is.False);
+        Assert.That(options.Auth.PermitLimit, Is.EqualTo(10));
+        Assert.That(options.Auth.WindowMinutes, Is.EqualTo(20));
+        Assert.That(options.Register.PermitLimit, Is.EqualTo(5));
+        Assert.That(options.Api.TokenLimit, Is.EqualTo(100));
+        Assert.That(options.Global.PermitLimit, Is.EqualTo(500));
     }
 
-    [Fact]
+    [Test]
     public void AddVoxSpendRateLimiting_WhenDisabled_ShouldNotAddRateLimiter()
     {
         // Arrange
@@ -96,13 +95,12 @@ public class RateLimitOptionsTests
         var rateLimiterService = serviceProvider.GetService<Microsoft.AspNetCore.RateLimiting.RateLimiterOptions>();
         
         // Should not register rate limiter when disabled
-        Assert.Null(rateLimiterService);
+        Assert.That(rateLimiterService, Is.Null);
     }
 
-    [Theory]
-    [InlineData("Development")]
-    [InlineData("Production")]
-    [InlineData("Staging")]
+    [TestCase("Development")]
+    [TestCase("Production")]
+    [TestCase("Staging")]
     public void RateLimitOptions_EnvironmentSpecific_ShouldLoadCorrectly(string environment)
     {
         // Arrange
@@ -131,18 +129,18 @@ public class RateLimitOptionsTests
         if (environment == "Development")
         {
             // Development should have more lenient limits
-            Assert.True(rateLimitOptions.Auth.PermitLimit >= 20);
-            Assert.True(rateLimitOptions.Api.TokenLimit >= 200);
+            Assert.That(rateLimitOptions.Auth.PermitLimit >= 20, Is.True);
+            Assert.That(rateLimitOptions.Api.TokenLimit >= 200, Is.True);
         }
         else
         {
             // Production should have stricter limits
-            Assert.True(rateLimitOptions.Auth.PermitLimit <= 10);
-            Assert.True(rateLimitOptions.Api.TokenLimit <= 100);
+            Assert.That(rateLimitOptions.Auth.PermitLimit <= 10, Is.True);
+            Assert.That(rateLimitOptions.Api.TokenLimit <= 100, Is.True);
         }
     }
 
-    [Fact]
+    [Test]
     public void RateLimitOptions_DataAnnotationValidation_ShouldEnforceConstraints()
     {
         // Arrange
@@ -156,9 +154,9 @@ public class RateLimitOptionsTests
         
         // These would fail validation when using ValidateDataAnnotations()
         // in the actual configuration binding process
-        Assert.True(options.Auth.PermitLimit < 1); // Would fail validation
-        Assert.True(options.Auth.WindowMinutes < 1); // Would fail validation
-        Assert.True(options.Register.WindowHours > 168); // Would fail validation
-        Assert.True(options.Api.TokenLimit > 1000); // Would fail validation
+        Assert.That(options.Auth.PermitLimit < 1, Is.True); // Would fail validation
+        Assert.That(options.Auth.WindowMinutes < 1, Is.True); // Would fail validation
+        Assert.That(options.Register.WindowHours > 168, Is.True); // Would fail validation
+        Assert.That(options.Api.TokenLimit > 1000, Is.True); // Would fail validation
     }
 }

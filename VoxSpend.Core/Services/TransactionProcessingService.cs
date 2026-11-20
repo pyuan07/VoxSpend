@@ -1,185 +1,105 @@
 using NLog;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using VoxSpend.Core.AiPrompts;
 using VoxSpend.Core.DTOs;
+using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
-using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Interfaces.Voices;
+using VoxSpend.Core.Services.TransactionExtraction;
 
 namespace VoxSpend.Core.Services
 {
     /// <summary>
-    /// Service for extracting transactions from text using AI
+    /// Turns what the user said (audio) or typed into draft transactions for them to confirm.
     /// </summary>
     public class TransactionProcessingService : ITransactionProcessingService
     {
-        //add logger
-        private readonly ILogger _logger;
-        private readonly IAiService _aiService;
+        // Older app builds don't send a time zone. They were built for UTC+8 users, so keep that as the fallback.
+        private static readonly TimeZoneInfo FallbackTimeZone =
+            TimeZoneInfo.CreateCustomTimeZone("UTC+08", TimeSpan.FromHours(8), "UTC+08", "UTC+08");
+
+        private static readonly Logger Log = LogManager.GetCurrentClassLogger();
+
+        private readonly TransactionExtractor _extractor;
         private readonly IVoiceService _voiceService;
         private readonly IUserService _userService;
         private readonly IAccountService _accountService;
+        private readonly ICategoryService _categoryService;
 
         public TransactionProcessingService(
-            IAiService aiService, 
-            IVoiceService voiceService, 
+            TransactionExtractor extractor,
+            IVoiceService voiceService,
             IUserService userService,
-            IAccountService accountService)
+            IAccountService accountService,
+            ICategoryService categoryService)
         {
-            _aiService = aiService ?? throw new ArgumentNullException(nameof(aiService));
-            _voiceService = voiceService ?? throw new ArgumentNullException(nameof(voiceService));
-            _userService = userService ?? throw new ArgumentNullException(nameof(userService));
-            _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
-            _logger = LogManager.GetCurrentClassLogger();
+            _extractor = extractor;
+            _voiceService = voiceService;
+            _userService = userService;
+            _accountService = accountService;
+            _categoryService = categoryService;
         }
 
-        /// <summary>
-        /// Extracts a single transaction from the provided text
-        /// </summary>
-        /// <summary>
-        /// Extracts a single transaction from the provided text
-        /// </summary>
-        public async Task<CreateTransactionDto?> ExtractTransactionDetailsAsync(string text, Guid userId)
+        public async Task<IReadOnlyList<CreateTransactionDto>> ExtractFromSpeechAsync(
+            Stream audio, Guid userId, string? language = null, string? timeZoneId = null)
         {
-            if (string.IsNullOrWhiteSpace(text))
-                throw new ArgumentException("Text cannot be empty", nameof(text));
+            var transcript = await _voiceService.ConvertSpeechToTextAsync(audio, language);
+            Log.Debug("Transcript: {transcript}", transcript);
 
-            var user = await _userService.GetUserByIdAsync(userId);
-            var result = await _aiService.ProcessAsync<CreateTransactionDto>(text, AiTransactionPrompts.TransactionExtraction, 0.0f, 2048);
-            if(result != null)
-            {
-                result.Currency = user.DefaultCurrency;
-                
-                // Set default AccountId if not provided or invalid (0)
-                if (result.AccountId <= 0)
-                {
-                    var defaultAccount = await _accountService.GetDefaultAccountAsync(userId);
-                    if (defaultAccount != null)
-                    {
-                        result.AccountId = defaultAccount.Id;
-                    }
-                    else
-                    {
-                        // If no default account exists, use the first available account
-                        var accounts = await _accountService.GetUserAccountsAsync(userId);
-                        var firstAccount = accounts.FirstOrDefault();
-                        if (firstAccount != null)
-                        {
-                            result.AccountId = firstAccount.Id;
-                        }
-                        else
-                        {
-                            // This should not happen in a properly set up system, but as a fallback
-                            _logger.Warn("No accounts found for user {userId}. Setting AccountId to 1 as fallback.", userId);
-                            result.AccountId = 1;
-                        }
-                    }
-                }
-                
-                _logger.Debug("AI processed transaction: {description} on {date}, AccountId: {accountId}", 
-                    result.Description, result.Date, result.AccountId);
-            }
-            return result;
-        }
-
-        /// <summary>
-        /// Extracts multiple transactions from the provided text
-        /// </summary>
-        /// <summary>
-        /// Extracts multiple transactions from the provided text
-        /// </summary>
-        public async Task<IEnumerable<CreateTransactionDto>> ExtractMultipleTransactionsAsync(string text, Guid userId)
-        {
-            if (string.IsNullOrWhiteSpace(text))
-                throw new ArgumentException("Text cannot be empty", nameof(text));
-
-            var user = await _userService.GetUserByIdAsync(userId);
-            var result = await _aiService.ProcessCollectionAsync<CreateTransactionDto>(text, AiTransactionPrompts.MultipleTransactionsExtraction, 0.0f, 4096);
-
-            if (result != null)
-            {
-                // Get default account once for all transactions to avoid multiple DB calls
-                int defaultAccountId = 1; // fallback
-                var defaultAccount = await _accountService.GetDefaultAccountAsync(userId);
-                if (defaultAccount != null)
-                {
-                    defaultAccountId = defaultAccount.Id;
-                }
-                else
-                {
-                    // If no default account exists, use the first available account
-                    var accounts = await _accountService.GetUserAccountsAsync(userId);
-                    var firstAccount = accounts.FirstOrDefault();
-                    if (firstAccount != null)
-                    {
-                        defaultAccountId = firstAccount.Id;
-                    }
-                    else
-                    {
-                        _logger.Warn("No accounts found for user {userId}. Using AccountId 1 as fallback.", userId);
-                    }
-                }
-
-                // Apply currency and default AccountId to all transactions
-                var processedResult = result.Select(transaction => 
-                {
-                    transaction.Currency = user.DefaultCurrency;
-                    
-                    // Set default AccountId if not provided or invalid (0)
-                    if (transaction.AccountId <= 0)
-                    {
-                        transaction.AccountId = defaultAccountId;
-                    }
-                    
-                    _logger.Debug("AI processed transaction: {description} on {date}, AccountId: {accountId}", 
-                        transaction.Description, transaction.Date, transaction.AccountId);
-                    return transaction;
-                }).ToList();
-                
-                return processedResult;
-            }
-
-            return Enumerable.Empty<CreateTransactionDto>();
-        }
-
-
-        public async Task<IEnumerable<CreateTransactionDto>?> ExtractMultipleTransactionsWithSpeechAsync(Stream audioStream, Guid userId, string language = "en")
-        {
-            _logger.Debug("TransactionProcessingService.ExtractTransactionDetailsAsync called");
-
-            var transcription = await _voiceService.ConvertSpeechToTextAsync(audioStream, language);
-            _logger.Debug("Speech: {transcription}", transcription);
-            if (string.IsNullOrEmpty(transcription) || transcription.Contains("No speech detected in the audio."))
-            {
+            if (string.IsNullOrWhiteSpace(transcript) || transcript.Contains("No speech detected in the audio."))
                 throw new InvalidOperationException("Speech not detected");
-            }
 
-            var result = await this.ExtractMultipleTransactionsAsync(transcription, userId);
-            
-            var user = await _userService.GetUserByIdAsync(userId);
-            
-            // Process transactions to set default timezone if needed
-            if (result != null && user != null)
+            var transactions = await ExtractFromTextAsync(transcript, userId, timeZoneId);
+            foreach (var transaction in transactions)
             {
-                foreach (var transaction in result)
-                {
-                    if (transaction.Date.Offset == TimeSpan.Zero)
-                    {
-                        transaction.Date = transaction.Date.ToOffset(TimeSpan.FromHours(8)); // Default to UTC+8
-                    }
-                }
+                transaction.OriginalVoiceText = transcript;
             }
-            
-            return result;
+            return transactions;
         }
 
+        public async Task<IReadOnlyList<CreateTransactionDto>> ExtractFromTextAsync(
+            string note, Guid userId, string? timeZoneId = null)
+        {
+            if (string.IsNullOrWhiteSpace(note))
+                throw new ArgumentException("Text cannot be empty", nameof(note));
 
+            var context = await BuildContextAsync(userId, timeZoneId);
+            return await _extractor.ExtractAsync(note, context);
+        }
 
+        private async Task<ExtractionContext> BuildContextAsync(Guid userId, string? timeZoneId)
+        {
+            var user = await _userService.GetUserByIdAsync(userId);
 
+            var accounts = (await _accountService.GetUserAccountsAsync(userId))
+                .Where(a => a.IsActive)
+                .Select(a => new AccountOption(a.Id, a.Name, a.IsDefault))
+                .ToList();
+            if (accounts.Count == 0)
+                throw new ValidationException("Please create an account before adding transactions.");
 
+            var categories = (await _categoryService.GetCategoriesAsync())
+                .Select(c => new CategoryOption(c.Id, c.Name, c.Description, c.Type))
+                .ToList();
+
+            var timeZone = FindTimeZone(timeZoneId);
+            var now = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone);
+
+            return new ExtractionContext(now, timeZone, user.DefaultCurrency, categories, accounts);
+        }
+
+        private static TimeZoneInfo FindTimeZone(string? timeZoneId)
+        {
+            if (string.IsNullOrWhiteSpace(timeZoneId))
+                return FallbackTimeZone;
+
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+            }
+            catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
+            {
+                Log.Warn("Unknown time zone {timeZoneId}, using UTC+8", timeZoneId);
+                return FallbackTimeZone;
+            }
+        }
     }
 }
