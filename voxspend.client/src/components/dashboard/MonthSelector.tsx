@@ -1,5 +1,5 @@
+import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { ChevronDownIcon } from "@heroicons/react/24/outline";
 
 interface MonthSelectorProps {
   selectedYear: number;
@@ -51,7 +51,7 @@ const MonthSelector = ({ selectedYear, selectedMonth, onMonthChange }: MonthSele
               <option key={year} value={year}>{year}</option>
             ))}
           </select>
-          <ChevronDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
         </div>
 
         {/* Month Selector */}
@@ -66,7 +66,7 @@ const MonthSelector = ({ selectedYear, selectedMonth, onMonthChange }: MonthSele
               <option key={month.value} value={month.value}>{month.label}</option>
             ))}
           </select>
-          <ChevronDownIcon className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
         </div>
       </div>
     </div>

@@ -1,7 +1,6 @@
+import { ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
 import React, { useState, useEffect } from 'react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isSameDay } from 'date-fns';
-import { ChevronLeftIcon, ChevronRightIcon, CalendarDaysIcon } from '@heroicons/react/24/outline';
-import { PlusIcon, MinusIcon } from '@heroicons/react/24/solid';
 import { useTranslation } from 'react-i18next';
 import MainLayout from '@/components/layout/MainLayout';
 import { transactionService } from '@/services/api';
@@ -12,6 +11,7 @@ import { useCurrency } from '@/hooks/useCurrency';
 import { useTransactionModals } from '@/hooks/useTransactionModals';
 import { renderIcon } from '@/lib/iconRenderer';
 import { TagList } from '@/components/ui/tag-badge';
+import { PageHeader } from "@/components/ui/page-header";
 
 interface DayData {
   date: Date;
@@ -134,12 +134,7 @@ const CalendarPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="p-6 md:p-6 sm:p-4">
-        <div className="mb-6 md:mb-6 sm:mb-4 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <CalendarDaysIcon className="h-8 w-8 md:h-8 md:w-8 sm:h-6 sm:w-6 text-primary" />
-            <h1 className="text-3xl md:text-3xl sm:text-2xl font-bold text-foreground">{t('calendar')}</h1>
-          </div>
-        </div>
+        <PageHeader title={t('calendar')} />
 
         <div className="bg-card border border-border rounded-lg shadow-sm">
           {/* Calendar Header */}
@@ -153,7 +148,7 @@ const CalendarPage: React.FC = () => {
                   onClick={() => navigateMonth('prev')}
                   className="p-2 hover:bg-muted rounded-md transition-colors text-muted-foreground hover:text-foreground"
                 >
-                  <ChevronLeftIcon className="h-5 w-5" />
+                  <ChevronLeft className="h-5 w-5" />
                 </button>
                 <button
                   onClick={() => setCurrentDate(new Date())}
@@ -165,7 +160,7 @@ const CalendarPage: React.FC = () => {
                   onClick={() => navigateMonth('next')}
                   className="p-2 hover:bg-muted rounded-md transition-colors text-muted-foreground hover:text-foreground"
                 >
-                  <ChevronRightIcon className="h-5 w-5" />
+                  <ChevronRight className="h-5 w-5" />
                 </button>
               </div>
             </div>
@@ -217,14 +212,14 @@ const CalendarPage: React.FC = () => {
                         {hasTransactions && data && (
                           <div className="flex-1 space-y-1">
                             {data.totalIncome > 0 && (
-                              <div className="flex items-center text-xs text-green-600 dark:text-green-400">
-                                <PlusIcon className="h-3 w-3 mr-1" />
+                              <div className="flex items-center text-xs text-success">
+                                <Plus className="h-3 w-3 mr-1" />
                                 {formatCurrency(data.totalIncome)}
                               </div>
                             )}
                             {data.totalExpense > 0 && (
-                              <div className="flex items-center text-xs text-red-600 dark:text-red-400">
-                                <MinusIcon className="h-3 w-3 mr-1" />
+                              <div className="flex items-center text-xs text-destructive">
+                                <Minus className="h-3 w-3 mr-1" />
                                 {formatCurrency(data.totalExpense)}
                               </div>
                             )}
@@ -243,10 +238,10 @@ const CalendarPage: React.FC = () => {
                         {hasTransactions && data && (
                           <div className="absolute bottom-1 flex space-x-0.5">
                             {data.totalIncome > 0 && (
-                              <div className="w-1.5 h-1.5 bg-green-500 rounded-full"></div>
+                              <div className="w-1.5 h-1.5 bg-success rounded-full"></div>
                             )}
                             {data.totalExpense > 0 && (
-                              <div className="w-1.5 h-1.5 bg-red-500 rounded-full"></div>
+                              <div className="w-1.5 h-1.5 bg-destructive rounded-full"></div>
                             )}
                           </div>
                         )}
@@ -272,20 +267,20 @@ const CalendarPage: React.FC = () => {
                 {format(selectedDate, 'EEEE, MMMM d, yyyy')}
               </h3>
               <div className="mt-2 flex space-x-6">
-                <div className="flex items-center text-green-600 dark:text-green-400">
-                  <PlusIcon className="h-4 w-4 mr-1" />
+                <div className="flex items-center text-success">
+                  <Plus className="h-4 w-4 mr-1" />
                   <span className="text-sm font-medium">
                     {t('income')}: {formatCurrency(selectedDateData.totalIncome)}
                   </span>
                 </div>
-                <div className="flex items-center text-red-600 dark:text-red-400">
-                  <MinusIcon className="h-4 w-4 mr-1" />
+                <div className="flex items-center text-destructive">
+                  <Minus className="h-4 w-4 mr-1" />
                   <span className="text-sm font-medium">
                     {t('expense')}: {formatCurrency(selectedDateData.totalExpense)}
                   </span>
                 </div>
                 <div className={`text-sm font-medium ${
-                  selectedDateData.netAmount >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                  selectedDateData.netAmount >= 0 ? 'text-success' : 'text-destructive'
                 }`}>
                   {t('net')}: {selectedDateData.netAmount >= 0 ? '+' : ''}{formatCurrency(selectedDateData.netAmount)}
                 </div>
@@ -330,7 +325,7 @@ const CalendarPage: React.FC = () => {
                       </div>
                     </div>
                     <div className={`text-sm font-medium ${
-                      transaction.type === TransactionType.Income ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+                      transaction.type === TransactionType.Income ? 'text-success' : 'text-destructive'
                     }`}>
                       {transaction.type === TransactionType.Income ? '+' : '-'}{formatCurrency(transaction.amount, transaction.currency as any)}
                     </div>

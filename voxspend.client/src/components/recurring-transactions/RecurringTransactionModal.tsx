@@ -21,6 +21,7 @@ import { useRecurringTransactionStore } from '../../stores/recurringTransactionS
 import { useCategoryStore } from '../../stores/categoryStore';
 import { useAccountStore } from '../../stores/accountStore';
 import CategorySelectModal from '../categories/CategorySelectModal';
+import { renderIcon } from '../../lib/iconRenderer';
 import { AccountSelect } from '../accounts/AccountSelect';
 import {
   Dialog,
@@ -343,12 +344,12 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                         {...field}
                         id="name"
                         placeholder={t('recurringTransactionNamePlaceholder')}
-                        className={errors.name ? 'border-red-500' : ''}
+                        className={errors.name ? 'border-destructive' : ''}
                       />
                     )}
                   />
                   {errors.name && (
-                    <p className="text-sm text-red-500">{errors.name.message}</p>
+                    <p className="text-sm text-destructive">{errors.name.message}</p>
                   )}
                 </div>
 
@@ -365,13 +366,13 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                         {...field}
                         id="description"
                         placeholder={t('recurringTransactionDescriptionPlaceholder')}
-                        className={errors.description ? 'border-red-500' : ''}
+                        className={errors.description ? 'border-destructive' : ''}
                         rows={3}
                       />
                     )}
                   />
                   {errors.description && (
-                    <p className="text-sm text-red-500">{errors.description.message}</p>
+                    <p className="text-sm text-destructive">{errors.description.message}</p>
                   )}
                 </div>
 
@@ -391,7 +392,7 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                     showBalance={true}
                   />
                   {errors.accountId && (
-                    <p className="text-sm text-red-500">{errors.accountId.message}</p>
+                    <p className="text-sm text-destructive">{errors.accountId.message}</p>
                   )}
                 </div>
 
@@ -411,13 +412,13 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                           type="number"
                           step="0.01"
                           placeholder="0.00"
-                          className={errors.amount ? 'border-red-500' : ''}
+                          className={errors.amount ? 'border-destructive' : ''}
                           onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                         />
                       )}
                     />
                     {errors.amount && (
-                      <p className="text-sm text-red-500">{errors.amount.message}</p>
+                      <p className="text-sm text-destructive">{errors.amount.message}</p>
                     )}
                   </div>
 
@@ -432,12 +433,12 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                         <CurrencySelect
                           value={field.value as CurrencyCode}
                           onValueChange={field.onChange}
-                          className={errors.currency ? 'border-red-500' : ''}
+                          className={errors.currency ? 'border-destructive' : ''}
                         />
                       )}
                     />
                     {errors.currency && (
-                      <p className="text-sm text-red-500">{errors.currency.message}</p>
+                      <p className="text-sm text-destructive">{errors.currency.message}</p>
                     )}
                   </div>
                 </div>
@@ -453,19 +454,19 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                       control={control}
                       render={({ field }) => (
                         <Select value={field.value.toString()} onValueChange={(value) => field.onChange(parseInt(value))}>
-                          <SelectTrigger className={errors.type ? 'border-red-500' : ''}>
+                          <SelectTrigger className={errors.type ? 'border-destructive' : ''}>
                             <SelectValue placeholder={t('selectType')} />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value={TransactionType.Expense.toString()}>
                               <div className="flex items-center space-x-2">
-                                <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                                <span className="w-2 h-2 rounded-full bg-destructive"></span>
                                 <span>{t('expense')}</span>
                               </div>
                             </SelectItem>
                             <SelectItem value={TransactionType.Income.toString()}>
                               <div className="flex items-center space-x-2">
-                                <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                                <span className="w-2 h-2 rounded-full bg-success"></span>
                                 <span>{t('income')}</span>
                               </div>
                             </SelectItem>
@@ -474,7 +475,7 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                       )}
                     />
                     {errors.type && (
-                      <p className="text-sm text-red-500">{errors.type.message}</p>
+                      <p className="text-sm text-destructive">{errors.type.message}</p>
                     )}
                   </div>
 
@@ -499,7 +500,7 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                               className="w-5 h-5 rounded-full flex items-center justify-center mr-2 text-white"
                               style={{ backgroundColor: selectedCategory.color || '#e5e7eb' }}
                             >
-                              <span className="text-xs">📁</span>
+                              {renderIcon(selectedCategory.icon, selectedCategory.type, "h-3 w-3")}
                             </div>
                             <span className="truncate text-foreground">{getCategoryDisplayName(selectedCategory.name)}</span>
                           </div>
@@ -509,7 +510,7 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                       })()}
                     </button>
                     {errors.categoryId && (
-                      <p className="text-sm text-red-500">{errors.categoryId.message}</p>
+                      <p className="text-sm text-destructive">{errors.categoryId.message}</p>
                     )}
                   </div>
                 </div>
@@ -554,7 +555,7 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                       control={control}
                       render={({ field }) => (
                         <Select value={field.value.toString()} onValueChange={(value) => field.onChange(parseInt(value))}>
-                          <SelectTrigger className={errors.pattern ? 'border-red-500' : ''}>
+                          <SelectTrigger className={errors.pattern ? 'border-destructive' : ''}>
                             <SelectValue placeholder={t('selectPattern')} />
                           </SelectTrigger>
                           <SelectContent>
@@ -578,7 +579,7 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                       )}
                     />
                     {errors.pattern && (
-                      <p className="text-sm text-red-500">{errors.pattern.message}</p>
+                      <p className="text-sm text-destructive">{errors.pattern.message}</p>
                     )}
                   </div>
 
@@ -597,13 +598,13 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                           min="1"
                           max="365"
                           placeholder="1"
-                          className={errors.recurrenceInterval ? 'border-red-500' : ''}
+                          className={errors.recurrenceInterval ? 'border-destructive' : ''}
                           onChange={(e) => field.onChange(parseInt(e.target.value) || 1)}
                         />
                       )}
                     />
                     {errors.recurrenceInterval && (
-                      <p className="text-sm text-red-500">{errors.recurrenceInterval.message}</p>
+                      <p className="text-sm text-destructive">{errors.recurrenceInterval.message}</p>
                     )}
                     <p className="text-xs text-muted-foreground">
                       {t('intervalHelp')}
@@ -624,12 +625,12 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                         <DatePicker
                           date={field.value ? new Date(field.value) : undefined}
                           onSelect={(date) => field.onChange(date?.toISOString().split('T')[0])}
-                          className={errors.startDate ? 'border-red-500' : ''}
+                          className={errors.startDate ? 'border-destructive' : ''}
                         />
                       )}
                     />
                     {errors.startDate && (
-                      <p className="text-sm text-red-500">{errors.startDate.message}</p>
+                      <p className="text-sm text-destructive">{errors.startDate.message}</p>
                     )}
                   </div>
 
@@ -645,12 +646,12 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                           <DatePicker
                             date={field.value ? new Date(field.value) : undefined}
                             onSelect={(date) => field.onChange(date?.toISOString().split('T')[0])}
-                            className={errors.endDate ? 'border-red-500' : ''}
+                            className={errors.endDate ? 'border-destructive' : ''}
                           />
                         )}
                       />
                       {errors.endDate && (
-                        <p className="text-sm text-red-500">{errors.endDate.message}</p>
+                        <p className="text-sm text-destructive">{errors.endDate.message}</p>
                       )}
                     </div>
                   )}
@@ -724,14 +725,14 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                         min="0"
                         max="30"
                         placeholder="3"
-                        className={errors.daysBeforeNotification ? 'border-red-500' : ''}
+                        className={errors.daysBeforeNotification ? 'border-destructive' : ''}
                         value={field.value || ''}
                         onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
                       />
                     )}
                   />
                   {errors.daysBeforeNotification && (
-                    <p className="text-sm text-red-500">{errors.daysBeforeNotification.message}</p>
+                    <p className="text-sm text-destructive">{errors.daysBeforeNotification.message}</p>
                   )}
                 </div>
               </CardContent>
@@ -752,13 +753,13 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
                         {...field}
                         id="notes"
                         placeholder={t('notesPlaceholder')}
-                        className={errors.notes ? 'border-red-500' : ''}
+                        className={errors.notes ? 'border-destructive' : ''}
                         rows={3}
                       />
                     )}
                   />
                   {errors.notes && (
-                    <p className="text-sm text-red-500">{errors.notes.message}</p>
+                    <p className="text-sm text-destructive">{errors.notes.message}</p>
                   )}
                 </div>
               </CardContent>
@@ -766,8 +767,8 @@ export const RecurringTransactionModal: React.FC<RecurringTransactionModalProps>
 
             {/* Error Message */}
             {error && (
-              <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
-                <p className="text-sm text-red-600">{error}</p>
+              <div className="p-4 bg-destructive/10 border border-destructive/30 rounded-lg">
+                <p className="text-sm text-destructive">{error}</p>
               </div>
             )}
 

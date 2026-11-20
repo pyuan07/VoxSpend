@@ -262,7 +262,6 @@ const TransactionModal = ({
 
     // Start voice recording mode (user will click start in the recorder component)
     startVoiceRecording: useCallback(() => {
-      console.log("Entering voice recording mode...");
       updateModalState('voiceModeActive', true);
     }, [updateModalState])
   };
@@ -301,7 +300,7 @@ const TransactionModal = ({
         <div className="p-4 sm:p-6 pt-4 overflow-y-auto flex-1 min-h-0 pb-2 bg-card">
           {/* Success notification */}
           {formSuccess && (
-            <div className="bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 text-green-600 dark:text-green-200 px-4 py-3 rounded flex items-center mb-4">
+            <div className="bg-success/10 border border-success/30 text-success px-4 py-3 rounded flex items-center mb-4">
               <CheckIcon className="h-4 w-4 mr-2" />
               {isEditingPendingTx !== null 
                 ? t('transactionUpdatedSuccessfully')
@@ -311,7 +310,7 @@ const TransactionModal = ({
           
           {/* Error notification */}
           {submitError && (
-            <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-200 px-4 py-3 rounded flex items-center mb-4">
+            <div className="bg-destructive/10 border border-destructive/30 text-destructive px-4 py-3 rounded flex items-center mb-4">
               <XIcon className="h-4 w-4 mr-2" />
               {submitError}
             </div>
@@ -348,7 +347,7 @@ const TransactionModal = ({
             <div className="mb-4">
               <Button 
                 onClick={uiHandlers.startVoiceRecording}
-                className="bg-blue-600 hover:bg-blue-700 text-white w-full h-12 sm:h-10 text-base sm:text-sm font-medium rounded-lg shadow-sm active:scale-[0.98] transition-transform"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground w-full h-12 sm:h-10 text-base sm:text-sm font-medium rounded-lg shadow-sm active:scale-[0.98] transition-transform"
                 size="lg"
               >
                 <MicIcon className="h-5 w-5 mr-2 sm:h-4 sm:w-4" />

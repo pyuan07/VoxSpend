@@ -1,3 +1,4 @@
+import { LogoMark } from "@/components/brand/Logo";
 import { useAuthStore } from "@/stores/authStore";
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -102,18 +103,18 @@ const RegisterPage = () => {
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
       {/* Left side - Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center bg-white dark:bg-gray-900 p-8 md:p-12">
+      <div className="w-full md:w-1/2 flex items-center justify-center bg-card p-8 md:p-12">
         <div className="w-full max-w-md">
           <div className="flex items-center justify-center mb-6">
-            <span className="text-yellow-500 text-3xl mr-2">💹</span>
-            <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">
+            <LogoMark className="h-9 w-9 mr-3" />
+            <h2 className="text-2xl font-semibold text-foreground">
               {t("createYourAccount")}
             </h2>
           </div>
 
           {/* Social Register Buttons */}
           <div className="flex flex-col gap-3 mb-6">
-            <button className="flex items-center justify-center bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-md py-2 px-4 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+            <button className="flex items-center justify-center bg-card border border-input rounded-md py-2 px-4 text-foreground hover:bg-muted transition-colors">
               <img
                 src="/images/google-icon.svg"
                 alt="Google"
@@ -132,16 +133,16 @@ const RegisterPage = () => {
           </div>
 
           <div className="relative flex items-center justify-center mb-6">
-            <div className="flex-grow border-t border-gray-300 dark:border-gray-600"></div>
-            <span className="flex-shrink mx-4 text-gray-500 dark:text-gray-400 text-sm">{t("or")}</span>
-            <div className="flex-grow border-t border-gray-300 dark:border-gray-600"></div>
+            <div className="flex-grow border-t border-input"></div>
+            <span className="flex-shrink mx-4 text-muted-foreground text-sm">{t("or")}</span>
+            <div className="flex-grow border-t border-input"></div>
           </div>
 
           {error && (
-            <div className="rounded-md bg-red-50 dark:bg-red-900/20 p-4 mb-4">
+            <div className="rounded-md bg-destructive/10 p-4 mb-4">
               <div className="flex">
                 <div className="ml-3">
-                  <h3 className="text-sm font-medium text-red-800 dark:text-red-400">{error}</h3>
+                  <h3 className="text-sm font-medium text-destructive">{error}</h3>
                 </div>
               </div>
             </div>
@@ -154,7 +155,7 @@ const RegisterPage = () => {
                 name="username"
                 type="text"
                 required
-                className="block w-full border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2.5 placeholder-gray-400 dark:placeholder-gray-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="block w-full border border-input rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary"
                 placeholder={t("username")}
                 value={formData.username}
                 onChange={handleChange}
@@ -168,7 +169,7 @@ const RegisterPage = () => {
                 type="email"
                 autoComplete="email"
                 required
-                className="block w-full border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2.5 placeholder-gray-400 dark:placeholder-gray-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="block w-full border border-input rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary"
                 placeholder={t("email")}
                 value={formData.email}
                 onChange={handleChange}
@@ -183,8 +184,8 @@ const RegisterPage = () => {
                 autoComplete="new-password"
                 required
                 className={`block w-full border ${
-                  passwordError ? "border-red-500" : "border-gray-300 dark:border-gray-600"
-                } rounded-md px-3 py-2.5 placeholder-gray-400 dark:placeholder-gray-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+                  passwordError ? "border-destructive" : "border-input"
+                } rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary`}
                 placeholder={t("password")}
                 value={formData.password}
                 onChange={handleChange}
@@ -199,14 +200,14 @@ const RegisterPage = () => {
                 autoComplete="new-password"
                 required
                 className={`block w-full border ${
-                  passwordError ? "border-red-500" : "border-gray-300 dark:border-gray-600"
-                } rounded-md px-3 py-2.5 placeholder-gray-400 dark:placeholder-gray-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+                  passwordError ? "border-destructive" : "border-input"
+                } rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary`}
                 placeholder={t("confirmPassword")}
                 value={formData.confirmPassword}
                 onChange={handleChange}
               />
               {passwordError && (
-                <p className="mt-1 text-sm text-red-600 dark:text-red-400">{passwordError}</p>
+                <p className="mt-1 text-sm text-destructive">{passwordError}</p>
               )}
             </div>
 
@@ -215,7 +216,7 @@ const RegisterPage = () => {
                 id="defaultCurrency"
                 name="defaultCurrency"
                 required
-                className="block w-full border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2.5 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="block w-full border border-input rounded-md px-3 py-2.5 bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary"
                 value={formData.defaultCurrency}
                 onChange={handleSelectChange}
               >
@@ -236,25 +237,25 @@ const RegisterPage = () => {
                 name="agree-terms"
                 type="checkbox"
                 required
-                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded cursor-pointer"
+                className="h-4 w-4 text-primary focus:ring-ring border-input rounded cursor-pointer"
                 checked={agreeTerms}
                 onChange={(e) => setAgreeTerms(e.target.checked)}
               />
               <label
                 htmlFor="agree-terms"
-                className="ml-2 block text-sm text-gray-700 dark:text-gray-300 cursor-pointer"
+                className="ml-2 block text-sm text-foreground cursor-pointer"
               >
                 {t("agreeToTerms")}{" "}
                 <a
                   href="#"
-                  className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                  className="text-primary hover:text-primary transition-colors"
                 >
                   {t("termsOfService")}
                 </a>{" "}
                 {t("and")}{" "}
                 <a
                   href="#"
-                  className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                  className="text-primary hover:text-primary transition-colors"
                 >
                   {t("privacyPolicy")}
                 </a>
@@ -265,16 +266,16 @@ const RegisterPage = () => {
               <button
                 type="submit"
                 disabled={isLoading || !agreeTerms}
-                className="w-full bg-indigo-600 text-white py-2.5 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors disabled:bg-indigo-400"
+                className="w-full bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors disabled:bg-primary/70"
               >
                 {isLoading ? t("creatingAccount") : t("createAccount")}
               </button>
             </div>
           </form>
 
-          <div className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
+          <div className="mt-6 text-center text-sm text-muted-foreground">
             <span>{t("alreadyHaveAccount")} </span>
-            <Link to="/login" className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+            <Link to="/login" className="text-primary hover:text-primary">
               {t("signIn")}
             </Link>
           </div>
@@ -282,11 +283,11 @@ const RegisterPage = () => {
       </div>
 
       {/* Right side - VoxSpend Description */}
-      <div className="hidden md:block md:w-1/2 bg-gradient-to-br from-purple-600 via-violet-600 to-blue-500 relative overflow-hidden">
+      <div className="hidden md:block md:w-1/2 bg-brand-gradient relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-[15%] left-[10%] w-[70%] h-[70%] bg-pink-300 rounded-full opacity-30"></div>
-          <div className="absolute bottom-[10%] right-[10%] w-[50%] h-[60%] bg-green-400 rounded-full opacity-30"></div>
-          <div className="absolute top-[40%] right-[20%] w-[30%] h-[30%] bg-blue-400 rounded-full opacity-30"></div>
+          <div className="absolute top-[15%] left-[10%] w-[70%] h-[70%] bg-white rounded-full opacity-30"></div>
+          <div className="absolute bottom-[10%] right-[10%] w-[50%] h-[60%] bg-success/70 rounded-full opacity-30"></div>
+          <div className="absolute top-[40%] right-[20%] w-[30%] h-[30%] bg-primary/70 rounded-full opacity-30"></div>
         </div>
 
         <div className="relative z-10 h-full flex flex-col justify-center p-12">

@@ -144,7 +144,7 @@ const PendingTransactionsList: React.FC<PendingTransactionsListProps> = ({
                   <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
                     {/* Amount - stack on mobile */}
                     <div className="text-right mr-2">
-                      <span className={pendingTx.type === 0 ? "text-red-600 dark:text-red-400 font-semibold text-base sm:text-sm" : "text-green-600 dark:text-green-400 font-semibold text-base sm:text-sm"}>
+                      <span className={pendingTx.type === 0 ? "text-destructive font-semibold text-base sm:text-sm" : "text-success font-semibold text-base sm:text-sm"}>
                         {pendingTx.type === 0 ? "-" : "+"}{formatCurrency(pendingTx.amount, pendingTx.currency)}
                       </span>
                     </div>
@@ -154,22 +154,22 @@ const PendingTransactionsList: React.FC<PendingTransactionsListProps> = ({
                       <Button 
                         variant="ghost" 
                         size="sm"
-                        className="h-8 w-8 sm:h-7 sm:w-7 p-0 rounded-full hover:bg-blue-50 dark:hover:bg-blue-950/20 active:scale-95 transition-transform"
+                        className="h-8 w-8 sm:h-7 sm:w-7 p-0 rounded-full hover:bg-primary/10 active:scale-95 transition-transform"
                         onClick={(e) => onEdit(index, e)}
                         disabled={isRecording || isProcessing}
                       >
-                        <PencilIcon className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${isRecording || isProcessing ? 'text-muted-foreground' : 'text-blue-600 dark:text-blue-400'}`} />
+                        <PencilIcon className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${isRecording || isProcessing ? 'text-muted-foreground' : 'text-primary'}`} />
                       </Button>
                       <Button 
                         variant="ghost" 
                         size="sm"
-                        className="h-8 w-8 sm:h-7 sm:w-7 p-0 rounded-full hover:bg-red-50 dark:hover:bg-red-950/20 active:scale-95 transition-transform"
+                        className="h-8 w-8 sm:h-7 sm:w-7 p-0 rounded-full hover:bg-destructive/10 active:scale-95 transition-transform"
                         onClick={(e) => {
                           e.stopPropagation();
                           onRemove(index);
                         }}
                       >
-                        <XIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-red-600 dark:text-red-400" />
+                        <XIcon className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-destructive" />
                       </Button>
                       <div className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center">
                         {isExpanded ? (
@@ -216,7 +216,7 @@ const PendingTransactionsList: React.FC<PendingTransactionsListProps> = ({
           <Button 
             onClick={onAddNew} 
             variant="outline" 
-            className="flex-1 h-12 sm:h-10 text-base sm:text-sm font-medium border-dashed border-2 hover:border-solid hover:bg-blue-50 dark:hover:bg-blue-950/20 active:scale-[0.98] transition-all"
+            className="flex-1 h-12 sm:h-10 text-base sm:text-sm font-medium border-dashed border-2 hover:border-solid hover:bg-primary/10 active:scale-[0.98] transition-all"
             disabled={isRecording || isProcessing}
           >
             <PlusCircleIcon className="h-5 w-5 mr-2" />

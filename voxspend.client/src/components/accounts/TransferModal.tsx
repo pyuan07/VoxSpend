@@ -261,7 +261,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
         <div className="space-y-6">
           {/* Source Account Info */}
-          <div className="p-4 border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800 rounded-lg">
+          <div className="p-4 border border-primary/30 bg-primary/10 rounded-lg">
             <h4 className="font-medium mb-2">{t('fromAccount', 'From Account')}</h4>
             <div className="flex items-center justify-between">
               <span className="font-medium">{sourceAccount.name}</span>
@@ -327,7 +327,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
             if (!requiresConversion) return null;
             
             return (
-              <div className="space-y-4 p-4 border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800 rounded-lg">
+              <div className="space-y-4 p-4 border border-primary/30 bg-primary/10 rounded-lg">
                 <div className="flex items-center gap-4">
                   <h4 className="font-medium text-sm">Currency Conversion:</h4>
                   <div className="flex items-center gap-2">
@@ -372,7 +372,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                       onChange={(e) => handleRateChange(e.target.value)}
                       placeholder="Rate"
                       disabled={rateMode === 'amount'}
-                      className={rateMode === 'amount' ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                      className={rateMode === 'amount' ? 'bg-muted' : ''}
                     />
                   </div>
 
@@ -393,15 +393,15 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                       onChange={(e) => handleConvertedAmountChange(e.target.value)}
                       placeholder="Amount"
                       disabled={rateMode === 'rate'}
-                      className={rateMode === 'rate' ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                      className={rateMode === 'rate' ? 'bg-muted' : ''}
                     />
                   </div>
                 </div>
 
                 {/* Quick preview */}
                 {amount && parseFloat(amount) > 0 && (
-                  <div className="text-xs text-muted-foreground bg-white dark:bg-gray-900 p-2 rounded border">
-                    {formatCurrency(parseFloat(amount), sourceAccount.currency as any)} → {formatCurrency(parseFloat(convertedAmount) || 0, selectedAccount.currency as any)}
+                  <div className="text-xs text-muted-foreground bg-card p-2 rounded border">
+                    {formatCurrency(parseFloat(amount), sourceAccount.currency as any)} <ArrowRight className="inline h-3 w-3 mx-1 align-[-2px]" aria-hidden="true" /> {formatCurrency(parseFloat(convertedAmount) || 0, selectedAccount.currency as any)}
                     {exchangeRate && parseFloat(exchangeRate) > 0 && (
                       <span className="ml-2 opacity-75">
                         (Rate: 1 {sourceAccount.currency} = {parseFloat(exchangeRate).toFixed(4)} {selectedAccount.currency})
@@ -415,7 +415,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
           {/* Balance Preview */}
           {amount && parseFloat(amount) > 0 && (
-            <div className="p-3 border border-gray-200 bg-gray-50 dark:bg-gray-900 dark:border-gray-700 rounded-lg">
+            <div className="p-3 border border-border bg-muted rounded-lg">
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span>{t('currentBalance', 'Current balance')}:</span>
@@ -428,15 +428,15 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                   <span>{t('afterTransfer', 'After transfer')}:</span>
                   <span className={`font-medium ${
                     (sourceAccount?.balance || 0) - parseFloat(amount) >= 0 
-                      ? 'text-green-700 dark:text-green-300' 
-                      : 'text-red-700 dark:text-red-300'
+                      ? 'text-success' 
+                      : 'text-destructive'
                   }`}>
                     {formatCurrency((sourceAccount?.balance || 0) - parseFloat(amount), sourceAccount?.currency as any)}
                   </span>
                 </div>
                 
                 {(sourceAccount?.balance || 0) - parseFloat(amount) < 0 && (
-                  <div className="flex items-center gap-1 text-xs text-red-700 dark:text-red-300">
+                  <div className="flex items-center gap-1 text-xs text-destructive">
                     <AlertCircle className="w-3 h-3" />
                     <span>{t('insufficientFunds', 'Insufficient funds for this transfer')}</span>
                   </div>

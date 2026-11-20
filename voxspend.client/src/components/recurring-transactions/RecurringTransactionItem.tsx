@@ -55,37 +55,37 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
     switch (status) {
       case RecurringTransactionStatus.Active:
         return {
-          color: 'bg-green-100 text-green-800 hover:bg-green-200',
+          color: 'bg-success/15 text-success hover:bg-success/20',
           icon: <Play className="w-3 h-3" />,
           label: t('active'),
         };
       case RecurringTransactionStatus.Paused:
         return {
-          color: 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200',
+          color: 'bg-warning/15 text-warning hover:bg-warning/20',
           icon: <Pause className="w-3 h-3" />,
           label: t('paused'),
         };
       case RecurringTransactionStatus.Expired:
         return {
-          color: 'bg-orange-100 text-orange-800 hover:bg-orange-200',
+          color: 'bg-warning/15 text-warning hover:bg-warning/20',
           icon: <AlertCircle className="w-3 h-3" />,
           label: t('expired'),
         };
       case RecurringTransactionStatus.Cancelled:
         return {
-          color: 'bg-red-100 text-red-800 hover:bg-red-200',
+          color: 'bg-destructive/15 text-destructive hover:bg-destructive/20',
           icon: <XCircle className="w-3 h-3" />,
           label: t('cancelled'),
         };
       case RecurringTransactionStatus.Completed:
         return {
-          color: 'bg-blue-100 text-blue-800 hover:bg-blue-200',
+          color: 'bg-primary/15 text-primary hover:bg-primary/20',
           icon: <CheckCircle className="w-3 h-3" />,
           label: t('completed'),
         };
       default:
         return {
-          color: 'bg-gray-100 text-gray-800 hover:bg-gray-200',
+          color: 'bg-muted text-foreground hover:bg-secondary',
           icon: <AlertCircle className="w-3 h-3" />,
           label: t('unknown'),
         };
@@ -159,7 +159,7 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
   if (variant === 'compact') {
     return (
       <Card
-        className={`cursor-pointer hover:shadow-lg transition-all duration-300 border-l-4 ${isExpense ? 'border-l-red-500' : 'border-l-green-500'} h-full ${className}`}
+        className={`cursor-pointer hover:shadow-lg transition-all duration-300 border-l-4 ${isExpense ? 'border-l-destructive' : 'border-l-success'} h-full ${className}`}
         onClick={handleCardClick}
       >
         <CardContent className="p-5">
@@ -191,10 +191,10 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
             {/* Transaction Name and Amount */}
             <div>
-              <h3 className="font-bold text-lg text-gray-900 mb-1 line-clamp-2 leading-tight">
+              <h3 className="font-bold text-lg text-foreground mb-1 line-clamp-2 leading-tight">
                 {recurringTransaction.name}
               </h3>
-              <p className={`font-bold text-2xl ${isExpense ? 'text-red-600' : 'text-green-600'} mb-2`}>
+              <p className={`font-bold text-2xl ${isExpense ? 'text-destructive' : 'text-success'} mb-2`}>
                 {isExpense ? '-' : '+'}{formatAmount(recurringTransaction.amount, recurringTransaction.currency)}
               </p>
             </div>
@@ -202,13 +202,13 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
             {/* Pattern and Category */}
             <div className="space-y-2">
               <div className="flex items-center space-x-2 text-sm">
-                <RotateCcw className="w-4 h-4 text-blue-500 flex-shrink-0" />
-                <span className="font-medium text-blue-600 truncate">
+                <RotateCcw className="w-4 h-4 text-primary flex-shrink-0" />
+                <span className="font-medium text-primary truncate">
                   {getPatternDisplay(recurringTransaction.pattern, recurringTransaction.recurrenceInterval)}
                 </span>
               </div>
               
-              <div className="flex items-center justify-between text-sm text-gray-500">
+              <div className="flex items-center justify-between text-sm text-muted-foreground">
                 <span className="truncate">{recurringTransaction.categoryName || t('unknown')}</span>
                 <span className="text-xs">{recurringTransaction.executionCount}x</span>
               </div>
@@ -216,9 +216,9 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
             {/* Next Execution Date */}
             {showNextExecution && recurringTransaction.nextExecutionDate && (
-              <div className="flex items-center space-x-2 text-sm bg-gray-50 rounded-lg px-3 py-2">
-                <Calendar className="w-4 h-4 text-green-500 flex-shrink-0" />
-                <span className="text-gray-600 font-medium">
+              <div className="flex items-center space-x-2 text-sm bg-muted rounded-lg px-3 py-2">
+                <Calendar className="w-4 h-4 text-success flex-shrink-0" />
+                <span className="text-muted-foreground font-medium">
                   {format(new Date(recurringTransaction.nextExecutionDate), 'MMM dd, yyyy')}
                 </span>
               </div>
@@ -226,7 +226,7 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
             {/* Requires Approval Indicator */}
             {recurringTransaction.requiresApproval && (
-              <div className="flex items-center space-x-2 text-xs bg-orange-50 text-orange-700 rounded-lg px-3 py-2">
+              <div className="flex items-center space-x-2 text-xs bg-warning/10 text-warning rounded-lg px-3 py-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span className="font-medium">{t('requiresApproval')}</span>
               </div>
@@ -239,7 +239,7 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
   return (
     <Card
-      className={`cursor-pointer hover:shadow-lg transition-all duration-300 border-l-4 ${isExpense ? 'border-l-red-500' : 'border-l-green-500'} ${className}`}
+      className={`cursor-pointer hover:shadow-lg transition-all duration-300 border-l-4 ${isExpense ? 'border-l-destructive' : 'border-l-success'} ${className}`}
       onClick={handleCardClick}
     >
       <CardContent className="p-6">
@@ -260,10 +260,10 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
                 {/* Title and Status */}
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex-1">
-                    <h3 className="font-bold text-xl text-gray-900 mb-1 leading-tight">
+                    <h3 className="font-bold text-xl text-foreground mb-1 leading-tight">
                       {recurringTransaction.name}
                     </h3>
-                    <p className="text-gray-600 text-sm leading-relaxed">
+                    <p className="text-muted-foreground text-sm leading-relaxed">
                       {recurringTransaction.description}
                     </p>
                   </div>
@@ -277,14 +277,14 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
                 {/* Amount - Very prominent */}
                 <div className="mb-3">
-                  <p className={`text-3xl font-bold ${isExpense ? 'text-red-600' : 'text-green-600'}`}>
+                  <p className={`text-3xl font-bold ${isExpense ? 'text-destructive' : 'text-success'}`}>
                     {isExpense ? '-' : '+'}{formatAmount(recurringTransaction.amount, recurringTransaction.currency)}
                   </p>
                 </div>
 
                 {/* Category */}
                 <div className="mb-3">
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800">
+                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-sm font-medium bg-muted text-foreground">
                     {recurringTransaction.categoryName || t('unknown')}
                   </span>
                 </div>
@@ -293,14 +293,14 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
           </div>
 
           {/* Pattern and Schedule Info */}
-          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4">
+          <div className="bg-primary/5 border border-primary/10 rounded-lg p-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {/* Pattern */}
               <div className="flex items-center space-x-2">
-                <RotateCcw className="w-5 h-5 text-blue-500" />
+                <RotateCcw className="w-5 h-5 text-primary" />
                 <div>
-                  <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">{t('frequency')}</p>
-                  <p className="font-semibold text-blue-700">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('frequency')}</p>
+                  <p className="font-semibold text-primary">
                     {getPatternDisplay(recurringTransaction.pattern, recurringTransaction.recurrenceInterval)}
                   </p>
                 </div>
@@ -309,10 +309,10 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
               {/* Next Execution */}
               {showNextExecution && recurringTransaction.nextExecutionDate && (
                 <div className="flex items-center space-x-2">
-                  <Calendar className="w-5 h-5 text-green-500" />
+                  <Calendar className="w-5 h-5 text-success" />
                   <div>
-                    <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">{t('nextExecution')}</p>
-                    <p className="font-semibold text-green-700">
+                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('nextExecution')}</p>
+                    <p className="font-semibold text-success">
                       {format(new Date(recurringTransaction.nextExecutionDate), 'MMM dd, yyyy')}
                     </p>
                   </div>
@@ -321,10 +321,10 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
               {/* Execution Count */}
               <div className="flex items-center space-x-2">
-                <CheckCircle className="w-5 h-5 text-purple-500" />
+                <CheckCircle className="w-5 h-5 text-accent-foreground" />
                 <div>
-                  <p className="text-xs font-medium text-gray-600 uppercase tracking-wide">{t('executed')}</p>
-                  <p className="font-semibold text-purple-700">
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('executed')}</p>
+                  <p className="font-semibold text-accent-foreground">
                     {recurringTransaction.executionCount} {t('times')}
                   </p>
                 </div>
@@ -334,12 +334,12 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
           {/* Requires Approval Warning - Much more prominent */}
           {recurringTransaction.requiresApproval && (
-            <div className="bg-orange-50 border-l-4 border-orange-400 p-4 rounded">
+            <div className="bg-warning/10 border-l-4 border-warning/60 p-4 rounded">
               <div className="flex items-center">
-                <AlertCircle className="w-5 h-5 text-orange-400 mr-3" />
+                <AlertCircle className="w-5 h-5 text-warning mr-3" />
                 <div>
-                  <p className="text-orange-800 font-semibold">{t('requiresApproval')}</p>
-                  <p className="text-orange-700 text-sm">{t('transactionsWillNeedApproval')}</p>
+                  <p className="text-warning font-semibold">{t('requiresApproval')}</p>
+                  <p className="text-warning text-sm">{t('transactionsWillNeedApproval')}</p>
                 </div>
               </div>
             </div>
@@ -374,8 +374,8 @@ export const RecurringTransactionItem: React.FC<RecurringTransactionItemProps> =
 
           {/* Notes */}
           {recurringTransaction.notes && (
-            <div className="bg-gray-50 rounded-lg p-4 mt-4">
-              <p className="text-gray-700 text-sm leading-relaxed">
+            <div className="bg-muted rounded-lg p-4 mt-4">
+              <p className="text-foreground text-sm leading-relaxed">
                 {recurringTransaction.notes}
               </p>
             </div>

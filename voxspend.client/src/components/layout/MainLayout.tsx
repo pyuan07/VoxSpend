@@ -1,22 +1,11 @@
+import { LayoutDashboard, CreditCard, CalendarDays, CircleUser, Menu, X, LogOut, Tag, Wallet, ChevronLeft, ChevronRight } from "lucide-react";
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  HomeIcon,
-  CreditCardIcon,
-  CalendarDaysIcon,
-  UserCircleIcon,
-  Bars3Icon,
-  XMarkIcon,
-  ArrowRightOnRectangleIcon,
-  TagIcon,
-  WalletIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from "@heroicons/react/24/outline";
 import { useAuthStore } from "@/stores/authStore";
 import { ThemeToggle } from "../ui/theme-toggle";
 import { LanguageSwitcher } from "../ui/language-switcher";
+import { Logo } from "@/components/brand/Logo";
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -29,11 +18,11 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const { t } = useTranslation();
 
   const navigation = [
-    { name: t('dashboard'), href: "/dashboard", icon: HomeIcon },
-    { name: t('transactions'), href: "/transactions", icon: CreditCardIcon },
-    { name: t('accounts'), href: "/accounts", icon: WalletIcon },
-    { name: t('tags'), href: "/tags", icon: TagIcon },
-    { name: t('calendar'), href: "/calendar", icon: CalendarDaysIcon },
+    { name: t('dashboard'), href: "/dashboard", icon: LayoutDashboard },
+    { name: t('transactions'), href: "/transactions", icon: CreditCard },
+    { name: t('accounts'), href: "/accounts", icon: Wallet },
+    { name: t('tags'), href: "/tags", icon: Tag },
+    { name: t('calendar'), href: "/calendar", icon: CalendarDays },
   ];
 
   const isActive = (path: string) => {
@@ -53,22 +42,18 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         }`}
       >
         <div
-          className="fixed inset-0 bg-gray-600 bg-opacity-75"
+          className="fixed inset-0 bg-muted-foreground/30 bg-opacity-75"
           onClick={() => setSidebarOpen(false)}
         ></div>
         <div className="fixed inset-y-0 left-0 flex flex-col w-64 bg-card border-r border-border">
           <div className="flex items-center justify-between h-16 px-4 border-b border-border">
-            <div className="flex items-center">
-              <span className="text-xl font-semibold text-primary">
-                VoxSpend
-              </span>
-            </div>
+            <Logo markClassName="h-8 w-8" />
             <button
               type="button"
               className="inline-flex items-center justify-center p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
               onClick={() => setSidebarOpen(false)}
             >
-              <XMarkIcon className="w-6 h-6" />
+              <X className="w-6 h-6" />
             </button>
           </div>
 
@@ -106,7 +91,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               } mb-2`}
             >
-              <UserCircleIcon
+              <CircleUser
                 className={`mr-3 flex-shrink-0 h-6 w-6 ${
                   isActive("/profile")
                     ? "text-primary"
@@ -120,7 +105,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
               onClick={handleLogout}
               className="w-full group flex items-center px-2 py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              <ArrowRightOnRectangleIcon className="mr-3 flex-shrink-0 h-6 w-6 text-muted-foreground group-hover:text-muted-foreground" />
+              <LogOut className="mr-3 flex-shrink-0 h-6 w-6 text-muted-foreground group-hover:text-muted-foreground" />
               {t('logout')}
             </button>
           </div>
@@ -133,11 +118,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
       }`}>
         <div className="flex flex-col flex-1 min-h-0 bg-card border-r border-border">
           <div className="flex items-center justify-between h-16 px-4 border-b border-border">
-            {!sidebarCollapsed && (
-              <span className="text-xl font-semibold text-primary">
-                VoxSpend
-              </span>
-            )}
+            {!sidebarCollapsed && <Logo markClassName="h-8 w-8" />}
             <button
               type="button"
               className="inline-flex items-center justify-center p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -145,9 +126,9 @@ const MainLayout = ({ children }: MainLayoutProps) => {
               title={sidebarCollapsed ? t('expand_sidebar') : t('collapse_sidebar')}
             >
               {sidebarCollapsed ? (
-                <ChevronRightIcon className="w-5 h-5" />
+                <ChevronRight className="w-5 h-5" />
               ) : (
-                <ChevronLeftIcon className="w-5 h-5" />
+                <ChevronLeft className="w-5 h-5" />
               )}
             </button>
           </div>
@@ -192,7 +173,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
               }`}
               title={sidebarCollapsed ? t('profile') : undefined}
             >
-              <UserCircleIcon
+              <CircleUser
                 className={`flex-shrink-0 h-6 w-6 ${
                   isActive("/profile")
                     ? "text-primary"
@@ -209,7 +190,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
               } py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground`}
               title={sidebarCollapsed ? t('logout') : undefined}
             >
-              <ArrowRightOnRectangleIcon className={`flex-shrink-0 h-6 w-6 text-muted-foreground group-hover:text-muted-foreground ${sidebarCollapsed ? '' : 'mr-3'}`} />
+              <LogOut className={`flex-shrink-0 h-6 w-6 text-muted-foreground group-hover:text-muted-foreground ${sidebarCollapsed ? '' : 'mr-3'}`} />
               {!sidebarCollapsed && t('logout')}
             </button>
           </div>
@@ -233,7 +214,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
               className="inline-flex items-center justify-center p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
               onClick={() => setSidebarOpen(true)}
             >
-              <Bars3Icon className="w-6 h-6" />
+              <Menu className="w-6 h-6" />
             </button>
           </div>
         </div>

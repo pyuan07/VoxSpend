@@ -49,9 +49,9 @@ export const AccountCard: React.FC<AccountCardProps> = ({
 
   const getBalanceColor = (balance: number, type: AccountType) => {
     if (type === AccountType.CreditCard || type === AccountType.Loan) {
-      return balance > 0 ? 'text-red-600' : 'text-green-600';
+      return balance > 0 ? 'text-destructive' : 'text-success';
     }
-    return balance >= 0 ? 'text-green-600' : 'text-red-600';
+    return balance >= 0 ? 'text-success' : 'text-destructive';
   };
 
   // Helper functions to handle delayed actions after dropdown closes
@@ -94,7 +94,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
   return (
     <Card className="relative transition-all hover:shadow-lg">
       {account.isDefault && (
-        <Badge className="absolute -top-2 -right-2 bg-blue-500 text-white">
+        <Badge className="absolute -top-2 -right-2 bg-primary text-primary-foreground">
           {t('isDefault', 'Default')}
         </Badge>
       )}
@@ -153,7 +153,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                     <DropdownMenuSeparator />
                     <DropdownMenuItem 
                       onClick={handleDeleteClick}
-                      className="text-red-600 focus:text-red-600"
+                      className="text-destructive focus:text-destructive"
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
                       {t('delete', 'Delete')}

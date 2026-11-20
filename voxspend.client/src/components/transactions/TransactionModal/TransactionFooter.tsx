@@ -44,7 +44,7 @@ const TransactionFooter: React.FC<TransactionFooterProps> = ({
             {currencyTotals.length === 1 ? (
               <div className="flex items-center gap-2">
                 <span className="text-muted-foreground">{t('total')}:</span>
-                <span className={`font-semibold ${currencyTotals[0].amount >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
+                <span className={`font-semibold ${currencyTotals[0].amount >= 0 ? "text-success" : "text-destructive"}`}>
                   {currencyTotals[0].amount >= 0 ? '+' : '-'}{getCurrencySymbol(currencyTotals[0].currency)}{Math.abs(currencyTotals[0].amount).toFixed(2)} {currencyTotals[0].currency}
                 </span>
               </div>
@@ -54,7 +54,7 @@ const TransactionFooter: React.FC<TransactionFooterProps> = ({
                 <div className="space-y-0.5">
                   {currencyTotals.map((total) => (
                     <div key={total.currency} className="text-right">
-                      <span className={`font-semibold ${total.amount >= 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}>
+                      <span className={`font-semibold ${total.amount >= 0 ? "text-success" : "text-destructive"}`}>
                         {total.amount >= 0 ? '+' : '-'}{getCurrencySymbol(total.currency)}{Math.abs(total.amount).toFixed(2)} {total.currency}
                       </span>
                     </div>
@@ -81,7 +81,7 @@ const TransactionFooter: React.FC<TransactionFooterProps> = ({
           type="button" 
           onClick={onSubmit}
           disabled={isSubmitDisabled} 
-          className="h-11 sm:h-10 text-base sm:text-sm font-medium bg-green-600 hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700 disabled:bg-muted disabled:text-muted-foreground active:scale-[0.98] transition-transform shadow-sm"
+          className="h-11 sm:h-10 text-base sm:text-sm font-medium bg-success hover:bg-success/90 disabled:bg-muted disabled:text-muted-foreground active:scale-[0.98] transition-transform shadow-sm"
         >
           {isSubmitting && (
             <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />

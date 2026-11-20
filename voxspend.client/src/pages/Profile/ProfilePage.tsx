@@ -6,6 +6,7 @@ import { useUserStore } from "@/stores/userStore";
 import { CurrencyCode, getCurrencySymbol, getCommonCurrencies } from "../../types/currency";
 import userService, { UpdateUserPreferencesRequest, Language } from "@/services/api/userService";
 import { TransactionExport } from "../../components/transactions/TransactionExport";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface PreferencesFormData {
   defaultCurrency: string;
@@ -139,9 +140,7 @@ const ProfilePage: React.FC = () => {
   return (
     <MainLayout>
       <div className="container mx-auto max-w-4xl">
-        <h1 className="text-2xl font-bold text-foreground mb-6">
-          {t('accountSettings')}
-        </h1>
+        <PageHeader title={t('accountSettings')} />
 
         {/* Tabs */}
         <div className="flex border-b border-border mb-6">
@@ -181,12 +180,12 @@ const ProfilePage: React.FC = () => {
 
         {/* Messages */}
         {successMessage && (
-          <div className="mb-4 p-3 bg-green-50 dark:bg-green-950/20 text-green-800 dark:text-green-200 border border-green-200 dark:border-green-800 rounded">
+          <div className="mb-4 p-3 bg-success/10 text-success border border-success/30 rounded">
             {successMessage}
           </div>
         )}
         {errorMessage && (
-          <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/20 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800 rounded">
+          <div className="mb-4 p-3 bg-destructive/10 text-destructive border border-destructive/30 rounded">
             {errorMessage}
           </div>
         )}
@@ -275,18 +274,18 @@ const ProfilePage: React.FC = () => {
             
             {/* Google OAuth User Info */}
             {isGoogleUser && (
-              <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+              <div className="mt-6 p-4 bg-primary/10 border border-primary/30 rounded-lg">
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
-                    <svg className="h-5 w-5 text-blue-400" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="h-5 w-5 text-primary" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
                     </svg>
                   </div>
                   <div className="ml-3">
-                    <h3 className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                    <h3 className="text-sm font-medium text-primary">
                       {t('signedInWithGoogle')}
                     </h3>
-                    <div className="mt-1 text-sm text-blue-600 dark:text-blue-300">
+                    <div className="mt-1 text-sm text-primary">
                       {t('googleAccountInfo')}
                     </div>
                   </div>
@@ -400,11 +399,11 @@ const ProfilePage: React.FC = () => {
             </p>
             
             <div className="space-y-4">
-              <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
-                <h3 className="text-sm font-medium text-blue-800 dark:text-blue-200 mb-2">
+              <div className="bg-primary/10 border border-primary/30 rounded-lg p-4">
+                <h3 className="text-sm font-medium text-primary mb-2">
                   {t('exportAllTransactions')}
                 </h3>
-                <p className="text-sm text-blue-600 dark:text-blue-300 mb-3">
+                <p className="text-sm text-primary mb-3">
                   {t('downloadAllTransactions')}
                 </p>
                 <TransactionExport 

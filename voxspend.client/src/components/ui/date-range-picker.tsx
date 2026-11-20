@@ -133,7 +133,7 @@ export function DateRangePicker({
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
-          <div className="border-b border-gray-200 p-3">
+          <div className="border-b border-border p-3">
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"

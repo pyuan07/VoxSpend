@@ -1,3 +1,4 @@
+import { LogoMark } from "@/components/brand/Logo";
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ResetPasswordRequest } from "../../types";
@@ -85,21 +86,19 @@ const ResetPasswordPage = () => {
 
   if (!formData.token) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-900 p-4">
-        <div className="w-full max-w-md rounded-lg bg-white dark:bg-gray-800 p-8 shadow-md">
+      <div className="flex min-h-screen items-center justify-center bg-muted p-4">
+        <div className="w-full max-w-md rounded-lg bg-card p-8 shadow-md">
           <div className="text-center">
-            <span className="text-yellow-500 text-3xl mb-4 inline-block">
-              💹
-            </span>
-            <h2 className="text-2xl font-semibold text-red-600 dark:text-red-400 mb-4">
+            <LogoMark className="block h-12 w-12 mx-auto mb-4" />
+            <h2 className="text-2xl font-semibold text-destructive mb-4">
               {t("invalidResetLink")}
             </h2>
-            <p className="text-gray-600 dark:text-gray-300 mb-6">
+            <p className="text-muted-foreground mb-6">
               {t("resetLinkExpired")}
             </p>
             <Link
               to="/forgot-password"
-              className="inline-block bg-indigo-600 text-white py-2.5 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+              className="inline-block bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors"
             >
               {t("requestNewLink")}
             </Link>
@@ -112,19 +111,19 @@ const ResetPasswordPage = () => {
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
       {/* Left side - Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center bg-white dark:bg-gray-900 p-8 md:p-12">
+      <div className="w-full md:w-1/2 flex items-center justify-center bg-card p-8 md:p-12">
         <div className="w-full max-w-md">
           <div className="flex items-center justify-center mb-6">
-            <span className="text-yellow-500 text-3xl mr-2">💹</span>
-            <h2 className="text-2xl font-semibold text-gray-900 dark:text-white">
+            <LogoMark className="h-9 w-9 mr-3" />
+            <h2 className="text-2xl font-semibold text-foreground">
               {t("resetYourPassword")}
             </h2>
           </div>
 
           {resetSuccess ? (
-            <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700 rounded-md p-6 text-center">
+            <div className="bg-success/10 border border-success/30 rounded-md p-6 text-center">
               <svg
-                className="h-12 w-12 text-green-500 dark:text-green-400 mx-auto mb-4"
+                className="h-12 w-12 text-success mx-auto mb-4"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -136,30 +135,30 @@ const ResetPasswordPage = () => {
                   d="M5 13l4 4L19 7"
                 />
               </svg>
-              <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+              <h3 className="text-lg font-medium text-foreground mb-2">
                 {t("passwordResetSuccessful")}
               </h3>
-              <p className="text-gray-600 dark:text-gray-300 mb-4">
+              <p className="text-muted-foreground mb-4">
                 {t("passwordResetSuccessMessage")}
               </p>
               <Link
                 to="/login"
-                className="inline-block bg-indigo-600 text-white py-2.5 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+                className="inline-block bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors"
               >
                 {t("signInNow")}
               </Link>
             </div>
           ) : (
             <>
-              <p className="text-gray-600 dark:text-gray-300 mb-6">
+              <p className="text-muted-foreground mb-6">
                 {t("resetPasswordInstructions")}
               </p>
 
               {error && (
-                <div className="rounded-md bg-red-50 dark:bg-red-900/20 p-4 mb-4">
+                <div className="rounded-md bg-destructive/10 p-4 mb-4">
                   <div className="flex">
                     <div className="ml-3">
-                      <h3 className="text-sm font-medium text-red-800 dark:text-red-400">
+                      <h3 className="text-sm font-medium text-destructive">
                         {error}
                       </h3>
                     </div>
@@ -176,8 +175,8 @@ const ResetPasswordPage = () => {
                     autoComplete="new-password"
                     required
                     className={`block w-full border ${
-                      passwordError ? "border-red-500" : "border-gray-300 dark:border-gray-600"
-                    } rounded-md px-3 py-2.5 placeholder-gray-400 dark:placeholder-gray-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+                      passwordError ? "border-destructive" : "border-input"
+                    } rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary`}
                     placeholder={t("newPassword")}
                     value={formData.newPassword}
                     onChange={handleChange}
@@ -192,14 +191,14 @@ const ResetPasswordPage = () => {
                     autoComplete="new-password"
                     required
                     className={`block w-full border ${
-                      passwordError ? "border-red-500" : "border-gray-300 dark:border-gray-600"
-                    } rounded-md px-3 py-2.5 placeholder-gray-400 dark:placeholder-gray-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+                      passwordError ? "border-destructive" : "border-input"
+                    } rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary`}
                     placeholder={t("confirmNewPassword")}
                     value={formData.confirmPassword}
                     onChange={handleChange}
                   />
                   {passwordError && (
-                    <p className="mt-1 text-sm text-red-600 dark:text-red-400">{passwordError}</p>
+                    <p className="mt-1 text-sm text-destructive">{passwordError}</p>
                   )}
                 </div>
 
@@ -207,16 +206,16 @@ const ResetPasswordPage = () => {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full bg-indigo-600 text-white py-2.5 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+                    className="w-full bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors"
                   >
                     {isLoading ? t("resetting") : t("resetPassword")}
                   </button>
                 </div>
               </form>
 
-              <div className="mt-6 text-center text-sm text-gray-500 dark:text-gray-400">
+              <div className="mt-6 text-center text-sm text-muted-foreground">
                 <span>{t("rememberPassword")} </span>
-                <Link to="/login" className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                <Link to="/login" className="text-primary hover:text-primary">
                   {t("signIn")}
                 </Link>
               </div>
@@ -226,11 +225,11 @@ const ResetPasswordPage = () => {
       </div>
 
       {/* Right side - VoxSpend Description */}
-      <div className="hidden md:block md:w-1/2 bg-gradient-to-br from-purple-600 via-violet-600 to-blue-500 relative overflow-hidden">
+      <div className="hidden md:block md:w-1/2 bg-brand-gradient relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-[15%] left-[10%] w-[70%] h-[70%] bg-pink-300 rounded-full opacity-30"></div>
-          <div className="absolute bottom-[10%] right-[10%] w-[50%] h-[60%] bg-green-400 rounded-full opacity-30"></div>
-          <div className="absolute top-[40%] right-[20%] w-[30%] h-[30%] bg-blue-400 rounded-full opacity-30"></div>
+          <div className="absolute top-[15%] left-[10%] w-[70%] h-[70%] bg-white rounded-full opacity-30"></div>
+          <div className="absolute bottom-[10%] right-[10%] w-[50%] h-[60%] bg-success/70 rounded-full opacity-30"></div>
+          <div className="absolute top-[40%] right-[20%] w-[30%] h-[30%] bg-primary/70 rounded-full opacity-30"></div>
         </div>
 
         <div className="relative z-10 h-full flex flex-col justify-center p-12">

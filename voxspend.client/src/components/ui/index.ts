@@ -26,4 +26,4 @@ export { CurrencySelect } from "./currency-select";
 // Common UI patterns
 export { LoadingState } from "./loading-state";
 export { ErrorState } from "./error-state";
-export { FormField } from "./form-field";
+export { FormField } from "./form-field";export { PageHeader } from "./page-header";

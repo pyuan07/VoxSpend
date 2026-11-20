@@ -155,8 +155,8 @@ export const AccountList: React.FC<AccountListProps> = ({
 
       {activeAccounts.length === 0 ? (
         <div className="text-center py-12">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
-            <Wallet className="w-8 h-8 text-gray-400" />
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted flex items-center justify-center">
+            <Wallet className="w-8 h-8 text-muted-foreground" />
           </div>
           <h3 className="text-lg font-semibold mb-2">{t('noAccountsYet', 'No accounts yet')}</h3>
           <p className="text-muted-foreground mb-4">
