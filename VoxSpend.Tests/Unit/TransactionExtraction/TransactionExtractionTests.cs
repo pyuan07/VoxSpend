@@ -59,8 +59,10 @@ public class ExtractedTransactionMapperTests
         var dto = ExtractedTransactionMapper.ToCreateDto(new ExtractedTransaction
         {
             Description = "Lunch", Amount = 12.5m, Type = "expense", Date = "2026-11-19", Time = "12:30",
-            CategoryId = 101, Notes = "McDonald's", SourceText = "lunch 12.50",
+            CategoryId = 101, Notes = "McDonald's", SourceText = "lunch 12.50", Confidence = 1.4,
         }, _context)!;
+
+        dto.Confidence.Should().Be(1);
 
         dto.Amount.Should().Be(12.5m);
         dto.Type.Should().Be(TransactionType.Expense);

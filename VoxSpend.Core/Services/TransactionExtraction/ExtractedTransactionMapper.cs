@@ -37,6 +37,7 @@ namespace VoxSpend.Core.Services.TransactionExtraction
                 Notes = Truncate(item.Notes?.Trim() ?? string.Empty, MaxNotesLength),
                 ProcessedText = item.SourceText,
                 IsVoiceGenerated = true,
+                Confidence = item.Confidence is { } c ? Math.Clamp(c, 0, 1) : null,
             };
         }
 
