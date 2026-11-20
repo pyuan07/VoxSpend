@@ -87,8 +87,9 @@ namespace VoxSpend.WebApi.Controllers
             }
         }
 
+        /// <param name="timeZone">The user's IANA time zone (e.g. "Asia/Kuala_Lumpur"), so "yesterday" means the user's yesterday.</param>
         [HttpPost("voice-to-transaction")]
-        public async Task<IActionResult> ExtractTransactionDetails(IFormFile audioFile, [FromQuery] string language = null)
+        public async Task<IActionResult> ExtractTransactionDetails(IFormFile audioFile, [FromQuery] string language = null, [FromQuery] string timeZone = null)
         {
             if (audioFile == null || audioFile.Length == 0)
             {
@@ -103,10 +104,37 @@ namespace VoxSpend.WebApi.Controllers
 
                 var userId = GetCurrentUserId();
                 using var stream = audioFile.OpenReadStream();
-                var result = await _transactionProcessing.ExtractMultipleTransactionsWithSpeechAsync(stream, userId, normalizedLanguage);
-                if(result == null || !result.Any())
+                var result = await _transactionProcessing.ExtractFromSpeechAsync(stream, userId, normalizedLanguage, timeZone);
+                if (result.Count == 0)
                 {
                     return ErrorResponse("Failed to extract transaction details. Could not understand the speech.");
+                }
+
+                return SuccessResponse(result);
+            }
+            catch (Exception ex)
+            {
+                return HandleException(ex, "Error extracting transaction details");
+            }
+        }
+
+        public record TextToTransactionRequest(string Text, string? TimeZone);
+
+        /// <summary>Same as voice-to-transaction, for a typed note.</summary>
+        [HttpPost("text-to-transaction")]
+        public async Task<IActionResult> ExtractTransactionsFromText([FromBody] TextToTransactionRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request?.Text))
+            {
+                return ErrorResponse("Text is empty");
+            }
+
+            try
+            {
+                var result = await _transactionProcessing.ExtractFromTextAsync(request.Text, GetCurrentUserId(), request.TimeZone);
+                if (result.Count == 0)
+                {
+                    return ErrorResponse("No transaction found in the text.");
                 }
 
                 return SuccessResponse(result);

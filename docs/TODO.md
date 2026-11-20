@@ -1,0 +1,94 @@
+# VoxSpend TODO
+
+更新日期：2026-11-20
+
+状态说明：`[ ]` 未开始 · `[~]` 进行中 · `[x]` 完成
+
+---
+
+## 0. 紧急（先做）
+
+- [ ] **轮换 FixerIO API Key** — `VoxSpend.WebApi/appsettings.Production.json` 里写死了真实 key，已进 git。
+      去 FixerIO 后台换新 key，改成 `${FIXERIO_API_KEY}` 环境变量。旧 key 在 git 历史里仍然可见。
+- [ ] commit 当前分支的 UI / Logo 改动，避免和后面的大改动冲突。
+
+## 1. 优化 Prompt + JSON 结构 + 评估集  ← **大部分完成（未 commit）**
+
+新代码在 `VoxSpend.Core/Services/TransactionExtraction/`，旧的 `AiTransactionPrompts.cs` 已删除。
+
+- [x] 类别从数据库读取，按请求动态生成 prompt。
+- [x] 用户的账户列表放进 prompt，AI 可以识别"用信用卡 / 现金付的"。
+- [x] 没有账户时直接报错，不再 fallback 到 `AccountId = 1`。
+- [x] 前端传用户时区（`timeZone`），后端按用户的"今天"算日期；旧版 App 没传时仍用 UTC+8。
+- [x] 让 AI 识别外币（"20 USD"），没提到就用用户默认货币。
+- [x] 单笔 / 多笔 prompt 合并成一个；多语言日期例子改为后端算好的参考日期，prompt 短很多。
+- [x] AI 输出加 `sourceText`、`confidence`；AI 返回的类别 / 账户不合法时自动纠正；JSON 无效时重试一次。
+- [x] 新接口 `POST /voice/text-to-transaction`（打字记账）。
+- [x] **评估集**：`VoxSpend.Tests/AiEval/eval-cases.json`（21 个 case：中 / 英 / 混合语言、一句多笔、日期、账户、外币、无交易、转账）。
+      执行：`$env:OPENROUTER_API_KEY="..."; dotnet test VoxSpend.Tests --filter "Category=AiEval"`，可用 `AI_EVAL_MODEL` 换模型。
+      输出：通过率、笔数准确率、各字段准确率（金额 / 类型 / 类别 / 日期 / 账户 / 货币）、平均延迟，并存 JSON 报告。
+- [ ] 用真实模型跑第一次评估，记下基准分数，根据失败的 case 调整 prompt。
+- [ ] 前端显示 `confidence`（不确定的项目高亮），并入第 3 项一起做。
+- [ ] 评估报告加上 token 用量 / 成本。
+
+## 2. 多 AI 来源
+
+- [ ] `IAiService` 改成可按配置 / 按请求切换（参考语音的 `IVoiceServiceProvider`）。
+- [ ] 支持 Gemini、OpenAI、Anthropic 的正式 API，或直接通过 OpenRouter 选模型。
+- [ ] 注意：Google Antigravity / Codex / Claude Code 是个人开发订阅，**不能用来给 App 用户提供服务**（违反条款，有封号风险）。
+      顶多做一个只在本机开发时用的模式。
+- [ ] 默认模型 `deepseek/deepseek-r1:free` 是免费额度，速度和稳定性不适合正式环境。用评估集挑一个又快又准的。
+
+## 3. 新增交易体验（UI/UX）
+
+- [ ] 一句多笔：用卡片列表展示，每张可以直接修改，然后一键"全部确认"。
+- [ ] 不需要用户确认 ID；类别和账户自动带入，AI 不确定的项目高亮显示。
+- [ ] 手机：底部抽屉 + 大按钮 + 按住录音；电脑：并排编辑 + 键盘快捷键。
+- [ ] 支持直接打字输入（不一定要说话），走同一套 AI 流程。
+
+## 4. 新功能（先做前 3 个）
+
+- [ ] 预算：按类别设每月上限，用到 80% / 100% 提醒
+- [ ] 统计报表：类别饼图、每月趋势、收支对比
+- [ ] 定期交易 / 订阅：已有代码，关掉了（`FeatureFlags:EnableRecurringTransactions`），打开并完善
+- [ ] 储蓄目标
+- [ ] 账单提醒
+- [ ] 标签 + 全文搜索
+- [ ] 拍收据识别（OCR）
+- [ ] 导入 CSV / 银行账单
+- [ ] AI 月度小结（"本月餐饮比上月多 30%"）
+
+## 5. AI 用一句话查数据（Text-to-SQL）
+
+- [ ] 用户问一句话 → AI 生成 SQL → 查询 → 用自然语言回答（可以附图表）。
+- [ ] 安全（必须）：只读 DB 账号；只开放已按 `UserId` 过滤的 view 或 Postgres RLS；
+      只允许 `SELECT`；设查询超时和行数上限；记录每次查询。
+- [ ] 先考虑更安全的方案：AI 只调用固定的查询工具（按日期 / 类别 / 账户汇总），不直接写 SQL。
+
+## 6. 代码整理和简化
+
+- [ ] 删掉没用的注释、重复的 `<summary>`、死代码（例如没在用的 DeepSeek / GitHubDeepSeek 服务）。
+- [ ] 改成好懂的变量和方法名称。
+- [ ] 检查项目结构：前端目录、后端各层的职责。
+- [ ] 每做完一块就顺手整理，不留到最后一次性大改。
+
+## 7. 其他建议要做的
+
+- [ ] **测试进 CI**：`VoxSpend.Tests` 不在 sln 里，CI 也没跑测试。加进去，评估集才有意义。
+- [ ] **Repair stale tests**：5 个测试文件跟不上代码已编译不过，暂时在 `VoxSpend.Tests.csproj` 里排除了
+      （SimplifiedTransferController、CurrencyController、AuthService、CurrencyServiceCache、TransactionService）。
+      另外 `AuthControllerTests.Login_WithValidCredentials_ReturnsOkResult` 原本就失败。
+      `RateLimitOptionsTests` 已从 xUnit 改成 NUnit。
+- [ ] **Refresh token 存在内存**：重启服务器所有人都会被登出，也无法多台扩展。改存 DB 或 Redis。
+- [ ] **AI 成本 / 滥用控制**：每个用户每天的 AI 调用次数上限，记录 token 用量。
+- [ ] **隐私**：用户可以导出全部数据、删除账号；语音文件处理完就删。
+- [ ] **错误监控**：接 Sentry 或 Application Insights，前后端都要。
+- [ ] **界面多语言**：中文 / 英文切换（AI 已经支持多语言，界面还没有）。
+- [ ] **离线记账**（手机）：没网时先存在本地，有网再同步。
+- [ ] **E2E 测试**：Playwright 跑注册、登录、语音新增交易等关键流程。
+
+---
+
+## 建议顺序
+
+0 紧急 → 1 Prompt + 评估集 → 2 多 AI 来源 → 3 新增交易 UI → 4 预算 / 报表 / 定期交易 → 5 Text-to-SQL → 7 其他；6 代码整理贯穿全程。
