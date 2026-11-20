@@ -374,6 +374,7 @@ const TransactionListPage = () => {
     } catch (err) {
       console.error("Failed to process transaction", err);
       setSubmitError(t('failedToProcess'));
+      throw err; // lets the modal keep the drafts open
     } finally {
       setIsAddSubmitting(false);
     }

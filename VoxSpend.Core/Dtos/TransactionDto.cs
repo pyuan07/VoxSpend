@@ -98,6 +98,9 @@ namespace VoxSpend.Core.DTOs
 
         public bool IsVoiceGenerated { get; set; } = false;
 
+        /// <summary>How sure the AI was about an extracted transaction (0–1). Only used to flag drafts for review; not saved.</summary>
+        public double? Confidence { get; set; }
+
         // Recurring Transaction Fields
         public bool IsFromRecurring { get; set; } = false;
         public long? RecurringTransactionId { get; set; }

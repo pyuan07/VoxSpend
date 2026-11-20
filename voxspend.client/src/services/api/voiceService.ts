@@ -49,6 +49,16 @@ class VoiceService {
     }
   }
   
+  /** Same AI pipeline as voice input, for a typed note such as "lunch 12, grab 8 yesterday". */
+  async extractFromText(text: string): Promise<CreateTransactionRequest[]> {
+    const response = await apiClient.post(
+      '/voice/text-to-transaction',
+      { text, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+      { timeout: 90000 }
+    );
+    return response.data || [];
+  }
+
   /**
    * Transcribe audio to text
    * @param audioBlob - The recorded audio blob
