@@ -8,6 +8,7 @@ import { PageWrapper } from "../../components/common";
 import { analyticsService, DashboardAnalytics } from "../../services/api/analyticsService";
 import { useAsyncOperation } from "../../hooks/useAsyncOperation";
 import { CurrencyCode, CurrencyCodeType } from "@/types";
+import { PageHeader } from "@/components/ui/page-header";
 
 const DashboardPage = () => {
   const { t } = useTranslation();
@@ -74,15 +75,12 @@ const DashboardPage = () => {
     >
       <div>
         <div className="mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <div>
-              <h1 className="text-2xl font-semibold text-foreground">{t('dashboard')}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {analytics && `${analytics.period}`}
-              </p>
-            </div>
-            <ExportTransactions />
-          </div>
+          <PageHeader
+            title={t('dashboard')}
+            description={analytics?.period}
+            actions={<ExportTransactions />}
+            className="mb-4"
+          />
           
           {/* Month Selector */}
           <div className="flex justify-between items-center">

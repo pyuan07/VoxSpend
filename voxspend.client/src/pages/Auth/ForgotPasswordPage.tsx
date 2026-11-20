@@ -1,3 +1,4 @@
+import { LogoMark } from "@/components/brand/Logo";
 import { useAuthStore } from "@/stores/authStore";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -24,19 +25,19 @@ const ForgotPasswordPage = () => {
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
       {/* Left side - Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center bg-white p-8 md:p-12">
+      <div className="w-full md:w-1/2 flex items-center justify-center bg-card p-8 md:p-12">
         <div className="w-full max-w-md">
           <div className="flex items-center justify-center mb-6">
-            <span className="text-yellow-500 text-3xl mr-2">💹</span>
-            <h2 className="text-2xl font-semibold text-gray-900">
+            <LogoMark className="h-9 w-9 mr-3" />
+            <h2 className="text-2xl font-semibold text-foreground">
               Reset your password
             </h2>
           </div>
 
           {submitted ? (
-            <div className="bg-green-50 border border-green-200 rounded-md p-6 text-center">
+            <div className="bg-success/10 border border-success/30 rounded-md p-6 text-center">
               <svg
-                className="h-12 w-12 text-green-500 mx-auto mb-4"
+                className="h-12 w-12 text-success mx-auto mb-4"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -48,33 +49,33 @@ const ForgotPasswordPage = () => {
                   d="M5 13l4 4L19 7"
                 />
               </svg>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <h3 className="text-lg font-medium text-foreground mb-2">
                 Check your email
               </h3>
-              <p className="text-gray-600 mb-4">
+              <p className="text-muted-foreground mb-4">
                 We've sent password reset instructions to{" "}
                 <strong>{email}</strong>. Please check your inbox and follow the
                 link to reset your password.
               </p>
               <Link
                 to="/login"
-                className="inline-block bg-indigo-600 text-white py-2.5 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+                className="inline-block bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors"
               >
                 Return to login
               </Link>
             </div>
           ) : (
             <>
-              <p className="text-gray-600 mb-6">
+              <p className="text-muted-foreground mb-6">
                 Enter your email address below and we'll send you a link to
                 reset your password.
               </p>
 
               {error && (
-                <div className="rounded-md bg-red-50 p-4 mb-4">
+                <div className="rounded-md bg-destructive/10 p-4 mb-4">
                   <div className="flex">
                     <div className="ml-3">
-                      <h3 className="text-sm font-medium text-red-800">
+                      <h3 className="text-sm font-medium text-destructive">
                         {error}
                       </h3>
                     </div>
@@ -90,7 +91,7 @@ const ForgotPasswordPage = () => {
                     type="email"
                     autoComplete="email"
                     required
-                    className="block w-full border border-gray-300 rounded-md px-3 py-2.5 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="block w-full border border-input rounded-md px-3 py-2.5 placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary"
                     placeholder="Email address"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -101,16 +102,16 @@ const ForgotPasswordPage = () => {
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className="w-full bg-indigo-600 text-white py-2.5 px-4 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
+                    className="w-full bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors"
                   >
                     {isLoading ? "Sending..." : "Send reset link"}
                   </button>
                 </div>
               </form>
 
-              <div className="mt-6 text-center text-sm text-gray-500">
+              <div className="mt-6 text-center text-sm text-muted-foreground">
                 <span>Remember your password? </span>
-                <Link to="/login" className="text-blue-600 hover:text-blue-800">
+                <Link to="/login" className="text-primary hover:text-primary">
                   Sign in
                 </Link>
               </div>
@@ -120,11 +121,11 @@ const ForgotPasswordPage = () => {
       </div>
 
       {/* Right side - VoxSpend Description */}
-      <div className="hidden md:block md:w-1/2 bg-gradient-to-br from-purple-600 via-violet-600 to-blue-500 relative overflow-hidden">
+      <div className="hidden md:block md:w-1/2 bg-brand-gradient relative overflow-hidden">
         <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-[15%] left-[10%] w-[70%] h-[70%] bg-pink-300 rounded-full opacity-30"></div>
-          <div className="absolute bottom-[10%] right-[10%] w-[50%] h-[60%] bg-green-400 rounded-full opacity-30"></div>
-          <div className="absolute top-[40%] right-[20%] w-[30%] h-[30%] bg-blue-400 rounded-full opacity-30"></div>
+          <div className="absolute top-[15%] left-[10%] w-[70%] h-[70%] bg-white rounded-full opacity-30"></div>
+          <div className="absolute bottom-[10%] right-[10%] w-[50%] h-[60%] bg-success/70 rounded-full opacity-30"></div>
+          <div className="absolute top-[40%] right-[20%] w-[30%] h-[30%] bg-primary/70 rounded-full opacity-30"></div>
         </div>
 
         <div className="relative z-10 h-full flex flex-col justify-center p-12">

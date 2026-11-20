@@ -11,6 +11,7 @@ import { Card, CardContent } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Calendar, Info, Clock } from 'lucide-react';
 import { PageWrapper } from '../../components/common';
+import { PageHeader } from "@/components/ui/page-header";
 
 const RecurringTransactionsPage: React.FC = () => {
   const { t } = useTranslation();
@@ -37,23 +38,12 @@ const RecurringTransactionsPage: React.FC = () => {
   return (
     <PageWrapper>
       <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
-        {/* Page Header - Mobile responsive */}
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground flex items-center space-x-2 sm:space-x-3">
-              <Calendar className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600" />
-              <span>{t('recurring_transactions')}</span>
-            </h1>
-            <p className="text-muted-foreground mt-2 text-sm sm:text-base">
-              {t('manage_recurring_transactions')}
-            </p>
-          </div>
-        </div>
+        <PageHeader title={t('recurring_transactions')} description={t('manage_recurring_transactions')} className="mb-0" />
 
         {/* Tab Navigation - Mobile responsive */}
         <Card>
           <CardContent className="p-0">
-            <div className="flex border-b border-gray-200 dark:border-gray-700">
+            <div className="flex border-b border-border">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 return (
@@ -62,8 +52,8 @@ const RecurringTransactionsPage: React.FC = () => {
                     variant="ghost"
                     className={`flex-1 rounded-none border-b-2 px-2 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm ${
                       isActiveTab(tab.path)
-                        ? 'border-blue-500 text-blue-600 bg-blue-50 dark:bg-blue-950/20'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                        ? 'border-primary text-primary bg-primary/10'
+                        : 'border-transparent text-muted-foreground hover:text-foreground hover:border-input'
                     }`}
                     onClick={() => navigate(tab.path)}
                   >
@@ -78,15 +68,15 @@ const RecurringTransactionsPage: React.FC = () => {
         </Card>
 
         {/* Info Card - Mobile responsive */}
-        <Card className="bg-blue-50 border-blue-200 dark:bg-blue-950/20 dark:border-blue-800">
+        <Card className="bg-primary/10 border-primary/30">
           <CardContent className="p-3 sm:p-4">
             <div className="flex items-start space-x-2 sm:space-x-3">
-              <Info className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600 mt-0.5 flex-shrink-0" />
+              <Info className="w-4 h-4 sm:w-5 sm:h-5 text-primary mt-0.5 flex-shrink-0" />
               <div>
-                <h3 className="font-medium text-blue-900 dark:text-blue-100 mb-1 text-sm sm:text-base">
+                <h3 className="font-medium text-primary mb-1 text-sm sm:text-base">
                   {t('recurring_info_title')}
                 </h3>
-                <p className="text-xs sm:text-sm text-blue-800 dark:text-blue-200">
+                <p className="text-xs sm:text-sm text-primary">
                   {t('recurring_info_description')}
                 </p>
               </div>

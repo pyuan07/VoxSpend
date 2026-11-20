@@ -61,7 +61,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   };
 
   const isExpense = transaction.type === TransactionType.Expense;
-  const amountColor = isExpense ? 'text-red-600' : 'text-green-600';
+  const amountColor = isExpense ? 'text-expense' : 'text-income';
   const amountPrefix = isExpense ? '-' : '+';
 
   // Format transaction date/time
@@ -95,17 +95,17 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
     return (
       <div
         onClick={handleClick}
-        className={`flex items-center justify-between p-2 hover:bg-gray-50 cursor-pointer transition-colors ${className}`}
+        className={`flex items-center justify-between p-2 hover:bg-muted cursor-pointer transition-colors ${className}`}
       >
         <div className="flex items-center space-x-2 flex-1">
           {getCategoryDisplay("h-4 w-4")}
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-medium text-gray-900 truncate">
+            <div className="text-sm font-medium text-foreground truncate">
               {transaction.description}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               {showCategory && (
-                <span className="text-xs text-gray-500 truncate">
+                <span className="text-xs text-muted-foreground truncate">
                   {getCategoryDisplayName(transaction.categoryName)}
                 </span>
               )}
@@ -136,7 +136,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
               <div className="text-right">
                 <div>{amountPrefix}{display.primary}</div>
                 {display.secondary && (
-                  <div className="text-xs text-gray-500 mt-0.5">
+                  <div className="text-xs text-muted-foreground mt-0.5">
                     {display.secondary}
                   </div>
                 )}
@@ -159,21 +159,21 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
             <div className="flex items-start space-x-3 flex-1">
               {getCategoryDisplay()}
               <div className="flex-1 min-w-0">
-                <div className="font-medium text-gray-900 truncate">
+                <div className="font-medium text-foreground truncate">
                   {transaction.description}
                 </div>
                 {showCategory && (
-                  <div className="text-sm text-gray-500 truncate">
+                  <div className="text-sm text-muted-foreground truncate">
                     {getCategoryDisplayName(transaction.categoryName)}
                   </div>
                 )}
                 {dateTimeString && (
-                  <div className="text-xs text-gray-400 mt-1">
+                  <div className="text-xs text-muted-foreground mt-1">
                     {dateTimeString}
                   </div>
                 )}
                 {showNotes && transaction.notes && (
-                  <div className="text-xs text-gray-400 mt-1 line-clamp-2">
+                  <div className="text-xs text-muted-foreground mt-1 line-clamp-2">
                     {transaction.notes}
                   </div>
                 )}
@@ -188,7 +188,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
                   </div>
                 )}
                 {transaction.isVoiceGenerated && (
-                  <div className="text-xs text-blue-600 mt-1">
+                  <div className="text-xs text-primary mt-1">
                     Voice Generated
                   </div>
                 )}
@@ -209,12 +209,12 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
                   <div>
                     <div>{amountPrefix}{display.primary}</div>
                     {display.secondary && (
-                      <div className="text-xs text-gray-500 mt-1">
+                      <div className="text-xs text-muted-foreground mt-1">
                         {display.secondary}
                       </div>
                     )}
                     {display.rate && (
-                      <div className="text-xs text-gray-400 mt-0.5">
+                      <div className="text-xs text-muted-foreground mt-0.5">
                         {display.rate}
                       </div>
                     )}
@@ -232,7 +232,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   return (
     <Card
       onClick={handleClick}
-      className={`cursor-pointer hover:bg-gray-50 transition-colors ${className}`}
+      className={`cursor-pointer hover:bg-muted transition-colors ${className}`}
     >
       <CardContent className="p-4">
         <div className="flex items-center gap-4">
@@ -240,7 +240,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
 
           <div className="flex-1">
             <div className="font-medium">{transaction.description}</div>
-            <div className="text-sm text-gray-500 flex items-center gap-2">
+            <div className="text-sm text-muted-foreground flex items-center gap-2">
               {showCategory && <span>{getCategoryDisplayName(transaction.categoryName)}</span>}
               {dateTimeString && (
                 <>
@@ -250,7 +250,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
               )}
             </div>
             {showNotes && transaction.notes && (
-              <div className="text-xs text-gray-400 mt-1">{transaction.notes}</div>
+              <div className="text-xs text-muted-foreground mt-1">{transaction.notes}</div>
             )}
             {showTags && transaction.tags && transaction.tags.length > 0 && (
               <div className="mt-2">
@@ -263,7 +263,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
               </div>
             )}
             {transaction.isVoiceGenerated && (
-              <div className="text-xs text-blue-600 mt-1">Voice Generated</div>
+              <div className="text-xs text-primary mt-1">Voice Generated</div>
             )}
           </div>
 
@@ -287,7 +287,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
                     </span>
                   </span>
                   {display.secondary && (
-                    <div className="text-xs text-gray-500 mt-1">
+                    <div className="text-xs text-muted-foreground mt-1">
                       {display.secondary}
                     </div>
                   )}

@@ -2,208 +2,180 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Import mobile-specific styles */
-@import './styles/mobile.css';
-
-@layer components {
-  .card {
-    @apply bg-white rounded-lg shadow-md p-6;
-  }
-
-  .btn {
-    @apply px-4 py-2 rounded-md font-medium transition-colors;
-  }
-
-  .btn-primary {
-    @apply bg-primary-600 text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2;
-  }
-
-  .btn-secondary {
-    @apply bg-gray-200 text-gray-800 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2;
-  }
-
-  .input {
-    @apply block w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500;
-  }
-}
-
-/* Remove conflicting global styles */
-
-/* Mobile webapp specific styles */
-@layer utilities {
-  /* Safe area support for mobile devices */
-  .safe-area-top {
-    padding-top: env(safe-area-inset-top);
-  }
-  
-  .safe-area-bottom {
-    padding-bottom: max(env(safe-area-inset-bottom), 1rem);
-  }
-  
-  .safe-area-left {
-    padding-left: env(safe-area-inset-left);
-  }
-  
-  .safe-area-right {
-    padding-right: env(safe-area-inset-right);
-  }
-
-  /* Touch-friendly hover states - disable hover on touch devices */
-  @media (hover: none) {
-    .hover\:bg-gray-50:hover {
-      background-color: transparent;
-    }
-    .hover\:bg-blue-50:hover {
-      background-color: transparent;
-    }
-    .hover\:bg-red-50:hover {
-      background-color: transparent;
-    }
-  }
-
-  /* Enhanced focus visibility for accessibility */
-  .focus-visible\:ring-enhanced:focus-visible {
-    @apply ring-2 ring-blue-500 ring-offset-2 outline-none;
-  }
-
-  /* Improved touch targets */
-  .touch-target {
-    min-height: 44px;
-    min-width: 44px;
-  }
-
-  /* Modal specific improvements */
-  .modal-content {
-    max-height: calc(100vh - 3rem);
-  }
-  
-  @media (max-height: 700px) {
-    .modal-content {
-      max-height: calc(100vh - 2rem);
-    }
-  }
-  
-  @media (max-height: 600px) {
-    .modal-content {
-      max-height: calc(100vh - 1.5rem);
-    }
-  }
-}
-
-
-
+/*
+ * Design tokens. All colors are HSL triplets consumed via `hsl(var(--token))`
+ * in tailwind.config.js. Components should use semantic classes
+ * (bg-primary, text-success, border-destructive/30 …) — never raw palette
+ * classes like bg-blue-600 — so light/dark mode come for free.
+ */
 @layer base {
   :root {
-
-    --background: 0 0% 100%;
-
-    --foreground: 0 0% 3.9%;
+    --background: 220 20% 98%;
+    --foreground: 224 32% 12%;
 
     --card: 0 0% 100%;
-
-    --card-foreground: 0 0% 3.9%;
+    --card-foreground: 224 32% 12%;
 
     --popover: 0 0% 100%;
+    --popover-foreground: 224 32% 12%;
 
-    --popover-foreground: 0 0% 3.9%;
+    /* Brand: indigo */
+    --primary: 243 75% 59%;
+    --primary-foreground: 0 0% 100%;
 
-    --primary: 0 0% 9%;
+    --secondary: 220 16% 94%;
+    --secondary-foreground: 224 32% 16%;
 
-    --primary-foreground: 0 0% 98%;
+    --muted: 220 16% 95%;
+    --muted-foreground: 220 9% 42%;
 
-    --secondary: 0 0% 96.1%;
+    --accent: 243 80% 96%;
+    --accent-foreground: 243 60% 38%;
 
-    --secondary-foreground: 0 0% 9%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
-    --muted: 0 0% 96.1%;
+    --success: 152 69% 31%;
+    --success-foreground: 0 0% 100%;
 
-    --muted-foreground: 0 0% 45.1%;
+    --warning: 32 95% 44%;
+    --warning-foreground: 0 0% 100%;
 
-    --accent: 0 0% 96.1%;
+    --info: 211 90% 46%;
+    --info-foreground: 0 0% 100%;
 
-    --accent-foreground: 0 0% 9%;
+    /* Finance semantics */
+    --income: var(--success);
+    --expense: var(--destructive);
+    --transfer: var(--info);
 
-    --destructive: 0 84.2% 60.2%;
+    --border: 220 14% 89%;
+    --input: 220 14% 85%;
+    --ring: 243 75% 59%;
 
-    --destructive-foreground: 0 0% 98%;
+    --chart-1: 243 75% 59%;
+    --chart-2: 152 60% 40%;
+    --chart-3: 0 72% 56%;
+    --chart-4: 38 92% 50%;
+    --chart-5: 199 89% 48%;
 
-    --border: 0 0% 89.8%;
-
-    --input: 0 0% 89.8%;
-
-    --ring: 0 0% 3.9%;
-
-    --chart-1: 12 76% 61%;
-
-    --chart-2: 173 58% 39%;
-
-    --chart-3: 197 37% 24%;
-
-    --chart-4: 43 74% 66%;
-
-    --chart-5: 27 87% 67%;
-
-    --radius: 0.5rem
+    --radius: 0.75rem;
   }
+
   .dark {
+    --background: 228 24% 7%;
+    --foreground: 220 20% 96%;
 
-    --background: 0 0% 3.9%;
+    --card: 228 20% 11%;
+    --card-foreground: 220 20% 96%;
 
-    --foreground: 0 0% 98%;
+    --popover: 228 20% 11%;
+    --popover-foreground: 220 20% 96%;
 
-    --card: 0 0% 3.9%;
+    --primary: 239 84% 70%;
+    --primary-foreground: 243 50% 12%;
 
-    --card-foreground: 0 0% 98%;
+    --secondary: 228 16% 18%;
+    --secondary-foreground: 220 20% 96%;
 
-    --popover: 0 0% 3.9%;
+    --muted: 228 16% 16%;
+    --muted-foreground: 220 12% 66%;
 
-    --popover-foreground: 0 0% 98%;
+    --accent: 243 30% 22%;
+    --accent-foreground: 239 84% 85%;
 
-    --primary: 0 0% 98%;
+    --destructive: 0 84% 66%;
+    --destructive-foreground: 0 50% 10%;
 
-    --primary-foreground: 0 0% 9%;
+    --success: 152 58% 52%;
+    --success-foreground: 152 60% 8%;
 
-    --secondary: 0 0% 14.9%;
+    --warning: 38 92% 58%;
+    --warning-foreground: 32 60% 10%;
 
-    --secondary-foreground: 0 0% 98%;
+    --info: 211 92% 66%;
+    --info-foreground: 211 60% 10%;
 
-    --muted: 0 0% 14.9%;
+    --border: 228 14% 20%;
+    --input: 228 14% 24%;
+    --ring: 239 84% 70%;
 
-    --muted-foreground: 0 0% 63.9%;
-
-    --accent: 0 0% 14.9%;
-
-    --accent-foreground: 0 0% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-
-    --destructive-foreground: 0 0% 98%;
-
-    --border: 0 0% 14.9%;
-
-    --input: 0 0% 14.9%;
-
-    --ring: 0 0% 83.1%;
-
-    --chart-1: 220 70% 50%;
-
-    --chart-2: 160 60% 45%;
-
-    --chart-3: 30 80% 55%;
-
-    --chart-4: 280 65% 60%;
-
-    --chart-5: 340 75% 55%
+    --chart-1: 239 84% 70%;
+    --chart-2: 152 58% 52%;
+    --chart-3: 0 84% 66%;
+    --chart-4: 38 92% 58%;
+    --chart-5: 199 89% 60%;
   }
 }
-
-
 
 @layer base {
   * {
     @apply border-border;
   }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  /* Prevent iOS auto-zoom on focus without disabling pinch-zoom. */
+  @media (max-width: 767px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+
+  /* Comfortable touch targets on touch devices only. */
+  @media (pointer: coarse) {
+    button,
+    [role="button"] {
+      min-height: 44px;
+    }
+  }
+}
+
+@layer utilities {
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .safe-area-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom), 1rem);
+  }
+
+  .safe-area-left {
+    padding-left: env(safe-area-inset-left);
+  }
+
+  .safe-area-right {
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .modal-content {
+    max-height: calc(100dvh - 3rem);
+  }
+
+  @media (max-height: 700px) {
+    .modal-content {
+      max-height: calc(100dvh - 2rem);
+    }
+  }
+}
+
+@layer components {
+  /* Fixed brand gradient for hero panels (intentionally theme-independent). */
+  .bg-brand-gradient {
+    background-image: linear-gradient(135deg, hsl(243 75% 52%) 0%, hsl(258 70% 50%) 55%, hsl(226 70% 38%) 100%);
   }
 }

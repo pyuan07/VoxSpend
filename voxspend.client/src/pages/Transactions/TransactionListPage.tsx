@@ -32,6 +32,7 @@ import CategorySelectModal from "../../components/categories/CategorySelectModal
 import TransactionModal from "../../components/transactions/TransactionModal";
 import EditTransactionModal from "../../components/transactions/EditTransactionModal";
 import { TransactionFilters } from "../../components/transactions/TransactionFilters";
+import { PageHeader } from "@/components/ui/page-header";
 
 // Interface for grouped transactions
 interface DayGroup {
@@ -118,7 +119,7 @@ const TransactionListItem = ({
             );
             
             const isExpense = transaction.type === TransactionType.Expense || transaction.type === TransactionType.TransferOut;
-            const amountColor = isExpense ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400";
+            const amountColor = isExpense ? "text-expense" : "text-income";
             const amountPrefix = isExpense ? "-" : "+";
             
             return (
@@ -136,7 +137,7 @@ const TransactionListItem = ({
                 )}
                 <div className="text-xs text-muted-foreground">
                   {(transaction.type === TransactionType.TransferOut || transaction.type === TransactionType.TransferIn) && (
-                    <span className="text-blue-600 dark:text-blue-400">• {t('transfer')}</span>
+                    <span className="text-transfer">• {t('transfer')}</span>
                   )}
                 </div>
               </div>
@@ -408,9 +409,10 @@ const TransactionListPage = () => {
   return (
     <PageWrapper>
       <div className="container mx-auto px-4 py-8">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-foreground">{t('transactions')}</h1>
-          <div className="flex gap-2">
+        <PageHeader
+          title={t('transactions')}
+          actions={
+            <>
             <TransactionFilters 
               filter={filter}
               onFilterChange={handleFilterChange}
@@ -427,8 +429,9 @@ const TransactionListPage = () => {
               <Plus className="h-4 w-4" />
               {t('addTransaction')}
             </Button>
-          </div>
-        </div>
+            </>
+          }
+        />
 
         
         {/* Category Select Modal */}
@@ -522,8 +525,8 @@ const TransactionListPage = () => {
                                 key={currency}
                                 className={`font-bold ${
                                   amount < 0
-                                    ? "text-red-600 dark:text-red-400"
-                                    : "text-green-600 dark:text-green-400"
+                                    ? "text-destructive"
+                                    : "text-success"
                                 }`}
                               >
                                 {amount < 0 ? "-" : ""}

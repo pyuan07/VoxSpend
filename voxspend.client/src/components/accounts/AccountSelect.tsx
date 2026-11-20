@@ -89,7 +89,7 @@ export const AccountSelect: React.FC<AccountSelectProps> = ({
                     </span>
                   </div>
                   {account.isDefault && (
-                    <span className="text-xs bg-blue-100 text-blue-800 px-1 py-0.5 rounded">
+                    <span className="text-xs bg-primary/15 text-primary px-1 py-0.5 rounded">
                       {t('isDefault', 'Default')}
                     </span>
                   )}

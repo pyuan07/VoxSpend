@@ -17,7 +17,6 @@ import TransactionListPage from "./pages/Transactions/TransactionListPage";
 import TagManagementPage from "./pages/Tags/TagManagementPage";
 import AccountManagementPage from "./pages/Accounts/AccountManagementPage";
 
-import TestPage from "./pages/Test/TestPage";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { mobileService } from "./services/mobileService";
@@ -43,7 +42,6 @@ function App() {
           {/* Application Routes */}
           <Route path="/dashboard" element={<ProtectedRoute><ErrorBoundary><DashboardPage /></ErrorBoundary></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><ErrorBoundary><ProfilePage /></ErrorBoundary></ProtectedRoute>} />
-          <Route path="/test" element={<ProtectedRoute><ErrorBoundary><TestPage /></ErrorBoundary></ProtectedRoute>} />
 
           {/* Transaction Routes */}
           <Route path="/transactions" element={<ProtectedRoute><ErrorBoundary><TransactionListPage /></ErrorBoundary></ProtectedRoute>} />

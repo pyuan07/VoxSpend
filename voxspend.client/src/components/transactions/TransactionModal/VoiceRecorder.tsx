@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { Loader2Icon, MicIcon, CheckIcon, ArrowLeftIcon, RotateCcwIcon, PlayIcon, PauseIcon } from "lucide-react";
+import { Loader2Icon, MicIcon, CheckIcon, ArrowLeftIcon, RotateCcwIcon, PlayIcon, PauseIcon, Bug } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useVoiceStore } from "@/stores/voiceStore";
 import { CreateTransactionRequest } from "../../../types";
@@ -105,7 +105,7 @@ const AudioVisualizer: React.FC<{ stream: MediaStream | null, isRecording: boole
     };
   }, [stream, isRecording]);
 
-  return <canvas ref={canvasRef} width={300} height={60} className="w-full h-16 rounded-md bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700" />;
+  return <canvas ref={canvasRef} width={300} height={60} className="w-full h-16 rounded-md bg-muted border border-border" />;
 };
 
 const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
@@ -152,19 +152,20 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
 
-  // Keyboard shortcut listener for debug mode (Ctrl+D or Cmd+D)
+  // Dev-only keyboard shortcut for debug playback (Ctrl+D or Cmd+D)
   useEffect(() => {
+    if (!import.meta.env.DEV) return;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key === 'd') {
         event.preventDefault();
         setDebugMode(prev => !prev);
-        console.log(`Debug mode ${!debugMode ? 'enabled' : 'disabled'}`);
       }
     };
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [debugMode]);
+  }, []);
 
   // Request permissions and get devices
   const checkPermissionsAndGetDevices = useCallback(async () => {
@@ -209,7 +210,6 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     return () => {
       // Only cancel if we're truly unmounting, not just being hidden
       if (isRecording && !recordingState.current.normalStop) {
-        console.log("Component unmounting, cancelling recording");
         recordingState.current.isUnmounting = true;
         cancelRecording();
       }
@@ -230,12 +230,10 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       const { normalStop, processed, isUnmounting } = recordingState.current;
       
       if (!isRecording && !isProcessing && recordingTime > 0 && normalStop && !processed && !isUnmounting) {
-        console.log("Processing voice recording...");
         recordingState.current.processed = true;
         
         const transactions = await extractTransactions();
         if (onTransactionsExtracted && !isUnmounting) {
-          console.log("Calling onTransactionsExtracted with results");
           onTransactionsExtracted(transactions);
         }
       }
@@ -255,7 +253,6 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
   // Handle back - just close voice recorder
   const handleBack = () => {
-    console.log("Back button clicked - closing voice recorder");
     recordingState.current.normalStop = false;
     recordingState.current.processed = false;
     cancelRecording();
@@ -264,7 +261,6 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
   // Handle restart - start a new recording
   const handleRestart = async () => {
-    console.log("Restart button clicked - restarting recording");
     recordingState.current.normalStop = false;
     recordingState.current.processed = false;
     cancelRecording();
@@ -280,7 +276,6 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
   // Handle completing - process the recording
   const handleComplete = () => {
-    console.log("Complete button clicked - processing voice");
     recordingState.current.normalStop = true;
     stopRecording();
   };
@@ -335,17 +330,17 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     <div className="mb-4">
       {/* Error message */}
       {error && (
-        <div className="mb-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 p-3 rounded-md text-red-700 dark:text-red-300 text-sm">
+        <div className="mb-4 bg-destructive/10 border border-destructive/30 p-3 rounded-md text-destructive text-sm">
           {error}
         </div>
       )}
 
       {/* Voice recording UI */}
       {isRecording ? (
-        <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 p-4 rounded-lg shadow-sm">
+        <div className="bg-primary/10 border border-primary/30 p-4 rounded-lg shadow-sm">
           {/* Active Microphone Display */}
-          <div className="flex items-center mb-3 text-xs text-blue-600 dark:text-blue-400 font-medium bg-blue-100/50 dark:bg-blue-900/30 p-2 rounded border border-blue-100 dark:border-blue-900">
-            <MicIcon className="h-3 w-3 mr-2 text-blue-500 dark:text-blue-400 flex-shrink-0" />
+          <div className="flex items-center mb-3 text-xs text-primary font-medium bg-primary/50 p-2 rounded border border-primary/30">
+            <MicIcon className="h-3 w-3 mr-2 text-primary flex-shrink-0" />
             <span className="truncate">
               {audioDevices.find(d => d.deviceId === selectedDeviceId)?.label || 'Default Microphone'}
             </span>
@@ -359,8 +354,8 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
           {/* Recording status and controls */}
           <div className="flex items-center justify-between">
             <div className="flex items-center">
-              <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse mr-2 flex-shrink-0"></div>
-              <span className="text-blue-700 dark:text-blue-300 font-medium text-sm sm:text-base">
+              <div className="w-3 h-3 bg-destructive rounded-full animate-pulse mr-2 flex-shrink-0"></div>
+              <span className="text-primary font-medium text-sm sm:text-base">
                 {t('recordingInProgress')} {formatTime(recordingTime)}
               </span>
             </div>
@@ -369,7 +364,7 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={handleBack}
-                className="border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 h-9 w-9 p-0 active:scale-95 transition-transform"
+                className="border-input text-muted-foreground hover:bg-muted h-9 w-9 p-0 active:scale-95 transition-transform"
                 title="Cancel"
               >
                 <ArrowLeftIcon className="h-4 w-4" />
@@ -378,7 +373,7 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={handleRestart}
-                className="border-orange-300 dark:border-orange-700 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30 h-9 w-9 p-0 active:scale-95 transition-transform"
+                className="border-warning/30 text-warning hover:bg-warning/10 h-9 w-9 p-0 active:scale-95 transition-transform"
                 title="Restart"
               >
                 <RotateCcwIcon className="h-4 w-4" />
@@ -387,7 +382,7 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
                 variant="default"
                 size="sm"
                 onClick={handleComplete}
-                className="bg-green-600 hover:bg-green-700 text-white h-9 w-9 p-0 active:scale-95 transition-transform"
+                className="bg-success hover:bg-success/90 text-success-foreground h-9 w-9 p-0 active:scale-95 transition-transform"
                 title="Finish"
               >
                 <CheckIcon className="h-4 w-4" />
@@ -396,13 +391,13 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
           </div>
         </div>
       ) : isProcessing ? (
-        <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 p-6 rounded-lg shadow-sm">
+        <div className="bg-primary/10 border border-primary/30 p-6 rounded-lg shadow-sm">
           <div className="flex flex-col items-center justify-center">
-            <Loader2Icon className="h-8 w-8 animate-spin mb-3 text-blue-600 dark:text-blue-400" />
-            <span className="text-blue-700 dark:text-blue-300 font-medium text-base">
+            <Loader2Icon className="h-8 w-8 animate-spin mb-3 text-primary" />
+            <span className="text-primary font-medium text-base">
               {t('processingVoiceInput')}
             </span>
-            <p className="text-blue-500 dark:text-blue-400 text-xs mt-2">Uploading and analyzing audio...</p>
+            <p className="text-primary text-xs mt-2">Uploading and analyzing audio...</p>
           </div>
         </div>
       ) : (
@@ -444,14 +439,14 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
                 </SelectContent>
               </Select>
               {audioDevices.length === 0 && !permissionGranted && (
-                 <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">Please allow microphone access to select device.</p>
+                 <p className="text-xs text-warning mt-1">Please allow microphone access to select device.</p>
               )}
            </div>
 
            <div className="flex items-center justify-center pt-2">
               <Button
                 onClick={handleStartRecording}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-md active:scale-95 transition-all h-10"
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md active:scale-95 transition-all h-10"
               >
                 <MicIcon className="mr-2 h-4 w-4" />
                 Start Recording
@@ -462,9 +457,10 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
       {/* Debug mode indicator */}
       {debugMode && (
-        <div className="mt-3 bg-yellow-50 dark:bg-yellow-950/30 border border-yellow-200 dark:border-yellow-800 p-3 rounded-lg">
-          <div className="flex items-center text-sm text-yellow-700 dark:text-yellow-300">
-            <span className="font-medium">🐛 Debug Mode Active</span>
+        <div className="mt-3 bg-warning/10 border border-warning/30 p-3 rounded-lg">
+          <div className="flex items-center text-sm text-warning">
+            <Bug className="h-4 w-4 mr-1.5" aria-hidden="true" />
+            <span className="font-medium">Debug Mode Active</span>
             <span className="ml-2 text-xs">(Press Ctrl+D to toggle)</span>
           </div>
         </div>
@@ -472,10 +468,10 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
 
       {/* Debug playback controls */}
       {debugMode && !isRecording && !isProcessing && audioBlob && (
-        <div className="mt-4 bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 p-4 rounded-lg shadow-sm">
+        <div className="mt-4 bg-accent border border-primary/20 p-4 rounded-lg shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center">
-              <span className="text-purple-700 dark:text-purple-300 font-medium text-sm">
+              <span className="text-accent-foreground font-medium text-sm">
                 Recorded Audio ({Math.round(audioBlob.size / 1024)}KB)
               </span>
             </div>
@@ -484,7 +480,7 @@ const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={handlePlayPause}
-                className="border-purple-300 dark:border-purple-700 text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/30 h-8 w-8 p-0"
+                className="border-primary/20 text-accent-foreground hover:bg-accent h-8 w-8 p-0"
               >
                 {isPlayingAudio ? (
                   <PauseIcon className="h-4 w-4" />

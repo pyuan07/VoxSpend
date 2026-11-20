@@ -10,6 +10,7 @@ import { DeleteAccountModal } from '../../components/accounts/DeleteAccountModal
 import { TransferModal } from '../../components/accounts/TransferModal';
 import { Button, useToast } from '../../components/ui';
 import { Plus, Wallet } from 'lucide-react';
+import { PageHeader } from "@/components/ui/page-header";
 
 const AccountManagementPage: React.FC = () => {
   const { t } = useTranslation();
@@ -114,19 +115,16 @@ const AccountManagementPage: React.FC = () => {
   return (
     <PageWrapper>
       <div className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">{t('accounts', 'Accounts')}</h1>
-            <p className="text-muted-foreground mt-1">
-              {t('manageYourAccounts', 'Manage your financial accounts and track balances')}
-            </p>
-          </div>
-          <Button onClick={() => setIsFormOpen(true)} className="gap-2">
+        <PageHeader
+          title={t('accounts', 'Accounts')}
+          description={t('manageYourAccounts', 'Manage your financial accounts and track balances')}
+          actions={
+            <Button onClick={() => setIsFormOpen(true)} className="gap-2">
             <Plus className="h-4 w-4" />
             {t('addAccount', 'Add Account')}
           </Button>
-        </div>
+          }
+        />
 
         {/* Account Summary */}
         {activeAccounts.length > 0 && (

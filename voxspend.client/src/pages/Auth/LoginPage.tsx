@@ -1,8 +1,9 @@
+import { LogoMark } from "@/components/brand/Logo";
+import { AlertCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useNavigate, Link, useSearchParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AuthHero from "../../components/auth/AuthHero";
-import { ExclamationCircleIcon } from "@heroicons/react/24/outline";
 import { useAuthStore } from "@/stores/authStore";
 import { useToast } from "@/hooks/use-toast";
 import { ThemeToggle } from "../../components/ui/theme-toggle";
@@ -207,7 +208,7 @@ const LoginPage = () => {
           </div>
 
           <div className="flex items-center justify-center mb-6">
-            <span className="text-yellow-500 text-3xl mr-2">💹</span>
+            <LogoMark className="h-9 w-9 mr-3" />
             <h2 className="text-2xl font-semibold text-foreground">
               {t('signIn')} to VoxSpend
             </h2>
@@ -252,13 +253,13 @@ const LoginPage = () => {
           </div>
 
           {successMessage && (
-            <div className="rounded-md bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 p-4 mb-4">
+            <div className="rounded-md bg-success/10 border border-success/30 p-4 mb-4">
               <div className="flex">
-                <svg className="h-5 w-5 text-green-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="h-5 w-5 text-success mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
                 <div className="ml-1">
-                  <h3 className="text-sm font-medium text-green-800 dark:text-green-400">{successMessage}</h3>
+                  <h3 className="text-sm font-medium text-success">{successMessage}</h3>
                 </div>
               </div>
             </div>
@@ -267,7 +268,7 @@ const LoginPage = () => {
           {error && (
             <div className="rounded-md bg-destructive/10 border border-destructive/20 p-4 mb-4">
               <div className="flex">
-                <ExclamationCircleIcon className="h-5 w-5 text-destructive mr-2" />
+                <AlertCircle className="h-5 w-5 text-destructive mr-2" />
                 <div>
                   <h3 className="text-sm font-medium text-destructive">{error}</h3>
                 </div>
