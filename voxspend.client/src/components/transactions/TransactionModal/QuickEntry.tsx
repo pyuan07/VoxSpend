@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, useState, KeyboardEvent, PointerEvent } from "react";
+import { forwardRef, useEffect, useRef, useState, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpIcon, Loader2Icon, MicIcon, SquareIcon, XIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,8 @@ const HOLD_MS = 350;
 
 const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
+const roundButton = "flex h-12 w-12 shrink-0 items-center justify-center rounded-full";
+
 /**
  * One box for both ways of adding: type a note and press Enter, or use the mic.
  * The mic works as hold-to-talk on phones and click-to-start / click-to-stop with a mouse or keyboard.
@@ -26,9 +28,6 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
     useVoiceStore();
   const [text, setText] = useState("");
   const [isReadingText, setIsReadingText] = useState(false);
-
-  const pressStartedAt = useRef(0);
-  const stopOnRelease = useRef(false);
   const processWhenStopped = useRef(false);
 
   const busy = isProcessing || isReadingText;
@@ -37,51 +36,26 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
   useEffect(() => {
     if (!processWhenStopped.current || isRecording || !audioBlob) return;
     processWhenStopped.current = false;
-    extractTransactions().then((transactions) => {
+    void extractTransactions().then((transactions) => {
       // A failed request has already set the store's error, which the modal shows.
       if (!useVoiceStore.getState().error) onExtracted(transactions);
     });
   }, [isRecording, audioBlob, extractTransactions, onExtracted]);
 
+  /** Resolves false if recording could not start (e.g. the microphone was refused; the store has the message). */
   const beginRecording = async () => {
     useVoiceStore.setState({ audioBlob: null });
     try {
       await startRecording();
+      return true;
     } catch {
-      stopOnRelease.current = false; // microphone refused; the store has the error message
+      return false;
     }
   };
 
   const finishRecording = () => {
     processWhenStopped.current = true;
     stopRecording();
-  };
-
-  const onMicPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    if (busy) return;
-    if (isRecording) {
-      finishRecording();
-      return;
-    }
-    e.currentTarget.setPointerCapture(e.pointerId);
-    pressStartedAt.current = Date.now();
-    stopOnRelease.current = true;
-    beginRecording();
-  };
-
-  const onMicPointerUp = () => {
-    if (!stopOnRelease.current) return;
-    stopOnRelease.current = false;
-    if (Date.now() - pressStartedAt.current >= HOLD_MS) finishRecording();
-  };
-
-  const onMicKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    if (busy) return;
-    if (isRecording) finishRecording();
-    else beginRecording();
   };
 
   const submitText = async () => {
@@ -101,7 +75,7 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
   const onTextKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      submitText();
+      void submitText();
     }
   };
 
@@ -109,6 +83,29 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
   };
+
+  let action: ReactNode;
+  if (busy) {
+    action = (
+      <div className={roundButton} aria-label={t("readingYourNote")}>
+        <Loader2Icon className="h-5 w-5 animate-spin text-primary" />
+      </div>
+    );
+  } else if (text.trim() && !isRecording) {
+    action = (
+      <button
+        type="button"
+        onClick={() => void submitText()}
+        aria-label={t("addFromText")}
+        title={t("addFromText")}
+        className={cn(roundButton, "bg-primary text-primary-foreground transition-transform hover:bg-primary/90 active:scale-95")}
+      >
+        <ArrowUpIcon className="h-5 w-5" />
+      </button>
+    );
+  } else {
+    action = <MicButton isRecording={isRecording} onStart={beginRecording} onStop={finishRecording} />;
+  }
 
   return (
     <div>
@@ -150,45 +147,13 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
             onClick={cancelRecording}
             aria-label={t("cancelRecording")}
             title={t("cancelRecording")}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+            className={cn(roundButton, "text-muted-foreground hover:bg-muted")}
           >
             <XIcon className="h-5 w-5" />
           </button>
         )}
 
-        {busy ? (
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center" aria-label={t("readingYourNote")}>
-            <Loader2Icon className="h-5 w-5 animate-spin text-primary" />
-          </div>
-        ) : text.trim() && !isRecording ? (
-          <button
-            type="button"
-            onClick={submitText}
-            aria-label={t("addFromText")}
-            title={t("addFromText")}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform hover:bg-primary/90 active:scale-95"
-          >
-            <ArrowUpIcon className="h-5 w-5" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onPointerDown={onMicPointerDown}
-            onPointerUp={onMicPointerUp}
-            onPointerCancel={onMicPointerUp}
-            onKeyDown={onMicKeyDown}
-            onContextMenu={(e) => e.preventDefault()}
-            aria-label={isRecording ? t("stopAndAdd") : t("startVoiceInput")}
-            aria-pressed={isRecording}
-            title={isRecording ? t("stopAndAdd") : t("micHint")}
-            className={cn(
-              "flex h-12 w-12 shrink-0 touch-none select-none items-center justify-center rounded-full text-white transition-transform active:scale-95 [-webkit-touch-callout:none]",
-              isRecording ? "bg-destructive hover:bg-destructive/90" : "bg-primary hover:bg-primary/90"
-            )}
-          >
-            {isRecording ? <SquareIcon className="h-4 w-4 fill-current" /> : <MicIcon className="h-5 w-5" />}
-          </button>
-        )}
+        {action}
       </div>
       <p className="mt-1.5 px-1 text-xs text-muted-foreground">
         <span className="sm:hidden">{t("quickEntryHintTouch")}</span>
@@ -199,5 +164,69 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
 });
 
 QuickEntry.displayName = "QuickEntry";
+
+interface MicButtonProps {
+  isRecording: boolean;
+  /** Resolves false if recording could not start. */
+  onStart: () => Promise<boolean>;
+  onStop: () => void;
+}
+
+/** Hold to talk (release stops), or tap / press Enter or Space to start and again to stop. */
+function MicButton({ isRecording, onStart, onStop }: MicButtonProps) {
+  const { t } = useTranslation();
+  const pressStartedAt = useRef(0);
+  const stopOnRelease = useRef(false);
+
+  const start = async () => {
+    if (!(await onStart())) stopOnRelease.current = false;
+  };
+
+  const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (isRecording) {
+      onStop();
+      return;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pressStartedAt.current = Date.now();
+    stopOnRelease.current = true;
+    void start();
+  };
+
+  const onPointerUp = () => {
+    if (!stopOnRelease.current) return;
+    stopOnRelease.current = false;
+    if (Date.now() - pressStartedAt.current >= HOLD_MS) onStop();
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    if (isRecording) onStop();
+    else void onStart();
+  };
+
+  return (
+    <button
+      type="button"
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onKeyDown={onKeyDown}
+      onContextMenu={(e) => e.preventDefault()}
+      aria-label={isRecording ? t("stopAndAdd") : t("startVoiceInput")}
+      aria-pressed={isRecording}
+      title={isRecording ? t("stopAndAdd") : t("micHint")}
+      className={cn(
+        roundButton,
+        "touch-none select-none text-white transition-transform active:scale-95 [-webkit-touch-callout:none]",
+        isRecording ? "bg-destructive hover:bg-destructive/90" : "bg-primary hover:bg-primary/90"
+      )}
+    >
+      {isRecording ? <SquareIcon className="h-4 w-4 fill-current" /> : <MicIcon className="h-5 w-5" />}
+    </button>
+  );
+}
 
 export default QuickEntry;

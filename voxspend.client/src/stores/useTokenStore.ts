@@ -67,20 +67,10 @@ export const useTokenStore = create<TokenStore>()(
 
         set({ token });
 
-        // Update auth store state if user provided
-        if (user !== undefined) {
-          // Lazy import to avoid circular dep at module load time
-          import("./useAuthStore").then(({ useAuthStore }) => {
-            useAuthStore.setState({
-              user,
-              isAuthenticated: true,
-            });
-          });
-        } else {
-          import("./useAuthStore").then(({ useAuthStore }) => {
-            useAuthStore.setState({ isAuthenticated: true });
-          });
-        }
+        // Lazy import to avoid a circular dependency at module load time
+        void import("./useAuthStore").then(({ useAuthStore }) => {
+          useAuthStore.setState(user === undefined ? { isAuthenticated: true } : { user, isAuthenticated: true });
+        });
       },
 
       // Set token expiry timer for auto-refresh (2 minutes before expiry)

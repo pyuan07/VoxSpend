@@ -30,6 +30,10 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
   const invalid = showErrors && !isValidDraft(draft);
   const categoriesOfType = categories.filter((c) => c.type === draft.type);
 
+  let stateClass = "border-border";
+  if (invalid) stateClass = "border-destructive/60 bg-destructive/5";
+  else if (unsure) stateClass = "border-warning/60 bg-warning/5";
+
   // Any edit means the user has looked at it, so the "please check" flag goes away.
   const update = (changes: Partial<TransactionDraft>) => onChange({ ...draft, ...changes, confidence: undefined });
 
@@ -41,10 +45,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
 
   return (
     <div
-      className={cn(
-        "space-y-2 rounded-xl border bg-card p-3 shadow-sm transition-colors",
-        invalid ? "border-destructive/60 bg-destructive/5" : unsure ? "border-warning/60 bg-warning/5" : "border-border"
-      )}
+      className={cn("space-y-2 rounded-xl border bg-card p-3 shadow-sm transition-colors", stateClass)}
     >
       <div className="flex items-center gap-2">
         <button
@@ -94,7 +95,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
             value={draft.amount || ""}
             placeholder="0.00"
             aria-label={t("amount")}
-            onChange={(e) => update({ amount: Math.abs(parseFloat(e.target.value)) || 0 })}
+            onChange={(e) => update({ amount: Math.abs(Number.parseFloat(e.target.value)) || 0 })}
           />
           <select
             className={cn(fieldClass, "w-[4.25rem] shrink-0 px-1 text-xs")}

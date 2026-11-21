@@ -110,11 +110,9 @@ namespace VoxSpend.Core.Services.Ai
             // Reasoning models sometimes add text around the JSON; keep only the outermost object or array
             int start = jsonContent.IndexOfAny(new[] { '{', '[' });
             int end = jsonContent.LastIndexOfAny(new[] { '}', ']' });
-            if (start > 0 || (start >= 0 && end < jsonContent.Length - 1))
-            {
-                if (end > start)
-                    jsonContent = jsonContent.Substring(start, end - start + 1);
-            }
+            bool hasSurroundingText = start > 0 || end < jsonContent.Length - 1;
+            if (start >= 0 && end > start && hasSurroundingText)
+                jsonContent = jsonContent.Substring(start, end - start + 1);
 
             return jsonContent;
         }
