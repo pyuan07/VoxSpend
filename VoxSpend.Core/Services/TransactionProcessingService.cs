@@ -97,7 +97,7 @@ namespace VoxSpend.Core.Services
             }
             catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
             {
-                Log.Warn("Unknown time zone {timeZoneId}, using UTC+8", timeZoneId);
+                Log.Warn(ex, "Unknown time zone {TimeZoneId}, using UTC+8", timeZoneId);
                 return FallbackTimeZone;
             }
         }
