@@ -2,6 +2,62 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
+// Reports page strings, one row per key: [en, zh-CN, zh-TW].
+// Kept in a single table so the three locales cannot drift apart.
+type LocaleIndex = 0 | 1 | 2;
+type LocaleRow = [en: string, zhCN: string, zhTW: string];
+interface LocaleTable {
+  [key: string]: LocaleRow | LocaleTable;
+}
+
+const pickLocale = (table: LocaleTable, locale: LocaleIndex): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(table).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? value[locale] : pickLocale(value, locale),
+    ])
+  );
+
+const reportsStrings: LocaleTable = {
+  title: ["Reports", "统计报表", "統計報表"],
+  description: ["Where your money came from and where it went", "钱从哪里来，花到了哪里", "錢從哪裡來，花到了哪裡"],
+  period: ["Period", "时间范围", "時間範圍"],
+  periods: {
+    thisMonth: ["This month", "本月", "本月"],
+    lastMonth: ["Last month", "上月", "上月"],
+    last3Months: ["Last 3 months", "最近 3 个月", "最近 3 個月"],
+    last6Months: ["Last 6 months", "最近 6 个月", "最近 6 個月"],
+    last12Months: ["Last 12 months", "最近 12 个月", "最近 12 個月"],
+    custom: ["Custom range", "自定义范围", "自訂範圍"],
+  },
+  from: ["From", "开始", "開始"],
+  to: ["To", "结束", "結束"],
+  account: ["Account", "账户", "帳戶"],
+  allAccounts: ["All accounts", "全部账户", "全部帳戶"],
+  income: ["Income", "收入", "收入"],
+  expenses: ["Expenses", "支出", "支出"],
+  net: ["Net", "结余", "結餘"],
+  // Chinese has no plural forms; i18next only uses the _other key for zh.
+  transactionCount_one: ["{{count}} transaction", "{{count}} 笔交易", "{{count}} 筆交易"],
+  transactionCount_other: ["{{count}} transactions", "{{count}} 笔交易", "{{count}} 筆交易"],
+  monthlyIncomeVsExpense: ["Monthly income vs expenses", "每月收支对比", "每月收支對比"],
+  expenseByCategory: ["Expenses by category", "分类支出", "分類支出"],
+  topCategories: ["Top categories", "支出排行", "支出排行"],
+  viewTransactions: ["View {{category}} transactions", "查看「{{category}}」的交易", "查看「{{category}}」的交易"],
+  noExpenses: ["No expenses in this period.", "这段时间没有支出。", "這段時間沒有支出。"],
+  emptyTitle: ["No income or expenses in this period", "这段时间没有收入或支出", "這段時間沒有收入或支出"],
+  emptyHint: ["Try a longer period or another account.", "试试更长的时间范围或其他账户。", "試試更長的時間範圍或其他帳戶。"],
+  invalidRange: ["The end date must be on or after the start date.", "结束日期不能早于开始日期。", "結束日期不能早於開始日期。"],
+  loading: ["Loading report...", "正在加载报表…", "正在載入報表…"],
+  errorTitle: ["Couldn't load the report", "报表加载失败", "報表載入失敗"],
+  errorGeneric: ["Something went wrong. Please try again.", "出错了，请重试。", "出錯了，請重試。"],
+  footnote: [
+    "Amounts are converted to {{currency}}. Transfers between your accounts are not counted.",
+    "金额已换算为 {{currency}}。账户之间的转账不计入统计。",
+    "金額已換算為 {{currency}}。帳戶之間的轉帳不計入統計。",
+  ],
+};
+
 // Translation resources
 const resources = {
   en: {
@@ -602,41 +658,7 @@ const resources = {
       selectMonth: "Select Month",
       selectYear: "Select Year",
 
-      // Reports page
-      reports: {
-        title: "Reports",
-        description: "Where your money came from and where it went",
-        period: "Period",
-        periods: {
-          thisMonth: "This month",
-          lastMonth: "Last month",
-          last3Months: "Last 3 months",
-          last6Months: "Last 6 months",
-          last12Months: "Last 12 months",
-          custom: "Custom range",
-        },
-        from: "From",
-        to: "To",
-        account: "Account",
-        allAccounts: "All accounts",
-        income: "Income",
-        expenses: "Expenses",
-        net: "Net",
-        transactionCount_one: "{{count}} transaction",
-        transactionCount_other: "{{count}} transactions",
-        monthlyIncomeVsExpense: "Monthly income vs expenses",
-        expenseByCategory: "Expenses by category",
-        topCategories: "Top categories",
-        viewTransactions: "View {{category}} transactions",
-        noExpenses: "No expenses in this period.",
-        emptyTitle: "No income or expenses in this period",
-        emptyHint: "Try a longer period or another account.",
-        invalidRange: "The end date must be on or after the start date.",
-        loading: "Loading report...",
-        errorTitle: "Couldn't load the report",
-        errorGeneric: "Something went wrong. Please try again.",
-        footnote: "Amounts are converted to {{currency}}. Transfers between your accounts are not counted.",
-      },
+      reports: pickLocale(reportsStrings, 0),
 
       // Category name translations
       categoryNames: {
@@ -1269,40 +1291,7 @@ const resources = {
       selectMonth: "选择月份",
       selectYear: "选择年份",
 
-      // Reports page
-      reports: {
-        title: "统计报表",
-        description: "钱从哪里来，花到了哪里",
-        period: "时间范围",
-        periods: {
-          thisMonth: "本月",
-          lastMonth: "上月",
-          last3Months: "最近 3 个月",
-          last6Months: "最近 6 个月",
-          last12Months: "最近 12 个月",
-          custom: "自定义范围",
-        },
-        from: "开始",
-        to: "结束",
-        account: "账户",
-        allAccounts: "全部账户",
-        income: "收入",
-        expenses: "支出",
-        net: "结余",
-        transactionCount_other: "{{count}} 笔交易",
-        monthlyIncomeVsExpense: "每月收支对比",
-        expenseByCategory: "分类支出",
-        topCategories: "支出排行",
-        viewTransactions: "查看「{{category}}」的交易",
-        noExpenses: "这段时间没有支出。",
-        emptyTitle: "这段时间没有收入或支出",
-        emptyHint: "试试更长的时间范围或其他账户。",
-        invalidRange: "结束日期不能早于开始日期。",
-        loading: "正在加载报表…",
-        errorTitle: "报表加载失败",
-        errorGeneric: "出错了，请重试。",
-        footnote: "金额已换算为 {{currency}}。账户之间的转账不计入统计。",
-      },
+      reports: pickLocale(reportsStrings, 1),
 
       // Category name translations
       categoryNames: {
@@ -1937,40 +1926,7 @@ const resources = {
       selectMonth: "選擇月份",
       selectYear: "選擇年份",
 
-      // Reports page
-      reports: {
-        title: "統計報表",
-        description: "錢從哪裡來，花到了哪裡",
-        period: "時間範圍",
-        periods: {
-          thisMonth: "本月",
-          lastMonth: "上月",
-          last3Months: "最近 3 個月",
-          last6Months: "最近 6 個月",
-          last12Months: "最近 12 個月",
-          custom: "自訂範圍",
-        },
-        from: "開始",
-        to: "結束",
-        account: "帳戶",
-        allAccounts: "全部帳戶",
-        income: "收入",
-        expenses: "支出",
-        net: "結餘",
-        transactionCount_other: "{{count}} 筆交易",
-        monthlyIncomeVsExpense: "每月收支對比",
-        expenseByCategory: "分類支出",
-        topCategories: "支出排行",
-        viewTransactions: "查看「{{category}}」的交易",
-        noExpenses: "這段時間沒有支出。",
-        emptyTitle: "這段時間沒有收入或支出",
-        emptyHint: "試試更長的時間範圍或其他帳戶。",
-        invalidRange: "結束日期不能早於開始日期。",
-        loading: "正在載入報表…",
-        errorTitle: "報表載入失敗",
-        errorGeneric: "出錯了，請重試。",
-        footnote: "金額已換算為 {{currency}}。帳戶之間的轉帳不計入統計。",
-      },
+      reports: pickLocale(reportsStrings, 2),
 
       // Category name translations
       categoryNames: {
