@@ -173,7 +173,7 @@ interface MicButtonProps {
 }
 
 /** Hold to talk (release stops), or tap / press Enter or Space to start and again to stop. */
-function MicButton({ isRecording, onStart, onStop }: MicButtonProps) {
+function MicButton({ isRecording, onStart, onStop }: Readonly<MicButtonProps>) {
   const { t } = useTranslation();
   const pressStartedAt = useRef(0);
   const stopOnRelease = useRef(false);
