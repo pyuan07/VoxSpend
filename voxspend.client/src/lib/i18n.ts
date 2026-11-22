@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
+import { assistantResources } from './assistantStrings';
 
 // Translation resources
 const resources = {
@@ -1905,6 +1906,11 @@ const resources = {
     }
   }
 };
+
+// Feature string tables kept outside this file, keyed by the same language codes
+for (const [language, strings] of Object.entries(assistantResources)) {
+  (resources as Record<string, { translation: Record<string, unknown> }>)[language].translation.assistant = strings;
+}
 
 i18n
   .use(LanguageDetector)
