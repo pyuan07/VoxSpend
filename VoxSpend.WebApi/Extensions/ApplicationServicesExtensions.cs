@@ -30,15 +30,19 @@ public static class ApplicationServicesExtensions
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ITagService, TagService>();
         services.AddScoped<IUserService, UserService>();
-        services.AddScoped<TransactionExtractor>();
         services.AddScoped<ITransactionProcessingService, TransactionProcessingService>();
         services.AddScoped<IBudgetService, BudgetService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ICurrencyRateService, CurrencyRateService>();
         services.AddScoped<ITransferService, TransferService>();
 
-        // AI
-        services.AddScoped<IAiService, OpenRouterService>();
+        // AI: AiSettings:DefaultProvider picks the provider; each AiSettings:<Provider> section with an ApiKey can be chosen per request
+        services.AddHttpClient(AiServiceProvider.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromMinutes(2);
+            client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
+        });
+        services.AddSingleton<IAiServiceProvider, AiServiceProvider>();
 
         // Currency rate HttpClient
         services.AddHttpClient<CurrencyRateService>(client =>
