@@ -78,14 +78,14 @@ namespace VoxSpend.Data.Repositories.Implementations
                 token.RevokedAt = revokedAt;
             }
 
-            for (var attempt = 1; ; attempt++)
+            for (var attempt = 1; attempt < MaxRevokeAttempts; attempt++)
             {
                 try
                 {
                     await _dbContext.SaveChangesAsync();
                     return active.Count(t => t.RevokedAt == revokedAt);
                 }
-                catch (DbUpdateConcurrencyException ex) when (attempt < MaxRevokeAttempts)
+                catch (DbUpdateConcurrencyException ex)
                 {
                     // Tokens revoked concurrently by another request are already revoked:
                     // take their stored values and save the rest again.
@@ -95,6 +95,10 @@ namespace VoxSpend.Data.Repositories.Implementations
                     }
                 }
             }
+
+            // Last attempt: a further conflict is propagated to the caller.
+            await _dbContext.SaveChangesAsync();
+            return active.Count(t => t.RevokedAt == revokedAt);
         }
 
         public async Task<int> DeleteExpiredForUserAsync(Guid userId, DateTimeOffset now)
