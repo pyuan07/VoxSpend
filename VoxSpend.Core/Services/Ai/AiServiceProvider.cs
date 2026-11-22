@@ -36,7 +36,7 @@ namespace VoxSpend.Core.Services.Ai
                 .ToDictionary(options => options.Provider, StringComparer.OrdinalIgnoreCase);
 
             if (!_configured.ContainsKey(DefaultProvider))
-                Log.Warn("Default AI provider '{provider}' has no API key configured; AI extraction will fail until its AiSettings ApiKey is set",
+                Log.Warn("Default AI provider '{Provider}' has no API key configured; AI extraction will fail until its AiSettings ApiKey is set",
                     DefaultProvider);
         }
 

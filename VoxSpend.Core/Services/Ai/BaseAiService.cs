@@ -38,19 +38,19 @@ namespace VoxSpend.Core.Services.Ai
         {
             try
             {
-                _logger.Debug("AI request to {provider}/{model} - Temperature: {temperature}, MaxTokens: {maxTokens}", Name, Model, temperature, maxTokens);
-                _logger.Debug("AI Input - System Prompt: {prompt}", systemPrompt);
-                _logger.Debug("AI Input - User Text: {text}", inputText);
+                _logger.Debug("AI request to {Provider}/{Model} - Temperature: {Temperature}, MaxTokens: {MaxTokens}", Name, Model, temperature, maxTokens);
+                _logger.Debug("AI Input - System Prompt: {Prompt}", systemPrompt);
+                _logger.Debug("AI Input - User Text: {Text}", inputText);
 
                 string reply = await GetModelResponseAsync(inputText, systemPrompt, temperature, maxTokens);
 
-                _logger.Debug("AI Output: {reply}", reply);
+                _logger.Debug("AI Output: {Reply}", reply);
 
                 return DeserializeResponse<T>(reply);
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, "Error calling AI provider {provider}/{model}: {message}", Name, Model, ex.Message);
+                _logger.Error(ex, "Error calling AI provider {Provider}/{Model}: {Message}", Name, Model, ex.Message);
                 return default;
             }
         }
@@ -99,7 +99,7 @@ namespace VoxSpend.Core.Services.Ai
             }
             catch (JsonException ex)
             {
-                _logger.Error(ex, "AI reply is not valid JSON: {message}. Content: {json}", ex.Message, json);
+                _logger.Error(ex, "AI reply is not valid JSON: {Message}. Content: {Json}", ex.Message, json);
                 return default;
             }
         }
