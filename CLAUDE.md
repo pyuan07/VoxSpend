@@ -82,7 +82,7 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 ### Authentication Flow
 - JWT access tokens (10-minute expiry) in `Authorization` header
 - Refresh tokens in HTTP-only `Secure` cookie (7-day expiry) scoped to `/api/auth`
-- Refresh tokens are stored in `ICacheService` (in-memory), keyed as `refresh_<token>`
+- Refresh tokens are persisted in PostgreSQL (`RefreshTokens` table) via `IRefreshTokenService` / `IRefreshTokenRepository`; only a SHA-256 hash of each token is stored. Every refresh rotates the token (old one revoked, new one issued); presenting a revoked token again revokes all of that user's tokens (reuse detection). Logout revokes the presented token; password change/reset revokes all of the user's tokens. A user's expired tokens are deleted whenever they get a new one
 - OAuth supported for Google and Microsoft via `OAuthServiceFactory` / `IOAuthService`
 
 ### Feature Flags

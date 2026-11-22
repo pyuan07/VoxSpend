@@ -18,7 +18,7 @@ public class MicrosoftOAuthService : IOAuthService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IUserService _userService;
     private readonly ITokenService _tokenService;
-    private readonly ICacheService _cacheService;
+    private readonly IRefreshTokenService _refreshTokenService;
 
     public OAuthProvider Provider => OAuthProvider.Microsoft;
 
@@ -27,13 +27,13 @@ public class MicrosoftOAuthService : IOAuthService
         IHttpClientFactory httpClientFactory,
         IUserService userService,
         ITokenService tokenService,
-        ICacheService cacheService)
+        IRefreshTokenService refreshTokenService)
     {
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         _tokenService = tokenService ?? throw new ArgumentNullException(nameof(tokenService));
-        _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
+        _refreshTokenService = refreshTokenService ?? throw new ArgumentNullException(nameof(refreshTokenService));
     }
 
     public async Task<string> GetAuthUrlAsync(string redirectUri, string? state = null)
@@ -133,10 +133,7 @@ public class MicrosoftOAuthService : IOAuthService
 
             // Generate tokens
             var token = _tokenService.GenerateJwtToken(user);
-            var refreshToken = _tokenService.GenerateRefreshToken();
-
-            // Store refresh token in cache (24 hours expiry)
-            _cacheService.Set($"refresh_{refreshToken}", user.Id.ToString(), TimeSpan.FromHours(24));
+            var refreshToken = await _refreshTokenService.IssueAsync(user.Id);
 
             return new OAuthResult
             {

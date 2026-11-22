@@ -12,6 +12,7 @@ public class PasswordService : IPasswordService
 {
     private readonly IUserService _userService;
     private readonly ICacheService _cacheService;
+    private readonly IRefreshTokenService _refreshTokenService;
     private const char SALT_SEPARATOR = ':';
     private const int TOKEN_EXPIRY_MINUTES = 30;
 
@@ -19,10 +20,11 @@ public class PasswordService : IPasswordService
     private const int MIN_PASSWORD_LENGTH = 8;
     private const int MAX_PASSWORD_LENGTH = 128;
 
-    public PasswordService(IUserService userService, ICacheService cacheService)
+    public PasswordService(IUserService userService, ICacheService cacheService, IRefreshTokenService refreshTokenService)
     {
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
+        _refreshTokenService = refreshTokenService ?? throw new ArgumentNullException(nameof(refreshTokenService));
     }
 
     public async Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
@@ -56,6 +58,9 @@ public class PasswordService : IPasswordService
         user.PasswordHash = passwordHash;
 
         await _userService.UpdateUser(user);
+
+        // Sign out every session that was opened with the old password
+        await _refreshTokenService.RevokeAllForUserAsync(user.Id);
         return true;
     }
 
@@ -113,6 +118,9 @@ public class PasswordService : IPasswordService
         
         // Remove the token from cache after successful password reset
         _cacheService.Remove(token);
+
+        // Sign out every session that was opened with the old password
+        await _refreshTokenService.RevokeAllForUserAsync(user.Id);
         
         return true;
     }

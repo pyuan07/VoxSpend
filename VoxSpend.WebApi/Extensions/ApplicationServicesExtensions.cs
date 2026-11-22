@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Services;
@@ -14,7 +15,9 @@ public static class ApplicationServicesExtensions
         IConfiguration configuration)
     {
         // Auth services
+        services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<IAuthService, AuthService>();
 

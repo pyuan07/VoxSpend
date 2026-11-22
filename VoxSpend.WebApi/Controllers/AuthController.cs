@@ -243,8 +243,14 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpPost("logout")]
         [Authorize]
-        public IActionResult Logout()
+        public async Task<IActionResult> Logout()
         {
+            // Revoke the stored refresh token so it cannot be used again
+            if (Request.Cookies.TryGetValue("refreshToken", out var refreshToken) && !string.IsNullOrEmpty(refreshToken))
+            {
+                await _authService.LogoutAsync(refreshToken);
+            }
+
             // Clear refresh token cookie
             ClearRefreshTokenCookie();
             
