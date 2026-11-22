@@ -45,7 +45,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         public async Task ExecuteTransfer_ValidSameCurrencyTransfer_ReturnsSuccess()
         {
             // Arrange
-            var request = new SimpleTransferRequest
+            var request = new TransferRequestDto
             {
                 FromAccountId = 1,
                 ToAccountId = 2,
@@ -57,7 +57,6 @@ namespace VoxSpend.Tests.Unit.Controllers
             {
                 Success = true,
                 Message = "Transfer completed successfully",
-                TransferRecordId = 123,
                 BalanceTransferred = 100.00m,
                 ConvertedBalance = 100.00m,
                 ExchangeRateUsed = null
@@ -73,25 +72,24 @@ namespace VoxSpend.Tests.Unit.Controllers
             // Assert
             Assert.IsInstanceOf<OkObjectResult>(result.Result);
             var okResult = (OkObjectResult)result.Result!;
-            var response = (ApiResponse<SimpleTransferResult>)okResult.Value!;
+            var response = (ApiResponse<TransferResult>)okResult.Value!;
             
             Assert.IsTrue(response.Success);
             Assert.AreEqual(expectedResult.Message, response.Data!.Message);
-            Assert.AreEqual(expectedResult.TransferRecordId, response.Data.TransferRecordId);
-            Assert.AreEqual(expectedResult.BalanceTransferred, response.Data.AmountTransferred);
-            Assert.AreEqual(expectedResult.ConvertedBalance, response.Data.ConvertedAmount);
+            Assert.AreEqual(expectedResult.BalanceTransferred, response.Data.BalanceTransferred);
+            Assert.AreEqual(expectedResult.ConvertedBalance, response.Data.ConvertedBalance);
         }
 
         [Test]
         public async Task ExecuteTransfer_ValidCrossCurrencyTransfer_ReturnsSuccess()
         {
             // Arrange
-            var request = new SimpleTransferRequest
+            var request = new TransferRequestDto
             {
                 FromAccountId = 1,
                 ToAccountId = 2,
                 Amount = 100.00m,
-                ExchangeRate = 3.287m,
+                CustomExchangeRate = 3.287m,
                 Description = "Cross-currency transfer"
             };
 
@@ -99,7 +97,6 @@ namespace VoxSpend.Tests.Unit.Controllers
             {
                 Success = true,
                 Message = "Transfer completed successfully",
-                TransferRecordId = 124,
                 BalanceTransferred = 100.00m,
                 ConvertedBalance = 328.70m,
                 ExchangeRateUsed = 3.287m
@@ -115,7 +112,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             // Assert
             Assert.IsInstanceOf<OkObjectResult>(result.Result);
             var okResult = (OkObjectResult)result.Result!;
-            var response = (ApiResponse<SimpleTransferResult>)okResult.Value!;
+            var response = (ApiResponse<TransferResult>)okResult.Value!;
             
             Assert.IsTrue(response.Success);
             Assert.AreEqual(expectedResult.ExchangeRateUsed, response.Data!.ExchangeRateUsed);
@@ -123,7 +120,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             // Verify the internal request has the correct exchange rate
             _mockTransferService.Verify(s => s.TransferTransactionsAsync(
                 It.Is<TransferRequest>(r => 
-                    r.CustomExchangeRate == request.ExchangeRate &&
+                    r.CustomExchangeRate == request.CustomExchangeRate &&
                     r.FromAccountId == request.FromAccountId &&
                     r.ToAccountId == request.ToAccountId &&
                     r.Amount == request.Amount &&
@@ -135,7 +132,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         public async Task ExecuteTransfer_ZeroAmount_ReturnsBadRequest()
         {
             // Arrange
-            var request = new SimpleTransferRequest
+            var request = new TransferRequestDto
             {
                 FromAccountId = 1,
                 ToAccountId = 2,
@@ -148,7 +145,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
             var badResult = (BadRequestObjectResult)result.Result!;
-            var response = (ApiResponse<SimpleTransferResult>)badResult.Value!;
+            var response = (ApiResponse<TransferResult>)badResult.Value!;
             
             Assert.IsFalse(response.Success);
             Assert.AreEqual("Transfer amount must be greater than zero", response.Message);
@@ -161,7 +158,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         public async Task ExecuteTransfer_NegativeAmount_ReturnsBadRequest()
         {
             // Arrange
-            var request = new SimpleTransferRequest
+            var request = new TransferRequestDto
             {
                 FromAccountId = 1,
                 ToAccountId = 2,
@@ -174,7 +171,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
             var badResult = (BadRequestObjectResult)result.Result!;
-            var response = (ApiResponse<SimpleTransferResult>)badResult.Value!;
+            var response = (ApiResponse<TransferResult>)badResult.Value!;
             
             Assert.IsFalse(response.Success);
             Assert.AreEqual("Transfer amount must be greater than zero", response.Message);
@@ -184,7 +181,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         public async Task ExecuteTransfer_SameAccount_ReturnsBadRequest()
         {
             // Arrange
-            var request = new SimpleTransferRequest
+            var request = new TransferRequestDto
             {
                 FromAccountId = 1,
                 ToAccountId = 1,
@@ -197,7 +194,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
             var badResult = (BadRequestObjectResult)result.Result!;
-            var response = (ApiResponse<SimpleTransferResult>)badResult.Value!;
+            var response = (ApiResponse<TransferResult>)badResult.Value!;
             
             Assert.IsFalse(response.Success);
             Assert.AreEqual("Cannot transfer to the same account", response.Message);
@@ -207,7 +204,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         public async Task ExecuteTransfer_ServiceReturnsFailure_ReturnsBadRequest()
         {
             // Arrange
-            var request = new SimpleTransferRequest
+            var request = new TransferRequestDto
             {
                 FromAccountId = 1,
                 ToAccountId = 2,
@@ -231,7 +228,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
             var badResult = (BadRequestObjectResult)result.Result!;
-            var response = (ApiResponse<SimpleTransferResult>)badResult.Value!;
+            var response = (ApiResponse<TransferResult>)badResult.Value!;
             
             Assert.IsFalse(response.Success);
             Assert.AreEqual(failureResult.Message, response.Message);
@@ -243,7 +240,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         public async Task ExecuteTransfer_ServiceThrowsException_ReturnsBadRequest()
         {
             // Arrange
-            var request = new SimpleTransferRequest
+            var request = new TransferRequestDto
             {
                 FromAccountId = 1,
                 ToAccountId = 2,
@@ -260,7 +257,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
             var badResult = (BadRequestObjectResult)result.Result!;
-            var response = (ApiResponse<SimpleTransferResult>)badResult.Value!;
+            var response = (ApiResponse<TransferResult>)badResult.Value!;
             
             Assert.IsFalse(response.Success);
             Assert.AreEqual("Failed to execute transfer", response.Message);
@@ -270,20 +267,19 @@ namespace VoxSpend.Tests.Unit.Controllers
         public async Task ExecuteTransfer_ValidRequestMapsToInternalRequest_CorrectMapping()
         {
             // Arrange
-            var request = new SimpleTransferRequest
+            var request = new TransferRequestDto
             {
                 FromAccountId = 5,
                 ToAccountId = 10,
                 Amount = 250.75m,
-                ExchangeRate = 1.25m,
+                CustomExchangeRate = 1.25m,
                 Description = "Payment for services"
             };
 
             var expectedResult = new TransferResult
             {
                 Success = true,
-                Message = "Transfer completed",
-                TransferRecordId = 999
+                Message = "Transfer completed"
             };
 
             _mockTransferService
@@ -300,7 +296,7 @@ namespace VoxSpend.Tests.Unit.Controllers
                     r.FromAccountId == request.FromAccountId &&
                     r.ToAccountId == request.ToAccountId &&
                     r.Amount == request.Amount &&
-                    r.CustomExchangeRate == request.ExchangeRate &&
+                    r.CustomExchangeRate == request.CustomExchangeRate &&
                     r.Description == request.Description &&
                     r.TransferType == "MoneyTransfer"
                 )), Times.Once);
@@ -310,27 +306,27 @@ namespace VoxSpend.Tests.Unit.Controllers
         public async Task GetTransferHistory_ValidRequest_ReturnsHistory()
         {
             // Arrange
-            var expectedHistory = new List<TransferRecord>
+            var expectedHistory = new List<TransferSummary>
             {
-                new() { Id = 1, FromAmount = 100, ToAmount = 328.7m, CreatedAt = DateTimeOffset.UtcNow },
-                new() { Id = 2, FromAmount = 50, ToAmount = 50, CreatedAt = DateTimeOffset.UtcNow.AddHours(-1) }
+                new() { TransferPairId = Guid.NewGuid(), FromAmount = 100, ToAmount = 328.7m },
+                new() { TransferPairId = Guid.NewGuid(), FromAmount = 50, ToAmount = 50 }
             };
 
             _mockTransferService
-                .Setup(s => s.GetTransferHistoryAsync(_testUserId, 1, 50))
+                .Setup(s => s.GetTransferHistoryAsync(_testUserId))
                 .ReturnsAsync(expectedHistory);
 
             // Act
-            var result = await _controller.GetTransferHistory(1, 50);
+            var result = await _controller.GetTransferHistory();
 
             // Assert
             Assert.IsInstanceOf<OkObjectResult>(result.Result);
             var okResult = (OkObjectResult)result.Result!;
-            var response = (ApiResponse<IReadOnlyList<TransferRecord>>)okResult.Value!;
+            var response = (ApiResponse<IReadOnlyList<TransferSummary>>)okResult.Value!;
             
             Assert.IsTrue(response.Success);
             Assert.AreEqual(expectedHistory.Count, response.Data!.Count);
-            Assert.AreEqual(expectedHistory[0].Id, response.Data[0].Id);
+            Assert.AreEqual(expectedHistory[0].TransferPairId, response.Data[0].TransferPairId);
             Assert.IsTrue(response.Message!.Contains($"{expectedHistory.Count} transfer records"));
         }
 
@@ -339,7 +335,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         {
             // Arrange
             _mockTransferService
-                .Setup(s => s.GetTransferHistoryAsync(_testUserId, It.IsAny<int>(), It.IsAny<int>()))
+                .Setup(s => s.GetTransferHistoryAsync(_testUserId))
                 .ThrowsAsync(new Exception("Database error"));
 
             // Act
@@ -348,16 +344,10 @@ namespace VoxSpend.Tests.Unit.Controllers
             // Assert
             Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
             var badResult = (BadRequestObjectResult)result.Result!;
-            var response = (ApiResponse<IReadOnlyList<TransferRecord>>)badResult.Value!;
+            var response = (ApiResponse<IReadOnlyList<TransferSummary>>)badResult.Value!;
             
             Assert.IsFalse(response.Success);
             Assert.AreEqual("Failed to get transfer history", response.Message);
-        }
-
-        [TearDown]
-        public void TearDown()
-        {
-            _controller?.Dispose();
         }
     }
 }

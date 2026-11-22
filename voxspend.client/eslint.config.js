@@ -23,7 +23,10 @@ export default tseslint.config(
         'warn',
         { allowConstantExport: true },
       ],
-      "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+      "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+      // Pre-existing `any` usages (mostly `catch (error: any)`) are reported but do not fail lint yet;
+      // typing them properly is a separate cleanup.
+      "@typescript-eslint/no-explicit-any": "warn",
     },
   }
 )

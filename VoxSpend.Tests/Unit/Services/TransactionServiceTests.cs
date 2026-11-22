@@ -1,4 +1,3 @@
-using AutoMapper;
 using FluentAssertions;
 using Moq;
 using VoxSpend.Core.DTOs;
@@ -27,20 +26,14 @@ public class TransactionServiceTests : TestBase
         _categoryServiceMock = TestMockFactory.CreateCategoryServiceMock();
         _tagServiceMock = TestMockFactory.CreateTagServiceMock();
 
-        // Create additional required mocks
-        var accountServiceMock = new Mock<IAccountService>();
-        var currencyRateServiceMock = new Mock<ICurrencyRateService>();
-        var userServiceMock = new Mock<IUserService>();
-        var mapperMock = new Mock<IMapper>();
+        var balanceServiceMock = new Mock<IAccountBalanceService>();
 
         _transactionService = new TransactionService(
             _transactionRepositoryMock.Object,
             _categoryServiceMock.Object,
             _tagServiceMock.Object,
-            accountServiceMock.Object,
-            mapperMock.Object,
-            currencyRateServiceMock.Object,
-            userServiceMock.Object);
+            balanceServiceMock.Object,
+            Mapper);
     }
 
     [Test]

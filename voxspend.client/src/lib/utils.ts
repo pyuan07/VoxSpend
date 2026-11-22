@@ -55,7 +55,7 @@ export function generateId(prefix = 'id'): string {
 export function safeJsonParse<T>(json: string, fallback: T): T {
   try {
     return JSON.parse(json) as T
-  } catch (error) {
+  } catch {
     return fallback
   }
 }

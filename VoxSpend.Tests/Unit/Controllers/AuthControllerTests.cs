@@ -97,6 +97,10 @@ public class AuthControllerTests : TestBase
         _authServiceMock.Setup(x => x.AuthenticateAsync(request.Email, request.Password))
             .ReturnsAsync(("jwt-token", "refresh-token"));
 
+        // Login writes the refresh-token cookie, so it needs a real Response
+        var httpContext = new DefaultHttpContext();
+        _authController.ControllerContext = new ControllerContext { HttpContext = httpContext };
+
         // Act
         var result = await _authController.Login(request);
 
@@ -107,7 +111,12 @@ public class AuthControllerTests : TestBase
         apiResponse.Success.Should().BeTrue();
         apiResponse.Data.Should().NotBeNull();
         apiResponse.Data!.Token.Should().Be("jwt-token");
-        apiResponse.Data.RefreshToken.Should().Be("refresh-token");
+
+        // The refresh token is sent only as an HTTP-only cookie, never in the body
+        apiResponse.Data.RefreshToken.Should().BeNull();
+        var setCookie = httpContext.Response.Headers.SetCookie.ToString();
+        setCookie.Should().Contain("refreshToken=refresh-token");
+        setCookie.Should().Contain("httponly");
     }
 
     [Test]
