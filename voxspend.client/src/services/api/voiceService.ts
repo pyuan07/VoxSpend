@@ -23,7 +23,8 @@ class VoiceService {
       }
       // Lets the server work out "today" / "yesterday" in the user's own time zone
       params.append('timeZone', Intl.DateTimeFormat().resolvedOptions().timeZone);
-      const url = `/voice/voice-to-transaction${params.size > 0 ? `?${params}` : ''}`;
+      const query = params.size > 0 ? `?${params}` : '';
+      const url = `/voice/voice-to-transaction${query}`;
 
       // Calculate timeout based on audio length and size
       const calculateTimeout = (blob: Blob): number => {

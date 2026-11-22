@@ -56,7 +56,7 @@ namespace VoxSpend.WebApi.Middleware
 
             context.Response.StatusCode = (int)response.statusCode;
             var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-            await context.Response.WriteAsync(JsonSerializer.Serialize(response.apiResponse, jsonOptions));
+            await context.Response.WriteAsync(JsonSerializer.Serialize(response.apiResponse, jsonOptions), context.RequestAborted);
         }
 
         private static (HttpStatusCode statusCode, object apiResponse) CreateErrorResponse(

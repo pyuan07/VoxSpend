@@ -205,6 +205,7 @@ const resources = {
       recordingFailed: "Recording Failed",
       couldNotStartRecording: "Could not start recording. Please check microphone permissions.",
       startVoiceInput: "Start Voice Input",
+      closeMenu: "Close menu",
       // Quick add (transaction modal)
       description: "Description",
       currency: "Currency",
@@ -838,6 +839,7 @@ const resources = {
       recordingFailed: "录音失败",
       couldNotStartRecording: "无法开始录音。请检查麦克风权限。",
       startVoiceInput: "开始语音输入",
+      closeMenu: "关闭菜单",
       // Quick add (transaction modal)
       description: "描述",
       currency: "货币",
@@ -1469,6 +1471,7 @@ const resources = {
       recordingFailed: "錄音失敗",
       couldNotStartRecording: "無法開始錄音。請檢查麥克風權限。",
       startVoiceInput: "開始語音輸入",
+      closeMenu: "關閉選單",
       // Quick add (transaction modal)
       description: "描述",
       currency: "貨幣",
