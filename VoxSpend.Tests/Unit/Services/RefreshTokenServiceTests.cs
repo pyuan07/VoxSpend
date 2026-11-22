@@ -1,0 +1,236 @@
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Services;
+using VoxSpend.Data;
+using VoxSpend.Data.Entities;
+using VoxSpend.Data.Repositories.Implementations;
+using VoxSpend.Tests.Helpers;
+
+namespace VoxSpend.Tests.Unit.Services;
+
+[TestFixture]
+public class RefreshTokenServiceTests : TestBase
+{
+    private string _databaseName = null!;
+    private AppDbContext _dbContext = null!;
+    private ManualTimeProvider _clock = null!;
+    private RefreshTokenService _service = null!;
+    private int _tokenCounter;
+
+    [SetUp]
+    public override void Setup()
+    {
+        base.Setup();
+        _databaseName = Guid.NewGuid().ToString();
+        _dbContext = CreateInMemoryDbContext(_databaseName);
+        _clock = new ManualTimeProvider(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero));
+        _service = CreateService(_dbContext);
+    }
+
+    [TearDown]
+    public override void TearDown()
+    {
+        _dbContext.Dispose();
+        base.TearDown();
+    }
+
+    [Test]
+    public async Task IssueAsync_StoresOnlyTheHashWithSevenDayExpiry()
+    {
+        var userId = Guid.NewGuid();
+
+        var raw = await _service.IssueAsync(userId);
+
+        var stored = await _dbContext.RefreshTokens.SingleAsync();
+        stored.UserId.Should().Be(userId);
+        stored.TokenHash.Should().Be(RefreshTokenService.HashToken(raw));
+        stored.TokenHash.Should().NotContain(raw);
+        stored.ExpiresAt.Should().Be(_clock.GetUtcNow().AddDays(7));
+        stored.RevokedAt.Should().BeNull();
+    }
+
+    [Test]
+    public async Task RotateAsync_WithValidToken_RevokesOldAndIssuesReplacement()
+    {
+        var userId = Guid.NewGuid();
+        var original = await _service.IssueAsync(userId);
+
+        var (rotatedUserId, replacement) = await _service.RotateAsync(original);
+
+        rotatedUserId.Should().Be(userId);
+        replacement.Should().NotBe(original);
+
+        var old = await FindAsync(original);
+        old.RevokedAt.Should().NotBeNull();
+        old.ReplacedByTokenHash.Should().Be(RefreshTokenService.HashToken(replacement));
+
+        var current = await FindAsync(replacement);
+        current.RevokedAt.Should().BeNull();
+
+        // The replacement can itself be rotated
+        var act = () => _service.RotateAsync(replacement);
+        await act.Should().NotThrowAsync();
+    }
+
+    [Test]
+    public async Task RotateAsync_WithReusedRevokedToken_RevokesAllOfTheUsersTokens()
+    {
+        var userId = Guid.NewGuid();
+        var otherUserId = Guid.NewGuid();
+        var stolen = await _service.IssueAsync(userId);
+        var (_, legitimate) = await _service.RotateAsync(stolen);
+        var otherDevice = await _service.IssueAsync(userId);
+        var otherUsersToken = await _service.IssueAsync(otherUserId);
+
+        var reuse = () => _service.RotateAsync(stolen);
+
+        await reuse.Should().ThrowAsync<UnauthorizedAccessException>();
+        (await FindAsync(legitimate)).RevokedAt.Should().NotBeNull();
+        (await FindAsync(otherDevice)).RevokedAt.Should().NotBeNull();
+        (await FindAsync(otherUsersToken)).RevokedAt.Should().BeNull();
+
+        var useLegitimate = () => _service.RotateAsync(legitimate);
+        await useLegitimate.Should().ThrowAsync<UnauthorizedAccessException>();
+    }
+
+    [Test]
+    public async Task RotateAsync_WithExpiredToken_Throws()
+    {
+        var raw = await _service.IssueAsync(Guid.NewGuid());
+        _clock.Advance(TimeSpan.FromDays(7));
+
+        var act = () => _service.RotateAsync(raw);
+
+        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+    }
+
+    [Test]
+    public async Task RotateAsync_WithUnknownToken_Throws()
+    {
+        await _service.IssueAsync(Guid.NewGuid());
+
+        var act = () => _service.RotateAsync("not-a-real-token");
+
+        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+    }
+
+    [Test]
+    public async Task RevokeAsync_OnLogout_TokenCanNoLongerBeRotated()
+    {
+        var raw = await _service.IssueAsync(Guid.NewGuid());
+
+        await _service.RevokeAsync(raw);
+
+        (await FindAsync(raw)).RevokedAt.Should().NotBeNull();
+        var act = () => _service.RotateAsync(raw);
+        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+    }
+
+    [Test]
+    public async Task RevokeAsync_WithUnknownToken_DoesNothing()
+    {
+        var act = () => _service.RevokeAsync("not-a-real-token");
+
+        await act.Should().NotThrowAsync();
+    }
+
+    [Test]
+    public async Task RevokeAllForUserAsync_RevokesOnlyThatUsersTokens()
+    {
+        var userId = Guid.NewGuid();
+        var first = await _service.IssueAsync(userId);
+        var second = await _service.IssueAsync(userId);
+        var otherUsers = await _service.IssueAsync(Guid.NewGuid());
+
+        await _service.RevokeAllForUserAsync(userId);
+
+        (await FindAsync(first)).RevokedAt.Should().NotBeNull();
+        (await FindAsync(second)).RevokedAt.Should().NotBeNull();
+        (await FindAsync(otherUsers)).RevokedAt.Should().BeNull();
+    }
+
+    [Test]
+    public async Task IssueAsync_DeletesTheUsersExpiredTokens()
+    {
+        var userId = Guid.NewGuid();
+        var expired = await _service.IssueAsync(userId);
+        var otherUsersExpired = await _service.IssueAsync(Guid.NewGuid());
+        _clock.Advance(TimeSpan.FromDays(8));
+
+        await _service.IssueAsync(userId);
+
+        var hashes = await _dbContext.RefreshTokens.Select(t => t.TokenHash).ToListAsync();
+        hashes.Should().NotContain(RefreshTokenService.HashToken(expired));
+        hashes.Should().Contain(RefreshTokenService.HashToken(otherUsersExpired));
+        hashes.Should().HaveCount(2);
+    }
+
+    [Test]
+    public async Task RotateAsync_WhenAnotherRequestRotatedTheSameTokenFirst_Throws()
+    {
+        var raw = await _service.IssueAsync(Guid.NewGuid());
+
+        // Two requests load the same token in their own DbContext before either saves
+        using var firstContext = CreateInMemoryDbContext(_databaseName);
+        using var secondContext = CreateInMemoryDbContext(_databaseName);
+        var firstRepository = new RefreshTokenRepository(firstContext);
+        var secondRepository = new RefreshTokenRepository(secondContext);
+        var hash = RefreshTokenService.HashToken(raw);
+        var seenByFirst = (await firstRepository.GetByHashAsync(hash))!;
+        var seenBySecond = (await secondRepository.GetByHashAsync(hash))!;
+
+        var firstReplacement = NewToken(seenByFirst.UserId);
+        var firstWon = await firstRepository.TryRotateAsync(seenByFirst, firstReplacement);
+        var secondWon = await secondRepository.TryRotateAsync(seenBySecond, NewToken(seenBySecond.UserId));
+
+        firstWon.Should().BeTrue();
+        secondWon.Should().BeFalse();
+        (await FindAsync(raw)).ReplacedByTokenHash.Should().Be(firstReplacement.TokenHash);
+    }
+
+    private RefreshTokenService CreateService(AppDbContext dbContext)
+    {
+        var tokenService = new Mock<ITokenService>();
+        tokenService.Setup(t => t.GenerateRefreshToken())
+            .Returns(() => $"raw-token-{Interlocked.Increment(ref _tokenCounter)}");
+
+        return new RefreshTokenService(
+            new RefreshTokenRepository(dbContext),
+            tokenService.Object,
+            _clock,
+            NullLogger<RefreshTokenService>.Instance);
+    }
+
+    private RefreshToken NewToken(Guid userId)
+    {
+        var now = _clock.GetUtcNow();
+        return new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            TokenHash = RefreshTokenService.HashToken(Guid.NewGuid().ToString()),
+            CreatedAt = now,
+            ExpiresAt = now.AddDays(7)
+        };
+    }
+
+    private async Task<RefreshToken> FindAsync(string rawToken)
+    {
+        var hash = RefreshTokenService.HashToken(rawToken);
+        return await _dbContext.RefreshTokens.AsNoTracking().SingleAsync(t => t.TokenHash == hash);
+    }
+
+    private sealed class ManualTimeProvider : TimeProvider
+    {
+        private DateTimeOffset _now;
+
+        public ManualTimeProvider(DateTimeOffset now) => _now = now;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan by) => _now = _now.Add(by);
+    }
+}
