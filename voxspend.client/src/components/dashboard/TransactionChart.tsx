@@ -9,6 +9,10 @@ import {
   Legend,
   BarElement,
   ArcElement,
+  type ChartData,
+  type ChartOptions,
+  type ChartType,
+  type TooltipItem,
 } from "chart.js";
 import { Line, Bar, Doughnut } from "react-chartjs-2";
 import { useTranslation } from "react-i18next";
@@ -30,7 +34,7 @@ ChartJS.register(
 
 const backgroundColorPlugin = {
   id: 'backgroundColor',
-  beforeDraw: (chart: any) => {
+  beforeDraw: (chart: ChartJS) => {
     const { ctx } = chart;
     ctx.save();
     ctx.globalCompositeOperation = 'destination-over';
@@ -99,7 +103,7 @@ const TransactionChart = ({ type, title, data, showIncome = true, currency = Cur
         y: {
           beginAtZero: true,
           ticks: {
-            callback: (value: any) => formatCurrency(value, currency),
+            callback: (value: number | string) => formatCurrency(value as number, currency),
             color: themeColors.mutedForeground,
           },
           grid: { color: themeColors.border, drawBorder: true },
@@ -132,15 +136,15 @@ const TransactionChart = ({ type, title, data, showIncome = true, currency = Cur
     return datasets;
   };
 
-  const renderChart = (chartData: any, options: any) => (
+  const renderChart = (chartData: ChartData<ChartType>, options: ChartOptions<ChartType>) => (
     <div className="bg-card border border-border p-6 rounded-lg shadow" style={{ height: '400px' }}>
       <div className="w-full h-full bg-card rounded">
         {type === "line" ? (
-          <Line options={options} data={chartData} />
+          <Line options={options as ChartOptions<"line">} data={chartData as ChartData<"line">} />
         ) : type === "bar" ? (
-          <Bar options={options} data={chartData} />
+          <Bar options={options as ChartOptions<"bar">} data={chartData as ChartData<"bar">} />
         ) : (
-          <Doughnut options={options} data={chartData} />
+          <Doughnut options={options as ChartOptions<"doughnut">} data={chartData as ChartData<"doughnut">} />
         )}
       </div>
     </div>
@@ -195,7 +199,7 @@ const TransactionChart = ({ type, title, data, showIncome = true, currency = Cur
             borderColor: themeColors.border,
             borderWidth: 1,
             callbacks: {
-              label: (context: any) => {
+              label: (context: TooltipItem<"doughnut">) => {
                 const value = context.parsed;
                 const total = amounts.reduce((sum, amount) => sum + amount, 0);
                 const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : '0';

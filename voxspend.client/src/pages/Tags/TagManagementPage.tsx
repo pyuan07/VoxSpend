@@ -13,6 +13,7 @@ import { Tag, CreateTagRequest, UpdateTagRequest } from '../../types';
 import { useToast } from '../../hooks/use-toast';
 import MainLayout from '../../components/layout/MainLayout';
 import { PageHeader } from "@/components/ui/page-header";
+import { getErrorMessage } from "@/lib/errors";
 
 const TagManagementPage: React.FC = () => {
   const { t } = useTranslation();
@@ -112,10 +113,10 @@ const TagManagementPage: React.FC = () => {
       
       setIsCreateModalOpen(false);
       resetForm();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: t('error', 'Error'),
-        description: error.message || t('failedToCreateTag', 'Failed to create tag'),
+        description: getErrorMessage(error, t('failedToCreateTag', 'Failed to create tag')),
         variant: "destructive"
       });
     } finally {
@@ -144,10 +145,10 @@ const TagManagementPage: React.FC = () => {
       setIsEditModalOpen(false);
       setSelectedTag(null);
       resetForm();
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: t('error', 'Error'),
-        description: error.message || t('failedToUpdateTag', 'Failed to update tag'),
+        description: getErrorMessage(error, t('failedToUpdateTag', 'Failed to update tag')),
         variant: "destructive"
       });
     } finally {
@@ -166,10 +167,10 @@ const TagManagementPage: React.FC = () => {
         title: t('success', 'Success'),
         description: t('tagDeletedSuccessfully', 'Tag deleted successfully!'),
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: t('error', 'Error'),
-        description: error.message || t('failedToDeleteTag', 'Failed to delete tag'),
+        description: getErrorMessage(error, t('failedToDeleteTag', 'Failed to delete tag')),
         variant: "destructive"
       });
     }

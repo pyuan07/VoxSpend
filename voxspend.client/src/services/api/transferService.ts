@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import type { Account } from '../../types';
 
 // Main transfer interface - no more "simple" vs "complex" duplication
 export interface TransferRequest {
@@ -25,8 +26,8 @@ export interface TransferResult {
 
 
 export interface TransferPreview {
-  fromAccount: any; // Account type
-  toAccount: any; // Account type
+  fromAccount: Account;
+  toAccount: Account;
   transactionCount: number;
   fromBalance: number;
   fromCurrency: string;
