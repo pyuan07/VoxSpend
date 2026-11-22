@@ -49,7 +49,7 @@ export const AccountList: React.FC<AccountListProps> = ({
         title: t('success', 'Success'),
         description: t('defaultAccountSet', `${account.name} is now your default account`),
       });
-    } catch (error) {
+    } catch {
       toast({
         title: t('error', 'Error'),
         description: t('failedToSetDefaultAccount', 'Failed to set default account'),
@@ -90,7 +90,7 @@ export const AccountList: React.FC<AccountListProps> = ({
         title: t('success', 'Success'),
         description: t('accountDeleted', 'Account deleted successfully and transactions transferred'),
       });
-    } catch (error) {
+    } catch {
       toast({
         title: t('error', 'Error'),
         description: t('failedToDeleteAccount', 'Failed to delete account'),

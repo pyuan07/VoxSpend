@@ -81,8 +81,8 @@
 
 ## 7. 其他建议要做的
 
-- [ ] **测试进 CI**：`VoxSpend.Tests` 不在 sln 里，CI 也没跑测试。加进去，评估集才有意义。
-- [ ] **Repair stale tests**：5 个测试文件跟不上代码已编译不过，暂时在 `VoxSpend.Tests.csproj` 里排除了
+- [x] **测试进 CI**：`VoxSpend.Tests` 不在 sln 里，CI 也没跑测试。加进去，评估集才有意义。
+- [x] **Repair stale tests**：5 个测试文件跟不上代码已编译不过，暂时在 `VoxSpend.Tests.csproj` 里排除了
       （SimplifiedTransferController、CurrencyController、AuthService、CurrencyServiceCache、TransactionService）。
       另外 `AuthControllerTests.Login_WithValidCredentials_ReturnsOkResult` 原本就失败。
       `RateLimitOptionsTests` 已从 xUnit 改成 NUnit。

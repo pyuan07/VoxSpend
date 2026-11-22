@@ -12,7 +12,7 @@ VoxSpend is a voice-based expense tracking application with a .NET 8 Web API bac
 - **VoxSpend.Core**: Business logic — services, interfaces, DTOs, AI prompts, domain exceptions
 - **VoxSpend.Data**: EF Core data layer — entities, repositories, migrations, `AppDbContext`, `SeedData`
 - **VoxSpend.WebApi**: REST API — controllers, middleware, `Program.cs`. DI registration is split into `Extensions/*Extensions.cs` (`AddVoxSpendDatabase`, `AddVoxSpendRepositories`, `AddVoxSpendApplicationServices`, `AddVoxSpendVoiceServices`, etc.), chained from `Program.cs`
-- **VoxSpend.Tests**: NUnit + Moq + FluentAssertions + AutoFixture + EF Core InMemory. **Not included in `VoxSpend.sln`** — build/test it by project path. Use NUnit attributes (`[Test]`, `[TestCase]`), not xUnit
+- **VoxSpend.Tests**: NUnit + Moq + FluentAssertions + AutoFixture + EF Core InMemory. Part of `VoxSpend.sln`. Use NUnit attributes (`[Test]`, `[TestCase]`), not xUnit
 
 ### Frontend (`voxspend.client/src/`)
 - React 18 + TypeScript + Vite
@@ -51,7 +51,9 @@ dotnet test VoxSpend.Tests                                   # all tests
 dotnet test VoxSpend.Tests --filter "FullyQualifiedName~AuthServiceTests"   # one class
 dotnet test VoxSpend.Tests --filter "Name=MethodName"                      # one test
 ```
-The CI workflow (`.github/workflows/voxspend.yml`) builds/tests/publishes only `VoxSpend.WebApi` and deploys it to Azure Web App, so it does not run `VoxSpend.Tests`.
+Tests tagged `Category=AiEval` call a paid LLM API; exclude them with `--filter "Category!=AiEval"` unless you mean to run the evaluation suite.
+
+The CI workflow (`.github/workflows/voxspend.yml`) runs on pushes to `master` and on pull requests. It builds `VoxSpend.sln`, runs `VoxSpend.Tests` (excluding `AiEval`), and runs `npm ci`, `npm run lint` and `npm run build` in `voxspend.client`. Only a push to `master` deploys `VoxSpend.WebApi` to Azure Web App, and only after both the backend and frontend jobs pass.
 
 For manual end-to-end testing see [TESTING.md](TESTING.md) for detailed instructions on environment setup, running services, and executing test cases (Registration, Login, etc.).
 
