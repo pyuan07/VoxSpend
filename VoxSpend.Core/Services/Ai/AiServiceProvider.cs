@@ -15,7 +15,8 @@ namespace VoxSpend.Core.Services.Ai
         public const string HttpClientName = "AiProviders";
 
         // Model ids look like "gpt-4.1-mini", "deepseek/deepseek-r1:free", "models/gemini-2.5-flash"
-        private static readonly Regex ModelNamePattern = new(@"^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$", RegexOptions.Compiled);
+        private static readonly Regex ModelNamePattern = new(
+            @"^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,127}$", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
         private static readonly Logger Log = LogManager.GetCurrentClassLogger();
 
         private readonly IHttpClientFactory _httpClientFactory;
@@ -64,7 +65,7 @@ namespace VoxSpend.Core.Services.Ai
                 if (!_allowModelOverride)
                     throw new AiProviderUnavailableException(
                         "Choosing the AI model per request is turned off (AiSettings:AllowRequestModelOverride).");
-                if (!ModelNamePattern.IsMatch(requestedModel))
+                if (!IsValidModelName(requestedModel))
                     throw new AiProviderUnavailableException($"'{requestedModel}' is not a valid model name.");
 
                 options = options with { ModelName = requestedModel };
@@ -82,6 +83,18 @@ namespace VoxSpend.Core.Services.Ai
             AiProviders.Gemini => new GeminiService(httpClient, options),
             _ => throw new AiProviderUnavailableException($"Unknown AI provider '{options.Provider}'."),
         };
+
+        private static bool IsValidModelName(string model)
+        {
+            try
+            {
+                return ModelNamePattern.IsMatch(model);
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                return false;
+            }
+        }
 
         private static string? Normalize(string? provider) =>
             string.IsNullOrWhiteSpace(provider) ? null : provider.Trim().ToLowerInvariant();
