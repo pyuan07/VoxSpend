@@ -31,6 +31,39 @@ export interface CategorySummary {
   percentage: number;
 }
 
+export interface ReportMonth {
+  year: number;
+  /** 1-12 */
+  month: number;
+  totalIncome: number;
+  totalExpenses: number;
+  transactionCount: number;
+}
+
+/** Income/expense report; all amounts are in `currency` (the user's default currency). */
+export interface Report {
+  startDate: string;
+  endDate: string;
+  timeZone: string;
+  currency: string;
+  totalIncome: number;
+  totalExpenses: number;
+  netIncome: number;
+  transactionCount: number;
+  months: ReportMonth[];
+  expenseCategories: CategorySummary[];
+}
+
+export interface ReportParams {
+  /** yyyy-MM-dd, inclusive, in the user's local calendar */
+  startDate: string;
+  /** yyyy-MM-dd, inclusive */
+  endDate: string;
+  accountId?: number;
+  /** IANA time zone; defaults to the browser's */
+  timeZone?: string;
+}
+
 export interface ExportParams {
   startDate?: string;
   endDate?: string;
@@ -56,6 +89,19 @@ export const analyticsService = {
     params.append('month', month.toString());
 
     const response = await apiClient.get(`/transactions/analytics/monthly?${params.toString()}`);
+    return response.data;
+  },
+
+  // Get the income/expense report for a period
+  getReport: async ({ startDate, endDate, accountId, timeZone }: ReportParams): Promise<Report> => {
+    const params = new URLSearchParams({
+      startDate,
+      endDate,
+      timeZone: timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+    if (accountId !== undefined) params.append('accountId', accountId.toString());
+
+    const response = await apiClient.get(`/transactions/analytics/report?${params.toString()}`);
     return response.data;
   },
 

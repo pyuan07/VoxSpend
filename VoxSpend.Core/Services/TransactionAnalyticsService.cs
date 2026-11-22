@@ -171,6 +171,144 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         };
     }
 
+    /// <summary>Longest period (in days) a single report may cover.</summary>
+    public const int MaxReportDays = 366 * 5;
+
+    public async Task<ReportDto> GetReportAsync(Guid userId, ReportQuery query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if (query.EndDate < query.StartDate)
+            throw new ArgumentException("End date must not be before start date.", nameof(query));
+        if (query.EndDate.DayNumber - query.StartDate.DayNumber >= MaxReportDays)
+            throw new ArgumentException($"A report can cover at most {MaxReportDays} days.", nameof(query));
+
+        var user = await _userService.GetUserByIdAsync(userId)
+            ?? throw new ArgumentException($"User with ID {userId} not found");
+        var targetCurrency = user.DefaultCurrency.ToString();
+        var timeZone = ResolveTimeZone(query.TimeZoneId);
+
+        // Period boundaries are local midnights in the user's time zone, expressed in UTC
+        // (Npgsql only accepts UTC offsets for timestamptz parameters). The end is exclusive.
+        var from = StartOfDayUtc(query.StartDate, timeZone);
+        var to = StartOfDayUtc(query.EndDate.AddDays(1), timeZone);
+
+        var transactions = _transactionRepository.GetQueryable()
+            .Where(t => t.UserId == userId
+                        && t.TransactionDate >= from
+                        && t.TransactionDate < to
+                        && (t.Type == TransactionType.Expense || t.Type == TransactionType.Income));
+
+        if (query.AccountId is int accountId)
+            transactions = transactions.Where(t => t.AccountId == accountId);
+
+        var rows = await transactions
+            .Select(t => new
+            {
+                t.Amount,
+                t.Currency,
+                t.Type,
+                t.TransactionDate,
+                t.CategoryId,
+                CategoryName = t.Category.Name,
+                CategoryColor = t.Category.Color
+            })
+            .ToListAsync();
+
+        var items = new List<ReportItem>(rows.Count);
+        foreach (var row in rows)
+        {
+            var amount = await ConvertAmountAsync(row.Amount, row.Currency, targetCurrency);
+            var local = TimeZoneInfo.ConvertTime(row.TransactionDate, timeZone);
+            items.Add(new ReportItem(amount, row.Type, local.Year, local.Month, row.CategoryId, row.CategoryName, row.CategoryColor));
+        }
+
+        var totalIncome = items.Where(i => i.Type == TransactionType.Income).Sum(i => i.Amount);
+        var totalExpenses = items.Where(i => i.Type == TransactionType.Expense).Sum(i => i.Amount);
+
+        return new ReportDto
+        {
+            StartDate = query.StartDate,
+            EndDate = query.EndDate,
+            TimeZone = timeZone.Id,
+            Currency = targetCurrency,
+            TotalIncome = totalIncome,
+            TotalExpenses = totalExpenses,
+            NetIncome = totalIncome - totalExpenses,
+            TransactionCount = items.Count,
+            Months = BuildMonths(query.StartDate, query.EndDate, items),
+            ExpenseCategories = BuildExpenseCategories(items, totalExpenses)
+        };
+    }
+
+    private sealed record ReportItem(
+        decimal Amount, TransactionType Type, int Year, int Month, int CategoryId, string CategoryName, string CategoryColor);
+
+    private static List<ReportMonthDto> BuildMonths(DateOnly start, DateOnly end, List<ReportItem> items)
+    {
+        var byMonth = items
+            .GroupBy(i => (i.Year, i.Month))
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var months = new List<ReportMonthDto>();
+        for (var month = new DateOnly(start.Year, start.Month, 1); month <= end; month = month.AddMonths(1))
+        {
+            var monthItems = byMonth.GetValueOrDefault((month.Year, month.Month)) ?? new List<ReportItem>();
+            months.Add(new ReportMonthDto
+            {
+                Year = month.Year,
+                Month = month.Month,
+                TotalIncome = monthItems.Where(i => i.Type == TransactionType.Income).Sum(i => i.Amount),
+                TotalExpenses = monthItems.Where(i => i.Type == TransactionType.Expense).Sum(i => i.Amount),
+                TransactionCount = monthItems.Count
+            });
+        }
+        return months;
+    }
+
+    private static List<CategorySummaryDto> BuildExpenseCategories(List<ReportItem> items, decimal totalExpenses)
+        => items
+            .Where(i => i.Type == TransactionType.Expense)
+            .GroupBy(i => new { i.CategoryId, i.CategoryName, i.CategoryColor })
+            .Select(g =>
+            {
+                var total = g.Sum(i => i.Amount);
+                return new CategorySummaryDto
+                {
+                    CategoryId = g.Key.CategoryId,
+                    CategoryName = g.Key.CategoryName,
+                    CategoryColor = g.Key.CategoryColor,
+                    TotalAmount = total,
+                    TransactionCount = g.Count(),
+                    Percentage = totalExpenses > 0 ? Math.Round(total / totalExpenses * 100, 2) : 0
+                };
+            })
+            .OrderByDescending(c => c.TotalAmount)
+            .ToList();
+
+    private static TimeZoneInfo ResolveTimeZone(string? timeZoneId)
+    {
+        if (string.IsNullOrWhiteSpace(timeZoneId))
+            return TimeZoneInfo.Utc;
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        }
+        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            return TimeZoneInfo.Utc;
+        }
+    }
+
+    /// <summary>
+    /// UTC instant at which <paramref name="date"/> begins in <paramref name="timeZone"/>.
+    /// If local midnight is skipped by a DST change, the standard offset yields the first valid instant of the day.
+    /// </summary>
+    private static DateTimeOffset StartOfDayUtc(DateOnly date, TimeZoneInfo timeZone)
+    {
+        var localMidnight = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        return new DateTimeOffset(localMidnight, timeZone.GetUtcOffset(localMidnight)).ToUniversalTime();
+    }
+
     private async Task<decimal> ConvertAmountAsync(decimal amount, CurrencyCode currency, string targetCurrency)
     {
         if (currency.ToString() == targetCurrency)
