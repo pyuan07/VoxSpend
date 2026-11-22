@@ -13,10 +13,6 @@ namespace VoxSpend.Core.Services
     /// </summary>
     public class TransactionProcessingService : ITransactionProcessingService
     {
-        // Older app builds don't send a time zone. They were built for UTC+8 users, so keep that as the fallback.
-        private static readonly TimeZoneInfo FallbackTimeZone =
-            TimeZoneInfo.CreateCustomTimeZone("UTC+08", TimeSpan.FromHours(8), "UTC+08", "UTC+08");
-
         private static readonly Logger Log = LogManager.GetCurrentClassLogger();
 
         private readonly IAiServiceProvider _aiProvider;
@@ -93,26 +89,10 @@ namespace VoxSpend.Core.Services
                 .Select(c => new CategoryOption(c.Id, c.Name, c.Description, c.Type))
                 .ToList();
 
-            var timeZone = FindTimeZone(timeZoneId);
+            var timeZone = UserTimeZone.Find(timeZoneId);
             var now = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone);
 
             return new ExtractionContext(now, timeZone, user.DefaultCurrency, categories, accounts);
-        }
-
-        private static TimeZoneInfo FindTimeZone(string? timeZoneId)
-        {
-            if (string.IsNullOrWhiteSpace(timeZoneId))
-                return FallbackTimeZone;
-
-            try
-            {
-                return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-            }
-            catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-            {
-                Log.Warn(ex, "Unknown time zone from client, using UTC+8");
-                return FallbackTimeZone;
-            }
         }
     }
 }

@@ -13,6 +13,7 @@ import DashboardPage from "./pages/Dashboard/DashboardPage";
 import ProfilePage from "./pages/Profile/ProfilePage";
 
 import CalendarPage from "./pages/Calendar/CalendarPage";
+import AssistantPage from "./pages/Assistant/AssistantPage";
 import TransactionListPage from "./pages/Transactions/TransactionListPage";
 import TagManagementPage from "./pages/Tags/TagManagementPage";
 import AccountManagementPage from "./pages/Accounts/AccountManagementPage";
@@ -53,6 +54,7 @@ function App() {
           <Route path="/tags" element={<ProtectedRoute><ErrorBoundary><TagManagementPage /></ErrorBoundary></ProtectedRoute>} />
 
           <Route path="/calendar" element={<ProtectedRoute><ErrorBoundary><CalendarPage /></ErrorBoundary></ProtectedRoute>} />
+          <Route path="/assistant" element={<ProtectedRoute><ErrorBoundary><AssistantPage /></ErrorBoundary></ProtectedRoute>} />
 
           {/* Catch-all */}
           <Route path="*" element={<ProtectedRoute><Navigate to="/dashboard" replace /></ProtectedRoute>} />
