@@ -1,4 +1,4 @@
-import { LayoutDashboard, CreditCard, CalendarDays, CircleUser, Menu, X, LogOut, Tag, Wallet, ChevronLeft, ChevronRight } from "lucide-react";
+import { LayoutDashboard, CreditCard, CalendarDays, CircleUser, Menu, X, LogOut, Tag, Wallet, PiggyBank, ChevronLeft, ChevronRight } from "lucide-react";
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -21,6 +21,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
     { name: t('dashboard'), href: "/dashboard", icon: LayoutDashboard },
     { name: t('transactions'), href: "/transactions", icon: CreditCard },
     { name: t('accounts'), href: "/accounts", icon: Wallet },
+    { name: t('budgets.title'), href: "/budgets", icon: PiggyBank },
     { name: t('tags'), href: "/tags", icon: Tag },
     { name: t('calendar'), href: "/calendar", icon: CalendarDays },
   ];
