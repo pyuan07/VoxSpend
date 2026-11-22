@@ -5,6 +5,7 @@ import {
   CreateTagRequest, 
   UpdateTagRequest
 } from '../../types';
+import { getErrorStatus } from "@/lib/errors";
 
 class TagService {
   private readonly baseUrl = '/tags';
@@ -41,8 +42,8 @@ class TagService {
     try {
       const response = await apiClient.get<Tag>(`${this.baseUrl}/${id}`);
       return response.data || null;
-    } catch (error: any) {
-      if (error.response?.status === 404) {
+    } catch (error: unknown) {
+      if (getErrorStatus(error) === 404) {
         return null;
       }
       throw error;

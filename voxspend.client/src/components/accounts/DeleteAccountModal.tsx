@@ -19,6 +19,7 @@ import {
 } from '../ui';
 import { AlertTriangle, RefreshCw, Info } from 'lucide-react';
 import { formatCurrency } from '../../lib/formatters';
+import { CurrencyCode } from "@/types/currency";
 import { useAccountStore } from '../../stores/accountStore';
 import currencyService from '../../services/api/currencyService';
 import { useToast } from '../ui';
@@ -143,7 +144,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
           description: t('ratesAlreadyCurrent', 'Exchange rates are already current'),
         });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error updating exchange rates:', error);
       toast({
         title: t('warning', 'Warning'),
@@ -183,7 +184,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
               <AlertTriangle className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
               <div className="space-y-2">
                 <p><strong>{t('accountToDelete', 'Account to delete')}:</strong> {account.name}</p>
-                <p><strong>{t('currentBalance', 'Current balance')}:</strong> {formatCurrency(account.balance, account.currency as any)}</p>
+                <p><strong>{t('currentBalance', 'Current balance')}:</strong> {formatCurrency(account.balance, account.currency as CurrencyCode)}</p>
                 <p className="text-sm text-muted-foreground">
                   {t('transferWarning', 'All transactions and the account balance will be transferred to the selected account.')}
                 </p>
@@ -218,7 +219,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
                           <div className="flex items-center gap-2 ml-2">
                             <span className="text-xs text-muted-foreground">{acc.currency}</span>
                             <span className="text-sm text-muted-foreground">
-                              {formatCurrency(acc.balance, acc.currency as any)}
+                              {formatCurrency(acc.balance, acc.currency as CurrencyCode)}
                             </span>
                           </div>
                         </div>
@@ -311,14 +312,14 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
                     <div className="flex justify-between">
                       <span>{t('originalBalance', 'Original balance')}:</span>
                       <span className="font-medium">
-                        {formatCurrency(account.balance, account.currency as any)}
+                        {formatCurrency(account.balance, account.currency as CurrencyCode)}
                       </span>
                     </div>
                     
                     <div className="flex justify-between">
                       <span>{t('convertedBalance', 'Converted balance')}:</span>
                       <span className="font-medium">
-                        {formatCurrency(convertedBalance, targetAccount.currency as any)}
+                        {formatCurrency(convertedBalance, targetAccount.currency as CurrencyCode)}
                       </span>
                     </div>
 

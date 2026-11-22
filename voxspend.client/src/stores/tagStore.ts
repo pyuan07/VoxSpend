@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { Tag, TagSuggestion, CreateTagRequest, UpdateTagRequest } from '../types';
 import tagService from '../services/api/tagService';
+import { getErrorMessage } from "@/lib/errors";
 
 interface TagState {
   // State
@@ -38,10 +39,10 @@ export const useTagStore = create<TagState>()(
           set({ isLoading: true, error: null });
           const tags = await tagService.getTags();
           set({ tags, isLoading: false });
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Failed to fetch tags:', error);
           set({ 
-            error: error.message || 'Failed to fetch tags', 
+            error: getErrorMessage(error, 'Failed to fetch tags'), 
             isLoading: false 
           });
         }
@@ -54,9 +55,9 @@ export const useTagStore = create<TagState>()(
           const suggestions = await tagService.getTagSuggestions(searchTerm, limit);
           set({ suggestions });
           return suggestions;
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Failed to fetch tag suggestions:', error);
-          set({ error: error.message || 'Failed to fetch tag suggestions' });
+          set({ error: getErrorMessage(error, 'Failed to fetch tag suggestions') });
           return [];
         }
       },
@@ -85,10 +86,10 @@ export const useTagStore = create<TagState>()(
           
           set({ isLoading: false });
           return result;
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Failed to create tag:', error);
           set({ 
-            error: error.message || 'Failed to create tag', 
+            error: getErrorMessage(error, 'Failed to create tag'), 
             isLoading: false 
           });
           throw error;
@@ -113,10 +114,10 @@ export const useTagStore = create<TagState>()(
           
           set({ isLoading: false });
           return result;
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Failed to update tag:', error);
           set({ 
-            error: error.message || 'Failed to update tag', 
+            error: getErrorMessage(error, 'Failed to update tag'), 
             isLoading: false 
           });
           throw error;
@@ -135,10 +136,10 @@ export const useTagStore = create<TagState>()(
             tags: tags.filter(tag => tag.id !== id),
             isLoading: false 
           });
-        } catch (error: any) {
+        } catch (error: unknown) {
           console.error('Failed to delete tag:', error);
           set({ 
-            error: error.message || 'Failed to delete tag', 
+            error: getErrorMessage(error, 'Failed to delete tag'), 
             isLoading: false 
           });
           throw error;

@@ -17,7 +17,7 @@ export function cn(...inputs: ClassValue[]): string {
  * @param ms - The number of milliseconds to delay
  * @returns Debounced function
  */
-export function debounce<T extends (...args: any[]) => any>(
+export function debounce<T extends (...args: never[]) => unknown>(
   fn: T,
   ms = 300
 ): (...args: Parameters<T>) => void {
