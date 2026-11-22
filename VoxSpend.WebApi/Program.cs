@@ -19,6 +19,7 @@ try
     var builder = WebApplication.CreateBuilder(args);
 
     builder.Host.UseNLog();
+    builder.AddVoxSpendMonitoring();
 
     // Configure FFMpegCore binary location from appsettings if provided.
     // If empty or absent, FFMpegCore defaults to searching the system PATH.
@@ -147,6 +148,7 @@ try
     app.UseCors("AllowVoxSpendClient");
     app.UseRateLimiter();
     app.UseAuthentication();
+    app.UseVoxSpendMonitoring(app.Configuration);
     app.UseAuthorization();
     app.MapControllers();
     app.MapFallbackToFile("/index.html");
