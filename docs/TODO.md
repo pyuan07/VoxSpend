@@ -31,13 +31,22 @@
 - [ ] 前端显示 `confidence`（不确定的项目高亮），并入第 3 项一起做。
 - [ ] 评估报告加上 token 用量 / 成本。
 
-## 2. 多 AI 来源
+## 2. 多 AI 来源  ← **代码完成（PR 待合并）**
 
-- [ ] `IAiService` 改成可按配置 / 按请求切换（参考语音的 `IVoiceServiceProvider`）。
-- [ ] 支持 Gemini、OpenAI、Anthropic 的正式 API，或直接通过 OpenRouter 选模型。
-- [ ] 注意：Google Antigravity / Codex / Claude Code 是个人开发订阅，**不能用来给 App 用户提供服务**（违反条款，有封号风险）。
-      顶多做一个只在本机开发时用的模式。
-- [ ] 默认模型 `deepseek/deepseek-r1:free` 是免费额度，速度和稳定性不适合正式环境。用评估集挑一个又快又准的。
+- [x] `IAiServiceProvider`（`VoxSpend.Core/Services/Ai/AiServiceProvider.cs`）：`AiSettings:DefaultProvider` 选默认，
+      `voice-to-transaction`（query `aiProvider`）和 `text-to-transaction`（body `aiProvider`）可按请求切换；
+      `GET /voice/ai-providers` 列出已配置的来源。没配 key 的来源不能选（返回 400，启动时不会崩）。
+- [x] 正式 API：OpenAI（`AiSettings:OpenAI`）、Anthropic（`AiSettings:Anthropic`）、Gemini（`AiSettings:Gemini`），
+      加上 OpenRouter（任何模型名）。key 只从配置 / 环境变量读（如 `AiSettings__Anthropic__ApiKey`）。
+      prompt、JSON 解析和重试共用一套（`BaseAiService` + `TransactionExtractor`）。
+- [x] 按请求换模型（`aiModel`）默认关闭，`AiSettings:AllowRequestModelOverride=true` 才开（避免用户自选贵模型）。
+- [x] 评估集可选来源：`$env:AI_EVAL_PROVIDER="anthropic"; $env:ANTHROPIC_API_KEY="..."; $env:AI_EVAL_MODEL="..."`。
+- [x] 删除没用的 DeepSeek / GitHubDeepSeek 服务、`IOpenRouterService` 和 OpenRouter 里没用的串流 / 工具 / 图片代码，
+      以及 `Azure.AI.Inference` 套件。
+- 不做：用 Google Antigravity / Codex / Claude Code 个人开发订阅给 App 用户提供服务（违反条款，有封号风险）。
+- [ ] 默认模型 `deepseek/deepseek-r1:free` 是免费额度，速度和稳定性不适合正式环境。用评估集比较各来源 / 模型，挑一个又快又准的，
+      再改 `AiSettings:DefaultProvider` 和 `ModelName`（代码里的默认模型名也要用真实 API 确认一次）。
+- [ ] 前端还没有选来源的 UI（目前只能通过 API 参数选）。
 
 ## 3. 新增交易体验（UI/UX）  ← **代码完成，未在浏览器实测（未 commit）**
 

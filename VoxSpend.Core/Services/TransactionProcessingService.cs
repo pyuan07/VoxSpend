@@ -2,6 +2,7 @@ using NLog;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Interfaces.Voices;
 using VoxSpend.Core.Services.TransactionExtraction;
 
@@ -18,20 +19,20 @@ namespace VoxSpend.Core.Services
 
         private static readonly Logger Log = LogManager.GetCurrentClassLogger();
 
-        private readonly TransactionExtractor _extractor;
+        private readonly IAiServiceProvider _aiProvider;
         private readonly IVoiceService _voiceService;
         private readonly IUserService _userService;
         private readonly IAccountService _accountService;
         private readonly ICategoryService _categoryService;
 
         public TransactionProcessingService(
-            TransactionExtractor extractor,
+            IAiServiceProvider aiProvider,
             IVoiceService voiceService,
             IUserService userService,
             IAccountService accountService,
             ICategoryService categoryService)
         {
-            _extractor = extractor;
+            _aiProvider = aiProvider;
             _voiceService = voiceService;
             _userService = userService;
             _accountService = accountService;
@@ -39,15 +40,18 @@ namespace VoxSpend.Core.Services
         }
 
         public async Task<IReadOnlyList<CreateTransactionDto>> ExtractFromSpeechAsync(
-            Stream audio, Guid userId, string? language = null, string? timeZoneId = null)
+            Stream audio, Guid userId, string? language = null, string? timeZoneId = null, AiSelection? ai = null)
         {
+            // Pick the AI first so a bad provider choice fails before we pay for transcription
+            var extractor = CreateExtractor(ai);
+
             var transcript = await _voiceService.ConvertSpeechToTextAsync(audio, language);
             Log.Debug("Transcript: {Transcript}", transcript);
 
             if (string.IsNullOrWhiteSpace(transcript) || transcript.Contains("No speech detected in the audio."))
                 throw new InvalidOperationException("Speech not detected");
 
-            var transactions = await ExtractFromTextAsync(transcript, userId, timeZoneId);
+            var transactions = await ExtractAsync(extractor, transcript, userId, timeZoneId);
             foreach (var transaction in transactions)
             {
                 transaction.OriginalVoiceText = transcript;
@@ -56,13 +60,22 @@ namespace VoxSpend.Core.Services
         }
 
         public async Task<IReadOnlyList<CreateTransactionDto>> ExtractFromTextAsync(
-            string note, Guid userId, string? timeZoneId = null)
+            string note, Guid userId, string? timeZoneId = null, AiSelection? ai = null)
         {
             if (string.IsNullOrWhiteSpace(note))
                 throw new ArgumentException("Text cannot be empty", nameof(note));
 
+            return await ExtractAsync(CreateExtractor(ai), note, userId, timeZoneId);
+        }
+
+        private TransactionExtractor CreateExtractor(AiSelection? ai) =>
+            new(_aiProvider.Get(ai?.Provider, ai?.Model));
+
+        private async Task<IReadOnlyList<CreateTransactionDto>> ExtractAsync(
+            TransactionExtractor extractor, string note, Guid userId, string? timeZoneId)
+        {
             var context = await BuildContextAsync(userId, timeZoneId);
-            return await _extractor.ExtractAsync(note, context);
+            return await extractor.ExtractAsync(note, context);
         }
 
         private async Task<ExtractionContext> BuildContextAsync(Guid userId, string? timeZoneId)
