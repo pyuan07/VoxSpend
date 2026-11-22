@@ -1,93 +1,245 @@
-/**
- * Recurring Transactions Page
- * Main page for viewing and managing recurring transactions
- */
-
-import React from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { RecurringTransactionsList } from '../../components/recurring-transactions';
-import { Card, CardContent } from '../../components/ui/card';
+import { useSearchParams } from 'react-router-dom';
+import { AlertCircle, Plus, Repeat, RefreshCw } from 'lucide-react';
+import MainLayout from '../../components/layout/MainLayout';
+import { PageHeader } from '../../components/ui/page-header';
 import { Button } from '../../components/ui/button';
-import { Calendar, Info, Clock } from 'lucide-react';
-import { PageWrapper } from '../../components/common';
-import { PageHeader } from "@/components/ui/page-header";
+import { Card, CardContent } from '../../components/ui/card';
+import { LoadingState } from '../../components/ui/loading-state';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs';
+import { RecurringRuleCard } from '../../components/recurring-transactions/RecurringRuleCard';
+import { RecurringRuleDialog, type RecurringRuleSubmit } from '../../components/recurring-transactions/RecurringRuleDialog';
+import { PendingApprovalList } from '../../components/recurring-transactions/PendingApprovalList';
+import { errorMessage } from '../../components/recurring-transactions/recurringFormat';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+import { useRecurringTransactionStore } from '../../stores/recurringTransactionStore';
+import { useToast } from '../../hooks/use-toast';
+import { RecurringTransaction, RecurringTransactionExecution, RejectExecutionRequest } from '../../types';
 
-const RecurringTransactionsPage: React.FC = () => {
+type Tab = 'rules' | 'pending';
+
+const ignore = () => undefined;
+
+const RecurringTransactionsPage = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab: Tab = searchParams.get('tab') === 'pending' ? 'pending' : 'rules';
 
-  const tabs = [
-    {
-      id: 'list',
-      name: t('recurring_transactions'),
-      icon: Calendar,
-      path: '/recurring-transactions',
-    },
-    {
-      id: 'pending',
-      name: t('pending_approvals'),
-      icon: Clock,
-      path: '/recurring-transactions/pending-approvals',
-    },
-  ];
+  const { rules, pending, isLoading, loadError, load, create, update, remove, pause, resume, approve, reject } =
+    useRecurringTransactionStore();
 
-  const isActiveTab = (path: string) => location.pathname === path;
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editing, setEditing] = useState<RecurringTransaction | null>(null);
+  const [deleting, setDeleting] = useState<RecurringTransaction | null>(null);
+  const [busyRuleId, setBusyRuleId] = useState<number | null>(null);
+  const [busyExecutionId, setBusyExecutionId] = useState<number | null>(null);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const showError = (error: unknown) =>
+    toast({ title: t('recurring.errorTitle'), description: errorMessage(error), variant: 'destructive' });
+
+  /** Runs an action on one rule and toasts the result. Rethrows so a dialog can stay open. */
+  const runOnRule = async (id: number, action: () => Promise<void>, successKey: string) => {
+    setBusyRuleId(id);
+    try {
+      await action();
+      toast({ title: t(successKey) });
+    } catch (error) {
+      showError(error);
+      throw error;
+    } finally {
+      setBusyRuleId(null);
+    }
+  };
+
+  const openCreate = () => {
+    setEditing(null);
+    setEditorOpen(true);
+  };
+
+  const openEdit = (rule: RecurringTransaction) => {
+    setEditing(rule);
+    setEditorOpen(true);
+  };
+
+  const handleSubmit = async (request: RecurringRuleSubmit) => {
+    try {
+      if (request.mode === 'create') {
+        await create(request.data);
+        toast({ title: t('recurring.toast.created') });
+      } else {
+        await update(request.id, request.data);
+        toast({ title: t('recurring.toast.updated') });
+      }
+    } catch (error) {
+      showError(error);
+      throw error;
+    }
+  };
+
+  const confirmDelete = () => {
+    if (!deleting) return;
+    const rule = deleting;
+    runOnRule(rule.id, () => remove(rule.id), 'recurring.toast.deleted')
+      .then(() => setDeleting(null))
+      .catch(ignore);
+  };
+
+  const handleApprove = async (execution: RecurringTransactionExecution) => {
+    setBusyExecutionId(execution.id);
+    try {
+      await approve(execution.id);
+      toast({ title: t('recurring.toast.approved') });
+    } catch (error) {
+      showError(error);
+    } finally {
+      setBusyExecutionId(null);
+    }
+  };
+
+  const handleReject = async (execution: RecurringTransactionExecution, data: RejectExecutionRequest) => {
+    setBusyExecutionId(execution.id);
+    try {
+      await reject(execution.id, data);
+      toast({ title: t('recurring.toast.skipped') });
+    } catch (error) {
+      showError(error);
+      throw error;
+    } finally {
+      setBusyExecutionId(null);
+    }
+  };
+
+  const renderRules = () => {
+    if (rules.length === 0) {
+      return (
+        <Card>
+          <CardContent className="flex flex-col items-center px-6 py-12 text-center">
+            <Repeat className="mb-3 h-10 w-10 text-muted-foreground" aria-hidden />
+            <p className="font-medium text-foreground">{t('recurring.empty.title')}</p>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">{t('recurring.empty.description')}</p>
+            <Button className="mt-6" onClick={openCreate}>
+              <Plus className="mr-1.5 h-4 w-4" />
+              {t('recurring.add')}
+            </Button>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    return (
+      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        {rules.map((rule) => (
+          <li key={rule.id}>
+            <RecurringRuleCard
+              rule={rule}
+              busy={busyRuleId === rule.id}
+              onEdit={openEdit}
+              onPause={(target) => runOnRule(target.id, () => pause(target.id), 'recurring.toast.paused').catch(ignore)}
+              onResume={(target) => runOnRule(target.id, () => resume(target.id), 'recurring.toast.resumed').catch(ignore)}
+              onDelete={setDeleting}
+            />
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  const renderBody = () => {
+    if (isLoading) {
+      return <LoadingState message={t('recurring.loading')} />;
+    }
+
+    if (loadError) {
+      return (
+        <Card>
+          <CardContent className="flex flex-col items-center px-6 py-12 text-center">
+            <AlertCircle className="mb-3 h-10 w-10 text-destructive" aria-hidden />
+            <p className="font-medium text-foreground">{t('recurring.loadErrorTitle')}</p>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">{loadError}</p>
+            <Button variant="outline" className="mt-6" onClick={() => load()}>
+              <RefreshCw className="mr-1.5 h-4 w-4" />
+              {t('recurring.retry')}
+            </Button>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    return (
+      <Tabs
+        value={tab}
+        onValueChange={(value) => setSearchParams(value === 'pending' ? { tab: 'pending' } : {}, { replace: true })}
+      >
+        <TabsList className="mb-4 grid w-full grid-cols-2 sm:inline-flex sm:w-auto">
+          <TabsTrigger value="rules">{t('recurring.tabs.rules')}</TabsTrigger>
+          <TabsTrigger value="pending" className="gap-1.5">
+            {t('recurring.tabs.pending')}
+            {pending.length > 0 && (
+              <span className="rounded-full bg-primary px-1.5 text-xs leading-5 text-primary-foreground">
+                {pending.length}
+              </span>
+            )}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="rules">{renderRules()}</TabsContent>
+        <TabsContent value="pending">
+          <PendingApprovalList
+            executions={pending}
+            busyId={busyExecutionId}
+            onApprove={handleApprove}
+            onReject={handleReject}
+          />
+        </TabsContent>
+      </Tabs>
+    );
+  };
 
   return (
-    <PageWrapper>
-      <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
-        <PageHeader title={t('recurring_transactions')} description={t('manage_recurring_transactions')} className="mb-0" />
+    <MainLayout>
+      <div className="mx-auto max-w-5xl">
+        <PageHeader
+          title={t('recurring.title')}
+          description={t('recurring.description')}
+          actions={
+            <Button onClick={openCreate} disabled={isLoading || Boolean(loadError)}>
+              <Plus className="mr-1.5 h-4 w-4" />
+              {t('recurring.add')}
+            </Button>
+          }
+        />
 
-        {/* Tab Navigation - Mobile responsive */}
-        <Card>
-          <CardContent className="p-0">
-            <div className="flex border-b border-border">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                return (
-                  <Button
-                    key={tab.id}
-                    variant="ghost"
-                    className={`flex-1 rounded-none border-b-2 px-2 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm ${
-                      isActiveTab(tab.path)
-                        ? 'border-primary text-primary bg-primary/10'
-                        : 'border-transparent text-muted-foreground hover:text-foreground hover:border-input'
-                    }`}
-                    onClick={() => navigate(tab.path)}
-                  >
-                    <Icon className="w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2" />
-                    <span className="hidden sm:inline">{tab.name}</span>
-                    <span className="sm:hidden">{tab.id === 'list' ? 'List' : 'Pending'}</span>
-                  </Button>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Info Card - Mobile responsive */}
-        <Card className="bg-primary/10 border-primary/30">
-          <CardContent className="p-3 sm:p-4">
-            <div className="flex items-start space-x-2 sm:space-x-3">
-              <Info className="w-4 h-4 sm:w-5 sm:h-5 text-primary mt-0.5 flex-shrink-0" />
-              <div>
-                <h3 className="font-medium text-primary mb-1 text-sm sm:text-base">
-                  {t('recurring_info_title')}
-                </h3>
-                <p className="text-xs sm:text-sm text-primary">
-                  {t('recurring_info_description')}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Recurring Transactions List */}
-        <RecurringTransactionsList />
+        {renderBody()}
       </div>
-    </PageWrapper>
+
+      <RecurringRuleDialog open={editorOpen} rule={editing} onOpenChange={setEditorOpen} onSubmit={handleSubmit} />
+
+      <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('recurring.deleteDialog.title')}</DialogTitle>
+            <DialogDescription>{t('recurring.deleteDialog.body', { name: deleting?.name ?? '' })}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setDeleting(null)}>
+              {t('recurring.form.cancel')}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deleting !== null && busyRuleId === deleting.id}
+              onClick={confirmDelete}
+            >
+              {t('recurring.deleteDialog.confirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </MainLayout>
   );
 };
 

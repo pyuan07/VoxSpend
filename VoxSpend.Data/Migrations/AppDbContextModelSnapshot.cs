@@ -655,6 +655,13 @@ namespace VoxSpend.Data.Migrations
                         .HasColumnType("text")
                         .HasDefaultValue("Active");
 
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasDefaultValue("UTC");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("text");
@@ -750,7 +757,8 @@ namespace VoxSpend.Data.Migrations
 
                     b.HasIndex("TransactionId");
 
-                    b.HasIndex("RecurringTransactionId", "ScheduledDate");
+                    b.HasIndex("RecurringTransactionId", "ScheduledDate")
+                        .IsUnique();
 
                     b.HasIndex("RecurringTransactionId", "Status");
 

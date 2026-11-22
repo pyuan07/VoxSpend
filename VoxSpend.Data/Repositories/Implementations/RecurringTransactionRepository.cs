@@ -120,6 +120,14 @@ public class RecurringTransactionRepository : Repository<RecurringTransaction>, 
             .ToListAsync();
     }
 
+    public async Task<RecurringTransaction?> GetByIdForUserAsync(long id, Guid userId)
+    {
+        return await _dbSet
+            .Include(rt => rt.Category)
+            .Include(rt => rt.Account)
+            .FirstOrDefaultAsync(rt => rt.Id == id && rt.UserId == userId);
+    }
+
     public async Task<int> GetActiveCountAsync(Guid userId)
     {
         return await _dbSet

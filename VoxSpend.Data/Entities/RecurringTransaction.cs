@@ -61,6 +61,14 @@ public class RecurringTransaction
     /// </summary>
     public DateTimeOffset? EndDate { get; set; }
 
+    /// <summary>
+    /// IANA time zone the schedule runs in (e.g. "Asia/Kuala_Lumpur"). Occurrences fall
+    /// on local calendar days in this zone, so "the 31st" means the user's 31st.
+    /// </summary>
+    [Required]
+    [StringLength(64)]
+    public string TimeZoneId { get; set; } = "UTC";
+
     // Execution Configuration
     [Required]
     public bool RequiresApproval { get; set; } = true;

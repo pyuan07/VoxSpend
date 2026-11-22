@@ -7,15 +7,17 @@ using VoxSpend.Core.Interfaces;
 namespace VoxSpend.Core.Services;
 
 /// <summary>
-/// Background service for processing recurring transactions automatically
+/// Periodically generates due recurring transactions. Safe to run on several instances at once:
+/// <see cref="RecurringTransactionService"/> never generates the same occurrence twice.
 /// </summary>
 public class RecurringTransactionBackgroundService : BackgroundService
 {
+    private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(30);
+
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<RecurringTransactionBackgroundService> _logger;
-    private readonly IConfiguration _configuration;
     private readonly TimeSpan _checkInterval;
-    private int _consecutiveFailures = 0;
+    private int _consecutiveFailures;
 
     public RecurringTransactionBackgroundService(
         IServiceProvider serviceProvider,
@@ -24,110 +26,47 @@ public class RecurringTransactionBackgroundService : BackgroundService
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
-        _configuration = configuration;
 
-        // Get check interval from configuration (default: 15 minutes for better responsiveness)
-        var intervalMinutes = _configuration.GetValue<double>("RecurringTransactions:CheckIntervalMinutes", 15.0);
-        _checkInterval = TimeSpan.FromMinutes(intervalMinutes);
-
-        _logger.LogInformation("Recurring transaction background service initialized with {IntervalMinutes} minute check interval", intervalMinutes);
+        var intervalMinutes = configuration.GetValue("RecurringTransactions:CheckIntervalMinutes", 15.0);
+        _checkInterval = TimeSpan.FromMinutes(Math.Max(1.0, intervalMinutes));
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("Recurring transaction background service starting");
+        _logger.LogInformation("Recurring transaction background service starting (interval {Interval})", _checkInterval);
 
-        // Wait briefly on startup to let the application fully initialize
-        await Task.Delay(TimeSpan.FromMinutes(0.5), stoppingToken);
-
-        while (!stoppingToken.IsCancellationRequested)
+        try
         {
-            try
+            // Let the application (and migrations) finish starting first.
+            await Task.Delay(StartupDelay, stoppingToken);
+
+            while (!stoppingToken.IsCancellationRequested)
             {
-                await ProcessRecurringTransactionsAsync(stoppingToken);
-                
-                // Wait for the next check interval
-                await Task.Delay(_checkInterval, stoppingToken);
-            }
-            catch (OperationCanceledException)
-            {
-                // Expected when shutting down
-                break;
-            }
-            catch (Exception ex)
-            {
-                _consecutiveFailures++;
-                _logger.LogError(ex, "Error in recurring transaction background service (failure #{ConsecutiveFailures})", _consecutiveFailures);
-                
-                // Simpler backoff: 2min, 5min, then back to normal interval
-                var backoffMinutes = _consecutiveFailures == 1 ? 2 : 5;
-                var delay = TimeSpan.FromMinutes(backoffMinutes);
-                
-                _logger.LogInformation("Backing off for {BackoffMinutes} minutes due to consecutive failures", backoffMinutes);
+                var delay = _checkInterval;
+                try
+                {
+                    using var scope = _serviceProvider.CreateScope();
+                    var service = scope.ServiceProvider.GetRequiredService<IRecurringTransactionService>();
+                    await service.ProcessDueRecurringTransactionsAsync(stoppingToken);
+                    _consecutiveFailures = 0;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _consecutiveFailures++;
+                    _logger.LogError(ex, "Recurring transaction processing failed (failure #{Failures})", _consecutiveFailures);
+                    // Back off a little, but never longer than the normal interval.
+                    var backoff = TimeSpan.FromMinutes(_consecutiveFailures == 1 ? 2 : 5);
+                    delay = backoff < _checkInterval ? backoff : _checkInterval;
+                }
+
                 await Task.Delay(delay, stoppingToken);
             }
         }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Normal shutdown.
+        }
 
         _logger.LogInformation("Recurring transaction background service stopping");
-    }
-
-    private async Task ProcessRecurringTransactionsAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            using var scope = _serviceProvider.CreateScope();
-            var recurringTransactionService = scope.ServiceProvider.GetRequiredService<IRecurringTransactionService>();
-
-            _logger.LogDebug("Starting recurring transaction processing cycle");
-
-            // Process due recurring transactions
-            await ProcessDueTransactionsAsync(recurringTransactionService, cancellationToken);
-
-            // Calculate next execution dates for active recurring transactions
-            await CalculateNextExecutionDatesAsync(recurringTransactionService, cancellationToken);
-
-            _consecutiveFailures = 0; // Reset failure counter on success
-            _logger.LogDebug("Successfully completed recurring transaction processing cycle");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error processing recurring transactions in background service");
-            throw; // Re-throw to trigger retry logic in ExecuteAsync
-        }
-    }
-
-    private async Task ProcessDueTransactionsAsync(IRecurringTransactionService recurringTransactionService, CancellationToken cancellationToken)
-    {
-        try
-        {
-            _logger.LogDebug("Processing due recurring transactions");
-            await recurringTransactionService.ProcessDueRecurringTransactionsAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error processing due recurring transactions");
-            throw;
-        }
-    }
-
-    private async Task CalculateNextExecutionDatesAsync(IRecurringTransactionService recurringTransactionService, CancellationToken cancellationToken)
-    {
-        try
-        {
-            _logger.LogDebug("Calculating next execution dates");
-            await recurringTransactionService.CalculateNextExecutionDatesAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error calculating next execution dates");
-            throw;
-        }
-    }
-
-
-    public override async Task StopAsync(CancellationToken cancellationToken)
-    {
-        _logger.LogInformation("Recurring transaction background service stop requested");
-        await base.StopAsync(cancellationToken);
     }
 }

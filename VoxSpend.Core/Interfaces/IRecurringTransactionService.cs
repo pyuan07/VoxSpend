@@ -1,13 +1,11 @@
 using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
-using VoxSpend.Data.Entities;
-using VoxSpend.Data.Enums;
-using VoxSpend.Data.Interfaces.Repositories;
 
 namespace VoxSpend.Core.Interfaces;
 
 /// <summary>
-/// Service interface for managing recurring transactions
+/// Service interface for managing recurring transactions. Every user-facing method is scoped
+/// to <c>userId</c>: rules and executions of other users are reported as not found.
 /// </summary>
 public interface IRecurringTransactionService
 {
@@ -17,7 +15,7 @@ public interface IRecurringTransactionService
     Task<RecurringTransactionDto?> GetRecurringTransactionByIdAsync(long id, Guid userId);
 
     /// <summary>
-    /// Get filtered, sorted, and paginated recurring transactions for a user
+    /// Get filtered and paginated recurring transactions for a user
     /// </summary>
     Task<PagedResult<RecurringTransactionDto>> GetUserRecurringTransactionsAsync(Guid userId, RecurringTransactionFilterDto filter);
 
@@ -32,22 +30,22 @@ public interface IRecurringTransactionService
     Task<RecurringTransactionDto> UpdateRecurringTransactionAsync(long id, UpdateRecurringTransactionDto updateDto, Guid userId);
 
     /// <summary>
-    /// Delete a recurring transaction
+    /// Delete a recurring transaction (transactions it already created are kept)
     /// </summary>
     Task<bool> DeleteRecurringTransactionAsync(long id, Guid userId);
 
     /// <summary>
-    /// Pause a recurring transaction
+    /// Pause an active recurring transaction
     /// </summary>
     Task<RecurringTransactionDto> PauseRecurringTransactionAsync(long id, Guid userId);
 
     /// <summary>
-    /// Resume a paused recurring transaction
+    /// Resume a paused recurring transaction; occurrences missed while paused are skipped
     /// </summary>
     Task<RecurringTransactionDto> ResumeRecurringTransactionAsync(long id, Guid userId);
 
     /// <summary>
-    /// Get pending executions requiring approval for a user
+    /// Get occurrences waiting for the user's approval
     /// </summary>
     Task<IEnumerable<RecurringTransactionExecutionDto>> GetPendingExecutionsAsync(Guid userId);
 
@@ -57,37 +55,17 @@ public interface IRecurringTransactionService
     Task<PagedResult<RecurringTransactionExecutionDto>> GetExecutionHistoryAsync(long recurringTransactionId, Guid userId, int pageNumber = 1, int pageSize = 50);
 
     /// <summary>
-    /// Approve a pending execution
+    /// Approve a pending occurrence: records its transaction now
     /// </summary>
     Task<RecurringTransactionExecutionDto> ApproveExecutionAsync(long executionId, ApproveExecutionDto approvalDto, Guid userId);
 
     /// <summary>
-    /// Reject a pending execution
+    /// Skip a pending occurrence, optionally pausing the rule
     /// </summary>
     Task<RecurringTransactionExecutionDto> RejectExecutionAsync(long executionId, RejectExecutionDto rejectionDto, Guid userId);
 
     /// <summary>
-    /// Execute a recurring transaction manually (create actual transaction)
+    /// Generate all due occurrences for all users (called by the background service)
     /// </summary>
-    Task<Transaction> ExecuteRecurringTransactionAsync(long executionId, Guid userId);
-
-    /// <summary>
-    /// Process due recurring transactions (called by background service)
-    /// </summary>
-    Task ProcessDueRecurringTransactionsAsync();
-
-    /// <summary>
-    /// Calculate and update next execution dates for active recurring transactions
-    /// </summary>
-    Task CalculateNextExecutionDatesAsync();
-
-    /// <summary>
-    /// Get upcoming executions for the next N days
-    /// </summary>
-    Task<IEnumerable<RecurringTransactionExecutionDto>> GetUpcomingExecutionsAsync(Guid userId, int daysAhead = 30);
-
-    /// <summary>
-    /// Get execution summary/statistics for a recurring transaction
-    /// </summary>
-    Task<ExecutionSummaryDto> GetExecutionSummaryAsync(long recurringTransactionId, Guid userId);
+    Task ProcessDueRecurringTransactionsAsync(CancellationToken cancellationToken = default);
 }

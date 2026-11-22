@@ -454,50 +454,32 @@ export interface UpdateBalanceRequest {
 }
 
 // ==================== Recurring Transaction Types ====================
-/**
- * Recurrence pattern enum matching RecurrencePattern
- */
-export enum RecurrencePattern {
-  Daily = 1,
-  Weekly = 7,
-  Monthly = 30,
-  Quarterly = 90,
-  Annually = 365,
-}
+/** How often a recurring transaction repeats (RecurrencePattern, serialized by name). */
+export type RecurrencePattern = 'Daily' | 'Weekly' | 'Monthly' | 'Quarterly' | 'Annually';
+
+export const RECURRENCE_PATTERNS: readonly RecurrencePattern[] = [
+  'Daily',
+  'Weekly',
+  'Monthly',
+  'Quarterly',
+  'Annually',
+];
+
+/** RecurringTransactionStatus, serialized by name. */
+export type RecurringTransactionStatus = 'Active' | 'Paused' | 'Expired' | 'Cancelled' | 'Completed';
+
+/** ExecutionStatus, serialized by name. */
+export type ExecutionStatus = 'Pending' | 'Approved' | 'Executed' | 'Cancelled' | 'Failed';
 
 /**
- * Recurring transaction status enum matching RecurringTransactionStatus
- */
-export enum RecurringTransactionStatus {
-  Active = 0,
-  Paused = 1,
-  Expired = 2,
-  Cancelled = 3,
-  Completed = 4,
-}
-
-/**
- * Execution status enum matching ExecutionStatus
- */
-export enum ExecutionStatus {
-  Pending = 0,
-  Approved = 1,
-  Executed = 2,
-  Failed = 3,
-  Cancelled = 4,
-  Skipped = 5,
-}
-
-/**
- * Recurring transaction entity matching RecurringTransactionDto
+ * Recurring transaction rule matching RecurringTransactionDto
  */
 export interface RecurringTransaction {
   id: number;
-  userId: string;
   name: string;
   description: string;
   amount: number;
-  currency: string;
+  currency: CurrencyCodeType;
   type: TransactionType;
   categoryId: number;
   categoryName?: string;
@@ -509,46 +491,25 @@ export interface RecurringTransaction {
   pattern: RecurrencePattern;
   recurrenceInterval: number;
   startDate: string;
-  endDate?: string;
-  maxOccurrences?: number;
+  endDate?: string | null;
+  /** IANA time zone the schedule runs in */
+  timeZoneId: string;
   requiresApproval: boolean;
-  daysBeforeNotification: number;
   status: RecurringTransactionStatus;
-  lastExecutedDate?: string;
-  nextExecutionDate?: string;
+  lastExecutedDate?: string | null;
+  nextExecutionDate?: string | null;
   executionCount: number;
-  notes?: string;
+  notes?: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 /**
- * Create recurring transaction request matching CreateRecurringTransactionDto
+ * Fields shared by create and update requests
  */
-export interface CreateRecurringTransactionRequest {
+interface RecurringTransactionRequestBase {
   name: string;
-  description: string;
-  amount: number;
-  currency: CurrencyCodeType;
-  type: TransactionType;
-  categoryId: number;
-  accountId: number;
-  pattern: RecurrencePattern;
-  recurrenceInterval?: number;
-  startDate: string;
-  endDate?: string;
-  maxOccurrences?: number;
-  requiresApproval?: boolean;
-  daysBeforeNotification?: number;
-  notes?: string;
-}
-
-/**
- * Update recurring transaction request matching UpdateRecurringTransactionDto
- */
-export interface UpdateRecurringTransactionRequest {
-  name: string;
-  description: string;
+  description?: string;
   amount: number;
   currency: CurrencyCodeType;
   type: TransactionType;
@@ -556,48 +517,44 @@ export interface UpdateRecurringTransactionRequest {
   accountId: number;
   pattern: RecurrencePattern;
   recurrenceInterval: number;
-  endDate?: string;
-  maxOccurrences?: number;
+  /** ISO date-time with the user's offset; the end day is inclusive */
+  endDate?: string | null;
+  /** IANA time zone of the browser, e.g. "Asia/Kuala_Lumpur" */
+  timeZoneId: string;
   requiresApproval: boolean;
-  daysBeforeNotification: number;
-  status: RecurringTransactionStatus;
   notes?: string;
 }
 
 /**
- * Recurring transaction filter matching RecurringTransactionFilterDto
+ * Create recurring transaction request matching CreateRecurringTransactionDto
  */
-export interface RecurringTransactionFilter {
-  status?: RecurringTransactionStatus;
-  type?: TransactionType;
-  categoryId?: number;
-  accountId?: number;
-  pattern?: RecurrencePattern;
-  startDate?: string;
-  endDate?: string;
-  pageNumber?: number;
-  pageSize?: number;
-  searchTerm?: string;
+export interface CreateRecurringTransactionRequest extends RecurringTransactionRequestBase {
+  /** ISO date-time of local midnight on the first day, with the user's offset */
+  startDate: string;
+  isEnabled: boolean;
 }
 
 /**
- * Recurring transaction execution entity matching RecurringTransactionExecutionDto
+ * Update recurring transaction request matching UpdateRecurringTransactionDto
+ */
+export type UpdateRecurringTransactionRequest = RecurringTransactionRequestBase;
+
+/**
+ * Recurring transaction execution (one occurrence) matching RecurringTransactionExecutionDto
  */
 export interface RecurringTransactionExecution {
   id: number;
   recurringTransactionId: number;
-  transactionId?: number;
+  transactionId?: number | null;
   scheduledDate: string;
-  executedDate?: string;
+  executedDate?: string | null;
   status: ExecutionStatus;
-  executedAmount?: number;
-  notes?: string;
-  statusReason?: string;
-  processedByUserId?: string;
+  executedAmount?: number | null;
+  notes?: string | null;
+  statusReason?: string | null;
   createdAt: string;
   updatedAt: string;
   recurringTransaction?: RecurringTransaction;
-  transaction?: Transaction;
 }
 
 /**
@@ -606,7 +563,6 @@ export interface RecurringTransactionExecution {
 export interface ApproveExecutionRequest {
   modifiedAmount?: number;
   notes?: string;
-  executeImmediately?: boolean;
 }
 
 /**
@@ -615,21 +571,5 @@ export interface ApproveExecutionRequest {
 export interface RejectExecutionRequest {
   reason: string;
   pauseRecurringTransaction?: boolean;
-}
-
-
-/**
- * Execution summary matching ExecutionSummaryDto
- */
-export interface ExecutionSummary {
-  recurringTransactionId: number;
-  totalExecutions: number;
-  successfulExecutions: number;
-  failedExecutions: number;
-  pendingExecutions: number;
-  totalAmount: number;
-  averageAmount: number;
-  nextScheduledDate?: string;
-  lastExecutionDate?: string;
 }
 
