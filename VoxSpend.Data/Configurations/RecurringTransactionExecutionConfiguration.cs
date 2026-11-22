@@ -62,6 +62,9 @@ public class RecurringTransactionExecutionConfiguration : IEntityTypeConfigurati
         builder.HasIndex(e => e.ExecutedDate);
         builder.HasIndex(e => new { e.RecurringTransactionId, e.Status });
         builder.HasIndex(e => new { e.Status, e.ScheduledDate });
-        builder.HasIndex(e => new { e.RecurringTransactionId, e.ScheduledDate });
+        // One execution per occurrence: the generator relies on this to stay idempotent
+        // across restarts and when several API instances run it at the same time.
+        builder.HasIndex(e => new { e.RecurringTransactionId, e.ScheduledDate })
+            .IsUnique();
     }
 }

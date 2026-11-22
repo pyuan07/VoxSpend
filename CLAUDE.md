@@ -86,7 +86,7 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 - OAuth supported for Google and Microsoft via `OAuthServiceFactory` / `IOAuthService`
 
 ### Feature Flags
-`FeatureFlags:EnableRecurringTransactions` (default: `false`) gates recurring transaction repositories, services, and background service registration in `Extensions/RepositoryExtensions.cs` and `Extensions/ApplicationServicesExtensions.cs`. Check this flag before adding code that depends on these services.
+`FeatureFlags:EnableRecurringTransactions` (code default: `false`; `true` in `appsettings.json` and `appsettings.Development.json`) gates recurring transaction repositories, services, and background service registration in `Extensions/RepositoryExtensions.cs` and `Extensions/ApplicationServicesExtensions.cs`. When it is off, `RecurringTransactionsController` returns 404 (`Filters/RecurringTransactionsFeatureAttribute.cs`). Check this flag before adding code that depends on these services. Schedules are computed by `Core/Services/RecurringTransactions/RecurrenceSchedule.cs` in each rule's own IANA time zone (`TimeZoneId`); the generator relies on the unique index on executions (`RecurringTransactionId`, `ScheduledDate`) to stay idempotent.
 
 ### Database Startup Behavior
 `DatabaseSettings:AutoMigrate` (default: `false`) controls whether `Program.cs` calls `MigrateAsync()` on startup. When disabled (production default), the app validates connection and warns about pending migrations. `SeedData.SeedDemoDataAsync` runs on every startup regardless.
@@ -105,7 +105,7 @@ Key `appsettings.json` sections:
 | `VoiceSettings:DefaultProvider` | `"azure"` (current default), `"deepgram"`, or `"vosk"` |
 | `DeepgramSettings` | ApiKey, Endpoint, Model |
 | `Authentication:Google/Microsoft` | OAuth ClientId/ClientSecret |
-| `FeatureFlags:EnableRecurringTransactions` | Boolean gate for recurring transactions |
+| `FeatureFlags:EnableRecurringTransactions` | Boolean gate for recurring transactions (on in `appsettings.json`) |
 | `DatabaseSettings:AutoMigrate` | Boolean — auto-apply EF migrations on startup |
 | `ExchangeRates` | Update interval and supported currencies |
 | `RateLimiting` | Per-policy rate limit configuration |

@@ -23,30 +23,6 @@ public class RecurringTransactionExecutionMappingProfile : BaseMappingProfile
             .ForMember(dest => dest.Transaction, opt =>
                 opt.MapFrom(src => src.Transaction));
 
-        // Lightweight mapping without navigation properties (for performance)
-        CreateMap<RecurringTransactionExecution, RecurringTransactionExecutionDto>()
-            .ForMember(dest => dest.RecurringTransaction, opt => opt.Ignore())
-            .ForMember(dest => dest.Transaction, opt => opt.Ignore())
-            .ConstructUsing((src, context) => 
-            {
-                var dto = new RecurringTransactionExecutionDto
-                {
-                    Id = src.Id,
-                    RecurringTransactionId = src.RecurringTransactionId,
-                    TransactionId = src.TransactionId,
-                    ScheduledDate = src.ScheduledDate,
-                    ExecutedDate = src.ExecutedDate,
-                    Status = src.Status,
-                    ExecutedAmount = src.ExecutedAmount,
-                    Notes = src.Notes,
-                    StatusReason = src.StatusReason,
-                    ProcessedByUserId = src.ProcessedByUserId,
-                    CreatedAt = src.CreatedAt,
-                    UpdatedAt = src.UpdatedAt
-                };
-                return dto;
-            });
-
         // Create execution from recurring transaction (for scheduling)
         CreateMap<RecurringTransaction, RecurringTransactionExecution>()
             .ForMember(dest => dest.Id, opt => opt.Ignore())

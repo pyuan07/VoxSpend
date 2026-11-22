@@ -52,4 +52,9 @@ public interface IRecurringTransactionRepository : IRepository<RecurringTransact
     /// Get active recurring transactions count for a user
     /// </summary>
     Task<int> GetActiveCountAsync(Guid userId);
+
+    /// <summary>
+    /// Get a recurring transaction (with category and account) only if it belongs to <paramref name="userId"/>
+    /// </summary>
+    Task<RecurringTransaction?> GetByIdForUserAsync(long id, Guid userId);
 }

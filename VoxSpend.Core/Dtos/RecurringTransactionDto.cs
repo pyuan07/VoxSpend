@@ -32,10 +32,16 @@ public class RecurringTransactionDto
     public int AccountId { get; set; }
     public string? AccountName { get; set; }
     
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public RecurrencePattern Pattern { get; set; }
     
     public int RecurrenceInterval { get; set; }
     public DateTimeOffset StartDate { get; set; }
+
+    /// <summary>
+    /// IANA time zone the schedule runs in
+    /// </summary>
+    public string TimeZoneId { get; set; } = "UTC";
     
     /// <summary>
     /// End date for the recurring transaction. Null means infinite (no end date)
@@ -45,6 +51,7 @@ public class RecurringTransactionDto
     public bool RequiresApproval { get; set; }
     public int DaysBeforeNotification { get; set; }
     
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public RecurringTransactionStatus Status { get; set; }
     
     public DateTimeOffset? LastExecutedDate { get; set; }
@@ -65,9 +72,11 @@ public class CreateRecurringTransactionDto
     [StringLength(200, MinimumLength = 1, ErrorMessage = "Name must be between 1 and 200 characters")]
     public string Name { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Description is required")]
-    [StringLength(500, MinimumLength = 1, ErrorMessage = "Description must be between 1 and 500 characters")]
-    public string Description { get; set; } = string.Empty;
+    /// <summary>
+    /// Optional longer description; defaults to <see cref="Name"/>
+    /// </summary>
+    [StringLength(500, ErrorMessage = "Description cannot exceed 500 characters")]
+    public string? Description { get; set; }
 
     [Required(ErrorMessage = "Amount is required")]
     [Range(0.01, 999999999.99, ErrorMessage = "Amount must be between 0.01 and 999,999,999.99")]
@@ -109,6 +118,13 @@ public class CreateRecurringTransactionDto
     /// </summary>
     public bool IsEnabled { get; set; } = true;
 
+    /// <summary>
+    /// IANA time zone of the user (e.g. "Asia/Kuala_Lumpur"); occurrences fall on local days in this zone.
+    /// Defaults to UTC on create and to the stored zone on update.
+    /// </summary>
+    [StringLength(64, ErrorMessage = "Time zone cannot exceed 64 characters")]
+    public string? TimeZoneId { get; set; }
+
     public bool RequiresApproval { get; set; } = false;
 
     [Range(0, 30, ErrorMessage = "Days before notification must be between 0 and 30")]
@@ -127,9 +143,11 @@ public class UpdateRecurringTransactionDto
     [StringLength(200, MinimumLength = 1, ErrorMessage = "Name must be between 1 and 200 characters")]
     public string Name { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Description is required")]
-    [StringLength(500, MinimumLength = 1, ErrorMessage = "Description must be between 1 and 500 characters")]
-    public string Description { get; set; } = string.Empty;
+    /// <summary>
+    /// Optional longer description; defaults to <see cref="Name"/>
+    /// </summary>
+    [StringLength(500, ErrorMessage = "Description cannot exceed 500 characters")]
+    public string? Description { get; set; }
 
     [Required(ErrorMessage = "Amount is required")]
     [Range(0.01, 999999999.99, ErrorMessage = "Amount must be between 0.01 and 999,999,999.99")]
@@ -164,17 +182,16 @@ public class UpdateRecurringTransactionDto
     public DateTimeOffset? EndDate { get; set; }
 
     /// <summary>
-    /// Whether this recurring transaction is enabled. Maps to Status (Active/Paused)
+    /// IANA time zone of the user (e.g. "Asia/Kuala_Lumpur"); occurrences fall on local days in this zone.
+    /// Defaults to UTC on create and to the stored zone on update.
     /// </summary>
-    public bool IsEnabled { get; set; } = true;
+    [StringLength(64, ErrorMessage = "Time zone cannot exceed 64 characters")]
+    public string? TimeZoneId { get; set; }
 
     public bool RequiresApproval { get; set; }
 
     [Range(0, 30, ErrorMessage = "Days before notification must be between 0 and 30")]
     public int DaysBeforeNotification { get; set; }
-
-    [JsonConverter(typeof(JsonStringEnumConverter))]
-    public RecurringTransactionStatus Status { get; set; }
 
     [StringLength(1000, ErrorMessage = "Notes cannot exceed 1000 characters")]
     public string? Notes { get; set; }
