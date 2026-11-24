@@ -76,17 +76,20 @@ jobs:
           done
           echo "API did not start"; cat api.log; exit 1
 
+      # No dependency needs its install script here (esbuild ships its binary as an optional
+      # dependency; fsevents is macOS only), so don't run any.
       - name: Install client dependencies
         working-directory: voxspend.client
-        run: npm ci
+        run: npm ci --ignore-scripts
 
+      # npm scripts run the locked local binaries, unlike npx, which could fetch a package on demand.
       - name: Install Playwright Chromium
         working-directory: voxspend.client
-        run: npx playwright install --with-deps chromium
+        run: npm run test:e2e:install-browser
 
       - name: Type-check e2e tests
         working-directory: voxspend.client
-        run: npx tsc -p e2e
+        run: npm run test:e2e:typecheck
 
       - name: Build client
         working-directory: voxspend.client

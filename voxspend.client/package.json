@@ -10,6 +10,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:e2e": "playwright test -c e2e",
+    "test:e2e:typecheck": "tsc -p e2e",
+    "test:e2e:install-browser": "playwright install --with-deps chromium",
     "cap:build": "npm run build:mobile && npx cap sync",
     "cap:open:android": "npx cap open android",
     "cap:run:android": "npm run cap:build && npx cap run android",
