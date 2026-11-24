@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using VoxSpend.Core.Constants;
 using VoxSpend.Core.Interfaces;
@@ -64,7 +65,16 @@ namespace VoxSpend.Core.Services
             if (existing == null)
                 return null;
 
-            await _repository.DeleteAsync(existing);
+            try
+            {
+                await _repository.DeleteAsync(existing);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // A concurrent refresh (e.g. a second tab) consumed this token first.
+                // Exactly one caller wins the rotation; the loser is treated as an invalid token.
+                return null;
+            }
 
             if (existing.ExpiresAt <= DateTimeOffset.UtcNow)
                 return null;
