@@ -1,5 +1,7 @@
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Models;
+using VoxSpend.Data.Interfaces.Repositories;
 using VoxSpend.Data.Enums;
 
 namespace VoxSpend.Core.Services;
@@ -7,10 +9,12 @@ namespace VoxSpend.Core.Services;
 public class AccountBalanceService : IAccountBalanceService
 {
     private readonly IAccountService _accountService;
+    private readonly IAccountRepository _accountRepository;
 
-    public AccountBalanceService(IAccountService accountService)
+    public AccountBalanceService(IAccountService accountService, IAccountRepository accountRepository)
     {
         _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
+        _accountRepository = accountRepository ?? throw new ArgumentNullException(nameof(accountRepository));
     }
 
     public async Task EnsureAccountAccessibleAsync(int accountId, Guid userId)
@@ -29,24 +33,18 @@ public class AccountBalanceService : IAccountBalanceService
         _ => throw new ArgumentOutOfRangeException(nameof(transactionType), transactionType, "Unknown transaction type")
     };
 
-    public decimal ResolveBalanceAmount(decimal? originalAmount, decimal transactionAmount)
-        => originalAmount ?? transactionAmount;
+    public Task ApplyTransactionAsync(int accountId, MoneyAmounts amounts, TransactionType transactionType, Guid userId)
+        => AdjustAsync(accountId, amounts, transactionType, userId, reverse: false);
 
-    public async Task ApplyTransactionAsync(int accountId, decimal amount, TransactionType transactionType, Guid userId)
+    public Task ReverseTransactionAsync(int accountId, MoneyAmounts amounts, TransactionType transactionType, Guid userId)
+        => AdjustAsync(accountId, amounts, transactionType, userId, reverse: true);
+
+    private async Task AdjustAsync(int accountId, MoneyAmounts amounts, TransactionType transactionType, Guid userId, bool reverse)
     {
         var account = await _accountService.GetAccountByIdAsync(accountId, userId)
             ?? throw new ValidationException($"Account with ID {accountId} does not exist or does not belong to the user");
 
-        var balanceChange = SignedEffect(amount, transactionType);
-        await _accountService.UpdateAccountBalanceAsync(accountId, account.Balance + balanceChange, userId);
-    }
-
-    public async Task ReverseTransactionAsync(int accountId, decimal amount, TransactionType transactionType, Guid userId)
-    {
-        var account = await _accountService.GetAccountByIdAsync(accountId, userId)
-            ?? throw new ValidationException($"Account with ID {accountId} does not exist or does not belong to the user");
-
-        var reverseChange = -SignedEffect(amount, transactionType);
-        await _accountService.UpdateAccountBalanceAsync(accountId, account.Balance + reverseChange, userId);
+        var change = SignedEffect(amounts.In(account.Currency), transactionType);
+        await _accountRepository.AdjustBalanceAsync(accountId, reverse ? -change : change);
     }
 }

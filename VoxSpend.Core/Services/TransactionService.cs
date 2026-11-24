@@ -5,6 +5,7 @@ using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
+using VoxSpend.Core.Models;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Filters;
 using VoxSpend.Data.Interfaces.Repositories;
@@ -99,8 +100,7 @@ public class TransactionService : ITransactionService
 
             if (createTransactionDto.AccountId > 0)
             {
-                var amount = _balanceService.ResolveBalanceAmount(createTransactionDto.OriginalAmount, createdTransaction.Amount);
-                await _balanceService.ApplyTransactionAsync(createTransactionDto.AccountId, amount, createdTransaction.Type, userId);
+                await _balanceService.ApplyTransactionAsync(createTransactionDto.AccountId, MoneyAmounts.Of(createdTransaction), createdTransaction.Type, userId);
             }
 
             return createdTransaction;
@@ -154,8 +154,7 @@ public class TransactionService : ITransactionService
 
                 if (dtoList[i].AccountId > 0)
                 {
-                    var amount = _balanceService.ResolveBalanceAmount(dtoList[i].OriginalAmount, saved[i].Amount);
-                    await _balanceService.ApplyTransactionAsync(dtoList[i].AccountId, amount, saved[i].Type, userId);
+                    await _balanceService.ApplyTransactionAsync(dtoList[i].AccountId, MoneyAmounts.Of(saved[i]), saved[i].Type, userId);
                 }
             }
 
@@ -184,7 +183,7 @@ public class TransactionService : ITransactionService
             await _balanceService.EnsureAccountAccessibleAsync(updateTransactionDto.AccountId, userId);
 
         var originalAccountId = existingTransaction.AccountId;
-        var originalAmount = _balanceService.ResolveBalanceAmount(existingTransaction.OriginalAmount, existingTransaction.Amount);
+        var originalAmounts = MoneyAmounts.Of(existingTransaction);
         var originalType = existingTransaction.Type;
 
         // Persist every field the balance math uses, so a later delete/edit reverses exactly what was applied
@@ -201,7 +200,6 @@ public class TransactionService : ITransactionService
         existingTransaction.Notes = updateTransactionDto.Notes;
         existingTransaction.UpdatedAt = DateTimeOffset.UtcNow;
 
-        var newAmount = _balanceService.ResolveBalanceAmount(updateTransactionDto.OriginalAmount, updateTransactionDto.Amount);
 
         return await _transactionRepository.ExecuteInTransactionAsync(async () =>
         {
@@ -214,10 +212,10 @@ public class TransactionService : ITransactionService
             }
 
             if (originalAccountId > 0)
-                await _balanceService.ReverseTransactionAsync(originalAccountId, originalAmount, originalType, userId);
+                await _balanceService.ReverseTransactionAsync(originalAccountId, originalAmounts, originalType, userId);
 
             if (updateTransactionDto.AccountId > 0)
-                await _balanceService.ApplyTransactionAsync(updateTransactionDto.AccountId, newAmount, updateTransactionDto.Type, userId);
+                await _balanceService.ApplyTransactionAsync(updateTransactionDto.AccountId, MoneyAmounts.Of(existingTransaction), updateTransactionDto.Type, userId);
 
             await _transactionRepository.UpdateAsync(existingTransaction);
             return existingTransaction;
@@ -247,8 +245,7 @@ public class TransactionService : ITransactionService
             {
                 if (leg.AccountId > 0)
                 {
-                    var reversalAmount = _balanceService.ResolveBalanceAmount(leg.OriginalAmount, leg.Amount);
-                    await _balanceService.ReverseTransactionAsync(leg.AccountId, reversalAmount, leg.Type, userId);
+                    await _balanceService.ReverseTransactionAsync(leg.AccountId, MoneyAmounts.Of(leg), leg.Type, userId);
                 }
 
                 await _transactionRepository.DeleteAsync(leg);
