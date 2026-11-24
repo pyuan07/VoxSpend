@@ -5,7 +5,8 @@ namespace VoxSpend.WebApi.Extensions;
 
 public static class ConfigurationExtensions
 {
-    private static readonly Regex PlaceholderPattern = new(@"\$\{([A-Za-z0-9_]+)\}", RegexOptions.Compiled);
+    private static readonly Regex PlaceholderPattern =
+        new(@"\$\{([A-Za-z0-9_]+)\}", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
     /// <summary>
     /// Resolves "${ENV_VAR}" placeholders in configuration values (as used in appsettings.Production.json)
