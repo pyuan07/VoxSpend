@@ -54,6 +54,16 @@ public static class ConfigurationExtensions
         else if (Encoding.UTF8.GetByteCount(jwtSecret!) < 32)
             errors.Add("JwtSettings:Secret must be at least 32 bytes (256 bits) for HMAC-SHA256.");
 
+        // Password-reset emails link to the frontend; without this they would point at localhost
+        var frontendUrl = configuration["App:FrontendUrl"] ?? configuration["FRONTEND_URL"];
+        if (!environment.IsDevelopment())
+        {
+            if (IsMissingOrPlaceholder(frontendUrl))
+                errors.Add("FRONTEND_URL (or App:FrontendUrl) is not set; password-reset links need the frontend's address.");
+            else if (!Uri.TryCreate(frontendUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+                errors.Add($"FRONTEND_URL must be an absolute https URL (got '{frontendUrl}').");
+        }
+
         var sendGridKey = configuration["Email:SendGrid:ApiKey"];
         if (!IsMissingOrPlaceholder(sendGridKey) && string.IsNullOrWhiteSpace(configuration["Email:FromAddress"]))
             errors.Add("Email:FromAddress must be set to a SendGrid-verified sender when Email:SendGrid:ApiKey is configured.");
