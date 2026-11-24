@@ -1,4 +1,3 @@
-using AutoMapper;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
@@ -15,15 +14,13 @@ namespace VoxSpend.Core.Services
     public class CategoryService : ICategoryService
     {
         private readonly ICategoryRepository _categoryRepository;
-        private readonly IMapper _mapper;
         private readonly ICacheService _cacheService;
         private const string CACHE_KEY_PREFIX = "categories:user:";
         private static readonly TimeSpan CacheExpiration = TimeSpan.FromMinutes(30);
 
-        public CategoryService(ICategoryRepository categoryRepository, IMapper mapper, ICacheService cacheService)
+        public CategoryService(ICategoryRepository categoryRepository, ICacheService cacheService)
         {
             _categoryRepository = categoryRepository ?? throw new ArgumentNullException(nameof(categoryRepository));
-            _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
         }
 
@@ -40,7 +37,7 @@ namespace VoxSpend.Core.Services
             }
 
             var categories = await _categoryRepository.FindAsync(c => c.UserId == null || c.UserId == userId);
-            var categoryDtos = categories.Select(e => e.MapTo<Category, CategoryDto>(_mapper)).ToList();
+            var categoryDtos = categories.Select(e => e.ToDto()).ToList();
 
             await _cacheService.SetAsync(cacheKey, categoryDtos, CacheExpiration);
 
@@ -61,7 +58,7 @@ namespace VoxSpend.Core.Services
         /// </summary>
         public async Task<CategoryDto> CreateCategoryAsync(CategoryDto categoryDto, Guid userId)
         {
-            var category = categoryDto.MapTo<CategoryDto, Category>(_mapper);
+            var category = categoryDto.ToEntity();
             category.Id = 0;
             category.UserId = userId;
             category.IsSystem = false;
@@ -69,7 +66,7 @@ namespace VoxSpend.Core.Services
             var createdCategory = await _categoryRepository.AddAsync(category);
             await _cacheService.RemoveAsync(CacheKey(userId));
 
-            return createdCategory.MapTo<Category, CategoryDto>(_mapper);
+            return createdCategory.ToDto();
         }
 
         /// <summary>
@@ -93,7 +90,7 @@ namespace VoxSpend.Core.Services
             await _categoryRepository.UpdateAsync(existingCategory);
             await _cacheService.RemoveAsync(CacheKey(userId));
 
-            return existingCategory.MapTo<Category, CategoryDto>(_mapper);
+            return existingCategory.ToDto();
         }
 
         /// <summary>
@@ -118,10 +115,10 @@ namespace VoxSpend.Core.Services
             var existing = await _categoryRepository.FirstOrDefaultAsync(c => c.UserId == null && c.Name == template.Name);
             if (existing != null)
             {
-                return existing.MapTo<Category, CategoryDto>(_mapper);
+                return existing.ToDto();
             }
 
-            var category = template.MapTo<CategoryDto, Category>(_mapper);
+            var category = template.ToEntity();
             category.Id = 0;
             category.UserId = null;
             category.IsSystem = true;
@@ -130,7 +127,7 @@ namespace VoxSpend.Core.Services
             // Every user's cached list includes system categories
             await _cacheService.RemoveByPatternAsync($"{CACHE_KEY_PREFIX}*");
 
-            return created.MapTo<Category, CategoryDto>(_mapper);
+            return created.ToDto();
         }
 
         private async Task<Category?> GetOwnedCategoryAsync(int id, Guid userId)

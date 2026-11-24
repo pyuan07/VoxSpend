@@ -70,6 +70,9 @@ Auth-specific routes extend `BaseAuthController` (`Controllers/BaseAuthControlle
 - `SetRefreshTokenCookie()` / `ClearRefreshTokenCookie()` — HTTP-only `Secure` cookie scoped to `/api/auth`
 - `HandleOAuthCallback<T>()` — common OAuth callback wrapper
 
+### Mapping (no AutoMapper)
+Entity/DTO mapping is hand-written extension methods in `VoxSpend.Core/Mapping/*Mappings.cs`: `entity.ToDto()`, `createDto.ToEntity()` (new, unsaved; the caller sets the owner), and `updateDto.ApplyTo(entity)` (copies only the editable fields). When you add a property to an entity and its DTO, add it to the mapper too: `VoxSpend.Tests/Unit/Mapping/MappingTests.cs` fails for any same-named property a mapper doesn't copy. `BaseService` takes `ToEntity`/`ApplyUpdate` overrides instead of a mapper.
+
 ### API Response Envelope
 All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiResponse.cs`. Use `ApiResponse<T>.IsSuccess(data)` and `ApiResponse.IsError(message)`.
 

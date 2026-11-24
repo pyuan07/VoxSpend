@@ -1,9 +1,9 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using VoxSpend.Core.DTOs;
 
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Mapping;
 using VoxSpend.Data;
 using VoxSpend.Data.Entities;
 
@@ -15,13 +15,11 @@ namespace VoxSpend.Core.Services
     public class TagService : ITagService
     {
         private readonly AppDbContext _context;
-        private readonly IMapper _mapper;
         private readonly ILogger<TagService> _logger;
 
-        public TagService(AppDbContext context, IMapper mapper, ILogger<TagService> logger)
+        public TagService(AppDbContext context, ILogger<TagService> logger)
         {
             _context = context;
-            _mapper = mapper;
             _logger = logger;
         }
 
@@ -34,7 +32,7 @@ namespace VoxSpend.Core.Services
                     .OrderBy(t => t.Name)
                     .ToListAsync();
 
-                return tags.Select(tag => _mapper.Map<TagDto>(tag));
+                return tags.Select(tag => tag.ToDto());
             }
             catch (Exception ex)
             {
@@ -87,7 +85,7 @@ namespace VoxSpend.Core.Services
                 var tag = await _context.Tags
                     .FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
 
-                return tag != null ? _mapper.Map<TagDto>(tag) : null;
+                return tag != null ? tag.ToDto() : null;
             }
             catch (Exception ex)
             {
@@ -109,7 +107,7 @@ namespace VoxSpend.Core.Services
                     throw new InvalidOperationException($"Tag with name '{createTagDto.Name}' already exists");
                 }
 
-                var tag = _mapper.Map<Tag>(createTagDto);
+                var tag = createTagDto.ToEntity();
                 tag.UserId = userId;
 
                 _context.Tags.Add(tag);

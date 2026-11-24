@@ -1,7 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using System.Reflection;
 using VoxSpend.Core.Interfaces;
-using VoxSpend.Core.Mapping;
 using VoxSpend.Core.Services;
 using VoxSpend.Data;
 using VoxSpend.WebApi.Services;
@@ -41,18 +39,6 @@ public static class DatabaseExtensions
 
         services.AddSingleton<ICacheService, MemoryCacheService>();
         services.AddSingleton<IRateLimitMonitoringService, RateLimitMonitoringService>();
-
-        return services;
-    }
-
-    public static IServiceCollection AddVoxSpendAutoMapper(
-        this IServiceCollection services)
-    {
-        // All mapping profiles live in VoxSpend.Core — one AddMaps call registers them all
-        services.AddAutoMapper(config =>
-        {
-            config.AddMaps(Assembly.GetAssembly(typeof(TransactionMappingProfile)));
-        });
 
         return services;
     }
