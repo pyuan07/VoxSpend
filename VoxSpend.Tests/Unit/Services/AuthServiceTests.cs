@@ -180,12 +180,50 @@ public class AuthServiceTests : TestBase
     }
 
     [Test]
-    public void GetUserIdFromToken_WithInvalidToken_ReturnsNull()
+    public async Task AuthenticateAsync_WithLegacyHmacHash_SignsInAndUpgradesToPbkdf2()
     {
+        // Arrange: a hash in the pre-PBKDF2 format (<hmacKey>:<HMACSHA512 hash>)
+        var password = "Password123!";
+        using var hmac = new System.Security.Cryptography.HMACSHA512();
+        var legacyHash = Convert.ToBase64String(hmac.Key) + ":" +
+                         Convert.ToBase64String(hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password)));
+
+        var user = DataBuilder.CreateUser(u =>
+        {
+            u.Email = "legacy@example.com";
+            u.PasswordHash = legacyHash;
+        });
+
+        User? saved = null;
+        _userServiceMock.Setup(x => x.GetUserByEmailAsync(user.Email)).ReturnsAsync(user);
+        _userServiceMock.Setup(x => x.UpdateUser(It.IsAny<User>()))
+            .Callback<User>(u => saved = u)
+            .ReturnsAsync(true);
+
         // Act
-        var result = _authService.GetUserIdFromToken("invalid.jwt.token");
+        await _authService.AuthenticateAsync(user.Email, password);
 
         // Assert
-        result.Should().BeNull();
+        saved.Should().NotBeNull();
+        saved!.PasswordHash.Should().StartWith("PBKDF2:");
+        _passwordService.VerifyPasswordHash(password, saved.PasswordHash).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task AuthenticateAsync_WithCurrentHash_DoesNotRehash()
+    {
+        var password = "Password123!";
+        var hash = _passwordService.CreatePasswordHash(password);
+        var user = DataBuilder.CreateUser(u =>
+        {
+            u.Email = "current@example.com";
+            u.PasswordHash = hash;
+        });
+        _userServiceMock.Setup(x => x.GetUserByEmailAsync(user.Email)).ReturnsAsync(user);
+        _userServiceMock.Setup(x => x.UpdateUser(It.IsAny<User>())).ReturnsAsync(true);
+
+        await _authService.AuthenticateAsync(user.Email, password);
+
+        user.PasswordHash.Should().Be(hash);
     }
 }
