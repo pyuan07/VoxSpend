@@ -54,7 +54,6 @@ try
     builder.Services
         .AddVoxSpendDatabase(builder.Configuration)
         .AddVoxSpendCaching()
-        .AddVoxSpendAutoMapper()
         .AddVoxSpendAuthentication(builder.Configuration)
         .AddVoxSpendRateLimiting(builder.Configuration)
         .AddVoxSpendRepositories(builder.Configuration)
