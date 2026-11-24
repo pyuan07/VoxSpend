@@ -89,4 +89,34 @@ public class PasswordResetTests : TestBase
     {
         (await _service.ResetPasswordAsync("made-up-token", "BrandNewPass123!")).Should().BeFalse();
     }
+
+    [Test]
+    public async Task ResetPasswordAsync_UnverifiedAccount_UnlinksProviderAndMarksEmailVerified()
+    {
+        // Someone signed up first with this address through an unverified provider identity; the mailbox owner
+        // proves ownership via the emailed link, so that identity must stop opening the account.
+        _user.IsEmailVerified = false;
+        _user.ExternalId = "foreign-oid";
+        _user.ExternalProvider = "Microsoft";
+        await _service.ForgotPasswordAsync(_user.Email);
+
+        (await _service.ResetPasswordAsync(ExtractToken(), "BrandNewPass123!")).Should().BeTrue();
+
+        _user.ExternalId.Should().BeNull();
+        _user.ExternalProvider.Should().BeNull();
+        _user.IsEmailVerified.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ResetPasswordAsync_VerifiedAccount_KeepsLinkedProvider()
+    {
+        _user.IsEmailVerified = true;
+        _user.ExternalId = "google-1";
+        _user.ExternalProvider = "Google";
+        await _service.ForgotPasswordAsync(_user.Email);
+
+        (await _service.ResetPasswordAsync(ExtractToken(), "BrandNewPass123!")).Should().BeTrue();
+
+        _user.ExternalId.Should().Be("google-1");
+    }
 }

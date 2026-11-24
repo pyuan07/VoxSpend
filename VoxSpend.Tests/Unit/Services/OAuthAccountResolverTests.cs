@@ -1,0 +1,175 @@
+using FluentAssertions;
+using Moq;
+using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Models.OAuth;
+using VoxSpend.Core.Services.OAuth;
+using VoxSpend.Data.Entities;
+using VoxSpend.Data.Enums;
+
+namespace VoxSpend.Tests.Unit.Services;
+
+/// <summary>
+/// Scenario: someone signs in with Google or Microsoft. They must land in the account that belongs to
+/// that provider identity, and never in someone else's account just because the provider reports the same email.
+/// </summary>
+[TestFixture]
+public class OAuthAccountResolverTests
+{
+    private Mock<IUserService> _users = null!;
+    private Mock<IRefreshTokenService> _sessions = null!;
+    private OAuthAccountResolver _resolver = null!;
+    private readonly List<User> _store = new();
+
+    [SetUp]
+    public void Setup()
+    {
+        _store.Clear();
+        _users = new Mock<IUserService>();
+        _users.Setup(u => u.GetUserByExternalIdAsync(It.IsAny<string>(), It.IsAny<string>()))
+            .ReturnsAsync((string id, string provider) => _store.FirstOrDefault(u => u.ExternalId == id && u.ExternalProvider == provider)!);
+        _users.Setup(u => u.GetUserByEmailAsync(It.IsAny<string>()))
+            .ReturnsAsync((string email) => _store.FirstOrDefault(u => u.Email == email)!);
+        _users.Setup(u => u.UpdateUser(It.IsAny<User>())).ReturnsAsync(true);
+        _users.Setup(u => u.CreateUserAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CurrencyCode?>()))
+            .ReturnsAsync((string email, string name, string hash, CurrencyCode? _) =>
+            {
+                var user = new User { Id = Guid.NewGuid(), Email = email, Username = name, PasswordHash = hash };
+                _store.Add(user);
+                return user;
+            });
+        _sessions = new Mock<IRefreshTokenService>();
+        _resolver = new OAuthAccountResolver(_users.Object, _sessions.Object);
+    }
+
+    private User AddUser(string email, string passwordHash = "PBKDF2:1:a:b", bool verified = false, string? externalId = null, string? provider = null)
+    {
+        var user = new User
+        {
+            Id = Guid.NewGuid(), Email = email, Username = email, PasswordHash = passwordHash,
+            IsEmailVerified = verified, ExternalId = externalId, ExternalProvider = provider
+        };
+        _store.Add(user);
+        return user;
+    }
+
+    private static OAuthUserInfo Info(string id, string email, bool verified) =>
+        new() { Id = id, Email = email, EmailVerified = verified, Name = "Someone" };
+
+    [Test]
+    public async Task LinkedIdentity_SignsIntoThatAccount_EvenIfEmailNowDiffers()
+    {
+        var owner = AddUser("old@example.com", verified: true, externalId: "ms-123", provider: "Microsoft");
+
+        var (user, isNew) = await _resolver.ResolveAsync(Info("ms-123", "new@example.com", false), "Microsoft", null);
+
+        user.Should().BeSameAs(owner);
+        isNew.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task UnverifiedProviderEmail_MatchingExistingAccount_IsRefused()
+    {
+        // The nOAuth attack: a work-account admin sets mail = victim's address
+        var victim = AddUser("victim@gmail.com", verified: true);
+
+        var act = () => _resolver.ResolveAsync(Info("attacker-oid", "victim@gmail.com", false), "Microsoft", null);
+
+        await act.Should().ThrowAsync<OAuthSignInRefusedException>();
+        victim.ExternalId.Should().BeNull();
+        _users.Verify(u => u.UpdateUser(It.IsAny<User>()), Times.Never);
+    }
+
+    [Test]
+    public async Task VerifiedEmail_ExistingAccountLinkedToAnotherIdentity_IsRefused()
+    {
+        AddUser("me@gmail.com", verified: true, externalId: "google-1", provider: "Google");
+
+        var act = () => _resolver.ResolveAsync(Info("ms-9", "me@gmail.com", true), "Microsoft", null);
+
+        await act.Should().ThrowAsync<OAuthSignInRefusedException>();
+    }
+
+    [Test]
+    public async Task VerifiedEmail_VerifiedPasswordAccount_IsLinkedAndKeepsPassword()
+    {
+        var existing = AddUser("me@gmail.com", passwordHash: "PBKDF2:keep", verified: true);
+
+        var (user, _) = await _resolver.ResolveAsync(Info("google-7", "me@gmail.com", true), "Google", null);
+
+        user.Should().BeSameAs(existing);
+        existing.ExternalId.Should().Be("google-7");
+        existing.ExternalProvider.Should().Be("Google");
+        existing.PasswordHash.Should().Be("PBKDF2:keep");
+        _sessions.Verify(s => s.RevokeAllForUserAsync(It.IsAny<Guid>()), Times.Never);
+    }
+
+    [Test]
+    public async Task VerifiedEmail_UnverifiedPasswordAccount_LocksOutWhoeverSetThePassword()
+    {
+        // Pre-registration hijack: an attacker registered the victim's address with a password first
+        var squatted = AddUser("victim@gmail.com", passwordHash: "PBKDF2:attackers", verified: false);
+
+        var (user, _) = await _resolver.ResolveAsync(Info("google-real", "victim@gmail.com", true), "Google", null);
+
+        user.Should().BeSameAs(squatted);
+        squatted.PasswordHash.Should().Be(OAuthAccountResolver.DisabledPasswordHash);
+        squatted.IsEmailVerified.Should().BeTrue();
+        _sessions.Verify(s => s.RevokeAllForUserAsync(squatted.Id), Times.Once);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task NewEmail_CreatesAccountWithHonestVerificationFlag(bool providerVerified)
+    {
+        var (user, isNew) = await _resolver.ResolveAsync(Info("id-1", "fresh@example.com", providerVerified), "Google", CurrencyCode.MYR);
+
+        isNew.Should().BeTrue();
+        user.ExternalId.Should().Be("id-1");
+        user.IsEmailVerified.Should().Be(providerVerified);
+        user.PasswordHash.Should().Be(OAuthAccountResolver.DisabledPasswordHash);
+    }
+
+    [Test]
+    public async Task MissingProviderId_IsRejected()
+    {
+        // Google's v2 userinfo returns "id"; reading "sub" used to give "", and every Google user would share it
+        AddUser("someone@example.com", verified: true, externalId: "", provider: "Google");
+
+        var act = () => _resolver.ResolveAsync(Info("", "other@example.com", true), "Google", null);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Test]
+    public void DisabledPasswordHash_NeverVerifies()
+    {
+        var passwords = new VoxSpend.Core.Services.PasswordService(
+            _users.Object, new Mock<ICacheService>().Object, new Mock<IEmailSender>().Object, _sessions.Object,
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+
+        passwords.VerifyPasswordHash("DISABLED", OAuthAccountResolver.DisabledPasswordHash).Should().BeFalse();
+        passwords.VerifyPasswordHash("anything", OAuthAccountResolver.DisabledPasswordHash).Should().BeFalse();
+    }
+
+    [TestCase("9188040d-6c67-4c5b-b112-36a304b66dad", "me@outlook.com", "me@outlook.com")]
+    [TestCase("72f988bf-86f1-41af-91ab-2d7cd011db47", "me@contoso.com", null)]
+    [TestCase(null, "me@outlook.com", null)]
+    [TestCase("9188040d-6c67-4c5b-b112-36a304b66dad", null, null)]
+    public void MicrosoftEmail_IsTrustedOnlyForPersonalAccounts(string? tenantId, string? idTokenEmail, string? expected)
+    {
+        var info = new MicrosoftUserInfo { TenantId = tenantId, IdTokenEmail = idTokenEmail, Mail = "spoofed@gmail.com" };
+
+        info.VerifiedEmail.Should().Be(expected);
+    }
+
+    [Test]
+    public void GoogleUserInfo_ReadsV2UserinfoFields()
+    {
+        var json = """{"id":"1234567890","email":"me@gmail.com","verified_email":true,"name":"Me"}""";
+
+        var info = System.Text.Json.JsonSerializer.Deserialize<GoogleUserInfo>(json)!;
+
+        info.Id.Should().Be("1234567890");
+        info.VerifiedEmail.Should().BeTrue();
+    }
+}

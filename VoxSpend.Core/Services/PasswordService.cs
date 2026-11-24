@@ -142,6 +142,16 @@ public class PasswordService : IPasswordService
         string passwordHash = CreatePasswordHash(newPassword);
         user.PasswordHash = passwordHash;
 
+        // Following the emailed link proves mailbox ownership. If the email was never verified, a
+        // provider identity linked to this account may belong to someone else who signed up with this
+        // address first (e.g. a work account with a spoofed mail attribute), so unlink it.
+        if (!user.IsEmailVerified)
+        {
+            user.ExternalId = null;
+            user.ExternalProvider = null;
+            user.IsEmailVerified = true;
+        }
+
         await _userService.UpdateUser(user);
         
         // Remove the token from cache after successful password reset
