@@ -4,6 +4,7 @@ using Moq;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Models;
 using VoxSpend.Core.Services;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Enums;
@@ -41,8 +42,6 @@ public class TransactionScenarioTests : TestBase
 
         _tags = new Mock<ITagService>();
         _balance = new Mock<IAccountBalanceService>();
-        _balance.Setup(b => b.ResolveBalanceAmount(It.IsAny<decimal?>(), It.IsAny<decimal>()))
-            .Returns((decimal? original, decimal amount) => original ?? amount);
         _balance.Setup(b => b.EnsureAccountAccessibleAsync(It.Is<int>(id => id != 10), _userId))
             .ThrowsAsync(new ValidationException("not yours"));
 
@@ -67,7 +66,7 @@ public class TransactionScenarioTests : TestBase
         var created = await _service.CreateTransactionAsync(NewDto(), _userId);
 
         created.UserId.Should().Be(_userId);
-        _balance.Verify(b => b.ApplyTransactionAsync(10, 12m, TransactionType.Expense, _userId), Times.Once);
+        _balance.Verify(b => b.ApplyTransactionAsync(10, It.Is<MoneyAmounts>(m => m.Amount == 12m), TransactionType.Expense, _userId), Times.Once);
     }
 
     [Test]
@@ -93,7 +92,7 @@ public class TransactionScenarioTests : TestBase
     {
         await _service.CreateTransactionAsync(NewDto(accountId: 0), _userId);
 
-        _balance.Verify(b => b.ApplyTransactionAsync(It.IsAny<int>(), It.IsAny<decimal>(), It.IsAny<TransactionType>(), It.IsAny<Guid>()), Times.Never);
+        _balance.Verify(b => b.ApplyTransactionAsync(It.IsAny<int>(), It.IsAny<MoneyAmounts>(), It.IsAny<TransactionType>(), It.IsAny<Guid>()), Times.Never);
     }
 
     // ---------- Batch (voice "spent 12 on lunch and 40 on gas") ----------
@@ -109,7 +108,7 @@ public class TransactionScenarioTests : TestBase
         await _service.CreateTransactionByBatchAsync(new[] { withTags, NewDto() }, _userId);
 
         _tags.Verify(t => t.AssociateTagsWithTransactionAsync(600L, It.Is<IEnumerable<int>>(l => l.SequenceEqual(new[] { 3 }))), Times.Once);
-        _balance.Verify(b => b.ApplyTransactionAsync(10, 12m, TransactionType.Expense, _userId), Times.Exactly(2));
+        _balance.Verify(b => b.ApplyTransactionAsync(10, It.Is<MoneyAmounts>(m => m.Amount == 12m), TransactionType.Expense, _userId), Times.Exactly(2));
     }
 
     [Test]
@@ -149,8 +148,8 @@ public class TransactionScenarioTests : TestBase
         await _service.UpdateTransactionAsync(5, UpdateDto(TransactionType.Income), _userId);
 
         existing.Type.Should().Be(TransactionType.Income); // regression: type used to be left as Expense
-        _balance.Verify(b => b.ReverseTransactionAsync(10, 20m, TransactionType.Expense, _userId), Times.Once);
-        _balance.Verify(b => b.ApplyTransactionAsync(10, 50m, TransactionType.Income, _userId), Times.Once);
+        _balance.Verify(b => b.ReverseTransactionAsync(10, It.Is<MoneyAmounts>(m => m.Amount == 20m), TransactionType.Expense, _userId), Times.Once);
+        _balance.Verify(b => b.ApplyTransactionAsync(10, It.Is<MoneyAmounts>(m => m.Amount == 50m), TransactionType.Income, _userId), Times.Once);
     }
 
     [Test]
@@ -161,7 +160,7 @@ public class TransactionScenarioTests : TestBase
         var act = () => _service.UpdateTransactionAsync(5, UpdateDto(), _userId);
 
         await act.Should().ThrowAsync<ValidationException>();
-        _balance.Verify(b => b.ReverseTransactionAsync(It.IsAny<int>(), It.IsAny<decimal>(), It.IsAny<TransactionType>(), It.IsAny<Guid>()), Times.Never);
+        _balance.Verify(b => b.ReverseTransactionAsync(It.IsAny<int>(), It.IsAny<MoneyAmounts>(), It.IsAny<TransactionType>(), It.IsAny<Guid>()), Times.Never);
     }
 
     [Test]
@@ -184,7 +183,7 @@ public class TransactionScenarioTests : TestBase
         var act = () => _service.UpdateTransactionAsync(5, dto, _userId);
 
         await act.Should().ThrowAsync<ValidationException>();
-        _balance.Verify(b => b.ReverseTransactionAsync(It.IsAny<int>(), It.IsAny<decimal>(), It.IsAny<TransactionType>(), It.IsAny<Guid>()), Times.Never);
+        _balance.Verify(b => b.ReverseTransactionAsync(It.IsAny<int>(), It.IsAny<MoneyAmounts>(), It.IsAny<TransactionType>(), It.IsAny<Guid>()), Times.Never);
     }
 
     // ---------- Delete ----------
@@ -200,8 +199,8 @@ public class TransactionScenarioTests : TestBase
 
         await _service.DeleteTransactionAsync(1, _userId);
 
-        _balance.Verify(b => b.ReverseTransactionAsync(10, 100m, TransactionType.TransferOut, _userId), Times.Once);
-        _balance.Verify(b => b.ReverseTransactionAsync(11, 100m, TransactionType.TransferIn, _userId), Times.Once);
+        _balance.Verify(b => b.ReverseTransactionAsync(10, It.Is<MoneyAmounts>(m => m.Amount == 100m), TransactionType.TransferOut, _userId), Times.Once);
+        _balance.Verify(b => b.ReverseTransactionAsync(11, It.Is<MoneyAmounts>(m => m.Amount == 100m), TransactionType.TransferIn, _userId), Times.Once);
         _repo.Verify(r => r.DeleteAsync(outLeg), Times.Once);
         _repo.Verify(r => r.DeleteAsync(inLeg), Times.Once);
     }
