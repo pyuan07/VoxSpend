@@ -51,6 +51,8 @@ dotnet test VoxSpend.Tests                                   # all tests
 dotnet test VoxSpend.Tests --filter "FullyQualifiedName~AuthServiceTests"   # one class
 dotnet test VoxSpend.Tests --filter "Name=MethodName"                      # one test
 ```
+Tests in `VoxSpend.Tests/Integration` run against real PostgreSQL (atomic balance SQL, migrations, FK errors) and are skipped unless `VOXSPEND_TEST_POSTGRES` holds a connection string to a throwaway database: they drop and re-create it.
+
 The CI workflow (`.github/workflows/voxspend.yml`) builds/tests/publishes only `VoxSpend.WebApi` and deploys it to Azure Web App, so it does not run `VoxSpend.Tests`.
 
 For manual end-to-end testing see [TESTING.md](TESTING.md) for detailed instructions on environment setup, running services, and executing test cases (Registration, Login, etc.).
@@ -88,8 +90,14 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 - Passwords are hashed with PBKDF2-HMAC-SHA512 (`PBKDF2:<iterations>:<salt>:<hash>`). Legacy HMACSHA512 hashes (`salt:hash`) still verify and are upgraded on the next successful login (`IPasswordService.NeedsRehash`)
 - Password-reset tokens are still in `ICacheService` (30 min, key `pwreset_<token>`); emails go through `IEmailSender`: `SendGridEmailSender` when `Email:SendGrid:ApiKey` is set (also requires `Email:FromAddress`, checked at startup), otherwise `LoggingEmailSender` (logs bodies only in Development, sends nothing)
 - `AuthController` extends `BaseAuthController`; every OAuth URL/callback/link endpoint calls `ValidateRedirectUri` (allow-list: `OAuth:AllowedRedirectHosts`)
-- OAuth supported for Google and Microsoft via `OAuthServiceFactory` / `IOAuthService`
+- OAuth supported for Google and Microsoft via `OAuthServiceFactory` / `IOAuthService`. Which user a sign-in opens is decided only by `OAuthAccountResolver` (`Core/Services/OAuth`): the user linked to that provider id first; an existing account with the same email only if the provider verified the email (Google `verified_email`; Microsoft only personal accounts, from the ID token's `tid`, because work-account `mail` is admin-settable); otherwise a new user. Never match OAuth users by email anywhere else. A password reset on an unverified account unlinks its provider identity
+- Refresh cookie SameSite: `Strict` in Development, `None` elsewhere (the SPA and API are on different sites), overridable with `Auth:RefreshCookieSameSite`. Cookie-only endpoints (`refresh-token`, `logout`) carry `[RequireClientHeader]`, which requires the `X-VoxSpend-Client` header the SPA's axios client always sends (CSRF protection via CORS preflight)
 - OAuth `state` (login-CSRF): `/auth/{provider}/url` requires a `state` query value (`ValidateOAuthState`). The SPA creates it in `voxspend.client/src/lib/oauthState.ts` (`<provider>.<random>`, kept in sessionStorage) and `LoginPage` only exchanges a code whose returned state matches
+
+### Account Balances
+- Change balances only through `IAccountBalanceService` (transactions) or `IAccountRepository.AdjustBalanceAsync` / `TryDebitAsync` (transfers). These run one atomic SQL `UPDATE ... SET Balance = Balance + x` (`TryDebitAsync` only when funds suffice), so concurrent requests can't lose updates or overdraw. Don't read a balance, change it and save it back
+- The amount applied is chosen by currency: `MoneyAmounts.In(accountCurrency)` takes `Amount` if `Currency` is the account's, else `OriginalAmount` if `OriginalCurrency` is. The transaction form stores the account-currency figure in `OriginalAmount`, while a transfer's incoming leg stores the source figure there, so never use `OriginalAmount ?? Amount` directly
+- Deleting an account (`TransferService.DeleteAccountWithTransferAsync`) settles its balance into the chosen account (a negative balance is paid off from it, overdraft allowed) and deactivates it, in one database transaction
 
 ### Feature Flags
 `FeatureFlags:EnableRecurringTransactions` (default: `false`) gates recurring transaction repositories, services, and background service registration in `Extensions/RepositoryExtensions.cs` and `Extensions/ApplicationServicesExtensions.cs`. Check this flag before adding code that depends on these services.
