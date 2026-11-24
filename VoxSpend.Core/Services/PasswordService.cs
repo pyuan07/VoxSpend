@@ -88,7 +88,7 @@ public class PasswordService : IPasswordService
         var resetToken = GenerateSecureToken();
         
         // Store token in cache with expiration
-        _cacheService.Set(RESET_TOKEN_CACHE_PREFIX + resetToken, user.Email, TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES));
+        await _cacheService.SetAsync(RESET_TOKEN_CACHE_PREFIX + resetToken, user.Email, TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES));
 
         var frontendUrl = (_configuration["App:FrontendUrl"] ?? _configuration["FRONTEND_URL"] ?? "http://localhost:5173").TrimEnd('/');
         var resetLink = $"{frontendUrl}/reset-password?token={WebUtility.UrlEncode(resetToken)}";
@@ -106,8 +106,13 @@ public class PasswordService : IPasswordService
     public async Task<bool> ResetPasswordAsync(string token, string newPassword)
     {
         // Check if token exists in cache and retrieve associated email
-        if (string.IsNullOrEmpty(token) ||
-            !_cacheService.TryGetValue(RESET_TOKEN_CACHE_PREFIX + token, out string? email) || string.IsNullOrEmpty(email))
+        if (string.IsNullOrEmpty(token))
+        {
+            return false;
+        }
+
+        var email = await _cacheService.GetAsync<string>(RESET_TOKEN_CACHE_PREFIX + token);
+        if (string.IsNullOrEmpty(email))
         {
             return false; // Token not found or expired
         }
@@ -134,7 +139,7 @@ public class PasswordService : IPasswordService
         await _userService.UpdateUser(user);
         
         // Remove the token from cache after successful password reset
-        _cacheService.Remove(RESET_TOKEN_CACHE_PREFIX + token);
+        await _cacheService.RemoveAsync(RESET_TOKEN_CACHE_PREFIX + token);
 
         // Anyone holding an old session is signed out
         await _refreshTokenService.RevokeAllForUserAsync(user.Id);
