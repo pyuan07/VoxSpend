@@ -1,3 +1,6 @@
+using VoxSpend.Core.Exceptions;
+using Npgsql;
+using Microsoft.EntityFrameworkCore;
 using AutoMapper;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
@@ -61,6 +64,8 @@ namespace VoxSpend.Core.Services
         /// </summary>
         public async Task<CategoryDto> CreateCategoryAsync(CategoryDto categoryDto, Guid userId)
         {
+            await EnsureNameAvailableAsync(categoryDto.Name, userId, excludeId: null);
+
             var category = categoryDto.MapTo<CategoryDto, Category>(_mapper);
             category.Id = 0;
             category.UserId = userId;
@@ -82,6 +87,8 @@ namespace VoxSpend.Core.Services
             {
                 return null;
             }
+
+            await EnsureNameAvailableAsync(categoryDto.Name, userId, excludeId: id);
 
             existingCategory.Name = categoryDto.Name;
             existingCategory.Description = categoryDto.Description;
@@ -107,7 +114,21 @@ namespace VoxSpend.Core.Services
                 return false;
             }
 
-            await _categoryRepository.DeleteAsync(category);
+            // Transactions and recurring transactions reference categories with ON DELETE RESTRICT
+            var inUse = new ValidationException(
+                $"Category '{category.Name}' is still used by transactions. Move them to another category before deleting it.");
+            if (await _categoryRepository.IsInUseAsync(category.Id))
+                throw inUse;
+
+            try
+            {
+                await _categoryRepository.DeleteAsync(category);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+            {
+                // A transaction was added between the check and the delete
+                throw inUse;
+            }
             await _cacheService.RemoveAsync(CacheKey(userId));
 
             return true;
@@ -131,6 +152,19 @@ namespace VoxSpend.Core.Services
             await _cacheService.RemoveByPatternAsync($"{CACHE_KEY_PREFIX}*");
 
             return created.MapTo<Category, CategoryDto>(_mapper);
+        }
+
+        /// <summary>
+        /// Names are unique per user (database index on Name + UserId). Checked up front, case-insensitively,
+        /// so the user gets a clear message instead of a constraint violation.
+        /// </summary>
+        private async Task EnsureNameAvailableAsync(string name, Guid userId, int? excludeId)
+        {
+            var normalized = (name ?? string.Empty).Trim().ToLower();
+            var clash = await _categoryRepository.FirstOrDefaultAsync(c =>
+                c.UserId == userId && c.Name.ToLower() == normalized && (excludeId == null || c.Id != excludeId));
+            if (clash != null)
+                throw new ValidationException($"You already have a category named '{clash.Name}'");
         }
 
         private async Task<Category?> GetOwnedCategoryAsync(int id, Guid userId)
