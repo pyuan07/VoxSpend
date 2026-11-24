@@ -213,6 +213,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <LanguageSwitcher />
             <button
               type="button"
+              data-testid="open-mobile-menu"
               className="inline-flex items-center justify-center p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"
               onClick={() => setSidebarOpen(true)}
             >
