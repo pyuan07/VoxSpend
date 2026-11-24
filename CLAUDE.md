@@ -63,6 +63,8 @@ All authenticated controllers extend `BaseController` (`VoxSpend.WebApi/Controll
 - `GetCurrentUserIdOrNull()` — same but returns `null` instead of throwing
 - `SuccessResponse<T>()`, `ErrorResponse()`, `NotFoundResponse()`, `HandleException()` — standardized `ApiResponse<T>` wrappers
 
+Error mapping lives in one place, `VoxSpend.WebApi/Infrastructure/ExceptionMapper.cs`, used by both `HandleException()` and `ExceptionHandlingMiddleware`. Domain exceptions (`VoxSpend.Core/Exceptions`) and `UnauthorizedAccessException`/`ArgumentException`/`InvalidOperationException` surface their message with the matching status; anything else returns 500 with a generic message (the exception is logged, never echoed).
+
 Auth-specific routes extend `BaseAuthController` (`Controllers/BaseAuthController.cs`) instead, which adds:
 - `ValidateRedirectUri()` — checks OAuth redirect URIs against `UriValidationService`
 - `SetRefreshTokenCookie()` / `ClearRefreshTokenCookie()` — HTTP-only `Secure` cookie scoped to `/api/auth`
@@ -83,6 +85,7 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 - JWT access tokens (10-minute expiry) in `Authorization` header
 - Refresh tokens in HTTP-only `Secure` cookie (7-day expiry) scoped to `/api/auth`
 - Refresh tokens are persisted via `IRefreshTokenService` in the `RefreshTokens` table (SHA-256 hash only). Rotation deletes the consumed row; logout and password change/reset revoke sessions. Issue tokens only through this service (AuthService and both OAuth services do)
+- Passwords are hashed with PBKDF2-HMAC-SHA512 (`PBKDF2:<iterations>:<salt>:<hash>`). Legacy HMACSHA512 hashes (`salt:hash`) still verify and are upgraded on the next successful login (`IPasswordService.NeedsRehash`)
 - Password-reset tokens are still in `ICacheService` (30 min, key `pwreset_<token>`); emails go through `IEmailSender`: `SendGridEmailSender` when `Email:SendGrid:ApiKey` is set (also requires `Email:FromAddress`, checked at startup), otherwise `LoggingEmailSender` (logs bodies only in Development, sends nothing)
 - `AuthController` extends `BaseAuthController`; every OAuth URL/callback/link endpoint calls `ValidateRedirectUri` (allow-list: `OAuth:AllowedRedirectHosts`)
 - OAuth supported for Google and Microsoft via `OAuthServiceFactory` / `IOAuthService`
@@ -97,7 +100,7 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 `DatabaseSettings:AutoMigrate` (default: `false`) controls whether `Program.cs` calls `MigrateAsync()` on startup. When disabled (production default), the app validates connection and warns about pending migrations. `SeedData.SeedDemoDataAsync` runs only when `DatabaseSettings:SeedDemoData` is true (defaults to Development only), because the demo account's password is public.
 
 ### Rate Limiting
-Configured in `appsettings.json` under `RateLimiting`. Policies: `Auth` (sliding window), `Register`, `PasswordReset`, `Api` (token bucket), `Global`. Extensions are in `VoxSpend.WebApi/Extensions/RateLimitingExtensions.cs`.
+Configured in `appsettings.json` under `RateLimiting`. Policies: `Auth` (sliding window), `Register`, `PasswordReset`, `Api` (token bucket), `Global`. Every policy is partitioned per client (`user_<id>` when signed in, else `ip_<address>`), which is why `UseRateLimiter()` runs after `UseAuthentication()`. With `RateLimiting:General:Enabled=false` the policy names are still registered as no-op limiters. Extensions are in `VoxSpend.WebApi/Extensions/RateLimitingExtensions.cs`.
 
 ## Configuration Reference
 

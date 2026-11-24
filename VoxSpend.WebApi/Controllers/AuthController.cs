@@ -167,11 +167,13 @@ namespace VoxSpend.WebApi.Controllers
 
                 return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Token refreshed successfully"));
             }
-            catch (Exception ex)
+            catch (UnauthorizedAccessException)
             {
-                // Clear invalid refresh token cookie
+                // Only a rejected token clears the cookie. Other failures (e.g. the database being
+                // briefly unavailable) fall through to the exception middleware as a 500, so a
+                // transient outage doesn't sign the user out.
                 ClearRefreshTokenCookie();
-                return Unauthorized(ApiResponse.IsError($"Invalid refresh token: {ex.Message}"));
+                return Unauthorized(ApiResponse.IsError("Invalid or expired refresh token"));
             }
         }
 
