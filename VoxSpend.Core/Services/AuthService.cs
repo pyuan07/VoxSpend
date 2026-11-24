@@ -45,6 +45,12 @@ namespace VoxSpend.Core.Services
                 throw new UnauthorizedAccessException("Invalid email or password");
             }
 
+            // We hold the verified plaintext now, so upgrade legacy/weaker hashes in the same save
+            if (_passwordService.NeedsRehash(user.PasswordHash))
+            {
+                user.PasswordHash = _passwordService.CreatePasswordHash(password);
+            }
+
             // Update last login
             user.LastLogin = DateTimeOffset.UtcNow;
             await _userService.UpdateUser(user);
@@ -54,11 +60,6 @@ namespace VoxSpend.Core.Services
             var refreshToken = await _refreshTokenService.IssueAsync(user.Id);
 
             return (token, refreshToken);
-        }
-
-        public string? GetUserIdFromToken(string token)
-        {
-            return _tokenService.GetUserIdFromToken(token);
         }
 
         public async Task<(string Token, string RefreshToken)> RefreshTokenAsync(string refreshToken)

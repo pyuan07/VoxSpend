@@ -9,7 +9,6 @@ namespace VoxSpend.Core.Interfaces
     public interface IAuthService
     {
         Task<(string Token, string RefreshToken)> AuthenticateAsync(string email, string password);
-        string? GetUserIdFromToken(string token);
 
 
         Task<bool> RegisterUserAsync(RegisterUserDto registerUserDto);

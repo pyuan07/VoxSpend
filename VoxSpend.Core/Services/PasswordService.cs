@@ -21,6 +21,12 @@ public class PasswordService : IPasswordService
     private const char SALT_SEPARATOR = ':';
     private const int TOKEN_EXPIRY_MINUTES = 30;
 
+    // PBKDF2-HMAC-SHA512, OWASP 2023 recommended work factor
+    private const string PBKDF2_PREFIX = "PBKDF2";
+    private const int PBKDF2_ITERATIONS = 210_000;
+    private const int PBKDF2_SALT_SIZE = 16;
+    private const int PBKDF2_HASH_SIZE = 64;
+
     // Password requirements
     private const int MIN_PASSWORD_LENGTH = 8;
     private const int MAX_PASSWORD_LENGTH = 128;
@@ -152,10 +158,12 @@ public class PasswordService : IPasswordService
         if (string.IsNullOrEmpty(password))
             throw new ArgumentException("Password cannot be null or empty");
 
-        using var hmac = new HMACSHA512();
-        string salt = Convert.ToBase64String(hmac.Key);
-        string hash = Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(password)));
-        return $"{salt}{SALT_SEPARATOR}{hash}";
+        var salt = RandomNumberGenerator.GetBytes(PBKDF2_SALT_SIZE);
+        var hash = Pbkdf2(password, salt, PBKDF2_ITERATIONS, PBKDF2_HASH_SIZE);
+
+        // Self-describing format so the work factor can be raised later without breaking stored hashes
+        return string.Join(SALT_SEPARATOR,
+            PBKDF2_PREFIX, PBKDF2_ITERATIONS, Convert.ToBase64String(salt), Convert.ToBase64String(hash));
     }
 
     public bool VerifyPasswordHash(string password, string storedHashWithSalt)
@@ -163,28 +171,51 @@ public class PasswordService : IPasswordService
         if (string.IsNullOrEmpty(password) || string.IsNullOrEmpty(storedHashWithSalt))
             return false;
 
-        // Split the stored value to extract salt and hash
         var parts = storedHashWithSalt.Split(SALT_SEPARATOR);
-        if (parts.Length != 2)
-            return false;
-
-        string storedSalt = parts[0];
-        string storedHash = parts[1];
-
-        byte[] saltBytes;
         try
         {
-            saltBytes = Convert.FromBase64String(storedSalt);
+            // Current format: PBKDF2:<iterations>:<salt>:<hash>
+            if (parts.Length == 4 && parts[0] == PBKDF2_PREFIX)
+            {
+                if (!int.TryParse(parts[1], out var iterations) || iterations <= 0)
+                    return false;
+
+                var expected = Convert.FromBase64String(parts[3]);
+                var actual = Pbkdf2(password, Convert.FromBase64String(parts[2]), iterations, expected.Length);
+                return CryptographicOperations.FixedTimeEquals(actual, expected);
+            }
+
+            // Legacy format: <hmacKey>:<HMACSHA512 hash>. Still accepted so existing users can sign in;
+            // AuthService upgrades it to PBKDF2 on the next successful login (see NeedsRehash).
+            if (parts.Length == 2)
+            {
+                using var hmac = new HMACSHA512(Convert.FromBase64String(parts[0]));
+                var actual = hmac.ComputeHash(Encoding.UTF8.GetBytes(password));
+                return CryptographicOperations.FixedTimeEquals(actual, Convert.FromBase64String(parts[1]));
+            }
         }
-        catch
+        catch (FormatException)
         {
-            return false;
+            // Corrupt base64 in the stored value
         }
 
-        using var hmac = new HMACSHA512(saltBytes);
-        var computedHash = Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(password)));
-        return computedHash == storedHash;
+        return false;
     }
+
+    public bool NeedsRehash(string storedHashWithSalt)
+    {
+        if (string.IsNullOrEmpty(storedHashWithSalt))
+            return true;
+
+        var parts = storedHashWithSalt.Split(SALT_SEPARATOR);
+        return parts.Length != 4
+               || parts[0] != PBKDF2_PREFIX
+               || !int.TryParse(parts[1], out var iterations)
+               || iterations < PBKDF2_ITERATIONS;
+    }
+
+    private static byte[] Pbkdf2(string password, byte[] salt, int iterations, int length) =>
+        Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(password), salt, iterations, HashAlgorithmName.SHA512, length);
 
     public PasswordValidationResult ValidatePassword(string password)
     {

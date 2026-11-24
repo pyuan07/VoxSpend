@@ -2,6 +2,7 @@ using FFMpegCore;
 using Microsoft.EntityFrameworkCore;
 using NLog;
 using NLog.Web;
+using VoxSpend.Core.Interfaces;
 using VoxSpend.Data;
 using VoxSpend.Data.Converters;
 using VoxSpend.WebApi.Extensions;
@@ -128,7 +129,8 @@ try
             var seedDemoData = configuration.GetValue("DatabaseSettings:SeedDemoData", app.Environment.IsDevelopment());
             if (seedDemoData)
             {
-                await SeedData.SeedDemoDataAsync(context);
+                var passwordService = scope.ServiceProvider.GetRequiredService<IPasswordService>();
+                await SeedData.SeedDemoDataAsync(context, passwordService.CreatePasswordHash("DemoPassword123!"));
             }
         }
         catch (Exception ex)
@@ -165,8 +167,9 @@ try
     app.UseHttpsRedirection();
     app.UseMiddleware<ExceptionHandlingMiddleware>();
     app.UseCors("AllowVoxSpendClient");
-    app.UseRateLimiter();
     app.UseAuthentication();
+    // After authentication so policies can partition signed-in callers by user id, not just IP
+    app.UseRateLimiter();
     app.UseAuthorization();
     app.MapControllers();
     app.MapFallbackToFile("/index.html");
