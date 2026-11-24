@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using VoxSpend.Core.Services;
 using VoxSpend.Core.Constants;
 using VoxSpend.WebApi.Models.Common;
@@ -28,6 +29,23 @@ namespace VoxSpend.WebApi.Controllers
             if (!_uriValidationService.IsValidRedirectUri(redirectUri, provider))
             {
                 return BadRequest(ApiResponse.IsError("Invalid or unauthorized redirect URI"));
+            }
+            return null;
+        }
+
+        private static readonly Regex OAuthStatePattern =
+            new(@"^[A-Za-z0-9._~-]{16,128}$", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
+
+        /// <summary>
+        /// Requires an OAuth "state" value (login-CSRF protection). The SPA generates it, keeps it in
+        /// sessionStorage and rejects a callback whose state doesn't match, so an attacker cannot
+        /// complete a sign-in into their own account in the victim's browser.
+        /// </summary>
+        protected IActionResult? ValidateOAuthState(string? state)
+        {
+            if (string.IsNullOrEmpty(state) || !OAuthStatePattern.IsMatch(state))
+            {
+                return BadRequest(ApiResponse.IsError("A valid OAuth state parameter is required"));
             }
             return null;
         }

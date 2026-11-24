@@ -39,13 +39,13 @@ interface AuthStore {
   clearTokenExpiryTimer: () => void;
 
   // Pass-throughs to useOAuthStore (required by consumers)
-  getGoogleAuthUrl: (redirectUri: string) => Promise<string>;
+  getGoogleAuthUrl: (redirectUri: string, state: string) => Promise<string>;
   handleGoogleCallback: (code: string, redirectUri: string) => Promise<void>;
   linkGoogleAccount: (
     code: string,
     redirectUri: string
   ) => Promise<{ success: boolean; message: string }>;
-  getMicrosoftAuthUrl: (redirectUri: string) => Promise<string>;
+  getMicrosoftAuthUrl: (redirectUri: string, state: string) => Promise<string>;
   handleMicrosoftCallback: (code: string, redirectUri: string) => Promise<void>;
   linkMicrosoftAccount: (
     code: string,
@@ -169,8 +169,8 @@ export const useAuthStore = create<AuthStore>()(
       // OAuth pass-throughs — delegate to useOAuthStore but mirror isLoading
       // here so consumers that read useAuthStore(state => state.isLoading) still work.
       // -----------------------------------------------------------------------
-      getGoogleAuthUrl: (redirectUri) =>
-        useOAuthStore.getState().getGoogleAuthUrl(redirectUri),
+      getGoogleAuthUrl: (redirectUri, state) =>
+        useOAuthStore.getState().getGoogleAuthUrl(redirectUri, state),
 
       handleGoogleCallback: async (code, redirectUri) => {
         set({ isLoading: true });
@@ -184,8 +184,8 @@ export const useAuthStore = create<AuthStore>()(
       linkGoogleAccount: (code, redirectUri) =>
         useOAuthStore.getState().linkGoogleAccount(code, redirectUri),
 
-      getMicrosoftAuthUrl: (redirectUri) =>
-        useOAuthStore.getState().getMicrosoftAuthUrl(redirectUri),
+      getMicrosoftAuthUrl: (redirectUri, state) =>
+        useOAuthStore.getState().getMicrosoftAuthUrl(redirectUri, state),
 
       handleMicrosoftCallback: async (code, redirectUri) => {
         set({ isLoading: true });

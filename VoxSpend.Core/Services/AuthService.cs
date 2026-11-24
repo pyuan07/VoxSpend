@@ -196,10 +196,10 @@ namespace VoxSpend.Core.Services
         /// <summary>
         /// Get OAuth URL for any supported provider
         /// </summary>
-        public async Task<string> GetOAuthUrlAsync(OAuthProvider provider, string redirectUri)
+        public async Task<string> GetOAuthUrlAsync(OAuthProvider provider, string redirectUri, string state)
         {
             var oauthService = _oauthServiceFactory.GetService(provider);
-            return await oauthService.GetAuthUrlAsync(redirectUri);
+            return await oauthService.GetAuthUrlAsync(redirectUri, state);
         }
 
         /// <summary>
