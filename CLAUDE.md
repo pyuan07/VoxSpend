@@ -89,6 +89,7 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 - Password-reset tokens are still in `ICacheService` (30 min, key `pwreset_<token>`); emails go through `IEmailSender`: `SendGridEmailSender` when `Email:SendGrid:ApiKey` is set (also requires `Email:FromAddress`, checked at startup), otherwise `LoggingEmailSender` (logs bodies only in Development, sends nothing)
 - `AuthController` extends `BaseAuthController`; every OAuth URL/callback/link endpoint calls `ValidateRedirectUri` (allow-list: `OAuth:AllowedRedirectHosts`)
 - OAuth supported for Google and Microsoft via `OAuthServiceFactory` / `IOAuthService`
+- OAuth `state` (login-CSRF): `/auth/{provider}/url` requires a `state` query value (`ValidateOAuthState`). The SPA creates it in `voxspend.client/src/lib/oauthState.ts` (`<provider>.<random>`, kept in sessionStorage) and `LoginPage` only exchanges a code whose returned state matches
 
 ### Feature Flags
 `FeatureFlags:EnableRecurringTransactions` (default: `false`) gates recurring transaction repositories, services, and background service registration in `Extensions/RepositoryExtensions.cs` and `Extensions/ApplicationServicesExtensions.cs`. Check this flag before adding code that depends on these services.

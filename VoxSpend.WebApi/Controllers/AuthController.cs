@@ -192,14 +192,14 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpGet("google/url")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetGoogleUrl([FromQuery] string redirectUri)
+        public async Task<IActionResult> GetGoogleUrl([FromQuery] string redirectUri, [FromQuery] string? state)
         {
-            var redirectError = ValidateRedirectUri(redirectUri, "Google");
+            var redirectError = ValidateRedirectUri(redirectUri, "Google") ?? ValidateOAuthState(state);
             if (redirectError != null) return redirectError;
 
             try
             {
-                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Google, redirectUri);
+                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Google, redirectUri, state!);
                 return Ok(ApiResponse<string>.IsSuccess(url, "Google OAuth URL generated successfully"));
             }
             catch (NotSupportedException ex)
@@ -306,14 +306,14 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpGet("microsoft/url")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetMicrosoftUrl([FromQuery] string redirectUri)
+        public async Task<IActionResult> GetMicrosoftUrl([FromQuery] string redirectUri, [FromQuery] string? state)
         {
-            var redirectError = ValidateRedirectUri(redirectUri, "Microsoft");
+            var redirectError = ValidateRedirectUri(redirectUri, "Microsoft") ?? ValidateOAuthState(state);
             if (redirectError != null) return redirectError;
 
             try
             {
-                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Microsoft, redirectUri);
+                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Microsoft, redirectUri, state!);
                 return Ok(ApiResponse<string>.IsSuccess(url, "Microsoft OAuth URL generated successfully"));
             }
             catch (NotSupportedException ex)
