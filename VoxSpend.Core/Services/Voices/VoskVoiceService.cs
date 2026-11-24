@@ -107,11 +107,13 @@ namespace VoxSpend.Core.Services.Voices
                 _logger.Info($"Processing audio with Vosk using model for language '{language}' at {modelPath}");
 
                 // TRANSCODING: Convert input audio (WebM/Opus/etc) to 16kHz Mono WAV (PCM)
-                tempInputFile = Path.GetTempFileName();
-                tempOutputFile = Path.ChangeExtension(Path.GetTempFileName(), ".wav");
+                // Random name in the temp folder; CreateNew below fails instead of reusing an existing file
+                var tempBase = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+                tempInputFile = tempBase + ".audio";
+                tempOutputFile = tempBase + ".wav";
 
                 // Save input stream to temp file
-                using (var fileStream = File.Create(tempInputFile))
+                using (var fileStream = new FileStream(tempInputFile, FileMode.CreateNew))
                 {
                     audioStream.Position = 0;
                     await audioStream.CopyToAsync(fileStream);
