@@ -45,6 +45,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
 
   return (
     <div
+      data-testid="draft-card"
       className={cn("space-y-2 rounded-xl border bg-card p-3 shadow-sm transition-colors", stateClass)}
     >
       <div className="flex items-center gap-2">

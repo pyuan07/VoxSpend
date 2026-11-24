@@ -1,0 +1,108 @@
+# Playwright end-to-end tests: real API + Postgres, production build of the client served by `vite preview`.
+# The AI step is mocked inside the tests, so no API keys or repository secrets are needed.
+name: E2E tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: voxspend
+          POSTGRES_USER: voxspend
+          # Throwaway database that only exists for this job and only listens on the runner.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U voxspend -d voxspend"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      ASPNETCORE_ENVIRONMENT: Development # applies migrations on startup (DatabaseSettings:AutoMigrate)
+      ASPNETCORE_URLS: http://localhost:5298
+      ConnectionStrings__DefaultConnection: Host=localhost;Port=5434;Database=voxspend;Username=voxspend
+      # The suite registers and signs in more often than the development limits allow.
+      RateLimiting__Auth__PermitLimit: "100"
+      RateLimiting__Auth__WindowMinutes: "1"
+      RateLimiting__Register__PermitLimit: "50"
+      # A production build calls the deployed API unless this is set; point it at the preview server's /api proxy.
+      VITE_API_BASE_URL: http://localhost:5173/api
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: voxspend.client/package-lock.json
+
+      - name: Generate a throwaway JWT secret
+        run: |
+          secret="$(openssl rand -base64 48)"
+          echo "::add-mask::$secret"
+          echo "JwtSettings__Secret=$secret" >> "$GITHUB_ENV"
+
+      - name: Build API
+        run: dotnet build VoxSpend.WebApi --configuration Release
+
+      - name: Start API
+        run: |
+          nohup dotnet run --project VoxSpend.WebApi --configuration Release --no-build --no-launch-profile > api.log 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fs http://localhost:5298/healthcheck > /dev/null; then echo "API is up"; exit 0; fi
+            sleep 2
+          done
+          echo "API did not start"; cat api.log; exit 1
+
+      - name: Install client dependencies
+        working-directory: voxspend.client
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: voxspend.client
+        run: npx playwright install --with-deps chromium
+
+      - name: Type-check e2e tests
+        working-directory: voxspend.client
+        run: npx tsc -p e2e
+
+      - name: Build client
+        working-directory: voxspend.client
+        run: npm run build
+
+      - name: Run Playwright
+        working-directory: voxspend.client
+        run: npm run test:e2e
+
+      - name: Upload Playwright report and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            voxspend.client/e2e/playwright-report/
+            voxspend.client/e2e/test-results/
+            api.log
+          retention-days: 7
