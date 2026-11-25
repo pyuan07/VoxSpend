@@ -12,11 +12,12 @@ import {
   TrendingUp,     // Investment - trending up
   HandCoins,      // Loan - hand coins
   Wallet,         // Other/Default - wallet
+  type LucideIcon,
 } from 'lucide-react';
 import { AccountType } from '../types';
 
 export interface AccountIconMapping {
-  [key: number]: React.ComponentType<any>;
+  [key: number]: LucideIcon;
 }
 
 /**
@@ -35,7 +36,7 @@ export const accountIconMap: AccountIconMapping = {
 /**
  * Get Lucide icon component for an account type
  */
-export const getAccountIcon = (accountType: AccountType): React.ComponentType<any> => {
+export const getAccountIcon = (accountType: AccountType): LucideIcon => {
   return accountIconMap[accountType] || Wallet; // Default to wallet if type not found
 };
 

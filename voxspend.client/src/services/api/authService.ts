@@ -8,7 +8,13 @@ import {
   GoogleCallbackRequest,
   MicrosoftCallbackRequest,
 } from "../../types";
-import { asApiError } from "@/lib/utils";
+import { getErrorStatus } from "@/lib/errors";
+
+/** True when the API reports an OAuth endpoint as missing (404) or not implemented (501). */
+function isProviderNotConfigured(error: unknown): boolean {
+  const status = getErrorStatus(error);
+  return status === 404 || status === 501;
+}
 
 const authService = {
   /**
@@ -38,13 +44,10 @@ const authService = {
         throw new Error('Invalid Google auth URL response from server');
       }
       return response.data;
-    } catch (caught) {
-      const error = asApiError(caught);
-      // If Google auth is not configured on the server, throw a clear error
-      if (error.response?.status === 404 || error.response?.status === 501) {
+    } catch (error: unknown) {
+      if (isProviderNotConfigured(error)) {
         throw new Error('Google authentication is not configured on this server');
       }
-      // Re-throw other errors
       throw error;
     }
   },
@@ -57,13 +60,10 @@ const authService = {
       const request: GoogleCallbackRequest = { code, redirectUri };
       const response = await apiClient.post<AuthResponse>("/auth/google/callback", request);
       return response.data;
-    } catch (caught) {
-      const error = asApiError(caught);
-      // If Google auth is not configured on the server, throw a clear error
-      if (error.response?.status === 404 || error.response?.status === 501) {
+    } catch (error: unknown) {
+      if (isProviderNotConfigured(error)) {
         throw new Error('Google authentication is not configured on this server');
       }
-      // Re-throw other errors
       throw error;
     }
   },
@@ -99,13 +99,10 @@ const authService = {
         throw new Error('Invalid Microsoft auth URL response from server');
       }
       return response.data;
-    } catch (caught) {
-      const error = asApiError(caught);
-      // If Microsoft auth is not configured on the server, throw a clear error
-      if (error.response?.status === 404 || error.response?.status === 501) {
+    } catch (error: unknown) {
+      if (isProviderNotConfigured(error)) {
         throw new Error('Microsoft authentication is not configured on this server');
       }
-      // Re-throw other errors
       throw error;
     }
   },
@@ -118,13 +115,10 @@ const authService = {
       const request: MicrosoftCallbackRequest = { code, redirectUri };
       const response = await apiClient.post<AuthResponse>("/auth/microsoft/callback", request);
       return response.data;
-    } catch (caught) {
-      const error = asApiError(caught);
-      // If Microsoft auth is not configured on the server, throw a clear error
-      if (error.response?.status === 404 || error.response?.status === 501) {
+    } catch (error: unknown) {
+      if (isProviderNotConfigured(error)) {
         throw new Error('Microsoft authentication is not configured on this server');
       }
-      // Re-throw other errors
       throw error;
     }
   },

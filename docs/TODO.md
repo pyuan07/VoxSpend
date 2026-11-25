@@ -31,13 +31,22 @@
 - [ ] 前端显示 `confidence`（不确定的项目高亮），并入第 3 项一起做。
 - [ ] 评估报告加上 token 用量 / 成本。
 
-## 2. 多 AI 来源
+## 2. 多 AI 来源  ← **代码完成（PR 待合并）**
 
-- [ ] `IAiService` 改成可按配置 / 按请求切换（参考语音的 `IVoiceServiceProvider`）。
-- [ ] 支持 Gemini、OpenAI、Anthropic 的正式 API，或直接通过 OpenRouter 选模型。
-- [ ] 注意：Google Antigravity / Codex / Claude Code 是个人开发订阅，**不能用来给 App 用户提供服务**（违反条款，有封号风险）。
-      顶多做一个只在本机开发时用的模式。
-- [ ] 默认模型 `deepseek/deepseek-r1:free` 是免费额度，速度和稳定性不适合正式环境。用评估集挑一个又快又准的。
+- [x] `IAiServiceProvider`（`VoxSpend.Core/Services/Ai/AiServiceProvider.cs`）：`AiSettings:DefaultProvider` 选默认，
+      `voice-to-transaction`（query `aiProvider`）和 `text-to-transaction`（body `aiProvider`）可按请求切换；
+      `GET /voice/ai-providers` 列出已配置的来源。没配 key 的来源不能选（返回 400，启动时不会崩）。
+- [x] 正式 API：OpenAI（`AiSettings:OpenAI`）、Anthropic（`AiSettings:Anthropic`）、Gemini（`AiSettings:Gemini`），
+      加上 OpenRouter（任何模型名）。key 只从配置 / 环境变量读（如 `AiSettings__Anthropic__ApiKey`）。
+      prompt、JSON 解析和重试共用一套（`BaseAiService` + `TransactionExtractor`）。
+- [x] 按请求换模型（`aiModel`）默认关闭，`AiSettings:AllowRequestModelOverride=true` 才开（避免用户自选贵模型）。
+- [x] 评估集可选来源：`$env:AI_EVAL_PROVIDER="anthropic"; $env:ANTHROPIC_API_KEY="..."; $env:AI_EVAL_MODEL="..."`。
+- [x] 删除没用的 DeepSeek / GitHubDeepSeek 服务、`IOpenRouterService` 和 OpenRouter 里没用的串流 / 工具 / 图片代码，
+      以及 `Azure.AI.Inference` 套件。
+- 不做：用 Google Antigravity / Codex / Claude Code 个人开发订阅给 App 用户提供服务（违反条款，有封号风险）。
+- [ ] 默认模型 `deepseek/deepseek-r1:free` 是免费额度，速度和稳定性不适合正式环境。用评估集比较各来源 / 模型，挑一个又快又准的，
+      再改 `AiSettings:DefaultProvider` 和 `ModelName`（代码里的默认模型名也要用真实 API 确认一次）。
+- [ ] 前端还没有选来源的 UI（目前只能通过 API 参数选）。
 
 ## 3. 新增交易体验（UI/UX）  ← **代码完成，未在浏览器实测（未 commit）**
 
@@ -55,8 +64,8 @@
 
 ## 4. 新功能（先做前 3 个）
 
-- [ ] 预算：按类别设每月上限，用到 80% / 100% 提醒
-- [ ] 统计报表：类别饼图、每月趋势、收支对比
+- [x] 预算：按类别设每月上限，用到 80% / 100% 提醒
+- [x] 统计报表：类别饼图、每月趋势、收支对比
 - [ ] 定期交易 / 订阅：已有代码，关掉了（`FeatureFlags:EnableRecurringTransactions`），打开并完善
 - [ ] 储蓄目标
 - [ ] 账单提醒
@@ -81,12 +90,12 @@
 
 ## 7. 其他建议要做的
 
-- [ ] **测试进 CI**：`VoxSpend.Tests` 不在 sln 里，CI 也没跑测试。加进去，评估集才有意义。
-- [ ] **Repair stale tests**：5 个测试文件跟不上代码已编译不过，暂时在 `VoxSpend.Tests.csproj` 里排除了
+- [x] **测试进 CI**：`VoxSpend.Tests` 不在 sln 里，CI 也没跑测试。加进去，评估集才有意义。
+- [x] **Repair stale tests**：5 个测试文件跟不上代码已编译不过，暂时在 `VoxSpend.Tests.csproj` 里排除了
       （SimplifiedTransferController、CurrencyController、AuthService、CurrencyServiceCache、TransactionService）。
       另外 `AuthControllerTests.Login_WithValidCredentials_ReturnsOkResult` 原本就失败。
       `RateLimitOptionsTests` 已从 xUnit 改成 NUnit。
-- [ ] **Refresh token 存在内存**：重启服务器所有人都会被登出，也无法多台扩展。改存 DB 或 Redis。
+- [x] **Refresh token 存在内存**：重启服务器所有人都会被登出，也无法多台扩展。改存 DB 或 Redis。（已改存 PostgreSQL `RefreshTokens` 表，只存哈希，带轮换和重用检测）
 - [ ] **AI 成本 / 滥用控制**：每个用户每天的 AI 调用次数上限，记录 token 用量。
 - [ ] **隐私**：用户可以导出全部数据、删除账号；语音文件处理完就删。
 - [x] **错误监控**：接 Sentry 或 Application Insights，前后端都要。（已接 Sentry，未配置 DSN 时完全关闭）

@@ -1,0 +1,28 @@
+namespace VoxSpend.Core.Interfaces.Voices
+{
+    public enum SpeechTranscriptionStatus
+    {
+        Success,
+        NoSpeech,
+        Error
+    }
+
+    public sealed record SpeechTranscriptionResult(
+        SpeechTranscriptionStatus Status,
+        string? Transcript = null,
+        string? ErrorMessage = null)
+    {
+        public bool IsSuccess => Status == SpeechTranscriptionStatus.Success && !string.IsNullOrWhiteSpace(Transcript);
+
+        public static SpeechTranscriptionResult Succeeded(string? transcript) =>
+            string.IsNullOrWhiteSpace(transcript)
+                ? NoSpeechDetected()
+                : new(SpeechTranscriptionStatus.Success, Transcript: transcript);
+
+        public static SpeechTranscriptionResult NoSpeechDetected() =>
+            new(SpeechTranscriptionStatus.NoSpeech, ErrorMessage: "No speech detected in the audio.");
+
+        public static SpeechTranscriptionResult Failed(string errorMessage) =>
+            new(SpeechTranscriptionStatus.Error, ErrorMessage: errorMessage);
+    }
+}

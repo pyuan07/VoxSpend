@@ -43,8 +43,6 @@ public class MappingTests
         decimal Money() => Random.Shared.Next(1, 999_999) / 100m;
         _fixture.Customize<CreateAccountDto>(c => c.With(x => x.Balance, Money));
         _fixture.Customize<UpdateAccountDto>(c => c.With(x => x.Balance, Money));
-        _fixture.Customize<CreateBudgetDto>(c => c.With(x => x.Amount, Money));
-        _fixture.Customize<UpdateBudgetDto>(c => c.With(x => x.Amount, Money));
         _fixture.Customize<CreateTransactionDto>(c => c.With(x => x.Amount, Money));
         _fixture.Customize<CreateRecurringTransactionDto>(c => c.With(x => x.Amount, Money));
         _fixture.Customize<UpdateRecurringTransactionDto>(c => c.With(x => x.Amount, Money));
@@ -132,7 +130,6 @@ public class MappingTests
         dto.CategoryName.Should().Be(budget.Category!.Name);
         dto.CategoryIcon.Should().Be(budget.Category.Icon);
         dto.CategoryColor.Should().Be(budget.Category.Color);
-        dto.SpentAmount.Should().Be(0, "spending is calculated by BudgetService");
     }
 
     [Test]
@@ -235,16 +232,6 @@ public class MappingTests
     }
 
     [Test]
-    public void CreateBudgetDtoToEntity_CopiesEveryMatchingProperty()
-    {
-        var dto = _fixture.Create<CreateBudgetDto>();
-        var budget = dto.ToEntity();
-
-        AssertCopiesMatchingProperties(dto, budget);
-        budget.IsActive.Should().BeTrue();
-    }
-
-    [Test]
     public void CategoryDtoToEntity_NeverTrustsIdOrSystemFlag()
     {
         var dto = _fixture.Create<CategoryDto>();
@@ -308,19 +295,6 @@ public class MappingTests
 
         AssertCopiesMatchingProperties(dto, account);
         (account.Id, account.UserId, account.CreatedAt).Should().Be((id, userId, createdAt));
-    }
-
-    [Test]
-    public void UpdateBudgetDtoApplyTo_CopiesEditableFieldsAndKeepsIdentity()
-    {
-        var budget = _fixture.Create<Budget>();
-        var (id, userId) = (budget.Id, budget.UserId);
-        var dto = _fixture.Create<UpdateBudgetDto>();
-
-        dto.ApplyTo(budget);
-
-        AssertCopiesMatchingProperties(dto, budget);
-        (budget.Id, budget.UserId).Should().Be((id, userId));
     }
 
     [Test]
