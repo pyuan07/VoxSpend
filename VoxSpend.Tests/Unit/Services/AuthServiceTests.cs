@@ -144,7 +144,7 @@ public class AuthServiceTests : TestBase
     {
         // Arrange
         _refreshTokenServiceMock.Setup(x => x.RotateAsync("invalid-token"))
-            .ReturnsAsync(((Guid, string)?)null);
+            .ThrowsAsync(new UnauthorizedAccessException("Invalid or expired refresh token"));
 
         // Act & Assert
         var act = () => _authService.RefreshTokenAsync("invalid-token");

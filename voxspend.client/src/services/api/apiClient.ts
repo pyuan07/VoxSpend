@@ -1,5 +1,6 @@
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { getBackendUrl } from "@/config/mobile.config";
+import { reportApiError } from "@/lib/monitoring";
 
 // Configuration
 const API_BASE_URL = getBackendUrl();
@@ -92,6 +93,7 @@ apiClient.interceptors.response.use(
     return response;
   },
   async (error) => {
+    reportApiError(error);
     const originalRequest = error.config;
 
     // Handle Axios errors
