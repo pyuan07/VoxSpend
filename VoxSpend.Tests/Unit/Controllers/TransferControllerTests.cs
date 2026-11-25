@@ -12,22 +12,18 @@ using VoxSpend.WebApi.Models.Common;
 namespace VoxSpend.Tests.Unit.Controllers
 {
     [TestFixture]
-    public class SimplifiedTransferControllerTests
+    public class TransferControllerTests
     {
-        private Mock<ITransferService> _mockTransferService;
-        private Mock<ILogger<TransferController>> _mockLogger;
-        private TransferController _controller;
+        private Mock<ITransferService> _mockTransferService = null!;
+        private TransferController _controller = null!;
         private readonly Guid _testUserId = Guid.NewGuid();
 
         [SetUp]
         public void Setup()
         {
             _mockTransferService = new Mock<ITransferService>();
-            _mockLogger = new Mock<ILogger<TransferController>>();
-            
-            _controller = new TransferController(_mockTransferService.Object, _mockLogger.Object);
-            
-            // Setup user context for authorization
+            _controller = new TransferController(_mockTransferService.Object, new Mock<ILogger<TransferController>>().Object);
+
             var claims = new List<Claim>
             {
                 new(ClaimTypes.NameIdentifier, _testUserId.ToString())
@@ -116,8 +112,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             
             Assert.IsTrue(response.Success);
             Assert.AreEqual(expectedResult.ExchangeRateUsed, response.Data!.ExchangeRateUsed);
-            
-            // Verify the internal request has the correct exchange rate
+
             _mockTransferService.Verify(s => s.TransferTransactionsAsync(
                 It.Is<TransferRequest>(r => 
                     r.CustomExchangeRate == request.CustomExchangeRate &&
@@ -149,8 +144,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             
             Assert.IsFalse(response.Success);
             Assert.AreEqual("Transfer amount must be greater than zero", response.Message);
-            
-            // Verify service was not called
+
             _mockTransferService.Verify(s => s.TransferTransactionsAsync(It.IsAny<TransferRequest>()), Times.Never);
         }
 
@@ -289,7 +283,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             // Act
             await _controller.ExecuteTransfer(request);
 
-            // Assert - Verify the mapping to internal TransferRequest
+            // Assert
             _mockTransferService.Verify(s => s.TransferTransactionsAsync(
                 It.Is<TransferRequest>(r => 
                     r.UserId == _testUserId &&
