@@ -89,6 +89,13 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 6. Providers subclass `BaseAiService` (shared JSON cleanup/parsing; a failed call or invalid JSON returns `null`, which `TransactionExtractor` retries once) and only implement the HTTP call: `OpenRouterService`/`OpenAiService` (`ChatCompletionsAiService`), `AnthropicService`, `GeminiService`. To add one: add it to `AiProviders` and `AiServiceProvider.Create`
 7. Eval suite (`VoxSpend.Tests/AiEval`, explicit, costs money): `AI_EVAL_PROVIDER`, `<PROVIDER>_API_KEY`, `AI_EVAL_MODEL`, then `dotnet test VoxSpend.Tests --filter "Category=AiEval"`. Never use personal dev subscriptions (Claude Code / Codex / Antigravity) to serve app users
 
+### Assistant ("Ask your data")
+- `POST /api/assistant/ask` (`AssistantController`, `ApiPolicy` rate limit) → `AssistantService` (`VoxSpend.Core/Services/Assistant/`). Frontend page: `pages/Assistant/AssistantPage.tsx` (`/assistant`)
+- The AI never writes SQL. It may only request the fixed read-only tools in `AssistantQueryTools` (totals, by category, by account, top transactions, compare periods, list with filters, max 50 rows). Every query is filtered by the signed-in user's id inside `AssistantQueryTools.LoadAsync`; no tool takes a user id. Amounts are converted to the user's default currency; dates are resolved in the client's time zone
+- Provider-neutral protocol: each turn the model replies with one JSON object, `{"tool", "args"}` or `{"answer", "chart"}` (`AssistantPrompt`), so it works with every `IAiService`. Unknown tools / invalid args (`AssistantToolArgs`, strict) are sent back to the model as an error result
+- Tool results go back to the model JSON-encoded inside `<tool_result>` tags (the encoder escapes `<`/`>`, so transaction text cannot break out). Limits: `Assistant:MaxToolCalls` (4), `Assistant:TimeoutSeconds` (45). Tool calls are logged with tool and argument names only (no values, questions or answers)
+- To add a tool: add a `ToolDefinition` in `AssistantQueryTools` (it must go through `LoadAsync`), and its column keys to `voxspend.client/src/lib/assistantStrings.ts` (one row per string: en / zh-CN / zh-TW)
+
 ### Authentication Flow
 - JWT access tokens (10-minute expiry) in `Authorization` header
 - Refresh tokens in HTTP-only `Secure` cookie (7-day expiry) scoped to `/api/auth`

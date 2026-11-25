@@ -1,11 +1,12 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
+import { assistantStrings } from './assistantStrings';
 
 // Newer strings live in tables with one row per key, [en, zh-CN, zh-TW], so the three locales cannot drift apart.
 type LocaleIndex = 0 | 1 | 2;
 type LocaleRow = [en: string, zhCN: string, zhTW: string];
-interface LocaleTable {
+export interface LocaleTable {
   [key: string]: LocaleRow | LocaleTable;
 }
 
@@ -336,6 +337,7 @@ const resources = {
       startVoiceInput: "Start Voice Input",
       closeMenu: "Close menu",
       ...pickLocale(quickAddStrings, 0),
+      assistant: pickLocale(assistantStrings, 0),
       
       // Additional voice error messages
       microphoneAccessDenied: "Microphone access denied. Please allow microphone access in your browser settings.",
@@ -951,6 +953,7 @@ const resources = {
       startVoiceInput: "开始语音输入",
       closeMenu: "关闭菜单",
       ...pickLocale(quickAddStrings, 1),
+      assistant: pickLocale(assistantStrings, 1),
       
       // Additional voice error messages
       microphoneAccessDenied: "麦克风访问被拒绝。请在浏览器设置中允许麦克风访问。",
@@ -1564,6 +1567,7 @@ const resources = {
       startVoiceInput: "開始語音輸入",
       closeMenu: "關閉選單",
       ...pickLocale(quickAddStrings, 2),
+      assistant: pickLocale(assistantStrings, 2),
       
       // Additional voice error messages
       microphoneAccessDenied: "麥克風訪問被拒絕。請在瀏覽器設定中允許麥克風訪問。",
