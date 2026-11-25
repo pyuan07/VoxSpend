@@ -66,7 +66,7 @@
 
 - [x] 预算：按类别设每月上限，用到 80% / 100% 提醒
 - [x] 统计报表：类别饼图、每月趋势、收支对比
-- [ ] 定期交易 / 订阅：已有代码，关掉了（`FeatureFlags:EnableRecurringTransactions`），打开并完善
+- [x] 定期交易 / 订阅：已有代码，关掉了（`FeatureFlags:EnableRecurringTransactions`），打开并完善
 - [ ] 储蓄目标
 - [ ] 账单提醒
 - [ ] 标签 + 全文搜索

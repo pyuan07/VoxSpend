@@ -17,6 +17,7 @@ import AssistantPage from "./pages/Assistant/AssistantPage";
 import TransactionListPage from "./pages/Transactions/TransactionListPage";
 import TagManagementPage from "./pages/Tags/TagManagementPage";
 import AccountManagementPage from "./pages/Accounts/AccountManagementPage";
+import RecurringTransactionsPage from "./pages/RecurringTransactions/RecurringTransactionsPage";
 import BudgetsPage from "./pages/Budgets/BudgetsPage";
 import ReportsPage from "./pages/Reports/ReportsPage";
 
@@ -48,6 +49,9 @@ function App() {
 
           {/* Transaction Routes */}
           <Route path="/transactions" element={<ProtectedRoute><ErrorBoundary><TransactionListPage /></ErrorBoundary></ProtectedRoute>} />
+
+          {/* Recurring Transaction Routes */}
+          <Route path="/recurring" element={<ProtectedRoute><ErrorBoundary><RecurringTransactionsPage /></ErrorBoundary></ProtectedRoute>} />
 
           {/* Account Routes */}
           <Route path="/accounts" element={<ProtectedRoute><ErrorBoundary><AccountManagementPage /></ErrorBoundary></ProtectedRoute>} />

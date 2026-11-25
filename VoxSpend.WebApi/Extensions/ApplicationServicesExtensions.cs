@@ -94,6 +94,7 @@ public static class ApplicationServicesExtensions
 
         if (configuration.GetValue<bool>("FeatureFlags:EnableRecurringTransactions", false))
         {
+            services.TryAddSingleton(TimeProvider.System);
             services.AddScoped<IRecurringTransactionService, RecurringTransactionService>();
             services.AddHostedService<RecurringTransactionBackgroundService>();
         }

@@ -43,11 +43,6 @@ public class ApproveExecutionDto
     
     [StringLength(500, ErrorMessage = "Notes cannot exceed 500 characters")]
     public string? Notes { get; set; }
-    
-    /// <summary>
-    /// Whether to execute immediately or just approve for scheduled execution
-    /// </summary>
-    public bool ExecuteImmediately { get; set; } = false;
 }
 
 /// <summary>

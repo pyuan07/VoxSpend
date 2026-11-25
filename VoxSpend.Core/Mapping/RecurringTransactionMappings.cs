@@ -1,6 +1,5 @@
 using VoxSpend.Core.Dtos;
 using VoxSpend.Data.Entities;
-using VoxSpend.Data.Enums;
 
 namespace VoxSpend.Core.Mapping;
 
@@ -26,6 +25,7 @@ public static class RecurringTransactionMappings
         RecurrenceInterval = recurring.RecurrenceInterval,
         StartDate = recurring.StartDate,
         EndDate = recurring.EndDate,
+        TimeZoneId = recurring.TimeZoneId,
         RequiresApproval = recurring.RequiresApproval,
         DaysBeforeNotification = recurring.DaysBeforeNotification,
         Status = recurring.Status,
@@ -38,54 +38,8 @@ public static class RecurringTransactionMappings
     };
 
     /// <summary>
-    /// Creates a new, unsaved schedule. Owner and next execution date are set by the caller;
-    /// the start date is normalised to UTC.
-    /// </summary>
-    public static RecurringTransaction ToEntity(this CreateRecurringTransactionDto dto) => new()
-    {
-        Name = dto.Name,
-        Description = dto.Description,
-        Amount = dto.Amount,
-        Currency = dto.Currency,
-        Type = dto.Type,
-        CategoryId = dto.CategoryId,
-        AccountId = dto.AccountId,
-        Pattern = dto.Pattern,
-        RecurrenceInterval = dto.RecurrenceInterval,
-        StartDate = dto.StartDate.ToUniversalTime(),
-        EndDate = dto.EndDate,
-        RequiresApproval = dto.RequiresApproval,
-        DaysBeforeNotification = dto.DaysBeforeNotification,
-        Status = ToStatus(dto.IsEnabled),
-        ExecutionCount = 0,
-        Notes = dto.Notes
-    };
-
-    /// <summary>
-    /// Copies the editable fields. StartDate and execution bookkeeping cannot be changed, and
-    /// status follows IsEnabled (the DTO's Status field is not trusted).
-    /// </summary>
-    public static void ApplyTo(this UpdateRecurringTransactionDto dto, RecurringTransaction recurring)
-    {
-        recurring.Name = dto.Name;
-        recurring.Description = dto.Description;
-        recurring.Amount = dto.Amount;
-        recurring.Currency = dto.Currency;
-        recurring.Type = dto.Type;
-        recurring.CategoryId = dto.CategoryId;
-        recurring.AccountId = dto.AccountId;
-        recurring.Pattern = dto.Pattern;
-        recurring.RecurrenceInterval = dto.RecurrenceInterval;
-        recurring.EndDate = dto.EndDate;
-        recurring.RequiresApproval = dto.RequiresApproval;
-        recurring.DaysBeforeNotification = dto.DaysBeforeNotification;
-        recurring.Status = ToStatus(dto.IsEnabled);
-        recurring.Notes = dto.Notes;
-    }
-
-    /// <summary>
-    /// Navigation properties (RecurringTransaction, Transaction) are not included,
-    /// so lists of executions stay small.
+    /// The rule and transaction are included only when the query loaded them
+    /// (pending approvals need the rule, history needs the transaction).
     /// </summary>
     public static RecurringTransactionExecutionDto ToDto(this RecurringTransactionExecution execution) => new()
     {
@@ -100,9 +54,8 @@ public static class RecurringTransactionMappings
         StatusReason = execution.StatusReason,
         ProcessedByUserId = execution.ProcessedByUserId,
         CreatedAt = execution.CreatedAt,
-        UpdatedAt = execution.UpdatedAt
+        UpdatedAt = execution.UpdatedAt,
+        RecurringTransaction = execution.RecurringTransaction?.ToDto(),
+        Transaction = execution.Transaction?.ToDto()
     };
-
-    private static RecurringTransactionStatus ToStatus(bool isEnabled) =>
-        isEnabled ? RecurringTransactionStatus.Active : RecurringTransactionStatus.Paused;
 }
