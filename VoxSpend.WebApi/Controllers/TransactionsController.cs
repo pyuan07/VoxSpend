@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Filters;
@@ -189,6 +190,30 @@ public class TransactionsController : BaseController
         catch (Exception ex)
         {
             return HandleException(ex, "Error getting dashboard analytics");
+        }
+    }
+
+    /// <summary>
+    /// Income/expense report for the current user. Dates are calendar days (yyyy-MM-dd, inclusive)
+    /// in <paramref name="timeZone"/> (IANA or Windows id; UTC if missing or unknown).
+    /// </summary>
+    [HttpGet("analytics/report")]
+    public async Task<IActionResult> GetReport(
+        [FromQuery] DateOnly startDate,
+        [FromQuery] DateOnly endDate,
+        [FromQuery] int? accountId = null,
+        [FromQuery] string? timeZone = null)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+            var report = await _analyticsService.GetReportAsync(
+                userId, new ReportQuery(startDate, endDate, accountId, timeZone));
+            return SuccessResponse(report);
+        }
+        catch (Exception ex)
+        {
+            return HandleException(ex, "Error getting report");
         }
     }
 

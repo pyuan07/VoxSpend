@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Data.Entities;
 using VoxSpend.Data.Enums;
 using VoxSpend.Data.Interfaces.Repositories;
 
@@ -169,6 +171,213 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
             RecentTransactions = recentTransactions,
             Currency = targetCurrency
         };
+    }
+
+    /// <summary>Longest period (in days) a single report may cover.</summary>
+    public const int MaxReportDays = 366 * 5;
+
+    public async Task<ReportDto> GetReportAsync(Guid userId, ReportQuery query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if (query.EndDate < query.StartDate)
+            throw new ArgumentException("End date must not be before start date.", nameof(query));
+        if (query.EndDate.DayNumber - query.StartDate.DayNumber >= MaxReportDays)
+            throw new ArgumentException($"A report can cover at most {MaxReportDays} days.", nameof(query));
+
+        var user = await _userService.GetUserByIdAsync(userId)
+            ?? throw new ArgumentException($"User with ID {userId} not found");
+        var targetCurrency = user.DefaultCurrency.ToString();
+        var timeZone = ResolveTimeZone(query.TimeZoneId);
+
+        // Period and month boundaries are local midnights in the user's time zone, expressed in UTC
+        // (Npgsql only accepts UTC offsets for timestamptz parameters). The end is exclusive.
+        var monthStarts = MonthStartsInPeriod(query.StartDate, query.EndDate);
+        var from = StartOfDayUtc(query.StartDate, timeZone);
+        var to = StartOfDayUtc(query.EndDate.AddDays(1), timeZone);
+        var monthBoundaries = monthStarts.Skip(1).Select(month => StartOfDayUtc(month, timeZone)).ToList();
+
+        var transactions = _transactionRepository.GetQueryable()
+            .Where(t => t.UserId == userId
+                        && t.TransactionDate >= from
+                        && t.TransactionDate < to
+                        && (t.Type == TransactionType.Expense || t.Type == TransactionType.Income));
+
+        if (query.AccountId is int accountId)
+            transactions = transactions.Where(t => t.AccountId == accountId);
+
+        // Summed in the database: one row per month, currency, type and category comes back, not one per transaction.
+        var groups = await transactions
+            .Select(ReportRowProjection(monthBoundaries))
+            .GroupBy(r => new { r.MonthIndex, r.Currency, r.Type, r.CategoryId, r.CategoryName, r.CategoryColor })
+            .Select(g => new
+            {
+                g.Key.MonthIndex,
+                g.Key.Currency,
+                g.Key.Type,
+                g.Key.CategoryId,
+                g.Key.CategoryName,
+                g.Key.CategoryColor,
+                Amount = g.Sum(r => r.Amount),
+                Count = g.Count()
+            })
+            .ToListAsync();
+
+        var rates = new Dictionary<CurrencyCode, decimal>();
+        foreach (var currency in groups.Select(g => g.Currency).Distinct())
+            rates[currency] = await GetRateAsync(currency, targetCurrency);
+
+        var items = groups
+            .Select(g => new ReportItem(
+                g.Amount * rates[g.Currency], g.Count, g.Type, g.MonthIndex, g.CategoryId, g.CategoryName, g.CategoryColor))
+            .ToList();
+
+        var totalIncome = Math.Round(SumOf(items, TransactionType.Income), 2);
+        var totalExpenses = Math.Round(SumOf(items, TransactionType.Expense), 2);
+
+        return new ReportDto
+        {
+            StartDate = query.StartDate,
+            EndDate = query.EndDate,
+            TimeZone = timeZone.Id,
+            Currency = targetCurrency,
+            TotalIncome = totalIncome,
+            TotalExpenses = totalExpenses,
+            NetIncome = totalIncome - totalExpenses,
+            TransactionCount = items.Sum(i => i.Count),
+            Months = BuildMonths(monthStarts, items),
+            ExpenseCategories = BuildExpenseCategories(items, totalExpenses)
+        };
+    }
+
+    private sealed class ReportRow
+    {
+        public int MonthIndex { get; set; }
+        public decimal Amount { get; set; }
+        public CurrencyCode Currency { get; set; }
+        public TransactionType Type { get; set; }
+        public int CategoryId { get; set; }
+        public string CategoryName { get; set; } = string.Empty;
+        public string CategoryColor { get; set; } = string.Empty;
+    }
+
+    private sealed record ReportItem(
+        decimal Amount, int Count, TransactionType Type, int MonthIndex, int CategoryId, string CategoryName, string CategoryColor);
+
+    /// <summary>
+    /// Projects a transaction to a <see cref="ReportRow"/> whose MonthIndex is the position of its local month
+    /// in the period. The index is a CASE over the month boundaries so the database can group by it;
+    /// the user's time zone can't be applied in SQL portably.
+    /// </summary>
+    private static Expression<Func<Transaction, ReportRow>> ReportRowProjection(IReadOnlyList<DateTimeOffset> monthBoundaries)
+    {
+        Expression<Func<Transaction, int, ReportRow>> template = (t, monthIndex) => new ReportRow
+        {
+            MonthIndex = monthIndex,
+            Amount = t.Amount,
+            Currency = t.Currency,
+            Type = t.Type,
+            CategoryId = t.CategoryId,
+            CategoryName = t.Category.Name,
+            CategoryColor = t.Category.Color
+        };
+
+        var transaction = template.Parameters[0];
+        var transactionDate = Expression.Property(transaction, nameof(Transaction.TransactionDate));
+        Expression monthIndex = Expression.Constant(monthBoundaries.Count);
+        for (var i = monthBoundaries.Count - 1; i >= 0; i--)
+        {
+            monthIndex = Expression.Condition(
+                Expression.LessThan(transactionDate, Expression.Constant(monthBoundaries[i])),
+                Expression.Constant(i),
+                monthIndex);
+        }
+
+        var body = new ParameterReplacer(template.Parameters[1], monthIndex).Visit(template.Body);
+        return Expression.Lambda<Func<Transaction, ReportRow>>(body, transaction);
+    }
+
+    private sealed class ParameterReplacer(ParameterExpression parameter, Expression replacement) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node)
+            => node == parameter ? replacement : base.VisitParameter(node);
+    }
+
+    /// <summary>Exchange rate to the report currency. A missing rate counts 1:1, as in <see cref="ICurrencyRateService.ConvertCurrencyAsync"/>.</summary>
+    private async Task<decimal> GetRateAsync(CurrencyCode currency, string targetCurrency)
+    {
+        if (currency.ToString() == targetCurrency)
+            return 1m;
+        return await _currencyRateService.GetExchangeRateAsync(currency.ToString(), targetCurrency) ?? 1m;
+    }
+
+    private static decimal SumOf(IEnumerable<ReportItem> items, TransactionType type)
+        => items.Where(i => i.Type == type).Sum(i => i.Amount);
+
+    private static List<DateOnly> MonthStartsInPeriod(DateOnly start, DateOnly end)
+    {
+        var months = new List<DateOnly>();
+        for (var month = new DateOnly(start.Year, start.Month, 1); month <= end; month = month.AddMonths(1))
+            months.Add(month);
+        return months;
+    }
+
+    private static List<ReportMonthDto> BuildMonths(List<DateOnly> monthStarts, List<ReportItem> items)
+    {
+        var itemsByMonth = items.ToLookup(i => i.MonthIndex);
+        return monthStarts
+            .Select((month, index) => new ReportMonthDto
+            {
+                Year = month.Year,
+                Month = month.Month,
+                TotalIncome = Math.Round(SumOf(itemsByMonth[index], TransactionType.Income), 2),
+                TotalExpenses = Math.Round(SumOf(itemsByMonth[index], TransactionType.Expense), 2),
+                TransactionCount = itemsByMonth[index].Sum(i => i.Count)
+            })
+            .ToList();
+    }
+
+    private static List<CategorySummaryDto> BuildExpenseCategories(List<ReportItem> items, decimal totalExpenses)
+        => items
+            .Where(i => i.Type == TransactionType.Expense)
+            .GroupBy(i => new { i.CategoryId, i.CategoryName, i.CategoryColor })
+            .Select(g =>
+            {
+                var total = Math.Round(g.Sum(i => i.Amount), 2);
+                return new CategorySummaryDto
+                {
+                    CategoryId = g.Key.CategoryId,
+                    CategoryName = g.Key.CategoryName,
+                    CategoryColor = g.Key.CategoryColor,
+                    TotalAmount = total,
+                    TransactionCount = g.Sum(i => i.Count),
+                    Percentage = totalExpenses > 0 ? Math.Round(total / totalExpenses * 100, 2) : 0
+                };
+            })
+            .OrderByDescending(c => c.TotalAmount)
+            .ToList();
+
+    private static TimeZoneInfo ResolveTimeZone(string? timeZoneId)
+    {
+        if (string.IsNullOrWhiteSpace(timeZoneId))
+            return TimeZoneInfo.Utc;
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        }
+        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
+        {
+            return TimeZoneInfo.Utc;
+        }
+    }
+
+    /// <summary>
+    /// UTC instant at which <paramref name="date"/> begins in <paramref name="timeZone"/>.
+    /// If local midnight is skipped by a DST change, the standard offset yields the first valid instant of the day.
+    /// </summary>
+    private static DateTimeOffset StartOfDayUtc(DateOnly date, TimeZoneInfo timeZone)
+    {
+        var localMidnight = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        return new DateTimeOffset(localMidnight, timeZone.GetUtcOffset(localMidnight)).ToUniversalTime();
     }
 
     private async Task<decimal> ConvertAmountAsync(decimal amount, CurrencyCode currency, string targetCurrency)

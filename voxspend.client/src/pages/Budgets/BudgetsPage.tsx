@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { BudgetAlertBanner } from "@/components/budgets/BudgetAlert";
 import { BudgetFormDialog } from "@/components/budgets/BudgetFormDialog";
 import { BudgetProgressBar, BudgetStateBadge } from "@/components/budgets/BudgetProgress";
@@ -42,6 +43,7 @@ const BudgetsPage = () => {
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Budget | null>(null);
+  const [deleting, setDeleting] = useState<BudgetStatusItem | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -110,11 +112,10 @@ const BudgetsPage = () => {
     await load();
   };
 
-  const handleDelete = async (item: BudgetStatusItem) => {
-    const name = categoryName(item.categoryName);
-    if (!window.confirm(t("budgets.deleteConfirm", { category: name }))) return;
+  const handleDelete = async () => {
+    if (!deleting) return;
     try {
-      await budgetService.deleteBudget(item.budgetId);
+      await budgetService.deleteBudget(deleting.budgetId);
       toast({ title: t("budgets.deleted") });
       await load();
     } catch (err) {
@@ -195,7 +196,7 @@ const BudgetsPage = () => {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                          onClick={() => handleDelete(item)}
+                          onClick={() => setDeleting(item)}
                           aria-label={t("budgets.deleteAria", { category: name })}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -269,6 +270,16 @@ const BudgetsPage = () => {
         categories={selectableCategories}
         currency={currency}
         onSubmit={handleSave}
+      />
+
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title={t("budgets.deleteTitle")}
+        description={t("budgets.deleteConfirm", {
+          category: categoryName(deleting?.categoryName),
+        })}
+        onConfirm={handleDelete}
       />
     </MainLayout>
   );
