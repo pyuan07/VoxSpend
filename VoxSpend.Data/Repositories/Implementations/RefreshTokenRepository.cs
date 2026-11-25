@@ -113,8 +113,22 @@ namespace VoxSpend.Data.Repositories.Implementations
             }
 
             _dbContext.RefreshTokens.RemoveRange(expired);
-            await _dbContext.SaveChangesAsync();
-            return expired.Count;
+            try
+            {
+                await _dbContext.SaveChangesAsync();
+                return expired.Count;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // A concurrent request for the same user deleted some of these rows first.
+                // Cleanup is best-effort: it must not fail a login or a completed rotation,
+                // and the pending deletes must not resurface in the caller's next save.
+                foreach (var token in expired)
+                {
+                    _dbContext.Entry(token).State = EntityState.Detached;
+                }
+                return 0;
+            }
         }
     }
 }

@@ -11,7 +11,7 @@ namespace VoxSpend.Data.Entities
         public Guid UserId { get; set; }
 
         /// <summary>
-        /// Hex-encoded SHA-256 hash of the raw token.
+        /// Lowercase hex SHA-256 hash of the raw token (64 chars).
         /// </summary>
         public string TokenHash { get; set; } = string.Empty;
 
