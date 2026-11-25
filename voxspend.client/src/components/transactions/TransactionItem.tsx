@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { format } from 'date-fns';
-import { Transaction, TransactionType } from '../../types';
+import { Tag, Transaction, TransactionType } from '../../types';
 import { renderIcon } from '../../lib/iconRenderer';
 import { Card, CardContent } from '../ui/card';
 import { TagList } from '../ui/tag-badge';
@@ -22,7 +22,7 @@ interface TransactionItemProps {
   showTags?: boolean;
   className?: string;
   variant?: 'default' | 'compact' | 'detailed';
-  onTagClick?: (tag: any) => void;
+  onTagClick?: (tag: Tag) => void;
 }
 
 export const TransactionItem: React.FC<TransactionItemProps> = ({

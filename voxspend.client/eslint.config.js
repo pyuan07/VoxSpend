@@ -26,9 +26,7 @@ export default tseslint.config(
       // The base rule misreports TypeScript enum members and type-only names; use the TS-aware rule.
       "no-unused-vars": "off",
       "@typescript-eslint/no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
-      // Pre-existing `any` usages (mostly `catch (error: any)`) are reported but do not fail lint yet;
-      // typing them properly is a separate cleanup.
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
     },
   }
 )

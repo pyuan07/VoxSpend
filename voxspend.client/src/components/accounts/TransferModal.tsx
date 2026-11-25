@@ -20,12 +20,13 @@ import {
 } from '../ui';
 import { ArrowRight, AlertCircle } from 'lucide-react';
 import { formatCurrency } from '../../lib/formatters';
+import { CurrencyCode } from "@/types/currency";
 import { toLocalISOString, getTodayInUserTimezone } from '../../lib/dateUtils';
 import transferService, { TransferRequest } from '../../services/api/transferService';
 import currencyService from '../../services/api/currencyService';
 import accountService from '../../services/api/accountService';
 import { useToast } from '../ui';
-import { asApiError } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/errors";
 
 interface TransferModalProps {
   isOpen: boolean;
@@ -143,8 +144,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
         acc.id !== sourceAccount.id && acc.isActive
       );
       setAvailableAccounts(availableAccounts);
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       console.error('Error loading available accounts:', error);
       toast({
         title: t('error', 'Error'),
@@ -223,12 +223,11 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
       onSuccess?.();
       handleClose();
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       console.error('Error executing transfer:', error);
       toast({
         title: t('error', 'Error'),
-        description: error.message || t('transferFailed', 'Transfer failed'),
+        description: getErrorMessage(error, t('transferFailed', 'Transfer failed')),
         variant: "destructive",
       });
     } finally {
@@ -269,7 +268,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
             <div className="flex items-center justify-between">
               <span className="font-medium">{sourceAccount.name}</span>
               <span className="text-sm text-muted-foreground">
-                {formatCurrency(sourceAccount.balance, sourceAccount.currency as any)}
+                {formatCurrency(sourceAccount.balance, sourceAccount.currency as CurrencyCode)}
               </span>
             </div>
           </div>
@@ -289,7 +288,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                     <div className="flex items-center justify-between w-full">
                       <span>{account.name}</span>
                       <span className="text-sm text-muted-foreground ml-2">
-                        {formatCurrency(account.balance, account.currency as any)}
+                        {formatCurrency(account.balance, account.currency as CurrencyCode)}
                       </span>
                     </div>
                   </SelectItem>
@@ -316,7 +315,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
               />
               {sourceAccount && (
                 <div className="text-xs text-muted-foreground">
-                  {t('availableBalance', 'Available balance')}: {formatCurrency(sourceAccount.balance, sourceAccount.currency as any)}
+                  {t('availableBalance', 'Available balance')}: {formatCurrency(sourceAccount.balance, sourceAccount.currency as CurrencyCode)}
                 </div>
               )}
             </div>
@@ -404,7 +403,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 {/* Quick preview */}
                 {amount && parseFloat(amount) > 0 && (
                   <div className="text-xs text-muted-foreground bg-card p-2 rounded border">
-                    {formatCurrency(parseFloat(amount), sourceAccount.currency as any)} <ArrowRight className="inline h-3 w-3 mx-1 align-[-2px]" aria-hidden="true" /> {formatCurrency(parseFloat(convertedAmount) || 0, selectedAccount.currency as any)}
+                    {formatCurrency(parseFloat(amount), sourceAccount.currency as CurrencyCode)} <ArrowRight className="inline h-3 w-3 mx-1 align-[-2px]" aria-hidden="true" /> {formatCurrency(parseFloat(convertedAmount) || 0, selectedAccount.currency as CurrencyCode)}
                     {exchangeRate && parseFloat(exchangeRate) > 0 && (
                       <span className="ml-2 opacity-75">
                         (Rate: 1 {sourceAccount.currency} = {parseFloat(exchangeRate).toFixed(4)} {selectedAccount.currency})
@@ -423,7 +422,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 <div className="flex justify-between">
                   <span>{t('currentBalance', 'Current balance')}:</span>
                   <span className="font-medium">
-                    {formatCurrency(sourceAccount?.balance || 0, sourceAccount?.currency as any)}
+                    {formatCurrency(sourceAccount?.balance || 0, sourceAccount?.currency as CurrencyCode)}
                   </span>
                 </div>
                 
@@ -434,7 +433,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                       ? 'text-success' 
                       : 'text-destructive'
                   }`}>
-                    {formatCurrency((sourceAccount?.balance || 0) - parseFloat(amount), sourceAccount?.currency as any)}
+                    {formatCurrency((sourceAccount?.balance || 0) - parseFloat(amount), sourceAccount?.currency as CurrencyCode)}
                   </span>
                 </div>
                 
