@@ -9,7 +9,7 @@ import { useRecurringTransactionStore } from '../../stores/recurringTransactionS
 import { RecurringTransactionItem } from './RecurringTransactionItem';
 import { RecurringTransactionFilters } from './RecurringTransactionFilters';
 import { RecurringTransactionModal } from './RecurringTransactionModal';
-import { RecurringTransaction } from '../../types';
+import { RecurringTransaction, RecurringTransactionFilter } from '../../types';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { Button } from '../ui/button';
 import { LoadingState } from '../ui/loading-state';
@@ -96,7 +96,7 @@ export const RecurringTransactionsList: React.FC<RecurringTransactionsListProps>
     setFilter({ pageNumber: newPage });
   };
 
-  const handleFilterChange = (newFilter: any) => {
+  const handleFilterChange = (newFilter: Partial<RecurringTransactionFilter>) => {
     setFilter(newFilter);
   };
 

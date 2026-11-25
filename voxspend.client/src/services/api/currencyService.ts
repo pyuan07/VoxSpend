@@ -1,5 +1,4 @@
 import apiClient from './apiClient';
-import { asApiError } from "@/lib/utils";
 
 export interface ExchangeRateResponse {
   fromCurrency: string;
@@ -60,8 +59,7 @@ class CurrencyService {
       });
 
       return result;
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       console.error(`Error getting exchange rate from ${fromCurrency} to ${toCurrency}:`, error);
       throw error;
     }
@@ -80,8 +78,7 @@ class CurrencyService {
       this.clearCache();
 
       return response.data;
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       console.error('Error updating exchange rates:', error);
       throw error;
     }
@@ -96,8 +93,7 @@ class CurrencyService {
       
       // The API client already unwraps the response, so response.data is the SupportedCurrenciesResponse directly
       return response.data;
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       console.error('Error getting supported currencies:', error);
       throw error;
     }

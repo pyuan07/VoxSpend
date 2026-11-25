@@ -11,7 +11,7 @@ export const MOBILE_CONFIG = {
   
   // Determine if we're in mobile environment
   IS_MOBILE: typeof window !== 'undefined' && 
-             (window as any).Capacitor !== undefined,
+             (window as Window & { Capacitor?: unknown }).Capacitor !== undefined,
              
   // Determine if we're in development
   IS_DEV: import.meta.env.DEV,
