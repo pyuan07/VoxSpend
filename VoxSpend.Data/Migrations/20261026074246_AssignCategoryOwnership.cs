@@ -109,6 +109,7 @@ END $$;
         /// </summary>
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Intentionally empty: see the summary above. Rolling back the schema leaves ownership as assigned.
         }
     }
 }

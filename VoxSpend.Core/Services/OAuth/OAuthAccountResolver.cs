@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Models.OAuth;
 using VoxSpend.Data.Entities;
@@ -28,8 +29,18 @@ public class OAuthSignInRefusedException : InvalidOperationException
 /// </summary>
 public class OAuthAccountResolver
 {
-    /// <summary>Stored in place of a password hash; matches no hash format, so password login is impossible.</summary>
-    public const string DisabledPasswordHash = "DISABLED";
+    /// <summary>
+    /// Marks a stored password hash as unusable. Values starting with it match no hash format
+    /// <see cref="PasswordService"/> accepts, so password login is impossible until the user resets it.
+    /// </summary>
+    public const string UnusableHashPrefix = "!";
+
+    /// <summary>
+    /// A per-account random value in place of a password hash: nobody knows a password for it, and no two
+    /// accounts share it. Password sign-in stays impossible until the user sets one via password reset.
+    /// </summary>
+    public static string CreateUnusablePasswordHash() =>
+        UnusableHashPrefix + Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
     private readonly IUserService _userService;
     private readonly IRefreshTokenService _refreshTokenService;
@@ -70,7 +81,7 @@ public class OAuthAccountResolver
             if (!existing.IsEmailVerified)
             {
                 // The provider just proved mailbox ownership; VoxSpend never did. Lock out whoever set the password.
-                existing.PasswordHash = DisabledPasswordHash;
+                existing.PasswordHash = CreateUnusablePasswordHash();
                 await _refreshTokenService.RevokeAllForUserAsync(existing.Id);
             }
 
@@ -82,7 +93,7 @@ public class OAuthAccountResolver
         }
 
         // 3. New account
-        await _userService.CreateUserAsync(info.Email, info.Name ?? string.Empty, DisabledPasswordHash, defaultCurrencyForNewUser);
+        await _userService.CreateUserAsync(info.Email, info.Name ?? string.Empty, CreateUnusablePasswordHash(), defaultCurrencyForNewUser);
         var created = await _userService.GetUserByEmailAsync(info.Email)
             ?? throw new InvalidOperationException("Failed to create user account");
 
