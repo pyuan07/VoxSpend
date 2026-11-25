@@ -18,9 +18,11 @@ import {
   SelectTrigger,
   SelectValue,
   Textarea,
-  CurrencySelect
+  CurrencySelect,
+  useToast
 } from '../ui';
 import accountService from '../../services/api/accountService';
+import { getErrorMessage } from '@/lib/errors';
 
 const accountFormSchema = z.object({
   name: z.string().min(1, 'Account name is required').max(100, 'Name too long'),
@@ -49,6 +51,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
   onSuccess
 }) => {
   const { t } = useTranslation();
+  const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const isEditing = !!account;
 
@@ -124,7 +127,11 @@ export const AccountForm: React.FC<AccountFormProps> = ({
       handleClose();
     } catch (error: unknown) {
       console.error('Failed to save account:', error);
-      // Handle error - could show a toast notification
+      toast({
+        title: t('error', 'Error'),
+        description: getErrorMessage(error, t('failedToSaveAccount', 'Failed to save account')),
+        variant: 'destructive',
+      });
     } finally {
       setIsLoading(false);
     }
