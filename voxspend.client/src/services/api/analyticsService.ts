@@ -92,7 +92,6 @@ export const analyticsService = {
     return response.data;
   },
 
-  // Get the income/expense report for a period
   getReport: async ({ startDate, endDate, accountId, timeZone }: ReportParams): Promise<Report> => {
     const params = new URLSearchParams({
       startDate,
@@ -104,7 +103,6 @@ export const analyticsService = {
     const response = await apiClient.get(`/transactions/analytics/report?${params.toString()}`);
     return response.data;
   },
-
 
   // Export transactions to CSV
   exportToCsv: async (params: ExportParams = {}): Promise<void> => {

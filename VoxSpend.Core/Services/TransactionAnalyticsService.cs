@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Data.Entities;
 using VoxSpend.Data.Enums;
 using VoxSpend.Data.Interfaces.Repositories;
 
@@ -187,10 +189,12 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         var targetCurrency = user.DefaultCurrency.ToString();
         var timeZone = ResolveTimeZone(query.TimeZoneId);
 
-        // Period boundaries are local midnights in the user's time zone, expressed in UTC
+        // Period and month boundaries are local midnights in the user's time zone, expressed in UTC
         // (Npgsql only accepts UTC offsets for timestamptz parameters). The end is exclusive.
+        var monthStarts = MonthStartsInPeriod(query.StartDate, query.EndDate);
         var from = StartOfDayUtc(query.StartDate, timeZone);
         var to = StartOfDayUtc(query.EndDate.AddDays(1), timeZone);
+        var monthBoundaries = monthStarts.Skip(1).Select(month => StartOfDayUtc(month, timeZone)).ToList();
 
         var transactions = _transactionRepository.GetQueryable()
             .Where(t => t.UserId == userId
@@ -201,29 +205,34 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         if (query.AccountId is int accountId)
             transactions = transactions.Where(t => t.AccountId == accountId);
 
-        var rows = await transactions
-            .Select(t => new
+        // Summed in the database: one row per month, currency, type and category comes back, not one per transaction.
+        var groups = await transactions
+            .Select(ReportRowProjection(monthBoundaries))
+            .GroupBy(r => new { r.MonthIndex, r.Currency, r.Type, r.CategoryId, r.CategoryName, r.CategoryColor })
+            .Select(g => new
             {
-                t.Amount,
-                t.Currency,
-                t.Type,
-                t.TransactionDate,
-                t.CategoryId,
-                CategoryName = t.Category.Name,
-                CategoryColor = t.Category.Color
+                g.Key.MonthIndex,
+                g.Key.Currency,
+                g.Key.Type,
+                g.Key.CategoryId,
+                g.Key.CategoryName,
+                g.Key.CategoryColor,
+                Amount = g.Sum(r => r.Amount),
+                Count = g.Count()
             })
             .ToListAsync();
 
-        var items = new List<ReportItem>(rows.Count);
-        foreach (var row in rows)
-        {
-            var amount = await ConvertAmountAsync(row.Amount, row.Currency, targetCurrency);
-            var local = TimeZoneInfo.ConvertTime(row.TransactionDate, timeZone);
-            items.Add(new ReportItem(amount, row.Type, local.Year, local.Month, row.CategoryId, row.CategoryName, row.CategoryColor));
-        }
+        var rates = new Dictionary<CurrencyCode, decimal>();
+        foreach (var currency in groups.Select(g => g.Currency).Distinct())
+            rates[currency] = await GetRateAsync(currency, targetCurrency);
 
-        var totalIncome = items.Where(i => i.Type == TransactionType.Income).Sum(i => i.Amount);
-        var totalExpenses = items.Where(i => i.Type == TransactionType.Expense).Sum(i => i.Amount);
+        var items = groups
+            .Select(g => new ReportItem(
+                g.Amount * rates[g.Currency], g.Count, g.Type, g.MonthIndex, g.CategoryId, g.CategoryName, g.CategoryColor))
+            .ToList();
+
+        var totalIncome = Math.Round(SumOf(items, TransactionType.Income), 2);
+        var totalExpenses = Math.Round(SumOf(items, TransactionType.Expense), 2);
 
         return new ReportDto
         {
@@ -234,35 +243,97 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
             TotalIncome = totalIncome,
             TotalExpenses = totalExpenses,
             NetIncome = totalIncome - totalExpenses,
-            TransactionCount = items.Count,
-            Months = BuildMonths(query.StartDate, query.EndDate, items),
+            TransactionCount = items.Sum(i => i.Count),
+            Months = BuildMonths(monthStarts, items),
             ExpenseCategories = BuildExpenseCategories(items, totalExpenses)
         };
     }
 
-    private sealed record ReportItem(
-        decimal Amount, TransactionType Type, int Year, int Month, int CategoryId, string CategoryName, string CategoryColor);
-
-    private static List<ReportMonthDto> BuildMonths(DateOnly start, DateOnly end, List<ReportItem> items)
+    private sealed class ReportRow
     {
-        var byMonth = items
-            .GroupBy(i => (i.Year, i.Month))
-            .ToDictionary(g => g.Key, g => g.ToList());
+        public int MonthIndex { get; set; }
+        public decimal Amount { get; set; }
+        public CurrencyCode Currency { get; set; }
+        public TransactionType Type { get; set; }
+        public int CategoryId { get; set; }
+        public string CategoryName { get; set; } = string.Empty;
+        public string CategoryColor { get; set; } = string.Empty;
+    }
 
-        var months = new List<ReportMonthDto>();
-        for (var month = new DateOnly(start.Year, start.Month, 1); month <= end; month = month.AddMonths(1))
+    private sealed record ReportItem(
+        decimal Amount, int Count, TransactionType Type, int MonthIndex, int CategoryId, string CategoryName, string CategoryColor);
+
+    /// <summary>
+    /// Projects a transaction to a <see cref="ReportRow"/> whose MonthIndex is the position of its local month
+    /// in the period. The index is a CASE over the month boundaries so the database can group by it;
+    /// the user's time zone can't be applied in SQL portably.
+    /// </summary>
+    private static Expression<Func<Transaction, ReportRow>> ReportRowProjection(IReadOnlyList<DateTimeOffset> monthBoundaries)
+    {
+        Expression<Func<Transaction, int, ReportRow>> template = (t, monthIndex) => new ReportRow
         {
-            var monthItems = byMonth.GetValueOrDefault((month.Year, month.Month)) ?? new List<ReportItem>();
-            months.Add(new ReportMonthDto
+            MonthIndex = monthIndex,
+            Amount = t.Amount,
+            Currency = t.Currency,
+            Type = t.Type,
+            CategoryId = t.CategoryId,
+            CategoryName = t.Category.Name,
+            CategoryColor = t.Category.Color
+        };
+
+        var transaction = template.Parameters[0];
+        var transactionDate = Expression.Property(transaction, nameof(Transaction.TransactionDate));
+        Expression monthIndex = Expression.Constant(monthBoundaries.Count);
+        for (var i = monthBoundaries.Count - 1; i >= 0; i--)
+        {
+            monthIndex = Expression.Condition(
+                Expression.LessThan(transactionDate, Expression.Constant(monthBoundaries[i])),
+                Expression.Constant(i),
+                monthIndex);
+        }
+
+        var body = new ParameterReplacer(template.Parameters[1], monthIndex).Visit(template.Body);
+        return Expression.Lambda<Func<Transaction, ReportRow>>(body, transaction);
+    }
+
+    private sealed class ParameterReplacer(ParameterExpression parameter, Expression replacement) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node)
+            => node == parameter ? replacement : base.VisitParameter(node);
+    }
+
+    /// <summary>Exchange rate to the report currency. A missing rate counts 1:1, as in <see cref="ICurrencyRateService.ConvertCurrencyAsync"/>.</summary>
+    private async Task<decimal> GetRateAsync(CurrencyCode currency, string targetCurrency)
+    {
+        if (currency.ToString() == targetCurrency)
+            return 1m;
+        return await _currencyRateService.GetExchangeRateAsync(currency.ToString(), targetCurrency) ?? 1m;
+    }
+
+    private static decimal SumOf(IEnumerable<ReportItem> items, TransactionType type)
+        => items.Where(i => i.Type == type).Sum(i => i.Amount);
+
+    private static List<DateOnly> MonthStartsInPeriod(DateOnly start, DateOnly end)
+    {
+        var months = new List<DateOnly>();
+        for (var month = new DateOnly(start.Year, start.Month, 1); month <= end; month = month.AddMonths(1))
+            months.Add(month);
+        return months;
+    }
+
+    private static List<ReportMonthDto> BuildMonths(List<DateOnly> monthStarts, List<ReportItem> items)
+    {
+        var itemsByMonth = items.ToLookup(i => i.MonthIndex);
+        return monthStarts
+            .Select((month, index) => new ReportMonthDto
             {
                 Year = month.Year,
                 Month = month.Month,
-                TotalIncome = monthItems.Where(i => i.Type == TransactionType.Income).Sum(i => i.Amount),
-                TotalExpenses = monthItems.Where(i => i.Type == TransactionType.Expense).Sum(i => i.Amount),
-                TransactionCount = monthItems.Count
-            });
-        }
-        return months;
+                TotalIncome = Math.Round(SumOf(itemsByMonth[index], TransactionType.Income), 2),
+                TotalExpenses = Math.Round(SumOf(itemsByMonth[index], TransactionType.Expense), 2),
+                TransactionCount = itemsByMonth[index].Sum(i => i.Count)
+            })
+            .ToList();
     }
 
     private static List<CategorySummaryDto> BuildExpenseCategories(List<ReportItem> items, decimal totalExpenses)
@@ -271,14 +342,14 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
             .GroupBy(i => new { i.CategoryId, i.CategoryName, i.CategoryColor })
             .Select(g =>
             {
-                var total = g.Sum(i => i.Amount);
+                var total = Math.Round(g.Sum(i => i.Amount), 2);
                 return new CategorySummaryDto
                 {
                     CategoryId = g.Key.CategoryId,
                     CategoryName = g.Key.CategoryName,
                     CategoryColor = g.Key.CategoryColor,
                     TotalAmount = total,
-                    TransactionCount = g.Count(),
+                    TransactionCount = g.Sum(i => i.Count),
                     Percentage = totalExpenses > 0 ? Math.Round(total / totalExpenses * 100, 2) : 0
                 };
             })
