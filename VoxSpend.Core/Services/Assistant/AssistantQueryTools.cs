@@ -76,7 +76,7 @@ namespace VoxSpend.Core.Services.Assistant
         public Task<AssistantTable> RunAsync(string toolName, JsonElement? args, AssistantToolContext context, CancellationToken cancellationToken)
         {
             if (!_tools.TryGetValue(toolName, out var tool))
-                throw new AssistantToolException($"Unknown tool '{toolName}'. Available: {string.Join(", ", _tools.Keys)}.");
+                throw new AssistantToolException($"Unknown tool. Available: {string.Join(", ", _tools.Keys)}.");
 
             var parsed = AssistantToolArgs.Parse(args, tool.Args);
             return tool.Run(parsed, context, cancellationToken);
@@ -208,12 +208,18 @@ namespace VoxSpend.Core.Services.Assistant
                 })
                 .ToListAsync(ct);
 
+            // One rate lookup per currency, not per row (a lookup can cost several queries)
+            var rates = new Dictionary<CurrencyCode, decimal?>();
+            foreach (var currency in raw.Select(t => t.Currency).Distinct().Where(c => c != context.Currency))
+                rates[currency] = await _currencyRates.GetExchangeRateAsync(currency.ToString(), context.Currency.ToString());
+
             var rows = new List<Row>(raw.Count);
             foreach (var t in raw)
             {
-                var amount = t.Currency == context.Currency
-                    ? t.Amount
-                    : await _currencyRates.ConvertCurrencyAsync(t.Amount, t.Currency.ToString(), context.Currency.ToString());
+                // Same rounding and no-rate fallback as ICurrencyRateService.ConvertCurrencyAsync
+                var amount = t.Currency != context.Currency && rates[t.Currency] is { } rate
+                    ? Math.Round(t.Amount * rate, 2)
+                    : t.Amount;
                 var localDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(t.TransactionDate, context.TimeZone).DateTime);
                 rows.Add(new Row(t.Description, amount, t.Type, localDate, t.Category, t.Account));
             }

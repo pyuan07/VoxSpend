@@ -97,7 +97,7 @@ public class AssistantQueryToolsTests : AssistantTestData
     {
         var act = () => Run("delete_all", "{}");
 
-        await act.Should().ThrowAsync<AssistantToolException>().WithMessage("Unknown tool 'delete_all'*");
+        await act.Should().ThrowAsync<AssistantToolException>().WithMessage("Unknown tool*");
     }
 
     [TestCase("[]", "args must be a JSON object*")]
@@ -105,7 +105,8 @@ public class AssistantQueryToolsTests : AssistantTestData
     [TestCase("""{"from": "01/11/2026", "to": "2026-11-30"}""", "from must be a date in yyyy-MM-dd format*")]
     [TestCase("""{"from": "2026-11-30", "to": "2026-11-01"}""", "to must not be before from*")]
     [TestCase("""{"from": "2020-01-01", "to": "2026-11-30"}""", "The date range may cover at most*")]
-    [TestCase("""{"from": "2026-11-01", "to": "2026-11-30", "userId": "bbbbbbbb-0000-0000-0000-000000000002"}""", "Unknown argument(s): userId*")]
+    [TestCase("""{"from": "2026-11-01", "to": "2026-11-30", "userId": "bbbbbbbb-0000-0000-0000-000000000002"}""", "Unknown argument. Allowed: from, to,*")]
+    [TestCase("""{"from": "9999-12-31", "to": "9999-12-31"}""", "from must be between 1900 and 2200*")]
     [TestCase("""{"from": "2026-11-01", "to": "2026-11-30", "limit": 51}""", "limit must be between 1 and 50*")]
     [TestCase("""{"from": "2026-11-01", "to": "2026-11-30", "limit": "10"}""", "limit must be a whole number*")]
     [TestCase("""{"from": "2026-11-01", "to": "2026-11-30", "type": "transfer"}""", "type must be \"expense\" or \"income\"*")]

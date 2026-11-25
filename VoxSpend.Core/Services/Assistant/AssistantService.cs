@@ -1,3 +1,4 @@
+using System.Text.Json;
 using NLog;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Interfaces.AI;
@@ -14,7 +15,6 @@ namespace VoxSpend.Core.Services.Assistant
         private const float Temperature = 0f;
         private const int MaxReplyTokens = 700;
         private const int MaxAnswerLength = 2000;
-        private const int MaxLoggedArgsLength = 300;
         private const int MaxToolNameLength = 40;
 
         private static readonly Logger Log = LogManager.GetCurrentClassLogger();
@@ -110,7 +110,7 @@ namespace VoxSpend.Core.Services.Assistant
         {
             var name = reply.Tool!.Trim();
             var label = IsPlainToolName(name) ? name : "invalid";
-            Log.Info("Assistant tool call {Index}: {Tool} {Args} for user {UserId}", index, label, DescribeArgs(reply), context.UserId);
+            Log.Info("Assistant tool call {Index}: {Tool} ({ArgNames}) for user {UserId}", index, label, DescribeArgNames(reply), context.UserId);
 
             try
             {
@@ -136,16 +136,17 @@ namespace VoxSpend.Core.Services.Assistant
             return new AssistantAnswer(answer, data, chart);
         }
 
-        // Model-supplied text only reaches the prompt and logs when it is a plain identifier
+        // Model-supplied names only reach the prompt and logs when they are plain identifiers
         private static bool IsPlainToolName(string name) =>
             name.Length is > 0 and <= MaxToolNameLength && name.All(c => c is (>= 'a' and <= 'z') or '_');
 
-        private static string DescribeArgs(AssistantModelReply reply)
-        {
-            var text = reply.Args?.GetRawText() ?? "{}";
-            if (text.Length > MaxLoggedArgsLength)
-                text = text[..MaxLoggedArgsLength] + "...";
-            return text.Replace('\r', ' ').Replace('\n', ' ');
-        }
+        private static bool IsPlainArgName(string name) =>
+            name.Length is > 0 and <= MaxToolNameLength && name.All(char.IsAsciiLetter);
+
+        // Argument values can carry the user's words (e.g. a merchant in "text"), so only the names are logged
+        private static string DescribeArgNames(AssistantModelReply reply) =>
+            reply.Args is { ValueKind: JsonValueKind.Object } args
+                ? string.Join(", ", args.EnumerateObject().Select(p => IsPlainArgName(p.Name) ? p.Name : "invalid"))
+                : "";
     }
 }
