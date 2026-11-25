@@ -22,6 +22,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { useAccountStore } from '../../stores/accountStore';
 import currencyService from '../../services/api/currencyService';
 import { useToast } from '../ui';
+import { asApiError } from "@/lib/utils";
 
 interface DeleteAccountModalProps {
   isOpen: boolean;
@@ -143,7 +144,8 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
           description: t('ratesAlreadyCurrent', 'Exchange rates are already current'),
         });
       }
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       console.error('Error updating exchange rates:', error);
       toast({
         title: t('warning', 'Warning'),

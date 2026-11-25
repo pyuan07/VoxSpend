@@ -11,6 +11,7 @@ interface VoiceState {
   recordingTime: number;
   supportedLanguages: Array<{ code: string; name: string; flag: string }>;
   selectedLanguage: string;
+  setSelectedLanguage: (language: string) => void;
   error: string | null;
   audioBlob: Blob | null;
   
@@ -22,7 +23,7 @@ interface VoiceState {
   extractedTransactions: CreateTransactionRequest[];
   
   // Methods
-  startRecording: () => Promise<void>;
+  startRecording: (deviceId?: string) => Promise<void>;
   stopRecording: () => void;
   cancelRecording: () => void;
   extractTransactions: () => Promise<CreateTransactionRequest[]>;
@@ -38,7 +39,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   isProcessing: false,
   recordingTime: 0,
   supportedLanguages: [],
-  selectedLanguage: "en", // Default to English
+  selectedLanguage: "auto", // Default to auto-detect
   error: null,
   audioBlob: null,
   mediaRecorder: null,
@@ -46,7 +47,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   extractedTransactions: [],
   
   // Start recording
-  startRecording: async () => {
+  startRecording: async (deviceId?: string) => {
     try {
       // Reset any previous error
       set({ error: null });
@@ -54,13 +55,16 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       console.log("Requesting microphone access...");
       
       // Request microphone access
-      const stream = await navigator.mediaDevices.getUserMedia({ 
+      const constraints: MediaStreamConstraints = { 
         audio: {
+          deviceId: deviceId ? { exact: deviceId } : undefined,
           echoCancellation: true,
           noiseSuppression: true,
           autoGainControl: true
         } 
-      }).catch((err) => {
+      };
+
+      const stream = await navigator.mediaDevices.getUserMedia(constraints).catch((err) => {
         console.error("Microphone access error:", err);
         throw new Error(VoiceErrorHandler.getMicrophoneError(err));
       });
@@ -252,7 +256,8 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       const blobCopy = audioBlob.slice(0, audioBlob.size, audioBlob.type);
       
       // Call the voice service to extract transactions
-      const transactions = await voiceService.extractTransactions(blobCopy);
+      const { selectedLanguage } = get();
+      const transactions = await voiceService.extractTransactions(blobCopy, selectedLanguage);
       
       console.log("Voice processing complete, transactions received:", transactions);
       

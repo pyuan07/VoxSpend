@@ -4,130 +4,138 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-VoxSpend is a voice-based expense tracking application with a .NET 8 Web API backend and React frontend. The application enables users to record transactions via voice input, which are then processed using AI services for categorization and data extraction.
+VoxSpend is a voice-based expense tracking application with a .NET 8 Web API backend and React frontend. Users record audio of their transactions; the audio is transcribed (Vosk, Deepgram, or Azure Speech) then parsed into structured transactions by an LLM (OpenRouter/DeepSeek).
 
 ## Architecture
 
-### Backend (.NET 8)
-- **VoxSpend.Core**: Business logic layer containing services, interfaces, DTOs, and domain models
-- **VoxSpend.Data**: Data access layer with Entity Framework Core, repositories, and SQLite database
-- **VoxSpend.WebApi**: REST API controllers, middleware, and application startup configuration
+### Backend (.NET 8) — three projects
+- **VoxSpend.Core**: Business logic — services, interfaces, DTOs, AI prompts, domain exceptions
+- **VoxSpend.Data**: EF Core data layer — entities, repositories, migrations, `AppDbContext`, `SeedData`
+- **VoxSpend.WebApi**: REST API — controllers, middleware, `Program.cs`. DI registration is split into `Extensions/*Extensions.cs` (`AddVoxSpendDatabase`, `AddVoxSpendRepositories`, `AddVoxSpendApplicationServices`, `AddVoxSpendVoiceServices`, etc.), chained from `Program.cs`
+- **VoxSpend.Tests**: NUnit + Moq + FluentAssertions + AutoFixture + EF Core InMemory. **Not included in `VoxSpend.sln`** — build/test it by project path. Use NUnit attributes (`[Test]`, `[TestCase]`), not xUnit
 
-### Frontend (React + TypeScript)
-- Built with Vite, React 18, and TypeScript
-- Uses Zustand for state management
-- UI components built with Radix UI and Tailwind CSS
-- Routing handled by React Router DOM
+### Frontend (`voxspend.client/src/`)
+- React 18 + TypeScript + Vite
+- **Zustand stores** in `stores/` (auth, transactions, categories, users, voice)
+- Radix UI + Tailwind CSS components
+- Axios API client with JWT interceptors in `services/api`
+- Capacitor 7 wraps the same build as an Android/iOS app (`npm run build:mobile` uses Vite `--mode mobile`; see MOBILE_SETUP.md)
 
-### Key Integrations
-- **AI Services**: Multiple AI providers supported (OpenRouter, DeepSeek, GitHub) for transaction processing
-- **Voice Services**: Speech-to-text via Vosk (offline) and Deepgram (cloud-based)
-- **Authentication**: JWT-based auth with Google OAuth integration
-- **Database**: SQLite with Entity Framework Core migrations
+### Database
+PostgreSQL everywhere (no SQLite). Production uses Supabase (`appsettings.json`); `appsettings.Development.json` points at a local Postgres on `localhost:5434` (see `docker-compose.yml`). EF Core migrations are in `VoxSpend.Data/Migrations/`; entity configuration (including indexes) lives in `VoxSpend.Data/Configurations/`.
 
 ## Development Commands
 
 ### Backend (.NET)
 ```bash
-# Build the solution
 dotnet build
-
-# Run the Web API (from VoxSpend.WebApi directory)
-dotnet run
-
-# Create new migration
-dotnet ef migrations add <MigrationName> -p VoxSpend.Data -s VoxSpend.WebApi
-
-# Update database
-dotnet ef database update -p VoxSpend.Data -s VoxSpend.WebApi
-
-# Run specific project
 dotnet run --project VoxSpend.WebApi
+
+# Migrations (always target Data project, startup in WebApi)
+dotnet ef migrations add <Name> -p VoxSpend.Data -s VoxSpend.WebApi
+dotnet ef database update -p VoxSpend.Data -s VoxSpend.WebApi
 ```
 
-### Frontend (React)
+### Frontend
 ```bash
-# Navigate to client directory first
 cd voxspend.client
-
-# Install dependencies
 npm install
-
-# Start development server
-npm run dev
-
-# Build for production
+npm run dev        # dev server at localhost:5173
 npm run build
-
-# Lint code
 npm run lint
-
-# Preview production build
-npm run preview
 ```
+
+### Testing
+```bash
+dotnet test VoxSpend.Tests                                   # all tests
+dotnet test VoxSpend.Tests --filter "FullyQualifiedName~AuthServiceTests"   # one class
+dotnet test VoxSpend.Tests --filter "Name=MethodName"                      # one test
+```
+Tests in `VoxSpend.Tests/Integration` run against real PostgreSQL (atomic balance SQL, migrations, FK errors) and are skipped unless `VOXSPEND_TEST_POSTGRES` holds a connection string to a throwaway database: they drop and re-create it.
+
+The CI workflow (`.github/workflows/voxspend.yml`) builds/tests/publishes only `VoxSpend.WebApi` and deploys it to Azure Web App, so it does not run `VoxSpend.Tests`.
+
+For manual end-to-end testing see [TESTING.md](TESTING.md) for detailed instructions on environment setup, running services, and executing test cases (Registration, Login, etc.).
 
 ## Key Patterns and Conventions
 
-### Backend Architecture
-- **Repository Pattern**: Generic repository with specific repositories for entities
-- **Service Layer**: Business logic encapsulated in services with dependency injection
-- **AutoMapper**: Used for DTO/Entity mapping with specific mapping profiles
-- **Clean Architecture**: Clear separation of concerns across Core, Data, and WebApi layers
+### Controller Hierarchy
+All authenticated controllers extend `BaseController` (`VoxSpend.WebApi/Controllers/BaseController.cs`), which provides:
+- `GetCurrentUserId()` — extracts `Guid` from JWT `ClaimTypes.NameIdentifier` (throws on failure)
+- `GetCurrentUserIdOrNull()` — same but returns `null` instead of throwing
+- `SuccessResponse<T>()`, `ErrorResponse()`, `NotFoundResponse()`, `HandleException()` — standardized `ApiResponse<T>` wrappers
+
+Error mapping lives in one place, `VoxSpend.WebApi/Infrastructure/ExceptionMapper.cs`, used by both `HandleException()` and `ExceptionHandlingMiddleware`. Domain exceptions (`VoxSpend.Core/Exceptions`) and `UnauthorizedAccessException`/`ArgumentException`/`InvalidOperationException` surface their message with the matching status; anything else returns 500 with a generic message (the exception is logged, never echoed).
+
+Auth-specific routes extend `BaseAuthController` (`Controllers/BaseAuthController.cs`) instead, which adds:
+- `ValidateRedirectUri()` — checks OAuth redirect URIs against `UriValidationService`
+- `SetRefreshTokenCookie()` / `ClearRefreshTokenCookie()` — HTTP-only `Secure` cookie scoped to `/api/auth`
+- `HandleOAuthCallback<T>()` — common OAuth callback wrapper
+
+### API Response Envelope
+All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiResponse.cs`. Use `ApiResponse<T>.IsSuccess(data)` and `ApiResponse.IsError(message)`.
+
+### Voice-to-Transaction Pipeline
+1. Frontend records audio via `MediaRecorder` (`voiceStore.ts`)
+2. Audio blob posted to `VoiceController`
+3. `TransactionProcessingService.ExtractMultipleTransactionsWithSpeechAsync` transcribes audio via `IVoiceService` then calls `IAiService`
+4. `IVoiceService` is chosen at startup in `Extensions/VoiceServicesExtensions.cs` from `VoiceSettings:DefaultProvider` (`azure` | `deepgram` | anything else → Vosk); `VoiceController` can also take a per-request `provider` via `IVoiceServiceProvider`
+5. `IAiService` is bound (in `Extensions/ApplicationServicesExtensions.cs`) to `OpenRouterService` (using `deepseek/deepseek-r1:free` by default); DeepSeek and GitHubDeepSeek variants exist but are not the active binding
+6. AI prompts live in `VoxSpend.Core/AiPrompts/AiTransactionPrompts.cs`
 
 ### Authentication Flow
-- JWT tokens with refresh token support
-- Claims-based authorization using `ClaimTypes.NameIdentifier`
-- Google OAuth integration for social login
-- Automatic Bearer token handling in middleware
+- JWT access tokens (10-minute expiry) in `Authorization` header
+- Refresh tokens in HTTP-only `Secure` cookie (7-day expiry) scoped to `/api/auth`
+- Refresh tokens are persisted via `IRefreshTokenService` in the `RefreshTokens` table (SHA-256 hash only). Rotation deletes the consumed row; logout and password change/reset revoke sessions. Issue tokens only through this service (AuthService and both OAuth services do)
+- Passwords are hashed with PBKDF2-HMAC-SHA512 (`PBKDF2:<iterations>:<salt>:<hash>`). Legacy HMACSHA512 hashes (`salt:hash`) still verify and are upgraded on the next successful login (`IPasswordService.NeedsRehash`)
+- Password-reset tokens are still in `ICacheService` (30 min, key `pwreset_<token>`); emails go through `IEmailSender`: `SendGridEmailSender` when `Email:SendGrid:ApiKey` is set (also requires `Email:FromAddress`, checked at startup), otherwise `LoggingEmailSender` (logs bodies only in Development, sends nothing)
+- `AuthController` extends `BaseAuthController`; every OAuth URL/callback/link endpoint calls `ValidateRedirectUri` (allow-list: `OAuth:AllowedRedirectHosts`)
+- OAuth supported for Google and Microsoft via `OAuthServiceFactory` / `IOAuthService`. Which user a sign-in opens is decided only by `OAuthAccountResolver` (`Core/Services/OAuth`): the user linked to that provider id first; an existing account with the same email only if the provider verified the email (Google `verified_email`; Microsoft only personal accounts, from the ID token's `tid`, because work-account `mail` is admin-settable); otherwise a new user. Never match OAuth users by email anywhere else. A password reset on an unverified account unlinks its provider identity
+- Refresh cookie SameSite: `Strict` in Development, `None` elsewhere (the SPA and API are on different sites), overridable with `Auth:RefreshCookieSameSite`. Cookie-only endpoints (`refresh-token`, `logout`) carry `[RequireClientHeader]`, which requires the `X-VoxSpend-Client` header the SPA's axios client always sends (CSRF protection via CORS preflight)
+- OAuth `state` (login-CSRF): `/auth/{provider}/url` requires a `state` query value (`ValidateOAuthState`). The SPA creates it in `voxspend.client/src/lib/oauthState.ts` (`<provider>.<random>`, kept in sessionStorage) and `LoginPage` only exchanges a code whose returned state matches
 
-### AI Service Integration
-- Pluggable AI service providers via `IAiService` interface
-- Generic methods for processing single objects or collections
-- Configurable temperature and token limits
-- System prompts stored in `AiPrompts/AiTransactionPrompts.cs`
+### Account Balances
+- Change balances only through `IAccountBalanceService` (transactions) or `IAccountRepository.AdjustBalanceAsync` / `TryDebitAsync` (transfers). These run one atomic SQL `UPDATE ... SET Balance = Balance + x` (`TryDebitAsync` only when funds suffice), so concurrent requests can't lose updates or overdraw. Don't read a balance, change it and save it back
+- The amount applied is chosen by currency: `MoneyAmounts.In(accountCurrency)` takes `Amount` if `Currency` is the account's, else `OriginalAmount` if `OriginalCurrency` is. The transaction form stores the account-currency figure in `OriginalAmount`, while a transfer's incoming leg stores the source figure there, so never use `OriginalAmount ?? Amount` directly
+- Deleting an account (`TransferService.DeleteAccountWithTransferAsync`) settles its balance into the chosen account (a negative balance is paid off from it, overdraft allowed) and deactivates it, in one database transaction
 
-### Voice Processing
-- Multiple voice service providers via `IVoiceService` interface
-- Configurable default provider in appsettings.json
-- Language-specific voice recognition support
-- Stream-based audio processing
+### Feature Flags
+`FeatureFlags:EnableRecurringTransactions` (default: `false`) gates recurring transaction repositories, services, and background service registration in `Extensions/RepositoryExtensions.cs` and `Extensions/ApplicationServicesExtensions.cs`. Check this flag before adding code that depends on these services.
 
-### Frontend State Management
-- Zustand stores for auth, transactions, categories, users, and voice
-- Persistent auth state with automatic token management
-- Type-safe API client with axios interceptors
+### Configuration Loading
+`Program.cs` calls `ExpandEnvironmentPlaceholders()` (resolves `${ENV_VAR}` values such as those in `appsettings.Production.json`) and then `ValidateVoxSpendConfiguration()`, which throws at startup if the connection string or a JWT secret of at least 32 bytes is missing. Local secrets live in .NET user-secrets for `VoxSpend.WebApi`, not in appsettings files.
 
-### Database Context
-- Automatic timestamp handling for CreatedAt/UpdatedAt fields
-- User context injection via HttpContextAccessor
-- Entity configurations in separate configuration classes
+### Database Startup Behavior
+`DatabaseSettings:AutoMigrate` (default: `false`) controls whether `Program.cs` calls `MigrateAsync()` on startup. When disabled (production default), the app validates connection and warns about pending migrations. `SeedData.SeedDemoDataAsync` runs only when `DatabaseSettings:SeedDemoData` is true (defaults to Development only), because the demo account's password is public.
 
-## Configuration
+### Rate Limiting
+Configured in `appsettings.json` under `RateLimiting`. Policies: `Auth` (sliding window), `Register`, `PasswordReset`, `Api` (token bucket), `Global`. Every policy is partitioned per client (`user_<id>` when signed in, else `ip_<address>`), which is why `UseRateLimiter()` runs after `UseAuthentication()`. With `RateLimiting:General:Enabled=false` the policy names are still registered as no-op limiters. Extensions are in `VoxSpend.WebApi/Extensions/RateLimitingExtensions.cs`.
 
-### Backend Settings (appsettings.json)
-- `ConnectionStrings:DefaultConnection`: SQLite database path
-- `JwtSettings`: Token configuration (Issuer, Audience, Secret)
-- `VoiceSettings:DefaultProvider`: Default voice service ("vosk" or "deepgram")
-- Various API keys for external services
+## Configuration Reference
 
-### Frontend Environment
-- Vite configuration in `vite.config.ts`
-- Backend proxy setup for development
-- HTTPS development certificate handling
+Key `appsettings.json` sections:
+| Section | Purpose |
+|---|---|
+| `ConnectionStrings:DefaultConnection` | Supabase PostgreSQL connection string |
+| `JwtSettings` | Issuer, Audience, Secret, expiry durations |
+| `AiSettings:OpenRouter` | Active AI provider — ApiKey, Endpoint, ModelName |
+| `VoiceSettings:DefaultProvider` | `"azure"` (current default), `"deepgram"`, or `"vosk"` |
+| `DeepgramSettings` | ApiKey, Endpoint, Model |
+| `Authentication:Google/Microsoft` | OAuth ClientId/ClientSecret |
+| `FeatureFlags:EnableRecurringTransactions` | Boolean gate for recurring transactions |
+| `DatabaseSettings:AutoMigrate` | Boolean — auto-apply EF migrations on startup |
+| `ExchangeRates` | Update interval and supported currencies |
+| `RateLimiting` | Per-policy rate limit configuration |
 
 ## Important File Locations
 
-- **Database Context**: `VoxSpend.Data/AppDbContext.cs`
-- **API Startup**: `VoxSpend.WebApi/Program.cs`
-- **React App Entry**: `voxspend.client/src/App.tsx`
-- **Voice Recording**: `voxspend.client/src/components/transactions/TransactionModal/VoiceRecorder.tsx`
-- **AI Processing**: `VoxSpend.Core/Services/TransactionProcessingService.cs`
-- **Migration Files**: `VoxSpend.Data/Migrations/`
-
-## Development Notes
-
-- The application uses CORS policy "AllowVoxSpendClient" for localhost:5173
-- NLog is configured for structured logging
-- Entity Framework migrations should be run from the WebApi project
-- The frontend includes automatic backend health checking in development mode
-- Voice models (Vosk) are stored in `VoxSpend.WebApi/VoskModels/`
+- **DI Registration**: `VoxSpend.WebApi/Extensions/` (composed in `Program.cs`)
+- **DB Context**: `VoxSpend.Data/AppDbContext.cs`
+- **Seed Data**: `VoxSpend.Data/SeedData.cs`
+- **AI Prompts**: `VoxSpend.Core/AiPrompts/AiTransactionPrompts.cs`
+- **Voice Pipeline**: `VoxSpend.Core/Services/TransactionProcessingService.cs`
+- **Voice Store (Frontend)**: `voxspend.client/src/stores/voiceStore.ts`
+- **Voice Recorder Component**: `voxspend.client/src/components/transactions/TransactionModal/VoiceRecorder.tsx`
+- **Security Constants**: `VoxSpend.Core/Constants/SecurityConstants.cs`
+- **URI Validation**: `VoxSpend.Core/Services/UriValidationService.cs`
+- **Vosk Models**: `VoxSpend.WebApi/VoskModels/`
