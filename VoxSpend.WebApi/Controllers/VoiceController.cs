@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using VoxSpend.Core.Interfaces.Voices;
+using VoxSpend.Core.Interfaces.AI;
 
 namespace VoxSpend.WebApi.Controllers
 {
@@ -32,6 +33,7 @@ namespace VoxSpend.WebApi.Controllers
         private readonly IVoiceServiceProvider _voiceServiceProvider;
         private readonly ITransactionProcessingService _transactionProcessing;
         private readonly IConfiguration _configuration;
+        private readonly IAiServiceProvider _aiServiceProvider;
 
         public VoiceController(
             VoskVoiceService voskService,
@@ -39,8 +41,10 @@ namespace VoxSpend.WebApi.Controllers
             AzureSpeechVoiceService azureService,
             IVoiceServiceProvider voiceServiceProvider,
             ITransactionProcessingService transactionProcessing,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAiServiceProvider aiServiceProvider)
         {
+            _aiServiceProvider = aiServiceProvider ?? throw new ArgumentNullException(nameof(aiServiceProvider));
             _transactionProcessing = transactionProcessing ?? throw new ArgumentNullException(nameof(transactionProcessing));
             _voskService = voskService ?? throw new ArgumentNullException(nameof(voskService));
             _deepgramService = deepgramService ?? throw new ArgumentNullException(nameof(deepgramService));
@@ -111,10 +115,17 @@ namespace VoxSpend.WebApi.Controllers
         }
 
         /// <param name="timeZone">The user's IANA time zone (e.g. "Asia/Kuala_Lumpur"), so "yesterday" means the user's yesterday.</param>
+        /// <param name="aiProvider">Optional AI provider (openrouter, openai, anthropic, gemini); defaults to AiSettings:DefaultProvider.</param>
+        /// <param name="aiModel">Optional model name; only accepted when AiSettings:AllowRequestModelOverride is true.</param>
         [HttpPost("voice-to-transaction")]
         [RequestSizeLimit(MaxAudioUploadBytes)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxAudioUploadBytes)]
-        public async Task<IActionResult> ExtractTransactionDetails(IFormFile audioFile, [FromQuery] string language = null, [FromQuery] string timeZone = null)
+        public async Task<IActionResult> ExtractTransactionDetails(
+            IFormFile audioFile,
+            [FromQuery] string language = null,
+            [FromQuery] string timeZone = null,
+            [FromQuery] string aiProvider = null,
+            [FromQuery] string aiModel = null)
         {
             var validationError = ValidateAudioFile(audioFile);
             if (validationError != null)
@@ -130,7 +141,8 @@ namespace VoxSpend.WebApi.Controllers
 
                 var userId = GetCurrentUserId();
                 using var stream = audioFile.OpenReadStream();
-                var transactions = await _transactionProcessing.ExtractFromSpeechAsync(stream, userId, normalizedLanguage, timeZone);
+                var transactions = await _transactionProcessing.ExtractFromSpeechAsync(
+                    stream, userId, normalizedLanguage, timeZone, new AiSelection(aiProvider, aiModel));
                 if (transactions.Count == 0)
                 {
                     return ErrorResponse("Failed to extract transaction details. Could not understand the speech.");
@@ -144,7 +156,9 @@ namespace VoxSpend.WebApi.Controllers
             }
         }
 
-        public record TextToTransactionRequest(string Text, string? TimeZone);
+        /// <param name="AiProvider">Optional AI provider; defaults to AiSettings:DefaultProvider.</param>
+        /// <param name="AiModel">Optional model name; only accepted when AiSettings:AllowRequestModelOverride is true.</param>
+        public record TextToTransactionRequest(string Text, string? TimeZone, string? AiProvider = null, string? AiModel = null);
 
         /// <summary>Same as voice-to-transaction, for a typed note.</summary>
         [HttpPost("text-to-transaction")]
@@ -162,7 +176,8 @@ namespace VoxSpend.WebApi.Controllers
 
             try
             {
-                var transactions = await _transactionProcessing.ExtractFromTextAsync(request.Text, GetCurrentUserId(), request.TimeZone);
+                var transactions = await _transactionProcessing.ExtractFromTextAsync(
+                    request.Text, GetCurrentUserId(), request.TimeZone, new AiSelection(request.AiProvider, request.AiModel));
                 if (transactions.Count == 0)
                 {
                     return ErrorResponse("No transaction found in the text.");
@@ -192,6 +207,17 @@ namespace VoxSpend.WebApi.Controllers
             };
             
             return SuccessResponse(result);
+        }
+
+        /// <summary>AI providers that have an API key configured (with their default model) and the default one.</summary>
+        [HttpGet("ai-providers")]
+        public IActionResult GetAiProviders()
+        {
+            return SuccessResponse(new
+            {
+                DefaultProvider = _aiServiceProvider.DefaultProvider,
+                AvailableProviders = _aiServiceProvider.GetAvailableProviders()
+            });
         }
 
         private static string ValidateAudioFile(IFormFile audioFile)

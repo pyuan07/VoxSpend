@@ -10,9 +10,10 @@ namespace VoxSpend.Tests.AiEval;
 /// Runs every case in eval-cases.json against a real AI model and prints a score card.
 /// Costs real API credits, so it only runs when asked for explicitly:
 ///
-///   $env:OPENROUTER_API_KEY = "sk-or-..."
-///   $env:AI_EVAL_MODEL = "deepseek/deepseek-r1:free"      # optional
-///   $env:AI_EVAL_MIN_PASS_RATE = "0.8"                    # optional, fail the run below this
+///   $env:AI_EVAL_PROVIDER = "openrouter"   # optional: openrouter (default) | openai | anthropic | gemini
+///   $env:OPENROUTER_API_KEY = "sk-or-..."  # key for the chosen provider: OPENROUTER_ / OPENAI_ / ANTHROPIC_ / GEMINI_API_KEY
+///   $env:AI_EVAL_MODEL = "google/gemini-2.5-flash"   # optional, defaults to the provider's default model
+///   $env:AI_EVAL_MIN_PASS_RATE = "0.8"     # optional, fail the run below this
 ///   dotnet test VoxSpend.Tests --filter "Category=AiEval"
 /// </summary>
 [TestFixture]
@@ -20,26 +21,31 @@ namespace VoxSpend.Tests.AiEval;
 [Explicit("Calls a real AI model and costs API credits")]
 public class AiExtractionEval
 {
-    private const string DefaultModel = "deepseek/deepseek-r1:free";
-
     [Test]
     public async Task Run()
     {
-        var apiKey = Environment.GetEnvironmentVariable("OPENROUTER_API_KEY");
-        if (string.IsNullOrWhiteSpace(apiKey))
-            Assert.Ignore("Set OPENROUTER_API_KEY to run the AI evaluation.");
+        var provider = (Environment.GetEnvironmentVariable("AI_EVAL_PROVIDER") ?? AiProviders.OpenRouter).Trim().ToLowerInvariant();
+        if (!AiProviders.All.Contains(provider))
+            Assert.Fail($"AI_EVAL_PROVIDER must be one of: {string.Join(", ", AiProviders.All)}.");
 
-        var model = Environment.GetEnvironmentVariable("AI_EVAL_MODEL") ?? DefaultModel;
+        var keyVariable = $"{provider.ToUpperInvariant()}_API_KEY";
+        var apiKey = Environment.GetEnvironmentVariable(keyVariable);
+        if (string.IsNullOrWhiteSpace(apiKey))
+            Assert.Ignore($"Set {keyVariable} to run the AI evaluation against {provider}.");
+
+        var section = $"AiSettings:{AiProviders.SectionName(provider)}";
         var settings = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["AiSettings:OpenRouter:ApiKey"] = apiKey,
-                ["AiSettings:OpenRouter:ModelName"] = model,
+                [$"{section}:ApiKey"] = apiKey,
+                [$"{section}:ModelName"] = Environment.GetEnvironmentVariable("AI_EVAL_MODEL"),
             })
             .Build();
 
         using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
-        var extractor = new TransactionExtractor(new OpenRouterService(http, settings));
+        var ai = AiServiceProvider.Create(AiProviderOptions.FromConfiguration(settings, provider), http);
+        var model = $"{ai.Name}/{ai.Model}";
+        var extractor = new TransactionExtractor(ai);
         var suite = EvalSuite.Load();
         var context = suite.ToContext();
 

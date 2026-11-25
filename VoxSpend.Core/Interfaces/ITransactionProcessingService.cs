@@ -1,12 +1,14 @@
 ﻿using VoxSpend.Core.DTOs;
+using VoxSpend.Core.Interfaces.AI;
 
 namespace VoxSpend.Core.Interfaces
 {
     public interface ITransactionProcessingService
     {
         /// <param name="timeZoneId">The user's IANA time zone, e.g. "Asia/Kuala_Lumpur". Used to work out "today" and "yesterday".</param>
-        Task<IReadOnlyList<CreateTransactionDto>> ExtractFromTextAsync(string note, Guid userId, string? timeZoneId = null);
+        /// <param name="ai">Optional AI provider / model for this request; null uses <c>AiSettings:DefaultProvider</c>.</param>
+        Task<IReadOnlyList<CreateTransactionDto>> ExtractFromTextAsync(string note, Guid userId, string? timeZoneId = null, AiSelection? ai = null);
 
-        Task<IReadOnlyList<CreateTransactionDto>> ExtractFromSpeechAsync(Stream audio, Guid userId, string? language = null, string? timeZoneId = null);
+        Task<IReadOnlyList<CreateTransactionDto>> ExtractFromSpeechAsync(Stream audio, Guid userId, string? language = null, string? timeZoneId = null, AiSelection? ai = null);
     }
 }

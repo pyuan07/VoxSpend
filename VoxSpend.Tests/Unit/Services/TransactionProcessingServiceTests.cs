@@ -43,8 +43,11 @@ public class TransactionProcessingServiceTests : TestBase
         _categories.Setup(c => c.GetCategoriesAsync(_userId))
             .ReturnsAsync(new[] { new CategoryDto { Id = 1, Name = "Food", Type = TransactionType.Expense } });
 
+        var aiProvider = new Mock<IAiServiceProvider>();
+        aiProvider.Setup(p => p.Get(It.IsAny<string?>(), It.IsAny<string?>())).Returns(_ai.Object);
+
         _service = new TransactionProcessingService(
-            new TransactionExtractor(_ai.Object), _voice.Object, users.Object, _accounts.Object, _categories.Object);
+            aiProvider.Object, _voice.Object, users.Object, _accounts.Object, _categories.Object);
     }
 
     private void AiReturns(params ExtractedTransaction[] extracted) =>
