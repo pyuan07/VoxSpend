@@ -771,6 +771,14 @@ namespace VoxSpend.Data.Migrations
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("ReplacedByTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -1132,13 +1140,11 @@ namespace VoxSpend.Data.Migrations
 
             modelBuilder.Entity("VoxSpend.Data.Entities.RefreshToken", b =>
                 {
-                    b.HasOne("VoxSpend.Data.Entities.User", "User")
+                    b.HasOne("VoxSpend.Data.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.Tag", b =>
