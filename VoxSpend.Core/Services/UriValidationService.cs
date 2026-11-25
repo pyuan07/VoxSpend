@@ -158,8 +158,11 @@ namespace VoxSpend.Core.Services
 
         private static bool HasSuspiciousPatterns(Uri uri)
         {
-            var uriString = uri.ToString().ToLowerInvariant();
-            return SecurityConstants.SuspiciousUriPatterns.Any(pattern => uriString.Contains(pattern));
+            // Only inspect what follows the authority. The scheme is already restricted to http/https,
+            // and checking the whole URI matched the "//" in every "https://..." (rejecting all redirects).
+            var tail = uri.GetComponents(UriComponents.PathAndQuery | UriComponents.Fragment, UriFormat.UriEscaped)
+                .ToLowerInvariant();
+            return SecurityConstants.SuspiciousUriPatterns.Any(pattern => tail.Contains(pattern));
         }
 
         private static bool IsAllowedPort(Uri uri)

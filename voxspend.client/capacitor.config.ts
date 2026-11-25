@@ -1,7 +1,6 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 // Environment-based configuration
-const isDev = process.env.NODE_ENV === 'development';
 const useHttps = process.env.VITE_USE_HTTPS === 'true';
 
 const config: CapacitorConfig = {

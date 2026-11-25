@@ -25,6 +25,7 @@ import transferService, { TransferRequest } from '../../services/api/transferSer
 import currencyService from '../../services/api/currencyService';
 import accountService from '../../services/api/accountService';
 import { useToast } from '../ui';
+import { asApiError } from "@/lib/utils";
 
 interface TransferModalProps {
   isOpen: boolean;
@@ -142,7 +143,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
         acc.id !== sourceAccount.id && acc.isActive
       );
       setAvailableAccounts(availableAccounts);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       console.error('Error loading available accounts:', error);
       toast({
         title: t('error', 'Error'),
@@ -221,7 +223,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
       onSuccess?.();
       handleClose();
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       console.error('Error executing transfer:', error);
       toast({
         title: t('error', 'Error'),

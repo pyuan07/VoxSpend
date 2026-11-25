@@ -62,8 +62,7 @@ public class BudgetServiceTests : TestBase
             new CategoryRepository(_db),
             transactions.Object,
             users.Object,
-            _currencyRates.Object,
-            Mapper);
+            _currencyRates.Object);
     }
 
     [TearDown]
