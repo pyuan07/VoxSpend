@@ -45,7 +45,7 @@ public class TransactionScenarioTests : TestBase
         _balance.Setup(b => b.EnsureAccountAccessibleAsync(It.Is<int>(id => id != 10), _userId))
             .ThrowsAsync(new ValidationException("not yours"));
 
-        _service = new TransactionService(_repo.Object, _categories.Object, _tags.Object, _balance.Object, Mapper);
+        _service = new TransactionService(_repo.Object, _categories.Object, _tags.Object, _balance.Object);
     }
 
     private static CreateTransactionDto NewDto(int accountId = 10, int categoryId = 1) => new()

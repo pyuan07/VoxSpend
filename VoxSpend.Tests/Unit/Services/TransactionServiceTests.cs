@@ -1,4 +1,3 @@
-using AutoMapper;
 using FluentAssertions;
 using Moq;
 using VoxSpend.Core.DTOs;
@@ -34,8 +33,7 @@ public class TransactionServiceTests : TestBase
             _transactionRepositoryMock.Object,
             _categoryServiceMock.Object,
             _tagServiceMock.Object,
-            balanceServiceMock.Object,
-            Mapper);
+            balanceServiceMock.Object);
     }
 
     [Test]

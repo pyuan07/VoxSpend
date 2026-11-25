@@ -1,5 +1,4 @@
 using System.Text;
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
@@ -18,20 +17,17 @@ public class TransactionService : ITransactionService
     private readonly ICategoryService _categoryService;
     private readonly ITagService _tagService;
     private readonly IAccountBalanceService _balanceService;
-    private readonly IMapper _mapper;
 
     public TransactionService(
         ITransactionRepository transactionRepository,
         ICategoryService categoryService,
         ITagService tagService,
-        IAccountBalanceService balanceService,
-        IMapper mapper)
+        IAccountBalanceService balanceService)
     {
         _transactionRepository = transactionRepository ?? throw new ArgumentNullException(nameof(transactionRepository));
         _categoryService = categoryService ?? throw new ArgumentNullException(nameof(categoryService));
         _tagService = tagService ?? throw new ArgumentNullException(nameof(tagService));
         _balanceService = balanceService ?? throw new ArgumentNullException(nameof(balanceService));
-        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
     public async Task<PagedResult<TransactionDto>> GetTransactionsAsync(TransactionFilterSpecification filter)
@@ -48,7 +44,7 @@ public class TransactionService : ITransactionService
         var totalPages = totalCount > 0 ? (int)Math.Ceiling(totalCount / (double)filter.PageSize) : 0;
 
         var transactionDtos = pagedTransactions
-            .Select(e => e.MapTo<Transaction, TransactionDto>(_mapper))
+            .Select(e => e.ToDto())
             .ToList();
 
         return new PagedResult<TransactionDto>
@@ -86,7 +82,7 @@ public class TransactionService : ITransactionService
         if (createTransactionDto.AccountId > 0)
             await _balanceService.EnsureAccountAccessibleAsync(createTransactionDto.AccountId, userId);
 
-        var transactionEntity = createTransactionDto.MapTo<CreateTransactionDto, Transaction>(_mapper);
+        var transactionEntity = createTransactionDto.ToEntity();
         transactionEntity.UserId = userId;
         transactionEntity.CategoryId = category.Id;
         transactionEntity.Category = null;
@@ -127,7 +123,7 @@ public class TransactionService : ITransactionService
                 continue;
             }
 
-            var entity = dto.MapTo<CreateTransactionDto, Transaction>(_mapper);
+            var entity = dto.ToEntity();
             entity.UserId = userId;
             entity.CategoryId = dto.CategoryId;
             entity.Category = null;

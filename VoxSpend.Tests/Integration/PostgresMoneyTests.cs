@@ -129,11 +129,11 @@ public class PostgresMoneyTests : TestBase
         var rates = new Mock<ICurrencyRateService>();
         rates.Setup(r => r.GetExchangeRateAsync("USD", "MYR")).ReturnsAsync(4.5m);
         var cache = new MemoryCacheService(new MemoryCache(new MemoryCacheOptions()), NullLogger<MemoryCacheService>.Instance);
-        var categories = new CategoryService(new CategoryRepository(db), Mapper, cache);
+        var categories = new CategoryService(new CategoryRepository(db), cache);
         var transfers = new TransferService(new AccountRepository(db), new TransactionRepository(db), rates.Object, categories, NullLogger<TransferService>.Instance);
-        var accounts = new AccountService(new AccountRepository(db), new TransactionRepository(db), transfers, Mapper);
+        var accounts = new AccountService(new AccountRepository(db), new TransactionRepository(db), transfers);
         var transactions = new TransactionService(new TransactionRepository(db), categories,
-            new TagService(db, Mapper, NullLogger<TagService>.Instance), new AccountBalanceService(accounts, new AccountRepository(db)), Mapper);
+            new TagService(db, NullLogger<TagService>.Instance), new AccountBalanceService(accounts, new AccountRepository(db)));
 
         var result = await transfers.TransferTransactionsAsync(new TransferRequest { UserId = _userId, FromAccountId = usd, ToAccountId = myr, Amount = 100m });
         result.Success.Should().BeTrue(result.Message);
@@ -156,7 +156,7 @@ public class PostgresMoneyTests : TestBase
         await using var db = NewContext();
         var cache = new MemoryCacheService(new MemoryCache(new MemoryCacheOptions()), NullLogger<MemoryCacheService>.Instance);
         var transfers = new TransferService(new AccountRepository(db), new TransactionRepository(db),
-            new Mock<ICurrencyRateService>().Object, new CategoryService(new CategoryRepository(db), Mapper, cache), NullLogger<TransferService>.Instance);
+            new Mock<ICurrencyRateService>().Object, new CategoryService(new CategoryRepository(db), cache), NullLogger<TransferService>.Instance);
 
         var result = await transfers.DeleteAccountWithTransferAsync(card, wallet, _userId);
 
@@ -172,7 +172,7 @@ public class PostgresMoneyTests : TestBase
         var wallet = AddAccount(0m);
         await using var db = NewContext();
         var cache = new MemoryCacheService(new MemoryCache(new MemoryCacheOptions()), NullLogger<MemoryCacheService>.Instance);
-        var categories = new CategoryService(new CategoryRepository(db), Mapper, cache);
+        var categories = new CategoryService(new CategoryRepository(db), cache);
 
         var created = await categories.CreateCategoryAsync(new CategoryDto { Name = "Coffee", Icon = "c", Color = "#000", Description = "" }, _userId);
         var duplicate = () => categories.CreateCategoryAsync(new CategoryDto { Name = "coffee ", Icon = "c", Color = "#000", Description = "" }, _userId);

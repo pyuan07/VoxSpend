@@ -39,7 +39,7 @@ public class CategoryServiceTests : TestBase
         _context.SaveChanges();
 
         var cache = new MemoryCacheService(new MemoryCache(new MemoryCacheOptions()), NullLogger<MemoryCacheService>.Instance);
-        _service = new CategoryService(new CategoryRepository(_context), Mapper, cache);
+        _service = new CategoryService(new CategoryRepository(_context), cache);
     }
 
     [TearDown]
