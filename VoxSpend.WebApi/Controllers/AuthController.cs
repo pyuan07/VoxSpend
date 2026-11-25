@@ -4,8 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.RateLimiting;
 using Npgsql;
 using System.Security.Claims;
+using VoxSpend.Core.Constants;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Services;
+using VoxSpend.WebApi.Infrastructure;
 using VoxSpend.WebApi.Models.Common;
 using VoxSpend.WebApi.Models.Requests;
 using VoxSpend.WebApi.Models.Responses;
@@ -14,11 +17,12 @@ namespace VoxSpend.WebApi.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class AuthController : ControllerBase
+    public class AuthController : BaseAuthController
     {
         private readonly IAuthService _authService;
 
-        public AuthController(IAuthService authService)
+        public AuthController(IAuthService authService, IUriValidationService uriValidationService)
+            : base(uriValidationService)
         {
             _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         }
@@ -138,6 +142,7 @@ namespace VoxSpend.WebApi.Controllers
         /// Refresh authentication token
         /// </summary>
         [HttpPost("refresh-token")]
+        [RequireClientHeader]
         [AllowAnonymous]
         [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> RefreshToken()
@@ -164,11 +169,13 @@ namespace VoxSpend.WebApi.Controllers
 
                 return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Token refreshed successfully"));
             }
-            catch (Exception ex)
+            catch (UnauthorizedAccessException)
             {
-                // Clear invalid refresh token cookie
+                // Only a rejected token clears the cookie. Other failures (e.g. the database being
+                // briefly unavailable) fall through to the exception middleware as a 500, so a
+                // transient outage doesn't sign the user out.
                 ClearRefreshTokenCookie();
-                return Unauthorized(ApiResponse.IsError($"Invalid refresh token: {ex.Message}"));
+                return Unauthorized(ApiResponse.IsError("Invalid or expired refresh token"));
             }
         }
 
@@ -187,11 +194,14 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpGet("google/url")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetGoogleUrl([FromQuery] string redirectUri)
+        public async Task<IActionResult> GetGoogleUrl([FromQuery] string redirectUri, [FromQuery] string? state)
         {
+            var redirectError = ValidateRedirectUri(redirectUri, "Google") ?? ValidateOAuthState(state);
+            if (redirectError != null) return redirectError;
+
             try
             {
-                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Google, redirectUri);
+                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Google, redirectUri, state!);
                 return Ok(ApiResponse<string>.IsSuccess(url, "Google OAuth URL generated successfully"));
             }
             catch (NotSupportedException ex)
@@ -212,6 +222,9 @@ namespace VoxSpend.WebApi.Controllers
         [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> GoogleCallback([FromBody] GoogleCallbackRequest request)
         {
+            var redirectError = ValidateRedirectUri(request.RedirectUri, "Google");
+            if (redirectError != null) return redirectError;
+
             try
             {
                 var (token, refreshToken) = await _authService.AuthenticateOAuthUserAsync(Core.Models.OAuth.OAuthProvider.Google, request.Code, request.RedirectUri);
@@ -242,10 +255,13 @@ namespace VoxSpend.WebApi.Controllers
         /// Logout user and clear refresh token cookie
         /// </summary>
         [HttpPost("logout")]
-        [Authorize]
-        public IActionResult Logout()
+        [RequireClientHeader]
+        [AllowAnonymous] // Revocation only needs the refresh cookie; must work after the access token expires
+        public async Task<IActionResult> Logout()
         {
-            // Clear refresh token cookie
+            // Revoke the session server-side, then clear the cookie
+            Request.Cookies.TryGetValue(SecurityConstants.Cookies.RefreshToken, out var refreshToken);
+            await _authService.LogoutAsync(refreshToken);
             ClearRefreshTokenCookie();
             
             return Ok(ApiResponse.IsSuccess("Logged out successfully"));
@@ -258,6 +274,9 @@ namespace VoxSpend.WebApi.Controllers
         [Authorize]
         public async Task<IActionResult> LinkGoogleAccount([FromBody] GoogleCallbackRequest request)
         {
+            var redirectError = ValidateRedirectUri(request.RedirectUri, "Google");
+            if (redirectError != null) return redirectError;
+
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
             {
@@ -290,11 +309,14 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpGet("microsoft/url")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetMicrosoftUrl([FromQuery] string redirectUri)
+        public async Task<IActionResult> GetMicrosoftUrl([FromQuery] string redirectUri, [FromQuery] string? state)
         {
+            var redirectError = ValidateRedirectUri(redirectUri, "Microsoft") ?? ValidateOAuthState(state);
+            if (redirectError != null) return redirectError;
+
             try
             {
-                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Microsoft, redirectUri);
+                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Microsoft, redirectUri, state!);
                 return Ok(ApiResponse<string>.IsSuccess(url, "Microsoft OAuth URL generated successfully"));
             }
             catch (NotSupportedException ex)
@@ -315,6 +337,9 @@ namespace VoxSpend.WebApi.Controllers
         [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> MicrosoftCallback([FromBody] MicrosoftCallbackRequest request)
         {
+            var redirectError = ValidateRedirectUri(request.RedirectUri, "Microsoft");
+            if (redirectError != null) return redirectError;
+
             try
             {
                 var (token, refreshToken) = await _authService.AuthenticateOAuthUserAsync(Core.Models.OAuth.OAuthProvider.Microsoft, request.Code, request.RedirectUri);
@@ -348,6 +373,9 @@ namespace VoxSpend.WebApi.Controllers
         [Authorize]
         public async Task<IActionResult> LinkMicrosoftAccount([FromBody] MicrosoftCallbackRequest request)
         {
+            var redirectError = ValidateRedirectUri(request.RedirectUri, "Microsoft");
+            if (redirectError != null) return redirectError;
+
             var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
             {
@@ -375,38 +403,6 @@ namespace VoxSpend.WebApi.Controllers
             }
         }
 
-        /// <summary>
-        /// Helper method to set refresh token as HTTP-only cookie
-        /// </summary>
-        private void SetRefreshTokenCookie(string refreshToken)
-        {
-            var cookieOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = true, // HTTPS only
-                SameSite = SameSiteMode.Strict,
-                Expires = DateTimeOffset.UtcNow.AddDays(7), // Match refresh token expiry
-                Path = "/api/auth" // Restrict to auth endpoints
-            };
-            
-            Response.Cookies.Append("refreshToken", refreshToken, cookieOptions);
-        }
 
-        /// <summary>
-        /// Helper method to clear refresh token cookie
-        /// </summary>
-        private void ClearRefreshTokenCookie()
-        {
-            var cookieOptions = new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.Strict,
-                Expires = DateTimeOffset.UtcNow.AddDays(-1), // Expire immediately
-                Path = "/api/auth"
-            };
-            
-            Response.Cookies.Append("refreshToken", "", cookieOptions);
-        }
     }
 } 

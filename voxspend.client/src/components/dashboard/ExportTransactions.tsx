@@ -61,7 +61,7 @@ export const ExportTransactions = () => {
       }
 
       setIsOpen(false);
-    } catch (error) {
+    } catch {
       toast({
         title: t('error'),
         description: "There was an error exporting your transactions. Please try again.",

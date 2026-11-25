@@ -9,7 +9,7 @@ interface PageHeaderProps {
   className?: string;
 }
 
-/** Standard page title block — the single source of truth for page heading typography. */
+/** Page title block shared by every page, so headings look the same everywhere. */
 export const PageHeader = ({ title, description, actions, className }: PageHeaderProps) => (
   <header
     className={cn(

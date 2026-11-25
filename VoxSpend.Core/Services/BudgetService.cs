@@ -1,7 +1,7 @@
-using AutoMapper;
 using VoxSpend.Core.Dtos;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Mapping;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Interfaces.Repositories;
 
@@ -13,12 +13,9 @@ namespace VoxSpend.Core.Services
     public class BudgetService : IBudgetService
     {
         private readonly IBudgetRepository _budgetRepository;
-        private readonly IMapper _mapper;
-
-        public BudgetService(IBudgetRepository budgetRepository, IMapper mapper)
+        public BudgetService(IBudgetRepository budgetRepository)
         {
-            _budgetRepository = budgetRepository;
-            _mapper = mapper;
+            _budgetRepository = budgetRepository ?? throw new ArgumentNullException(nameof(budgetRepository));
         }
 
         public async Task<IEnumerable<BudgetDto>> GetBudgetsAsync(Guid userId, BudgetFilterDto filter)
@@ -51,7 +48,7 @@ namespace VoxSpend.Core.Services
                 .Skip((filter.PageNumber - 1) * filter.PageSize)
                 .Take(filter.PageSize);
 
-            return _mapper.Map<IEnumerable<BudgetDto>>(pagedBudgets);
+            return pagedBudgets.Select(b => b.ToDto()).ToList();
         }
 
         public async Task<BudgetDto?> GetBudgetByIdAsync(int id, Guid userId)
@@ -61,7 +58,7 @@ namespace VoxSpend.Core.Services
             if (budget == null || budget.UserId != userId)
                 return null;
 
-            return _mapper.Map<BudgetDto>(budget);
+            return budget.ToDto();
         }
 
         public async Task<BudgetDto> CreateBudgetAsync(CreateBudgetDto createBudgetDto, Guid userId)
@@ -73,11 +70,11 @@ namespace VoxSpend.Core.Services
                 throw new ValidationException($"A budget already exists for this category and period");
             }
 
-            var budget = _mapper.Map<Budget>(createBudgetDto);
+            var budget = createBudgetDto.ToEntity();
             budget.UserId = userId;
 
             await _budgetRepository.AddAsync(budget);
-            return _mapper.Map<BudgetDto>(budget);
+            return budget.ToDto();
         }
 
         public async Task<BudgetDto> UpdateBudgetAsync(int id, UpdateBudgetDto updateBudgetDto, Guid userId)
@@ -87,10 +84,10 @@ namespace VoxSpend.Core.Services
             if (budget == null || budget.UserId != userId)
                 throw new EntityNotFoundException(typeof(Budget), id);
 
-            _mapper.Map(updateBudgetDto, budget);
+            updateBudgetDto.ApplyTo(budget);
             await _budgetRepository.UpdateAsync(budget);
 
-            return _mapper.Map<BudgetDto>(budget);
+            return budget.ToDto();
         }
 
         public async Task DeleteBudgetAsync(int id, Guid userId)
@@ -110,7 +107,7 @@ namespace VoxSpend.Core.Services
             if (budget == null || budget.UserId != userId)
                 throw new EntityNotFoundException(typeof(Budget), id);
 
-            var budgetDto = _mapper.Map<BudgetDto>(budget);
+            var budgetDto = budget.ToDto();
 
             // Calculate spending
             var endDate = budget.EndDate ?? DateTime.UtcNow.Date;
@@ -124,7 +121,7 @@ namespace VoxSpend.Core.Services
         public async Task<IEnumerable<BudgetDto>> GetActiveBudgetsWithSpendingAsync(Guid userId)
         {
             var budgets = await _budgetRepository.GetActiveBudgetsAsync(userId);
-            var budgetDtos = _mapper.Map<IEnumerable<BudgetDto>>(budgets).ToList();
+            var budgetDtos = budgets.Select(b => b.ToDto()).ToList();
 
             // Calculate spending for each budget
             foreach (var budgetDto in budgetDtos)
