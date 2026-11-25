@@ -8,6 +8,7 @@ import { Transaction, TransactionType } from '@/types';
 import TransactionDetail from '@/components/transactions/TransactionDetail';
 import EditTransactionModal from '@/components/transactions/EditTransactionModal';
 import { useCurrency } from '@/hooks/useCurrency';
+import { CurrencyCode } from "@/types/currency";
 import { useTransactionModals } from '@/hooks/useTransactionModals';
 import { renderIcon } from '@/lib/iconRenderer';
 import { TagList } from '@/components/ui/tag-badge';
@@ -327,7 +328,7 @@ const CalendarPage: React.FC = () => {
                     <div className={`text-sm font-medium ${
                       transaction.type === TransactionType.Income ? 'text-success' : 'text-destructive'
                     }`}>
-                      {transaction.type === TransactionType.Income ? '+' : '-'}{formatCurrency(transaction.amount, transaction.currency as any)}
+                      {transaction.type === TransactionType.Income ? '+' : '-'}{formatCurrency(transaction.amount, transaction.currency as CurrencyCode)}
                     </div>
                   </div>
                 ))}

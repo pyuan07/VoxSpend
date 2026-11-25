@@ -76,6 +76,9 @@ public class PasswordService : IPasswordService
         user.PasswordHash = passwordHash;
 
         await _userService.UpdateUser(user);
+
+        // Sign out every session that was opened with the old password
+        await _refreshTokenService.RevokeAllForUserAsync(user.Id);
         return true;
     }
 

@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using VoxSpend.Core.Constants;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Entities;
@@ -10,102 +9,119 @@ using VoxSpend.Data.Interfaces.Repositories;
 namespace VoxSpend.Core.Services
 {
     /// <summary>
-    /// Database-backed refresh tokens. Rows represent active sessions only:
-    /// rotation and revocation delete the row, and a user's expired rows are pruned on each issue.
+    /// Database-backed refresh tokens with rotation and reuse detection.
+    /// Only SHA-256 hashes of tokens are stored.
     /// </summary>
     public class RefreshTokenService : IRefreshTokenService
     {
-        private readonly IRepository<RefreshToken> _repository;
+        private const string InvalidTokenMessage = "Invalid or expired refresh token";
+
+        private static readonly TimeSpan TokenLifetime =
+            TimeSpan.FromDays(SecurityConstants.Cookies.RefreshTokenExpiryDays);
+
+        private readonly IRefreshTokenRepository _repository;
         private readonly ITokenService _tokenService;
-        private readonly TimeSpan _lifetime;
+        private readonly TimeProvider _timeProvider;
+        private readonly ILogger<RefreshTokenService> _logger;
 
         public RefreshTokenService(
-            IRepository<RefreshToken> repository,
+            IRefreshTokenRepository repository,
             ITokenService tokenService,
-            IConfiguration configuration)
+            TimeProvider timeProvider,
+            ILogger<RefreshTokenService> logger)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _tokenService = tokenService ?? throw new ArgumentNullException(nameof(tokenService));
-
-            var days = configuration?.GetValue("JwtSettings:RefreshTokenExpirationDays", SecurityConstants.Cookies.RefreshTokenExpiryDays)
-                       ?? SecurityConstants.Cookies.RefreshTokenExpiryDays;
-            _lifetime = TimeSpan.FromDays(days);
+            _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
         public async Task<string> IssueAsync(Guid userId)
         {
-            var now = DateTimeOffset.UtcNow;
+            var now = _timeProvider.GetUtcNow();
+            await _repository.DeleteExpiredForUserAsync(userId, now);
 
-            var expired = await _repository.FindAsync(t => t.UserId == userId && t.ExpiresAt <= now);
-            foreach (var row in expired)
-            {
-                await _repository.DeleteAsync(row);
-            }
-
-            var rawToken = _tokenService.GenerateRefreshToken();
-            await _repository.AddAsync(new RefreshToken
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                TokenHash = Hash(rawToken),
-                CreatedAt = now,
-                ExpiresAt = now.Add(_lifetime)
-            });
-
+            var (rawToken, entity) = CreateToken(userId, now);
+            await _repository.AddAsync(entity);
             return rawToken;
         }
 
-        public async Task<(Guid UserId, string NewRefreshToken)?> RotateAsync(string refreshToken)
+        public async Task<(Guid UserId, string RefreshToken)> RotateAsync(string refreshToken)
         {
-            if (string.IsNullOrWhiteSpace(refreshToken))
-                return null;
-
-            var hash = Hash(refreshToken);
-            var existing = await _repository.FirstOrDefaultAsync(t => t.TokenHash == hash);
-            if (existing == null)
-                return null;
-
-            try
+            if (string.IsNullOrEmpty(refreshToken))
             {
-                await _repository.DeleteAsync(existing);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                // A concurrent refresh (e.g. a second tab) consumed this token first.
-                // Exactly one caller wins the rotation; the loser is treated as an invalid token.
-                return null;
+                throw new UnauthorizedAccessException(InvalidTokenMessage);
             }
 
-            if (existing.ExpiresAt <= DateTimeOffset.UtcNow)
-                return null;
+            var current = await _repository.GetByHashAsync(HashToken(refreshToken))
+                ?? throw new UnauthorizedAccessException(InvalidTokenMessage);
 
-            var newToken = await IssueAsync(existing.UserId);
-            return (existing.UserId, newToken);
+            var now = _timeProvider.GetUtcNow();
+
+            if (current.RevokedAt != null)
+            {
+                // A revoked token should never be presented again: assume it was stolen.
+                var revoked = await _repository.RevokeAllForUserAsync(current.UserId, now);
+                _logger.LogWarning(
+                    "Revoked refresh token reused for user {UserId}; revoked {Count} active token(s)",
+                    current.UserId, revoked);
+                throw new UnauthorizedAccessException(InvalidTokenMessage);
+            }
+
+            if (current.ExpiresAt <= now)
+            {
+                throw new UnauthorizedAccessException(InvalidTokenMessage);
+            }
+
+            var (rawToken, replacement) = CreateToken(current.UserId, now);
+            if (!await _repository.TryRotateAsync(current, replacement))
+            {
+                // Lost a race with a concurrent refresh of the same token.
+                throw new UnauthorizedAccessException(InvalidTokenMessage);
+            }
+
+            await _repository.DeleteExpiredForUserAsync(current.UserId, now);
+            return (current.UserId, rawToken);
         }
 
         public async Task RevokeAsync(string refreshToken)
         {
-            if (string.IsNullOrWhiteSpace(refreshToken))
-                return;
-
-            var hash = Hash(refreshToken);
-            var existing = await _repository.FirstOrDefaultAsync(t => t.TokenHash == hash);
-            if (existing != null)
+            if (string.IsNullOrEmpty(refreshToken))
             {
-                await _repository.DeleteAsync(existing);
+                return;
+            }
+
+            var token = await _repository.GetByHashAsync(HashToken(refreshToken));
+            if (token != null)
+            {
+                await _repository.TryRevokeAsync(token, _timeProvider.GetUtcNow());
             }
         }
 
         public async Task RevokeAllForUserAsync(Guid userId)
         {
-            var rows = await _repository.FindAsync(t => t.UserId == userId);
-            foreach (var row in rows)
-            {
-                await _repository.DeleteAsync(row);
-            }
+            await _repository.RevokeAllForUserAsync(userId, _timeProvider.GetUtcNow());
         }
 
-        internal static string Hash(string rawToken) =>
-            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken))).ToLowerInvariant();
+        // Lowercase hex: rows written before rotation tracking was added use this format.
+        public static string HashToken(string rawToken)
+        {
+            var hash = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken));
+            return Convert.ToHexString(hash).ToLowerInvariant();
+        }
+
+        private (string RawToken, RefreshToken Entity) CreateToken(Guid userId, DateTimeOffset now)
+        {
+            var rawToken = _tokenService.GenerateRefreshToken();
+            var entity = new RefreshToken
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                TokenHash = HashToken(rawToken),
+                CreatedAt = now,
+                ExpiresAt = now.Add(TokenLifetime)
+            };
+            return (rawToken, entity);
+        }
     }
 }

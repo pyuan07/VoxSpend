@@ -95,7 +95,7 @@
       （SimplifiedTransferController、CurrencyController、AuthService、CurrencyServiceCache、TransactionService）。
       另外 `AuthControllerTests.Login_WithValidCredentials_ReturnsOkResult` 原本就失败。
       `RateLimitOptionsTests` 已从 xUnit 改成 NUnit。
-- [ ] **Refresh token 存在内存**：重启服务器所有人都会被登出，也无法多台扩展。改存 DB 或 Redis。
+- [x] **Refresh token 存在内存**：重启服务器所有人都会被登出，也无法多台扩展。改存 DB 或 Redis。（已改存 PostgreSQL `RefreshTokens` 表，只存哈希，带轮换和重用检测）
 - [ ] **AI 成本 / 滥用控制**：每个用户每天的 AI 调用次数上限，记录 token 用量。
 - [ ] **隐私**：用户可以导出全部数据、删除账号；语音文件处理完就删。
 - [ ] **错误监控**：接 Sentry 或 Application Insights，前后端都要。
