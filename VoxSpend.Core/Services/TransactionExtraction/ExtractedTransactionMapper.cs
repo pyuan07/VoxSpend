@@ -14,30 +14,30 @@ namespace VoxSpend.Core.Services.TransactionExtraction
         private const int MaxNotesLength = 500;
         private static readonly TimeSpan DefaultTimeOfDay = new(12, 0, 0);
 
-        /// <summary>Returns null when the item has no usable amount.</summary>
-        public static CreateTransactionDto? ToCreateDto(ExtractedTransaction item, ExtractionContext context)
+        /// <summary>Returns null when the AI gave no usable amount.</summary>
+        public static CreateTransactionDto? ToCreateDto(ExtractedTransaction extracted, ExtractionContext context)
         {
-            if (item.Amount is not { } amount || amount == 0)
+            if (extracted.Amount is not { } amount || amount == 0)
                 return null;
 
-            var type = string.Equals(item.Type, "income", StringComparison.OrdinalIgnoreCase)
+            var type = string.Equals(extracted.Type, "income", StringComparison.OrdinalIgnoreCase)
                 ? TransactionType.Income
                 : TransactionType.Expense;
-            var category = PickCategory(item.CategoryId, type, context);
+            var category = PickCategory(extracted.CategoryId, type, context);
 
             return new CreateTransactionDto
             {
                 Amount = Math.Abs(amount),
                 Type = type,
                 CategoryId = category?.Id ?? 0,
-                AccountId = PickAccountId(item.AccountId, context),
-                Currency = ParseCurrency(item.Currency) ?? context.DefaultCurrency,
-                Date = ToLocalDateTime(item.Date, item.Time, context),
-                Description = Truncate(FirstNonEmpty(item.Description, category?.Name, "Transaction"), MaxDescriptionLength),
-                Notes = Truncate(item.Notes?.Trim() ?? string.Empty, MaxNotesLength),
-                ProcessedText = item.SourceText,
+                AccountId = PickAccountId(extracted.AccountId, context),
+                Currency = ParseCurrency(extracted.Currency) ?? context.DefaultCurrency,
+                Date = ToLocalDateTime(extracted.Date, extracted.Time, context),
+                Description = Truncate(FirstNonEmpty(extracted.Description, category?.Name, "Transaction"), MaxDescriptionLength),
+                Notes = Truncate(extracted.Notes?.Trim() ?? string.Empty, MaxNotesLength),
+                ProcessedText = extracted.SourceText,
                 IsVoiceGenerated = true,
-                Confidence = item.Confidence is { } c ? Math.Clamp(c, 0, 1) : null,
+                Confidence = extracted.Confidence is { } c ? Math.Clamp(c, 0, 1) : null,
             };
         }
 

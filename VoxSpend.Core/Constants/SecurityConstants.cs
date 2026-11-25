@@ -31,6 +31,13 @@ namespace VoxSpend.Core.Constants
         {
             public const string RefreshToken = "refreshToken";
             public const string AuthPath = "/api/auth";
+
+            /// <summary>
+            /// Header the SPA sends on every API call. Endpoints authenticated only by the refresh cookie
+            /// require it: a custom header forces a CORS preflight, which other sites fail, so a cross-site
+            /// form or image request cannot use the cookie (CSRF), even when SameSite=None.
+            /// </summary>
+            public const string ClientHeader = "X-VoxSpend-Client";
             public const int RefreshTokenExpiryDays = 7;
         }
 

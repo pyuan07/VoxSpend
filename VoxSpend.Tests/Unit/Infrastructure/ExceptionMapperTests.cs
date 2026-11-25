@@ -1,0 +1,58 @@
+using System.Net;
+using FluentAssertions;
+using VoxSpend.Core.Exceptions;
+using VoxSpend.WebApi.Infrastructure;
+
+namespace VoxSpend.Tests.Unit.Infrastructure;
+
+[TestFixture]
+public class ExceptionMapperTests
+{
+    [Test]
+    public void Map_ValidationException_Returns400WithCodeAndErrors()
+    {
+        var error = ExceptionMapper.Map(new ValidationException("Invalid input", new[] { "Amount is required" }));
+
+        error.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        error.ErrorCode.Should().Be("VALIDATION_FAILED");
+        error.ValidationErrors.Should().ContainSingle().Which.Should().Be("Amount is required");
+    }
+
+    [Test]
+    public void Map_EntityNotFoundException_Returns404()
+    {
+        var error = ExceptionMapper.Map(new EntityNotFoundException(typeof(VoxSpend.Data.Entities.Transaction), 42));
+
+        error.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        error.ErrorCode.Should().NotBeNullOrEmpty();
+    }
+
+    [Test]
+    public void Map_UnauthorizedAccessException_Returns401WithMessage()
+    {
+        var error = ExceptionMapper.Map(new UnauthorizedAccessException("Account does not belong to user"));
+
+        error.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        error.Message.Should().Be("Account does not belong to user");
+    }
+
+    [Test]
+    public void Map_ArgumentException_Returns400WithMessage()
+    {
+        var error = ExceptionMapper.Map(new ArgumentException("Insufficient balance"));
+
+        error.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        error.Message.Should().Be("Insufficient balance");
+    }
+
+    [Test]
+    public void Map_UnexpectedException_Returns500WithoutLeakingDetails()
+    {
+        var error = ExceptionMapper.Map(new Exception("Npgsql: password authentication failed for user postgres"), "Error retrieving transactions");
+
+        error.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        error.Message.Should().Be("Error retrieving transactions");
+        error.Message.Should().NotContain("postgres");
+        error.ErrorCode.Should().Be(ExceptionMapper.InternalErrorCode);
+    }
+}

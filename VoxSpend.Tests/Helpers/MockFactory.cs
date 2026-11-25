@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Moq;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Data.Entities;
 using VoxSpend.Data.Interfaces.Repositories;
 using System.Net.Http;
 using Microsoft.AspNetCore.Http;
@@ -12,7 +13,17 @@ public static class TestMockFactory
 {
     public static Mock<ITransactionRepository> CreateTransactionRepositoryMock()
     {
-        return new Mock<ITransactionRepository>();
+        var mock = new Mock<ITransactionRepository>();
+
+        // Run the unit of work inline so service logic inside ExecuteInTransactionAsync executes
+        mock.Setup(r => r.ExecuteInTransactionAsync(It.IsAny<Func<Task<Transaction>>>()))
+            .Returns<Func<Task<Transaction>>>(op => op());
+        mock.Setup(r => r.ExecuteInTransactionAsync(It.IsAny<Func<Task<bool>>>()))
+            .Returns<Func<Task<bool>>>(op => op());
+        mock.Setup(r => r.ExecuteInTransactionAsync(It.IsAny<Func<Task<IEnumerable<Transaction>>>>()))
+            .Returns<Func<Task<IEnumerable<Transaction>>>>(op => op());
+
+        return mock;
     }
 
     public static Mock<ICategoryRepository> CreateCategoryRepositoryMock()
@@ -96,6 +107,11 @@ public static class TestMockFactory
     {
         var mock = new Mock<HttpContext>();
         var user = new ClaimsPrincipal();
+
+        // Real request/response so controllers can read and write cookies
+        var realContext = new DefaultHttpContext();
+        mock.Setup(x => x.Request).Returns(realContext.Request);
+        mock.Setup(x => x.Response).Returns(realContext.Response);
         
         if (userId.HasValue || !string.IsNullOrEmpty(email))
         {

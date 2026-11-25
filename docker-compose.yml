@@ -42,8 +42,12 @@ services:
       - JwtSettings__AccessTokenExpirationMinutes=10
       - JwtSettings__RefreshTokenExpirationDays=7
       # AI Service Settings (overrides appsettings.json)
-      - AiSettings__DeepSeek__ApiKey=${DEEPSEEK_API_KEY}
-      - AiSettings__DeepSeek__Endpoint=https://api.deepseek-ai.github.com/v1/chat/completions
+      # Provider used when a request doesn't pick one: openrouter | openai | anthropic | gemini
+      - AiSettings__DefaultProvider=${AI_DEFAULT_PROVIDER:-openrouter}
+      # A provider is only selectable when its key is set
+      - AiSettings__OpenAI__ApiKey=${OPENAI_API_KEY:-}
+      - AiSettings__Anthropic__ApiKey=${ANTHROPIC_API_KEY:-}
+      - AiSettings__Gemini__ApiKey=${GEMINI_API_KEY:-}
       - AiSettings__OpenRouter__ApiKey=${OPENROUTER_API_KEY}
       - AiSettings__OpenRouter__Endpoint=https://openrouter.ai/api/v1/chat/completions
       - AiSettings__OpenRouter__ModelName=deepseek/deepseek-r1:free

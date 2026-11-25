@@ -95,6 +95,14 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
     return (
       <div
         onClick={handleClick}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleClick();
+          }
+        }}
+        role={onClick ? 'button' : undefined}
+        tabIndex={onClick ? 0 : undefined}
         className={`flex items-center justify-between p-2 hover:bg-muted cursor-pointer transition-colors ${className}`}
       >
         <div className="flex items-center space-x-2 flex-1">

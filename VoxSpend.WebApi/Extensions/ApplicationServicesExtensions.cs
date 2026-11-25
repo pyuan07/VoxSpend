@@ -15,6 +15,19 @@ public static class ApplicationServicesExtensions
     {
         // Auth services
         services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        // Stateless (reads config once); singleton avoids rebuilding the allow-list on every request
+        services.AddSingleton<IUriValidationService, UriValidationService>();
+        // Email: SendGrid when an API key is configured, otherwise log-only (no email is sent)
+        var sendGridKey = configuration[SendGridEmailSender.ApiKeySetting];
+        if (!string.IsNullOrWhiteSpace(sendGridKey) && !sendGridKey.StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<IEmailSender, SendGridEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        }
+        else
+        {
+            services.AddScoped<IEmailSender, LoggingEmailSender>();
+        }
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<IAuthService, AuthService>();
 
@@ -30,15 +43,32 @@ public static class ApplicationServicesExtensions
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ITagService, TagService>();
         services.AddScoped<IUserService, UserService>();
-        services.AddScoped<TransactionExtractor>();
         services.AddScoped<ITransactionProcessingService, TransactionProcessingService>();
         services.AddScoped<IBudgetService, BudgetService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ICurrencyRateService, CurrencyRateService>();
         services.AddScoped<ITransferService, TransferService>();
 
-        // AI
-        services.AddScoped<IAiService, OpenRouterService>();
+        // AI: AiSettings:DefaultProvider picks the provider; each AiSettings:<Provider> section with an ApiKey can be chosen per request.
+        // Shared named client with retries (429/5xx/timeouts) and bounded timeouts.
+        // Reasoning models can take tens of seconds, so the per-attempt timeout is generous.
+        var aiAttemptTimeout = TimeSpan.FromSeconds(configuration.GetValue("AiSettings:AttemptTimeoutSeconds", 60));
+        var aiTotalTimeout = TimeSpan.FromSeconds(configuration.GetValue("AiSettings:TotalTimeoutSeconds", 150));
+        services.AddHttpClient(AiServiceProvider.HttpClientName, client =>
+            {
+                // Timeouts are enforced by the resilience pipeline below
+                client.Timeout = Timeout.InfiniteTimeSpan;
+                client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
+            })
+            .AddStandardResilienceHandler(options =>
+            {
+                options.AttemptTimeout.Timeout = aiAttemptTimeout;
+                options.TotalRequestTimeout.Timeout = aiTotalTimeout;
+                options.Retry.MaxRetryAttempts = configuration.GetValue("AiSettings:MaxRetries", 2);
+                // Must be at least twice the attempt timeout
+                options.CircuitBreaker.SamplingDuration = aiAttemptTimeout * 2;
+            });
+        services.AddSingleton<IAiServiceProvider, AiServiceProvider>();
 
         // Currency rate HttpClient
         services.AddHttpClient<CurrencyRateService>(client =>

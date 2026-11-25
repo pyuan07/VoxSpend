@@ -1,4 +1,4 @@
-import { LayoutDashboard, CreditCard, CalendarDays, CircleUser, Menu, X, LogOut, Tag, Wallet, ChevronLeft, ChevronRight } from "lucide-react";
+import { LayoutDashboard, CreditCard, CalendarDays, CircleUser, Menu, X, LogOut, Tag, Wallet, ChevronLeft, ChevronRight, PieChart } from "lucide-react";
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -20,6 +20,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const navigation = [
     { name: t('dashboard'), href: "/dashboard", icon: LayoutDashboard },
     { name: t('transactions'), href: "/transactions", icon: CreditCard },
+    { name: t('reports.title'), href: "/reports", icon: PieChart },
     { name: t('accounts'), href: "/accounts", icon: Wallet },
     { name: t('tags'), href: "/tags", icon: Tag },
     { name: t('calendar'), href: "/calendar", icon: CalendarDays },
@@ -41,10 +42,12 @@ const MainLayout = ({ children }: MainLayoutProps) => {
           sidebarOpen ? "block" : "hidden"
         }`}
       >
-        <div
+        <button
+          type="button"
+          aria-label={t("closeMenu")}
           className="fixed inset-0 bg-muted-foreground/30 bg-opacity-75"
           onClick={() => setSidebarOpen(false)}
-        ></div>
+        />
         <div className="fixed inset-y-0 left-0 flex flex-col w-64 bg-card border-r border-border">
           <div className="flex items-center justify-between h-16 px-4 border-b border-border">
             <Logo markClassName="h-8 w-8" />

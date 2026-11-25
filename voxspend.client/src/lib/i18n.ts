@@ -2,6 +2,87 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
+// Newer strings live in tables with one row per key, [en, zh-CN, zh-TW], so the three locales cannot drift apart.
+type LocaleIndex = 0 | 1 | 2;
+type LocaleRow = [en: string, zhCN: string, zhTW: string];
+interface LocaleTable {
+  [key: string]: LocaleRow | LocaleTable;
+}
+
+const pickLocale = (table: LocaleTable, locale: LocaleIndex): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(table).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? value[locale] : pickLocale(value, locale),
+    ])
+  );
+
+const reportsStrings: LocaleTable = {
+  title: ["Reports", "统计报表", "統計報表"],
+  description: ["Where your money came from and where it went", "钱从哪里来，花到了哪里", "錢從哪裡來，花到了哪裡"],
+  period: ["Period", "时间范围", "時間範圍"],
+  periods: {
+    thisMonth: ["This month", "本月", "本月"],
+    lastMonth: ["Last month", "上月", "上月"],
+    last3Months: ["Last 3 months", "最近 3 个月", "最近 3 個月"],
+    last6Months: ["Last 6 months", "最近 6 个月", "最近 6 個月"],
+    last12Months: ["Last 12 months", "最近 12 个月", "最近 12 個月"],
+    custom: ["Custom range", "自定义范围", "自訂範圍"],
+  },
+  from: ["From", "开始", "開始"],
+  to: ["To", "结束", "結束"],
+  account: ["Account", "账户", "帳戶"],
+  allAccounts: ["All accounts", "全部账户", "全部帳戶"],
+  income: ["Income", "收入", "收入"],
+  expenses: ["Expenses", "支出", "支出"],
+  net: ["Net", "结余", "結餘"],
+  // Chinese has no plural forms; i18next only uses the _other key for zh.
+  transactionCount_one: ["{{count}} transaction", "{{count}} 笔交易", "{{count}} 筆交易"],
+  transactionCount_other: ["{{count}} transactions", "{{count}} 笔交易", "{{count}} 筆交易"],
+  monthlyIncomeVsExpense: ["Monthly income vs expenses", "每月收支对比", "每月收支對比"],
+  expenseByCategory: ["Expenses by category", "分类支出", "分類支出"],
+  topCategories: ["Top categories", "支出排行", "支出排行"],
+  viewTransactions: ["View {{category}} transactions", "查看「{{category}}」的交易", "查看「{{category}}」的交易"],
+  noExpenses: ["No expenses in this period.", "这段时间没有支出。", "這段時間沒有支出。"],
+  emptyTitle: ["No income or expenses in this period", "这段时间没有收入或支出", "這段時間沒有收入或支出"],
+  emptyHint: ["Try a longer period or another account.", "试试更长的时间范围或其他账户。", "試試更長的時間範圍或其他帳戶。"],
+  invalidRange: ["The end date must be on or after the start date.", "结束日期不能早于开始日期。", "結束日期不能早於開始日期。"],
+  loading: ["Loading report...", "正在加载报表…", "正在載入報表…"],
+  errorTitle: ["Couldn't load the report", "报表加载失败", "報表載入失敗"],
+  errorGeneric: ["Something went wrong. Please try again.", "出错了，请重试。", "出錯了，請重試。"],
+  footnote: [
+    "Amounts are converted to {{currency}}. Transfers between your accounts are not counted.",
+    "金额已换算为 {{currency}}。账户之间的转账不计入统计。",
+    "金額已換算為 {{currency}}。帳戶之間的轉帳不計入統計。",
+  ],
+};
+
+const quickAddStrings: LocaleTable = {
+  description: ["Description", "描述", "描述"],
+  currency: ["Currency", "货币", "貨幣"],
+  remove: ["Remove", "删除", "刪除"],
+  addTransactionIntro: ["Say or type what you spent. One sentence can hold several transactions.", "说出或打出你的花费，一句话可以包含多笔交易。", "說出或打出你的花費，一句話可以包含多筆交易。"],
+  quickEntryPlaceholder: ["e.g. Lunch 12.50, Grab 8 yesterday", "例如：午餐 12.5，昨天打车 8 块", "例如：午餐 12.5，昨天搭車 8 塊"],
+  quickEntryHintTouch: ["Hold the mic to talk, or type and tap send", "按住麦克风说话，或打字后点发送", "按住麥克風說話，或打字後點傳送"],
+  quickEntryHintDesktop: ["Enter to add · Shift+Enter for a new line · click the mic to talk", "Enter 添加 · Shift+Enter 换行 · 点击麦克风说话", "Enter 新增 · Shift+Enter 換行 · 點擊麥克風說話"],
+  micHint: ["Hold to talk, or click to start / stop", "按住说话，或点击开始 / 结束", "按住說話，或點擊開始 / 結束"],
+  listeningHint: ["Listening… release or tap to finish", "正在听… 松开或点击结束", "正在聽… 放開或點擊結束"],
+  stopAndAdd: ["Stop and add", "结束并添加", "結束並新增"],
+  cancelRecording: ["Cancel recording", "取消录音", "取消錄音"],
+  readingYourNote: ["Reading your note…", "正在识别…", "正在辨識…"],
+  addFromText: ["Add", "添加", "新增"],
+  noDraftsTitle: ["Nothing added yet", "还没有添加交易", "還沒有新增交易"],
+  noDraftsExample: ["Try: \"Coffee 6 and parking 4 this morning, salary 5000 on Friday\"", "试试：「早上咖啡 6 块、停车 4 块，周五工资 5000」", "試試：「早上咖啡 6 塊、停車 4 塊，週五薪水 5000」"],
+  draftsNeedReview: ["{{count}} highlighted item(s) need a quick check", "{{count}} 笔标黄的交易请确认一下", "{{count}} 筆標黃的交易請確認一下"],
+  pleaseCheck: ["Please check:", "请确认：", "請確認："],
+  switchToIncome: ["Switch to income", "改为收入", "改為收入"],
+  switchToExpense: ["Switch to expense", "改为支出", "改為支出"],
+  addManually: ["Add manually", "手动添加", "手動新增"],
+  saveCount: ["Save ({{count}})", "保存（{{count}}）", "儲存（{{count}}）"],
+  fixHighlightedItems: ["Fill in the amount for the highlighted items", "请填写标红交易的金额", "請填寫標紅交易的金額"],
+  discardDraftsConfirm: ["Discard the transactions you haven't saved?", "还有未保存的交易，确定要放弃吗？", "還有未儲存的交易，確定要放棄嗎？"],
+};
+
 // Translation resources
 const resources = {
   en: {
@@ -205,30 +286,8 @@ const resources = {
       recordingFailed: "Recording Failed",
       couldNotStartRecording: "Could not start recording. Please check microphone permissions.",
       startVoiceInput: "Start Voice Input",
-      // Quick add (transaction modal)
-      description: "Description",
-      currency: "Currency",
-      remove: "Remove",
-      addTransactionIntro: "Say or type what you spent. One sentence can hold several transactions.",
-      quickEntryPlaceholder: "e.g. Lunch 12.50, Grab 8 yesterday",
-      quickEntryHintTouch: "Hold the mic to talk, or type and tap send",
-      quickEntryHintDesktop: "Enter to add · Shift+Enter for a new line · click the mic to talk",
-      micHint: "Hold to talk, or click to start / stop",
-      listeningHint: "Listening… release or tap to finish",
-      stopAndAdd: "Stop and add",
-      cancelRecording: "Cancel recording",
-      readingYourNote: "Reading your note…",
-      addFromText: "Add",
-      noDraftsTitle: "Nothing added yet",
-      noDraftsExample: "Try: \"Coffee 6 and parking 4 this morning, salary 5000 on Friday\"",
-      draftsNeedReview: "{{count}} highlighted item(s) need a quick check",
-      pleaseCheck: "Please check:",
-      switchToIncome: "Switch to income",
-      switchToExpense: "Switch to expense",
-      addManually: "Add manually",
-      saveCount: "Save ({{count}})",
-      fixHighlightedItems: "Fill in the amount for the highlighted items",
-      discardDraftsConfirm: "Discard the transactions you haven't saved?",
+      closeMenu: "Close menu",
+      ...pickLocale(quickAddStrings, 0),
       
       // Additional voice error messages
       microphoneAccessDenied: "Microphone access denied. Please allow microphone access in your browser settings.",
@@ -602,6 +661,8 @@ const resources = {
       selectMonth: "Select Month",
       selectYear: "Select Year",
 
+      reports: pickLocale(reportsStrings, 0),
+
       // Category name translations
       categoryNames: {
         foodanddining: "Food & Dining",
@@ -838,30 +899,8 @@ const resources = {
       recordingFailed: "录音失败",
       couldNotStartRecording: "无法开始录音。请检查麦克风权限。",
       startVoiceInput: "开始语音输入",
-      // Quick add (transaction modal)
-      description: "描述",
-      currency: "货币",
-      remove: "删除",
-      addTransactionIntro: "说出或打出你的花费，一句话可以包含多笔交易。",
-      quickEntryPlaceholder: "例如：午餐 12.5，昨天打车 8 块",
-      quickEntryHintTouch: "按住麦克风说话，或打字后点发送",
-      quickEntryHintDesktop: "Enter 添加 · Shift+Enter 换行 · 点击麦克风说话",
-      micHint: "按住说话，或点击开始 / 结束",
-      listeningHint: "正在听… 松开或点击结束",
-      stopAndAdd: "结束并添加",
-      cancelRecording: "取消录音",
-      readingYourNote: "正在识别…",
-      addFromText: "添加",
-      noDraftsTitle: "还没有添加交易",
-      noDraftsExample: "试试：「早上咖啡 6 块、停车 4 块，周五工资 5000」",
-      draftsNeedReview: "{{count}} 笔标黄的交易请确认一下",
-      pleaseCheck: "请确认：",
-      switchToIncome: "改为收入",
-      switchToExpense: "改为支出",
-      addManually: "手动添加",
-      saveCount: "保存（{{count}}）",
-      fixHighlightedItems: "请填写标红交易的金额",
-      discardDraftsConfirm: "还有未保存的交易，确定要放弃吗？",
+      closeMenu: "关闭菜单",
+      ...pickLocale(quickAddStrings, 1),
       
       // Additional voice error messages
       microphoneAccessDenied: "麦克风访问被拒绝。请在浏览器设置中允许麦克风访问。",
@@ -1233,6 +1272,8 @@ const resources = {
       selectMonth: "选择月份",
       selectYear: "选择年份",
 
+      reports: pickLocale(reportsStrings, 1),
+
       // Category name translations
       categoryNames: {
         foodanddining: "餐饮",
@@ -1469,30 +1510,8 @@ const resources = {
       recordingFailed: "錄音失敗",
       couldNotStartRecording: "無法開始錄音。請檢查麥克風權限。",
       startVoiceInput: "開始語音輸入",
-      // Quick add (transaction modal)
-      description: "描述",
-      currency: "貨幣",
-      remove: "刪除",
-      addTransactionIntro: "說出或打出你的花費，一句話可以包含多筆交易。",
-      quickEntryPlaceholder: "例如：午餐 12.5，昨天搭車 8 塊",
-      quickEntryHintTouch: "按住麥克風說話，或打字後點傳送",
-      quickEntryHintDesktop: "Enter 新增 · Shift+Enter 換行 · 點擊麥克風說話",
-      micHint: "按住說話，或點擊開始 / 結束",
-      listeningHint: "正在聽… 放開或點擊結束",
-      stopAndAdd: "結束並新增",
-      cancelRecording: "取消錄音",
-      readingYourNote: "正在辨識…",
-      addFromText: "新增",
-      noDraftsTitle: "還沒有新增交易",
-      noDraftsExample: "試試：「早上咖啡 6 塊、停車 4 塊，週五薪水 5000」",
-      draftsNeedReview: "{{count}} 筆標黃的交易請確認一下",
-      pleaseCheck: "請確認：",
-      switchToIncome: "改為收入",
-      switchToExpense: "改為支出",
-      addManually: "手動新增",
-      saveCount: "儲存（{{count}}）",
-      fixHighlightedItems: "請填寫標紅交易的金額",
-      discardDraftsConfirm: "還有未儲存的交易，確定要放棄嗎？",
+      closeMenu: "關閉選單",
+      ...pickLocale(quickAddStrings, 2),
       
       // Additional voice error messages
       microphoneAccessDenied: "麥克風訪問被拒絕。請在瀏覽器設定中允許麥克風訪問。",
@@ -1865,6 +1884,8 @@ const resources = {
       incomeVsExpenses: "收支對比",
       selectMonth: "選擇月份",
       selectYear: "選擇年份",
+
+      reports: pickLocale(reportsStrings, 2),
 
       // Category name translations
       categoryNames: {
