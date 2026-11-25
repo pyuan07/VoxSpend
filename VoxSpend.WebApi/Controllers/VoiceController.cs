@@ -4,13 +4,23 @@ using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Services.Voices;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using VoxSpend.Core.Interfaces.Voices;
 
 namespace VoxSpend.WebApi.Controllers
 {
+    [EnableRateLimiting("ApiPolicy")]
     public class VoiceController : BaseController
     {
+        /// <summary>
+        /// 10 MB: roughly 5 minutes of 16 kHz WAV or well over 30 minutes of Opus/WebM.
+        /// Bounds speech-to-text cost and memory per request.
+        /// </summary>
+        public const long MaxAudioUploadBytes = 10 * 1024 * 1024;
+
+        private static readonly string[] AllowedNonAudioContentTypes = { "video/webm", "video/mp4" };
+
         private readonly VoskVoiceService _voskService;
         private readonly DeepgramVoiceService _deepgramService;
         private readonly AzureSpeechVoiceService _azureService;
@@ -42,11 +52,14 @@ namespace VoxSpend.WebApi.Controllers
         /// <param name="provider">Voice recognition provider to use (vosk or deepgram)</param>
         /// <returns>Transcribed text</returns>
         [HttpPost("transcribe")]
+        [RequestSizeLimit(MaxAudioUploadBytes)]
+        [RequestFormLimits(MultipartBodyLengthLimit = MaxAudioUploadBytes)]
         public async Task<IActionResult> Transcribe(IFormFile audioFile, [FromQuery] string language = null, [FromQuery] string provider = null)
         {
-            if (audioFile == null || audioFile.Length == 0)
+            var validationError = ValidateAudioFile(audioFile);
+            if (validationError != null)
             {
-                return ErrorResponse("Audio file is missing or empty");
+                return ErrorResponse(validationError);
             }
 
             try
@@ -89,11 +102,14 @@ namespace VoxSpend.WebApi.Controllers
 
         /// <param name="timeZone">The user's IANA time zone (e.g. "Asia/Kuala_Lumpur"), so "yesterday" means the user's yesterday.</param>
         [HttpPost("voice-to-transaction")]
+        [RequestSizeLimit(MaxAudioUploadBytes)]
+        [RequestFormLimits(MultipartBodyLengthLimit = MaxAudioUploadBytes)]
         public async Task<IActionResult> ExtractTransactionDetails(IFormFile audioFile, [FromQuery] string language = null, [FromQuery] string timeZone = null)
         {
-            if (audioFile == null || audioFile.Length == 0)
+            var validationError = ValidateAudioFile(audioFile);
+            if (validationError != null)
             {
-                return ErrorResponse("Audio file is missing or empty");
+                return ErrorResponse(validationError);
             }
 
             try
@@ -161,6 +177,26 @@ namespace VoxSpend.WebApi.Controllers
             };
             
             return SuccessResponse(result);
+        }
+
+        private static string ValidateAudioFile(IFormFile audioFile)
+        {
+            if (audioFile == null || audioFile.Length == 0)
+            {
+                return "Audio file is missing or empty";
+            }
+
+            if (audioFile.Length > MaxAudioUploadBytes)
+            {
+                return $"Audio file is too large. Maximum size is {MaxAudioUploadBytes / (1024 * 1024)} MB.";
+            }
+
+            // Content type is client-supplied, so this only rejects obvious misuse; the speech providers do the real decoding.
+            var contentType = (audioFile.ContentType ?? string.Empty).Split(';')[0].Trim();
+            var isAllowed = contentType.StartsWith("audio/", StringComparison.OrdinalIgnoreCase)
+                || AllowedNonAudioContentTypes.Contains(contentType, StringComparer.OrdinalIgnoreCase);
+
+            return isAllowed ? null : $"Unsupported audio type '{contentType}'. Upload an audio recording (e.g. audio/webm, audio/wav).";
         }
     }
 } 

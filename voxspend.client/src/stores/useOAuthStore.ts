@@ -7,7 +7,7 @@ interface OAuthStore {
   isLoading: boolean;
 
   // Google OAuth methods
-  getGoogleAuthUrl: (redirectUri: string) => Promise<string>;
+  getGoogleAuthUrl: (redirectUri: string, state: string) => Promise<string>;
   handleGoogleCallback: (code: string, redirectUri: string) => Promise<void>;
   linkGoogleAccount: (
     code: string,
@@ -15,7 +15,7 @@ interface OAuthStore {
   ) => Promise<{ success: boolean; message: string }>;
 
   // Microsoft OAuth methods
-  getMicrosoftAuthUrl: (redirectUri: string) => Promise<string>;
+  getMicrosoftAuthUrl: (redirectUri: string, state: string) => Promise<string>;
   handleMicrosoftCallback: (code: string, redirectUri: string) => Promise<void>;
   linkMicrosoftAccount: (
     code: string,
@@ -27,8 +27,8 @@ export const useOAuthStore = create<OAuthStore>()((set) => ({
   isLoading: false,
 
   // Google OAuth methods
-  getGoogleAuthUrl: async (redirectUri) => {
-    return authService.getGoogleAuthUrl(redirectUri);
+  getGoogleAuthUrl: async (redirectUri, state) => {
+    return authService.getGoogleAuthUrl(redirectUri, state);
   },
 
   handleGoogleCallback: async (code, redirectUri) => {
@@ -48,8 +48,8 @@ export const useOAuthStore = create<OAuthStore>()((set) => ({
   },
 
   // Microsoft OAuth methods
-  getMicrosoftAuthUrl: async (redirectUri) => {
-    return authService.getMicrosoftAuthUrl(redirectUri);
+  getMicrosoftAuthUrl: async (redirectUri, state) => {
+    return authService.getMicrosoftAuthUrl(redirectUri, state);
   },
 
   handleMicrosoftCallback: async (code, redirectUri) => {
