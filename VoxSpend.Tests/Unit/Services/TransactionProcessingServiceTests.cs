@@ -45,16 +45,16 @@ public class TransactionProcessingServiceTests : TestBase
             new TransactionExtractor(_ai.Object), new Mock<IVoiceService>().Object, users.Object, _accounts.Object, _categories.Object);
     }
 
-    private void AiReturns(params ExtractedTransaction[] items) =>
+    private void AiReturns(params ExtractedTransaction[] extracted) =>
         _ai.Setup(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()))
-            .ReturnsAsync(new ExtractionResponse { Transactions = items.ToList() });
+            .ReturnsAsync(new ExtractionResponse { Transactions = extracted.ToList() });
 
     private static AccountDto Account(int id, bool isDefault) => new()
     {
         Id = id, Name = $"Account {id}", Currency = "MYR", Icon = "wallet", Color = "#000000", IsActive = true, IsDefault = isDefault
     };
 
-    private static ExtractedTransaction Item(int? accountId = null) => new()
+    private static ExtractedTransaction Lunch(int? accountId = null) => new()
     {
         Description = "Lunch", Amount = 12m, Type = "expense", CategoryId = 1, AccountId = accountId
     };
@@ -62,7 +62,7 @@ public class TransactionProcessingServiceTests : TestBase
     [Test]
     public async Task UsesDefaultAccountAndUserCurrency()
     {
-        AiReturns(Item(), Item());
+        AiReturns(Lunch(), Lunch());
 
         var result = await _service.ExtractFromTextAsync("lunch 12 and gas 40", _userId);
 
@@ -72,7 +72,7 @@ public class TransactionProcessingServiceTests : TestBase
     [Test]
     public async Task KeepsAnAccountTheUserNamed()
     {
-        AiReturns(Item(accountId: 7));
+        AiReturns(Lunch(accountId: 7));
 
         var result = (await _service.ExtractFromTextAsync("lunch 12 with account 7", _userId)).Single();
 
@@ -82,7 +82,7 @@ public class TransactionProcessingServiceTests : TestBase
     [Test]
     public async Task AccountIdNotOwnedByUser_IsReplacedWithTheirDefault()
     {
-        AiReturns(Item(accountId: 1)); // regression: id 1 may belong to another user
+        AiReturns(Lunch(accountId: 1)); // regression: id 1 may belong to another user
 
         var result = (await _service.ExtractFromTextAsync("lunch 12", _userId)).Single();
 
@@ -92,7 +92,7 @@ public class TransactionProcessingServiceTests : TestBase
     [Test]
     public async Task OnlyAsksForTheUsersOwnCategories()
     {
-        AiReturns(Item());
+        AiReturns(Lunch());
 
         await _service.ExtractFromTextAsync("lunch 12", _userId);
 

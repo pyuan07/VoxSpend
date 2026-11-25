@@ -42,7 +42,7 @@ namespace VoxSpend.Core.Services
             Stream audio, Guid userId, string? language = null, string? timeZoneId = null)
         {
             var transcript = await _voiceService.ConvertSpeechToTextAsync(audio, language);
-            Log.Debug("Transcript: {Transcript}", transcript);
+            Log.Debug("Transcript received ({Length} chars)", transcript?.Length ?? 0);
 
             if (string.IsNullOrWhiteSpace(transcript) || transcript.Contains("No speech detected in the audio."))
                 throw new InvalidOperationException("Speech not detected");
