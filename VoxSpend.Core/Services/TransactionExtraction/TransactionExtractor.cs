@@ -39,7 +39,7 @@ namespace VoxSpend.Core.Services.TransactionExtraction
             }
 
             return response.Transactions
-                .Select(item => ExtractedTransactionMapper.ToCreateDto(item, context))
+                .Select(extracted => ExtractedTransactionMapper.ToCreateDto(extracted, context))
                 .OfType<CreateTransactionDto>()
                 .ToList();
         }

@@ -3,12 +3,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using VoxSpend.WebApi.Configuration;
 using VoxSpend.WebApi.Extensions;
+using NUnit.Framework;
 
 namespace VoxSpend.Tests.Unit.Configuration;
 
 /// <summary>
 /// Unit tests for rate limiting configuration
 /// </summary>
+[TestFixture]
 public class RateLimitOptionsTests
 {
     [Test]
@@ -64,7 +66,7 @@ public class RateLimitOptionsTests
 
         // Assert
         Assert.That(options, Is.Not.Null);
-        Assert.That(options.General.Enabled, Is.False);
+        Assert.That(options!.General.Enabled, Is.False);
         Assert.That(options.Auth.PermitLimit, Is.EqualTo(10));
         Assert.That(options.Auth.WindowMinutes, Is.EqualTo(20));
         Assert.That(options.Register.PermitLimit, Is.EqualTo(5));

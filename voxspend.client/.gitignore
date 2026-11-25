@@ -26,3 +26,6 @@ e2e/playwright-report
 *.njsproj
 *.sln
 *.sw?
+
+# TypeScript incremental build cache
+*.tsbuildinfo

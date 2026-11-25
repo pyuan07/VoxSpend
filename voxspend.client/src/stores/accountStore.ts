@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { Account, AccountType, AccountWithStats, CreateAccountRequest, UpdateAccountRequest } from '../types';
 import accountService from '../services/api/accountService';
+import { asApiError } from "@/lib/utils";
 
 interface AccountState {
   // State
@@ -46,7 +47,8 @@ export const useAccountStore = create<AccountState>()(
           set({ isLoading: true, error: null });
           const accounts = await accountService.getAccounts();
           set({ accounts, isLoading: false });
-        } catch (error: any) {
+        } catch (caught) {
+          const error = asApiError(caught);
           set({ 
             error: error?.response?.data?.message || 'Failed to fetch accounts',
             isLoading: false 
@@ -60,7 +62,8 @@ export const useAccountStore = create<AccountState>()(
           const account = await accountService.getAccount(id);
           set({ isLoading: false });
           return account;
-        } catch (error: any) {
+        } catch (caught) {
+          const error = asApiError(caught);
           set({ 
             error: error?.response?.data?.message || 'Failed to fetch account',
             isLoading: false 
@@ -75,7 +78,8 @@ export const useAccountStore = create<AccountState>()(
           const account = await accountService.getAccountWithStats(id);
           set({ isLoading: false });
           return account;
-        } catch (error: any) {
+        } catch (caught) {
+          const error = asApiError(caught);
           set({ 
             error: error?.response?.data?.message || 'Failed to fetch account statistics',
             isLoading: false 
@@ -90,7 +94,8 @@ export const useAccountStore = create<AccountState>()(
           const accounts = await accountService.getAccountsByType(type);
           set({ isLoading: false });
           return accounts;
-        } catch (error: any) {
+        } catch (caught) {
+          const error = asApiError(caught);
           set({ 
             error: error?.response?.data?.message || 'Failed to fetch accounts by type',
             isLoading: false 
@@ -104,7 +109,8 @@ export const useAccountStore = create<AccountState>()(
           set({ error: null });
           const defaultAccount = await accountService.getDefaultAccount();
           set({ defaultAccount });
-        } catch (error: any) {
+        } catch (caught) {
+          const error = asApiError(caught);
           set({ 
             error: error?.response?.data?.message || 'Failed to fetch default account'
           });
@@ -126,7 +132,8 @@ export const useAccountStore = create<AccountState>()(
           }
           
           return newAccount;
-        } catch (error: any) {
+        } catch (caught) {
+          const error = asApiError(caught);
           set({ 
             error: error?.response?.data?.message || 'Failed to create account',
             isLoading: false 
@@ -159,7 +166,8 @@ export const useAccountStore = create<AccountState>()(
           }
           
           return updatedAccount;
-        } catch (error: any) {
+        } catch (caught) {
+          const error = asApiError(caught);
           set({ 
             error: error?.response?.data?.message || 'Failed to update account',
             isLoading: false 
@@ -187,7 +195,8 @@ export const useAccountStore = create<AccountState>()(
             defaultAccount: newDefaultAccount || null,
             isLoading: false 
           });
-        } catch (error: any) {
+        } catch (caught) {
+          const error = asApiError(caught);
           set({ 
             error: error?.response?.data?.message || 'Failed to set default account',
             isLoading: false 
@@ -219,7 +228,8 @@ export const useAccountStore = create<AccountState>()(
           if (defaultAccount?.id === id) {
             set({ defaultAccount: { ...defaultAccount, balance } });
           }
-        } catch (error: any) {
+        } catch (caught) {
+          const error = asApiError(caught);
           set({ 
             error: error?.response?.data?.message || 'Failed to update account balance',
             isLoading: false 
@@ -249,7 +259,8 @@ export const useAccountStore = create<AccountState>()(
           if (defaultAccount?.id === id) {
             set({ defaultAccount: null });
           }
-        } catch (error: any) {
+        } catch (caught) {
+          const error = asApiError(caught);
           set({ 
             error: error?.response?.data?.message || 'Failed to deactivate account',
             isLoading: false 
@@ -282,7 +293,8 @@ export const useAccountStore = create<AccountState>()(
           
           // Refresh accounts to get updated balances (especially the transfer target account)
           get().fetchAccounts();
-        } catch (error: any) {
+        } catch (caught) {
+          const error = asApiError(caught);
           set({ 
             error: error?.response?.data?.message || 'Failed to delete account',
             isLoading: false 
