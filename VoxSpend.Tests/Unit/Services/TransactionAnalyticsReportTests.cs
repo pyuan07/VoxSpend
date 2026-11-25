@@ -109,8 +109,8 @@ public class TransactionAnalyticsReportTests : TestBase
         AddTransaction(30m, Utc(2026, 5, 4, 4, 0), TransactionType.Expense, _rent);
         AddTransaction(1000m, Utc(2026, 5, 5, 4, 0), TransactionType.Income, _salary, currency: CurrencyCode.CNY);
         await _db.SaveChangesAsync();
-        _currencyRates.Setup(c => c.ConvertCurrencyAsync(10m, "EUR", "USD")).ReturnsAsync(10m);
-        _currencyRates.Setup(c => c.ConvertCurrencyAsync(1000m, "CNY", "USD")).ReturnsAsync(140m);
+        _currencyRates.Setup(c => c.GetExchangeRateAsync("EUR", "USD")).ReturnsAsync(1m);
+        _currencyRates.Setup(c => c.GetExchangeRateAsync("CNY", "USD")).ReturnsAsync(0.14m);
 
         var report = await _service.GetReportAsync(_userId,
             new ReportQuery(new DateOnly(2026, 5, 1), new DateOnly(2026, 5, 31)));
