@@ -1,5 +1,6 @@
-using AutoMapper;
-using System.Linq;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
@@ -9,102 +10,83 @@ using VoxSpend.Data.Interfaces.Repositories;
 namespace VoxSpend.Core.Services
 {
     /// <summary>
-    /// Implementation of the category service
+    /// Implementation of the category service.
+    /// Visibility: system categories (UserId == null) plus the caller's own; only own, non-system
+    /// categories can be changed. Results are cached per user.
     /// </summary>
     public class CategoryService : ICategoryService
     {
         private readonly ICategoryRepository _categoryRepository;
-        private readonly IMapper _mapper;
         private readonly ICacheService _cacheService;
-        private const string CACHE_KEY_ALL_CATEGORIES = "categories:all";
-        private const string CACHE_KEY_CATEGORY_PREFIX = "category:";
+        private const string CACHE_KEY_PREFIX = "categories:user:";
         private static readonly TimeSpan CacheExpiration = TimeSpan.FromMinutes(30);
 
-        public CategoryService(ICategoryRepository categoryRepository, IMapper mapper, ICacheService cacheService)
+        public CategoryService(ICategoryRepository categoryRepository, ICacheService cacheService)
         {
             _categoryRepository = categoryRepository ?? throw new ArgumentNullException(nameof(categoryRepository));
-            _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
         }
 
         /// <summary>
-        /// Get all categories for a user
+        /// Get system categories plus the user's own categories
         /// </summary>
-        public async Task<IEnumerable<CategoryDto>> GetCategoriesAsync()
+        public async Task<IEnumerable<CategoryDto>> GetCategoriesAsync(Guid userId)
         {
-            // Try to get from cache first
-            var cachedCategories = await _cacheService.GetAsync<List<CategoryDto>>(CACHE_KEY_ALL_CATEGORIES);
+            var cacheKey = CacheKey(userId);
+            var cachedCategories = await _cacheService.GetAsync<List<CategoryDto>>(cacheKey);
             if (cachedCategories != null)
             {
                 return cachedCategories;
             }
 
-            // If not in cache, get from database
-            var categories = await _categoryRepository.GetAllAsync();
-            var categoryDtos = categories.Select(e => e.MapTo<Category, CategoryDto>(_mapper)).ToList();
-            
-            // Cache the result
-            await _cacheService.SetAsync(CACHE_KEY_ALL_CATEGORIES, categoryDtos, CacheExpiration);
-            
+            var categories = await _categoryRepository.FindAsync(c => c.UserId == null || c.UserId == userId);
+            var categoryDtos = categories.Select(e => e.ToDto()).ToList();
+
+            await _cacheService.SetAsync(cacheKey, categoryDtos, CacheExpiration);
+
             return categoryDtos;
         }
 
         /// <summary>
-        /// Get a category by ID
+        /// Get a category by ID if it is a system category or belongs to the user
         /// </summary>
-        public async Task<CategoryDto?> GetCategoryByIdAsync(int id)
+        public async Task<CategoryDto?> GetCategoryByIdAsync(int id, Guid userId)
         {
-            var cacheKey = $"{CACHE_KEY_CATEGORY_PREFIX}{id}";
-            
-            // Try to get from cache first
-            var cachedCategory = await _cacheService.GetAsync<CategoryDto>(cacheKey);
-            if (cachedCategory != null)
-            {
-                return cachedCategory;
-            }
-
-            // If not in cache, get from database
-            var category = await _categoryRepository.GetByIdAsync(id);
-            if (category == null)
-            {
-                return null;
-            }
-
-            var categoryDto = category.MapTo<Category, CategoryDto>(_mapper);
-            
-            // Cache the result
-            await _cacheService.SetAsync(cacheKey, categoryDto, CacheExpiration);
-            
-            return categoryDto;
+            var categories = await GetCategoriesAsync(userId);
+            return categories.FirstOrDefault(c => c.Id == id);
         }
 
         /// <summary>
-        /// Create a new category
+        /// Create a category owned by the user. Clients cannot create system categories.
         /// </summary>
-        public async Task<CategoryDto> CreateCategoryAsync(CategoryDto categoryDto)
+        public async Task<CategoryDto> CreateCategoryAsync(CategoryDto categoryDto, Guid userId)
         {
-            var category = categoryDto.MapTo<CategoryDto, Category>(_mapper);
+            await EnsureNameAvailableAsync(categoryDto.Name, userId, excludeId: null);
+
+            var category = categoryDto.ToEntity();
+            category.Id = 0;
+            category.UserId = userId;
+            category.IsSystem = false;
+
             var createdCategory = await _categoryRepository.AddAsync(category);
-            var result = createdCategory.MapTo<Category, CategoryDto>(_mapper);
-            
-            // Invalidate cache
-            await InvalidateCacheAsync();
-            
-            return result;
+            await _cacheService.RemoveAsync(CacheKey(userId));
+
+            return createdCategory.ToDto();
         }
 
         /// <summary>
-        /// Update an existing category
+        /// Update one of the user's own categories. Returns null if not found, not owned, or a system category.
         /// </summary>
-        public async Task<CategoryDto?> UpdateCategoryAsync(int id, CategoryDto categoryDto)
+        public async Task<CategoryDto?> UpdateCategoryAsync(int id, CategoryDto categoryDto, Guid userId)
         {
-            var existingCategory = await _categoryRepository.GetByIdAsync(id);
+            var existingCategory = await GetOwnedCategoryAsync(id, userId);
             if (existingCategory == null)
             {
                 return null;
             }
 
-            // Map updated properties
+            await EnsureNameAvailableAsync(categoryDto.Name, userId, excludeId: id);
+
             existingCategory.Name = categoryDto.Name;
             existingCategory.Description = categoryDto.Description;
             existingCategory.Icon = categoryDto.Icon;
@@ -113,43 +95,86 @@ namespace VoxSpend.Core.Services
             existingCategory.Type = categoryDto.Type;
 
             await _categoryRepository.UpdateAsync(existingCategory);
-            var result = existingCategory.MapTo<Category, CategoryDto>(_mapper);
-            
-            // Invalidate cache
-            await InvalidateCacheAsync();
-            
-            return result;
+            await _cacheService.RemoveAsync(CacheKey(userId));
+
+            return existingCategory.ToDto();
         }
 
         /// <summary>
-        /// Delete a category
+        /// Delete one of the user's own categories. System and other users' categories cannot be deleted.
         /// </summary>
-        public async Task<bool> DeleteCategoryAsync(int id)
+        public async Task<bool> DeleteCategoryAsync(int id, Guid userId)
         {
-            var category = await _categoryRepository.GetByIdAsync(id);
-            if (category == null || category.IsSystem)
+            var category = await GetOwnedCategoryAsync(id, userId);
+            if (category == null)
             {
-                return false; // Cannot delete system categories or non-existent categories
+                return false;
             }
 
-            await _categoryRepository.DeleteAsync(category);
-            
-            // Invalidate cache
-            await InvalidateCacheAsync();
-            
+            // Transactions and recurring transactions reference categories with ON DELETE RESTRICT
+            var inUse = new ValidationException(
+                $"Category '{category.Name}' is still used by transactions. Move them to another category before deleting it.");
+            if (await _categoryRepository.IsInUseAsync(category.Id))
+                throw inUse;
+
+            try
+            {
+                await _categoryRepository.DeleteAsync(category);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+            {
+                // A transaction was added between the check and the delete
+                throw inUse;
+            }
+            await _cacheService.RemoveAsync(CacheKey(userId));
+
             return true;
         }
 
-        /// <summary>
-        /// Invalidate category cache
-        /// </summary>
-        private async Task InvalidateCacheAsync()
+        public async Task<CategoryDto> GetOrCreateSystemCategoryAsync(CategoryDto template)
         {
-            // Remove all categories cache
-            await _cacheService.RemoveAsync(CACHE_KEY_ALL_CATEGORIES);
-            
-            // Remove individual category cache entries
-            await _cacheService.RemoveByPatternAsync($"{CACHE_KEY_CATEGORY_PREFIX}*");
+            var existing = await _categoryRepository.FirstOrDefaultAsync(c => c.UserId == null && c.Name == template.Name);
+            if (existing != null)
+            {
+                return existing.ToDto();
+            }
+
+            var category = template.ToEntity();
+            category.Id = 0;
+            category.UserId = null;
+            category.IsSystem = true;
+
+            var created = await _categoryRepository.AddAsync(category);
+            // Every user's cached list includes system categories
+            await _cacheService.RemoveByPatternAsync($"{CACHE_KEY_PREFIX}*");
+
+            return created.ToDto();
         }
+
+        /// <summary>
+        /// Names are unique per user (database index on Name + UserId). Checked up front, case-insensitively,
+        /// so the user gets a clear message instead of a constraint violation.
+        /// </summary>
+        private async Task EnsureNameAvailableAsync(string name, Guid userId, int? excludeId)
+        {
+            var normalized = (name ?? string.Empty).Trim().ToLower();
+            var clash = await _categoryRepository.FirstOrDefaultAsync(c =>
+                c.UserId == userId && c.Name.ToLower() == normalized && (excludeId == null || c.Id != excludeId));
+            if (clash != null)
+                throw new ValidationException($"You already have a category named '{clash.Name}'");
+        }
+
+        private async Task<Category?> GetOwnedCategoryAsync(int id, Guid userId)
+        {
+            var category = await _categoryRepository.GetByIdAsync(id);
+            if (category == null || category.IsSystem || category.UserId != userId)
+            {
+                return null;
+            }
+
+            return category;
+        }
+
+        private static string CacheKey(Guid userId) => $"{CACHE_KEY_PREFIX}{userId}";
     }
 }

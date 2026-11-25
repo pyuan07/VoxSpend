@@ -50,7 +50,7 @@ const EditTransactionModal = ({
         setLocalSubmitting(false);
       }
     },
-    [transaction, onSubmit, onClose, toast]
+    [transaction, onSubmit, onClose, toast, t]
   );
 
   return (

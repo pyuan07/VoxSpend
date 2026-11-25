@@ -3,43 +3,20 @@ using VoxSpend.Core.DTOs;
 namespace VoxSpend.Core.Interfaces
 {
     /// <summary>
-    /// Service for managing categories
+    /// Categories are either shared system categories (UserId == null, IsSystem) or owned by one user.
+    /// A user can see system categories and their own, and can only modify their own.
     /// </summary>
     public interface ICategoryService
     {
-        /// <summary>
-        /// Get all categories
-        /// </summary>
-        /// <returns>A collection of category DTOs</returns>
-        Task<IEnumerable<CategoryDto>> GetCategoriesAsync();
+        Task<IEnumerable<CategoryDto>> GetCategoriesAsync(Guid userId);
+        Task<CategoryDto?> GetCategoryByIdAsync(int id, Guid userId);
+        Task<CategoryDto> CreateCategoryAsync(CategoryDto categoryDto, Guid userId);
+        Task<CategoryDto?> UpdateCategoryAsync(int id, CategoryDto categoryDto, Guid userId);
+        Task<bool> DeleteCategoryAsync(int id, Guid userId);
 
         /// <summary>
-        /// Get a category by ID
+        /// Returns the shared system category with this name, creating it if needed (e.g. "Transfer").
         /// </summary>
-        /// <param name="id">The category ID</param>
-        /// <returns>The category DTO if found</returns>
-        Task<CategoryDto?> GetCategoryByIdAsync(int id);
-
-        /// <summary>
-        /// Create a new category
-        /// </summary>
-        /// <param name="categoryDto">The category data</param>
-        /// <returns>The created category DTO</returns>
-        Task<CategoryDto> CreateCategoryAsync(CategoryDto categoryDto);
-
-        /// <summary>
-        /// Update an existing category
-        /// </summary>
-        /// <param name="id">The category ID</param>
-        /// <param name="categoryDto">The updated category data</param>
-        /// <returns>The updated category DTO</returns>
-        Task<CategoryDto?> UpdateCategoryAsync(int id, CategoryDto categoryDto);
-
-        /// <summary>
-        /// Delete a category
-        /// </summary>
-        /// <param name="id">The category ID</param>
-        /// <returns>True if deleted successfully</returns>
-        Task<bool> DeleteCategoryAsync(int id);
+        Task<CategoryDto> GetOrCreateSystemCategoryAsync(CategoryDto template);
     }
 }

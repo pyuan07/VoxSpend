@@ -21,6 +21,7 @@ import {
   CurrencySelect
 } from '../ui';
 import accountService from '../../services/api/accountService';
+import { asApiError } from "@/lib/utils";
 
 const accountFormSchema = z.object({
   name: z.string().min(1, 'Account name is required').max(100, 'Name too long'),
@@ -121,7 +122,8 @@ export const AccountForm: React.FC<AccountFormProps> = ({
 
       onSuccess(result);
       handleClose();
-    } catch (error: any) {
+    } catch (caught) {
+      const error = asApiError(caught);
       console.error('Failed to save account:', error);
       // Handle error - could show a toast notification
     } finally {

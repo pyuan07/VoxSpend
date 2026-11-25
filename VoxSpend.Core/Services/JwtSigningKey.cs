@@ -9,7 +9,8 @@ namespace VoxSpend.Core.Services;
 /// so they always agree on the bytes.
 /// </summary>
 /// <remarks>
-/// The secret must come from the environment (<c>JwtSettings__Secret</c>) or user secrets, never from appsettings files.
+/// The secret must come from the environment (<c>JwtSettings__Secret</c>, or <c>JWT_SECRET</c> through the
+/// placeholder in appsettings.Production.json) or user secrets. Never commit a real value to an appsettings file.
 /// </remarks>
 public static class JwtSigningKey
 {
@@ -23,7 +24,7 @@ public static class JwtSigningKey
         var secret = configuration[ConfigurationKey];
         if (string.IsNullOrWhiteSpace(secret) || secret.StartsWith("${", StringComparison.Ordinal))
             throw new InvalidOperationException(
-                $"The JWT secret is not set. Provide it with the JwtSettings__Secret environment variable (at least {MinimumBytes} bytes).");
+                $"The JWT secret is not set. Provide it with the JwtSettings__Secret or JWT_SECRET environment variable (at least {MinimumBytes} bytes).");
 
         var bytes = Encoding.UTF8.GetBytes(secret);
         if (bytes.Length < MinimumBytes)

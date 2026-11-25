@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using VoxSpend.Core.Services;
 using VoxSpend.Core.Constants;
 using VoxSpend.WebApi.Models.Common;
@@ -32,6 +33,23 @@ namespace VoxSpend.WebApi.Controllers
             return null;
         }
 
+        private static readonly Regex OAuthStatePattern =
+            new(@"^[A-Za-z0-9._~-]{16,128}$", RegexOptions.Compiled, TimeSpan.FromMilliseconds(100));
+
+        /// <summary>
+        /// Requires an OAuth "state" value (login-CSRF protection). The SPA generates it, keeps it in
+        /// sessionStorage and rejects a callback whose state doesn't match, so an attacker cannot
+        /// complete a sign-in into their own account in the victim's browser.
+        /// </summary>
+        protected IActionResult? ValidateOAuthState(string? state)
+        {
+            if (string.IsNullOrEmpty(state) || !OAuthStatePattern.IsMatch(state))
+            {
+                return BadRequest(ApiResponse.IsError("A valid OAuth state parameter is required"));
+            }
+            return null;
+        }
+
         /// <summary>
         /// Gets the authenticated user ID from JWT claims
         /// </summary>
@@ -49,6 +67,27 @@ namespace VoxSpend.WebApi.Controllers
         }
 
         /// <summary>
+        /// SameSite for the refresh cookie. Strict only works when the SPA and API are on the same site
+        /// (e.g. localhost in development, or /api proxied through the frontend's domain). When the SPA calls
+        /// the API on another site (Vercel -> Azure), browsers never send a Strict or Lax cookie, so refresh
+        /// would always fail; there it must be None, with CSRF covered by <see cref="RequireClientHeaderAttribute"/>.
+        /// Override with Auth:RefreshCookieSameSite (Strict | Lax | None).
+        /// </summary>
+        private SameSiteMode RefreshCookieSameSite
+        {
+            get
+            {
+                var services = HttpContext?.RequestServices;
+                var configured = services?.GetService<IConfiguration>()?["Auth:RefreshCookieSameSite"];
+                if (Enum.TryParse<SameSiteMode>(configured, ignoreCase: true, out var mode) && mode != SameSiteMode.Unspecified)
+                    return mode;
+
+                var isDevelopment = services?.GetService<IWebHostEnvironment>()?.IsDevelopment() ?? false;
+                return isDevelopment ? SameSiteMode.Strict : SameSiteMode.None;
+            }
+        }
+
+        /// <summary>
         /// Sets refresh token as HTTP-only cookie with security settings
         /// </summary>
         protected void SetRefreshTokenCookie(string refreshToken)
@@ -57,7 +96,7 @@ namespace VoxSpend.WebApi.Controllers
             {
                 HttpOnly = true,
                 Secure = true, // HTTPS only
-                SameSite = SameSiteMode.Strict,
+                SameSite = RefreshCookieSameSite,
                 Expires = DateTimeOffset.UtcNow.AddDays(SecurityConstants.Cookies.RefreshTokenExpiryDays),
                 Path = SecurityConstants.Cookies.AuthPath
             };
@@ -74,7 +113,7 @@ namespace VoxSpend.WebApi.Controllers
             {
                 HttpOnly = true,
                 Secure = true,
-                SameSite = SameSiteMode.Strict,
+                SameSite = RefreshCookieSameSite,
                 Expires = DateTimeOffset.UtcNow.AddDays(-1), // Expire immediately
                 Path = SecurityConstants.Cookies.AuthPath
             };
