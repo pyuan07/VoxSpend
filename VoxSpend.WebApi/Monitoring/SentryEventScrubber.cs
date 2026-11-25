@@ -40,7 +40,21 @@ public static class SentryEventScrubber
         ScrubRequest(sentryEvent.Request);
         ScrubUser(sentryEvent.User);
         ScrubLogMessage(sentryEvent);
+        ScrubExceptions(sentryEvent);
         return sentryEvent;
+    }
+
+    private static void ScrubExceptions(SentryEvent sentryEvent)
+    {
+        if (sentryEvent.SentryExceptions == null)
+        {
+            return;
+        }
+
+        foreach (var ex in sentryEvent.SentryExceptions)
+        {
+            ex.Value = StripQueryStrings(ex.Value);
+        }
     }
 
     public static SentryTransaction ScrubTransaction(SentryTransaction transaction)

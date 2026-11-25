@@ -124,4 +124,25 @@ public class SentryEventScrubberTests
     {
         SentryEventScrubber.StripQueryStrings(input).Should().Be(expected);
     }
+
+    [Test]
+    public void ScrubEvent_StripsQueryStringsFromExceptionMessages()
+    {
+        var sentryEvent = new SentryEvent
+        {
+            SentryExceptions = new[]
+            {
+                new Sentry.Protocol.SentryException
+                {
+                    Type = "HttpRequestException",
+                    Value = "Request to https://oauth.example.test/token?code=secret-code&client_secret=xyz failed"
+                }
+            }
+        };
+
+        var scrubbed = SentryEventScrubber.ScrubEvent(sentryEvent);
+
+        scrubbed.SentryExceptions!.Single().Value
+            .Should().Be("Request to https://oauth.example.test/token?[Filtered] failed");
+    }
 }
