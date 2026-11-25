@@ -32,8 +32,7 @@ public abstract class AssistantTestData : TestBase
 
         CurrencyRates = new Mock<ICurrencyRateService>();
         // 1 USD = 4 MYR
-        CurrencyRates.Setup(c => c.ConvertCurrencyAsync(It.IsAny<decimal>(), "USD", "MYR"))
-            .ReturnsAsync((decimal amount, string _, string _) => amount * 4);
+        CurrencyRates.Setup(c => c.GetExchangeRateAsync("USD", "MYR")).ReturnsAsync(4m);
 
         Tools = new AssistantQueryTools(new TransactionRepository(Db), CurrencyRates.Object);
     }

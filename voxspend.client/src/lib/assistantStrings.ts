@@ -1,10 +1,7 @@
-/**
- * Strings for the "Ask" assistant page, one row per key: [en, zh-CN, zh-TW].
- * Kept as one table (instead of a block per locale) so a new string is added once, next to its translations.
- */
-type Row = readonly [en: string, zhCN: string, zhTW: string];
+import type { LocaleTable } from "./i18n";
 
-const strings = {
+/** Strings for the "Ask" assistant page (`assistant.*` keys), one row per key: [en, zh-CN, zh-TW]. */
+export const assistantStrings: LocaleTable = {
   nav: ["Ask", "问一问", "問一問"],
   title: ["Ask your data", "问问你的账", "問問你的帳"],
   description: [
@@ -49,19 +46,4 @@ const strings = {
     description: ["Description", "描述", "描述"],
     type: ["Type", "类型", "類型"],
   },
-} satisfies Record<string, Row | Record<string, Row>>;
-
-type Tree = { [key: string]: Row | Tree };
-type Strings = { [key: string]: string | Strings };
-
-const pick = (tree: Tree, locale: 0 | 1 | 2): Strings =>
-  Object.fromEntries(
-    Object.entries(tree).map(([key, value]) => [key, Array.isArray(value) ? value[locale] : pick(value as Tree, locale)])
-  );
-
-/** i18next resources for the `assistant.*` keys, per language code used in `i18n.ts`. */
-export const assistantResources: Record<string, Strings> = {
-  en: pick(strings, 0),
-  "zh-CN": pick(strings, 1),
-  "zh-TW": pick(strings, 2),
 };

@@ -29,6 +29,10 @@ namespace VoxSpend.Core.Services.Assistant
         public const string DateFormat = "yyyy-MM-dd";
         public const int MaxRangeDays = 3 * 366;
 
+        // Keeps day arithmetic and UTC conversion away from DateOnly.MinValue / MaxValue
+        private const int MinYear = 1900;
+        private const int MaxYear = 2200;
+
         private readonly JsonElement _args;
 
         private AssistantToolArgs(JsonElement args) => _args = args;
@@ -41,13 +45,9 @@ namespace VoxSpend.Core.Services.Assistant
             if (args.Value.ValueKind != JsonValueKind.Object)
                 throw new AssistantToolException("args must be a JSON object.");
 
-            var unknown = args.Value.EnumerateObject()
-                .Select(p => p.Name)
-                .Where(name => !allowedKeys.Contains(name))
-                .ToList();
-            if (unknown.Count > 0)
-                throw new AssistantToolException(
-                    $"Unknown argument(s): {string.Join(", ", unknown)}. Allowed: {string.Join(", ", allowedKeys)}.");
+            // The unknown names are model text, so they are not echoed back (the message is also logged)
+            if (args.Value.EnumerateObject().Any(p => !allowedKeys.Contains(p.Name)))
+                throw new AssistantToolException($"Unknown argument. Allowed: {string.Join(", ", allowedKeys)}.");
 
             return new AssistantToolArgs(args.Value);
         }
@@ -106,6 +106,8 @@ namespace VoxSpend.Core.Services.Assistant
                 throw new AssistantToolException($"{key} is required, as a {DateFormat} string.");
             if (!DateOnly.TryParseExact(value.GetString(), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
                 throw new AssistantToolException($"{key} must be a date in {DateFormat} format.");
+            if (date.Year is < MinYear or > MaxYear)
+                throw new AssistantToolException($"{key} must be between {MinYear} and {MaxYear}.");
             return date;
         }
 
