@@ -103,9 +103,9 @@ apiClient.interceptors.response.use(
         const errorMessage = responseData.Message || responseData.message;
         
         // Don't try to refresh on specific auth endpoints
-        const isAuthEndpoint = originalRequest.url?.includes('/auth/');
+        const isAuthEndpoint = originalRequest?.url?.includes('/auth/');
         
-        if (error.response.status === 401 && !isAuthEndpoint && !originalRequest._retry) {
+        if (error.response.status === 401 && originalRequest && !isAuthEndpoint && !originalRequest._retry) {
           return handleTokenRefresh(originalRequest, errorMessage);
         }
         
@@ -120,7 +120,7 @@ apiClient.interceptors.response.use(
     }
     
     // Handle 401 errors with token refresh
-    if (error.response.status === 401 && !originalRequest._retry) {
+    if (error.response.status === 401 && originalRequest && !originalRequest._retry) {
       return handleTokenRefresh(originalRequest);
     }
 
