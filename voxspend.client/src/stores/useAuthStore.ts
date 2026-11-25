@@ -99,7 +99,7 @@ export const useAuthStore = create<AuthStore>()(
           useTokenStore.getState().updateTokens(response.token, response.user);
           // updateTokens marks the user signed in only after an async import, but callers navigate to a
           // protected page as soon as this resolves, so set it here too or ProtectedRoute bounces to /login.
-          set({ isAuthenticated: true, isLoading: false });
+          set({ user: response.user, isAuthenticated: true, isLoading: false });
         } catch (error) {
           set({ isLoading: false });
           throw error;
