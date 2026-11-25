@@ -37,15 +37,17 @@ public class MemoryCacheService : ICacheService, IDisposable
                 Interlocked.Increment(ref _hits);
                 _logger.LogDebug("Cache hit for key: {Key}", key);
                 
+                // Check the direct type first: SetAsync stores strings as-is, so GetAsync<string>
+                // must not try to parse them as JSON
+                if (cachedValue is T directValue)
+                {
+                    return Task.FromResult<T?>(directValue);
+                }
+
                 if (cachedValue is string jsonString)
                 {
                     var deserializedValue = JsonSerializer.Deserialize<T>(jsonString);
                     return Task.FromResult(deserializedValue);
-                }
-                
-                if (cachedValue is T directValue)
-                {
-                    return Task.FromResult(directValue);
                 }
             }
 

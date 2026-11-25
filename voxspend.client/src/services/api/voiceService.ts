@@ -1,6 +1,9 @@
 import apiClient from "./apiClient";
 import { CreateTransactionRequest } from "@/types";
 
+/** Sent with extraction requests so the server resolves "today" / "yesterday" in the user's own time zone. */
+const userTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 /**
  * Service for voice processing related API calls
  */
@@ -21,9 +24,8 @@ class VoiceService {
       if (language && language !== 'auto') {
         params.append('language', language);
       }
-      // Lets the server work out "today" / "yesterday" in the user's own time zone
-      params.append('timeZone', Intl.DateTimeFormat().resolvedOptions().timeZone);
-      const url = `/voice/voice-to-transaction${params.size > 0 ? `?${params}` : ''}`;
+      params.append('timeZone', userTimeZone());
+      const url = `/voice/voice-to-transaction?${params}`;
 
       // Calculate timeout based on audio length and size
       const calculateTimeout = (blob: Blob): number => {
@@ -53,7 +55,7 @@ class VoiceService {
   async extractFromText(text: string): Promise<CreateTransactionRequest[]> {
     const response = await apiClient.post(
       '/voice/text-to-transaction',
-      { text, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+      { text, timeZone: userTimeZone() },
       { timeout: 90000 }
     );
     return response.data || [];

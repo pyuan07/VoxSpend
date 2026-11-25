@@ -42,10 +42,12 @@ const MainLayout = ({ children }: MainLayoutProps) => {
           sidebarOpen ? "block" : "hidden"
         }`}
       >
-        <div
+        <button
+          type="button"
+          aria-label={t("closeMenu")}
           className="fixed inset-0 bg-muted-foreground/30 bg-opacity-75"
           onClick={() => setSidebarOpen(false)}
-        ></div>
+        />
         <div className="fixed inset-y-0 left-0 flex flex-col w-64 bg-card border-r border-border">
           <div className="flex items-center justify-between h-16 px-4 border-b border-border">
             <Logo markClassName="h-8 w-8" />
