@@ -20,6 +20,7 @@ try
     var builder = WebApplication.CreateBuilder(args);
 
     builder.Host.UseNLog();
+    builder.AddVoxSpendMonitoring();
 
     builder.Configuration.ExpandEnvironmentPlaceholders();
     builder.Configuration.ValidateVoxSpendConfiguration(builder.Environment);
@@ -167,6 +168,7 @@ try
     app.UseMiddleware<ExceptionHandlingMiddleware>();
     app.UseCors("AllowVoxSpendClient");
     app.UseAuthentication();
+    app.UseVoxSpendMonitoring(app.Configuration);
     // After authentication so policies can partition signed-in callers by user id, not just IP
     app.UseRateLimiter();
     app.UseAuthorization();
