@@ -32,7 +32,7 @@ namespace VoxSpend.Core.Interfaces.Voices
         /// </summary>
         /// <param name="audioStream">The audio stream to process</param>
         /// <param name="language">Optional language code</param>
-        /// <returns>Transcribed text</returns>
-        Task<string> ConvertSpeechToTextAsync(Stream audioStream, string language = null);
+        /// <returns>Typed transcription result</returns>
+        Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string language = null);
     }
 }

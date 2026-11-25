@@ -1,6 +1,6 @@
 import apiClient from './apiClient';
+import type { Account } from '../../types';
 
-// Main transfer interface - no more "simple" vs "complex" duplication
 export interface TransferRequest {
   fromAccountId: number;
   toAccountId: number;
@@ -25,8 +25,8 @@ export interface TransferResult {
 
 
 export interface TransferPreview {
-  fromAccount: any; // Account type
-  toAccount: any; // Account type
+  fromAccount: Account;
+  toAccount: Account;
   transactionCount: number;
   fromBalance: number;
   fromCurrency: string;
@@ -79,27 +79,22 @@ export interface TransferSummary {
 }
 
 class TransferService {
-  // Main transfer execution method
   async executeTransfer(request: TransferRequest): Promise<TransferResult> {
     const response = await apiClient.post<TransferResult>('/transfer/execute', request);
     return response.data;
   }
 
-  // DEPRECATED: Preview-based flow - use Currency API + local calculations instead
+  /** @deprecated Compute previews client-side with currencyService.getExchangeRate() instead. */
   async getTransferPreview(request: TransferRequest): Promise<TransferPreview> {
     console.warn('getTransferPreview is deprecated. Use Currency API + local calculations instead.');
     const response = await apiClient.post<TransferPreview>('/transfer/preview', request);
     return response.data;
   }
 
-
   async getTransferHistory(): Promise<TransferSummary[]> {
     const response = await apiClient.get<TransferSummary[]>('/transfer/history');
     return response.data;
   }
-
-  // MOVED: Exchange rate methods moved to CurrencyService for better separation
-  // Use currencyService.getExchangeRate() and currencyService.updateExchangeRates() instead
 }
 
 const transferService = new TransferService();

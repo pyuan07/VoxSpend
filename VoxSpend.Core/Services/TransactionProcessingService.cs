@@ -41,16 +41,19 @@ namespace VoxSpend.Core.Services
             // Pick the AI first so a bad provider choice fails before we pay for transcription
             var extractor = CreateExtractor(ai);
 
-            var transcript = await _voiceService.ConvertSpeechToTextAsync(audio, language);
-            Log.Debug("Transcript received ({Length} chars)", transcript?.Length ?? 0);
+            var result = await _voiceService.ConvertSpeechToTextAsync(audio, language);
+            Log.Debug("Transcript status: {Status} ({Length} chars)", result.Status, result.Transcript?.Length ?? 0);
 
-            if (string.IsNullOrWhiteSpace(transcript) || transcript.Contains("No speech detected in the audio."))
+            if (result.Status == SpeechTranscriptionStatus.Error)
+                throw new InvalidOperationException(result.ErrorMessage ?? "Speech recognition failed");
+
+            if (result.Status == SpeechTranscriptionStatus.NoSpeech || string.IsNullOrWhiteSpace(result.Transcript))
                 throw new InvalidOperationException("Speech not detected");
 
-            var transactions = await ExtractAsync(extractor, transcript, userId, timeZoneId);
+            var transactions = await ExtractAsync(extractor, result.Transcript, userId, timeZoneId);
             foreach (var transaction in transactions)
             {
-                transaction.OriginalVoiceText = transcript;
+                transaction.OriginalVoiceText = result.Transcript;
             }
             return transactions;
         }

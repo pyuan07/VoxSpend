@@ -5,6 +5,7 @@
 
 import React from 'react';
 import {
+  type LucideIcon,
   Utensils,
   CarFront,
   House,
@@ -36,7 +37,7 @@ import {
 /**
  * Map Lucide icon names (as stored in database) to React components
  */
-const iconMap: Record<string, React.ComponentType<any>> = {
+const iconMap: Record<string, LucideIcon> = {
   'utensils': Utensils,
   'car-front': CarFront,
   'house': House,
@@ -104,6 +105,6 @@ export const renderIcon = (
  * @param iconName - Icon name from database
  * @returns React component or null if not found
  */
-export const getIconComponent = (iconName: string): React.ComponentType<any> | null => {
+export const getIconComponent = (iconName: string): LucideIcon | null => {
   return iconMap[iconName?.toLowerCase()] || null;
 };

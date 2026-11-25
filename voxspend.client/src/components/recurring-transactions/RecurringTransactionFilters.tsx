@@ -67,8 +67,8 @@ export const RecurringTransactionFilters: React.FC<RecurringTransactionFiltersPr
     { value: TransactionType.Income.toString(), label: t('income') },
   ];
 
-  const handleFilterChange = (field: keyof RecurringTransactionFilter, value: any) => {
-    onFilterChange({ [field]: value === '' ? undefined : value });
+  const handleFilterChange = (field: keyof RecurringTransactionFilter, value: string | undefined) => {
+    onFilterChange({ [field]: value === '' ? undefined : value } as Partial<RecurringTransactionFilter>);
   };
 
   const handleClearFilters = () => {

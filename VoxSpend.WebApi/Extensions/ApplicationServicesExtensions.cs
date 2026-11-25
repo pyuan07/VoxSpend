@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Services;
@@ -15,6 +16,7 @@ public static class ApplicationServicesExtensions
         IConfiguration configuration)
     {
         // Auth services
+        services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         // Stateless (reads config once); singleton avoids rebuilding the allow-list on every request

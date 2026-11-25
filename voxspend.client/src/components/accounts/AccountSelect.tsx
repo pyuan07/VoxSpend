@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { useAccountStore } from '../../stores/accountStore';
 import accountService from '../../services/api/accountService';
 import { formatCurrency } from '../../lib/formatters';
+import { CurrencyCode } from "@/types/currency";
 import { renderAccountIcon } from '../../lib/accountSymbolMapping';
 
 interface AccountSelectProps {
@@ -59,7 +60,7 @@ export const AccountSelect: React.FC<AccountSelectProps> = ({
               <span className="truncate">{selectedAccount.name}</span>
               {showBalance && (
                 <span className="text-muted-foreground text-sm ml-auto">
-                  {formatCurrency(selectedAccount.balance, selectedAccount.currency as any)}
+                  {formatCurrency(selectedAccount.balance, selectedAccount.currency as CurrencyCode)}
                 </span>
               )}
             </div>
@@ -96,7 +97,7 @@ export const AccountSelect: React.FC<AccountSelectProps> = ({
                 </div>
                 {showBalance && (
                   <span className="text-sm text-muted-foreground flex-shrink-0">
-                    {formatCurrency(account.balance, account.currency as any)}
+                    {formatCurrency(account.balance, account.currency as CurrencyCode)}
                   </span>
                 )}
               </div>
