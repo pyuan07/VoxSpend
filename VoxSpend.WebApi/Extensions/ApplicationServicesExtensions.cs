@@ -3,6 +3,7 @@ using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Services;
 using VoxSpend.Core.Services.Ai;
+using VoxSpend.Core.Services.Assistant;
 using VoxSpend.Core.Services.TransactionExtraction;
 using VoxSpend.Core.Services.OAuth;
 
@@ -71,6 +72,15 @@ public static class ApplicationServicesExtensions
                 options.CircuitBreaker.SamplingDuration = aiAttemptTimeout * 2;
             });
         services.AddSingleton<IAiServiceProvider, AiServiceProvider>();
+
+        // "Ask your data": the AI may only call the fixed read-only tools in AssistantQueryTools
+        services.AddSingleton(new AssistantOptions
+        {
+            MaxToolCalls = Math.Clamp(configuration.GetValue("Assistant:MaxToolCalls", 4), 1, 8),
+            Timeout = TimeSpan.FromSeconds(Math.Clamp(configuration.GetValue("Assistant:TimeoutSeconds", 45), 5, 120)),
+        });
+        services.AddScoped<AssistantQueryTools>();
+        services.AddScoped<IAssistantService, AssistantService>();
 
         // Currency rate HttpClient
         services.AddHttpClient<CurrencyRateService>(client =>
