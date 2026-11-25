@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Account, AccountType } from '../../types';
 import { Card, CardContent, CardHeader, CardTitle, Badge, Button } from '../ui';
 import { formatCurrency } from '../../lib/formatters';
+import { CurrencyCode } from "@/types/currency";
 import accountService from '../../services/api/accountService';
 import { renderAccountIcon } from '../../lib/accountSymbolMapping';
 import { 
@@ -171,7 +172,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
           <div className="flex justify-between items-center">
             <span className="text-sm text-muted-foreground">{t('accountBalance', 'Balance')}</span>
             <span className={`text-lg font-bold ${getBalanceColor(account.balance, account.type)}`}>
-              {formatCurrency(account.balance, account.currency as any)}
+              {formatCurrency(account.balance, account.currency as CurrencyCode)}
             </span>
           </div>
 

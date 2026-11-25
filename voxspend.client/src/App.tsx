@@ -16,6 +16,8 @@ import CalendarPage from "./pages/Calendar/CalendarPage";
 import TransactionListPage from "./pages/Transactions/TransactionListPage";
 import TagManagementPage from "./pages/Tags/TagManagementPage";
 import AccountManagementPage from "./pages/Accounts/AccountManagementPage";
+import BudgetsPage from "./pages/Budgets/BudgetsPage";
+import ReportsPage from "./pages/Reports/ReportsPage";
 
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -51,6 +53,10 @@ function App() {
 
           {/* Tag Routes */}
           <Route path="/tags" element={<ProtectedRoute><ErrorBoundary><TagManagementPage /></ErrorBoundary></ProtectedRoute>} />
+
+          {/* Budget Routes */}
+          <Route path="/budgets" element={<ProtectedRoute><ErrorBoundary><BudgetsPage /></ErrorBoundary></ProtectedRoute>} />
+          <Route path="/reports" element={<ProtectedRoute><ErrorBoundary><ReportsPage /></ErrorBoundary></ProtectedRoute>} />
 
           <Route path="/calendar" element={<ProtectedRoute><ErrorBoundary><CalendarPage /></ErrorBoundary></ProtectedRoute>} />
 

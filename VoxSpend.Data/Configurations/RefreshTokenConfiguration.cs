@@ -9,34 +9,40 @@ namespace VoxSpend.Data.Configurations
     /// </summary>
     public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
     {
+        // Hex-encoded SHA-256 is 64 characters.
+        private const int TokenHashLength = 64;
+
         public void Configure(EntityTypeBuilder<RefreshToken> builder)
         {
             builder.ToTable("RefreshTokens");
 
-            builder.HasKey(e => e.Id);
+            builder.HasKey(t => t.Id);
 
-            builder.Property(e => e.TokenHash)
+            builder.Property(t => t.TokenHash)
                 .IsRequired()
-                .HasMaxLength(64);
+                .HasMaxLength(TokenHashLength);
 
-            builder.Property(e => e.CreatedAt)
-                .IsRequired();
+            builder.Property(t => t.ReplacedByTokenHash)
+                .HasMaxLength(TokenHashLength);
 
-            builder.Property(e => e.ExpiresAt)
-                .IsRequired();
+            builder.Property(t => t.CreatedAt).IsRequired();
+            builder.Property(t => t.ExpiresAt).IsRequired();
 
-            builder.HasOne(e => e.User)
+            // Rotation and revocation update RevokedAt only where it is still null,
+            // so concurrent refreshes with the same token cannot both succeed.
+            builder.Property(t => t.RevokedAt).IsConcurrencyToken();
+
+            builder.HasOne<User>()
                 .WithMany()
-                .HasForeignKey(e => e.UserId)
+                .HasForeignKey(t => t.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Lookup on every refresh
-            builder.HasIndex(e => e.TokenHash)
+            builder.HasIndex(t => t.TokenHash)
                 .IsUnique()
                 .HasDatabaseName("IX_RefreshTokens_TokenHash");
 
-            // Revoke-all and expired-row cleanup per user
-            builder.HasIndex(e => new { e.UserId, e.ExpiresAt })
+            // Revoke-all and expired-token cleanup per user
+            builder.HasIndex(t => new { t.UserId, t.ExpiresAt })
                 .HasDatabaseName("IX_RefreshTokens_UserId_ExpiresAt");
         }
     }

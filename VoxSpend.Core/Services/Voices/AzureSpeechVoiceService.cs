@@ -51,7 +51,7 @@ namespace VoxSpend.Core.Services.Voices
             _logger.Info($"Initialized Azure Speech service with region: {_region}");
         }
 
-        public async Task<string> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
+        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
         {
             string tempInputFile = null;
             string tempOutputFile = null;
@@ -135,29 +135,29 @@ namespace VoxSpend.Core.Services.Voices
                     {
                         string text = displayText.GetString();
                         _logger.Info($"Transcription successful: {text?.Length} characters");
-                        return !string.IsNullOrEmpty(text) ? text : "No speech detected in the audio.";
+                        return SpeechTranscriptionResult.Succeeded(text);
                     }
 
                     if (doc.RootElement.TryGetProperty("RecognitionStatus", out var failStatus))
                     {
                         _logger.Warn($"Azure Speech recognition status: {failStatus.GetString()}");
-                        return "No speech detected in the audio.";
+                        return SpeechTranscriptionResult.NoSpeechDetected();
                     }
 
                     _logger.Warn("Unexpected Azure Speech response format");
-                    return "Could not parse transcription result.";
+                    return SpeechTranscriptionResult.Failed("Could not parse transcription result.");
                 }
                 else
                 {
                     string error = await response.Content.ReadAsStringAsync();
                     _logger.Error($"Azure Speech API error: {response.StatusCode}, {error}");
-                    return $"Error from Azure Speech service: {response.StatusCode}";
+                    return SpeechTranscriptionResult.Failed($"Error from Azure Speech service: {response.StatusCode}");
                 }
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, $"Error in Azure Speech transcription: {ex.Message}");
-                return $"Error during speech recognition: {ex.Message}";
+                return SpeechTranscriptionResult.Failed($"Error during speech recognition: {ex.Message}");
             }
             finally
             {

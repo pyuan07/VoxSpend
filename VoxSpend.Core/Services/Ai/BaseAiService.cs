@@ -1,102 +1,114 @@
-using System;
-using System.Collections.Generic;
+using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
 using NLog;
 using VoxSpend.Core.Interfaces.AI;
 
 namespace VoxSpend.Core.Services.Ai
 {
+    /// <summary>
+    /// Shared part of every AI provider: logging, cleaning the reply and parsing it as JSON.
+    /// A provider only has to send the system prompt + user text and return the model's raw text reply.
+    /// </summary>
     public abstract class BaseAiService : IAiService
     {
-        protected readonly ILogger _logger; 
-        public abstract string Name { get; }
+        private const int MaxErrorBodyLength = 500;
 
-        protected BaseAiService()
+        private static readonly JsonSerializerOptions ReplyJsonOptions = new()
         {
-            _logger = LogManager.GetCurrentClassLogger();
+            PropertyNameCaseInsensitive = true,
+            // Models sometimes quote numbers ("12.50")
+            NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
+        };
+
+        protected readonly ILogger _logger;
+        protected readonly HttpClient HttpClient;
+        protected readonly AiProviderOptions Options;
+
+        protected BaseAiService(HttpClient httpClient, AiProviderOptions options)
+        {
+            _logger = LogManager.GetLogger(GetType().FullName);
+            HttpClient = httpClient;
+            Options = options;
         }
+
+        public string Name => Options.Provider;
+        public string Model => Options.ModelName;
 
         public async Task<T?> ProcessAsync<T>(string inputText, string systemPrompt, float temperature = 0.1f, int maxTokens = 300)
         {
             try
             {
-                _logger.Debug($"AI Input - System Prompt: {systemPrompt}");
-                _logger.Debug($"AI Input - User Text: {inputText}");
-                _logger.Debug($"AI Parameters - Temperature: {temperature}, MaxTokens: {maxTokens}");
+                // Prompt, note and reply hold the user's financial data, so only their sizes are logged
+                _logger.Debug("AI request to {Provider}/{Model} - Temperature: {Temperature}, MaxTokens: {MaxTokens}, PromptLength: {PromptLength}, InputLength: {InputLength}",
+                    Name, Model, temperature, maxTokens, systemPrompt.Length, inputText.Length);
 
-                string jsonResponse = await GetModelResponseAsync(inputText, systemPrompt, temperature, maxTokens);
+                string reply = await GetModelResponseAsync(inputText, systemPrompt, temperature, maxTokens);
 
-                _logger.Debug($"AI Output: {jsonResponse}");
+                _logger.Debug("AI reply received ({Length} chars)", reply.Length);
 
-                return DeserializeResponse<T>(jsonResponse);
+                return DeserializeResponse<T>(reply);
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, $"Error in ProcessAsync: {ex.Message}");
+                _logger.Error(ex, "Error calling AI provider {Provider}/{Model}", Name, Model);
                 return default;
             }
         }
 
-        public async Task<IEnumerable<T>?> ProcessCollectionAsync<T>(string inputText, string systemPrompt, float temperature = 0.1f, int maxTokens = 300)
-        {
-            try
-            {
-                _logger.Debug($"AI Collection Input - System Prompt: {systemPrompt}");
-                _logger.Debug($"AI Collection Input - User Text: {inputText}");
-                _logger.Debug($"AI Collection Parameters - Temperature: {temperature}, MaxTokens: {maxTokens}");
+        public Task<IEnumerable<T>?> ProcessCollectionAsync<T>(string inputText, string systemPrompt, float temperature = 0.1f, int maxTokens = 300) =>
+            ProcessAsync<IEnumerable<T>>(inputText, systemPrompt, temperature, maxTokens);
 
-                string jsonResponse = await GetModelResponseAsync(inputText, systemPrompt, temperature, maxTokens);
-
-                _logger.Debug($"AI Collection Output: {jsonResponse}");
-
-                return DeserializeResponse<IEnumerable<T>>(jsonResponse);
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(ex, $"Error in ProcessCollectionAsync: {ex.Message}");
-                return null;
-            }
-        }
-
+        /// <summary>Sends the prompt to the provider and returns the model's text reply.</summary>
         protected abstract Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens);
 
-        protected T? DeserializeResponse<T>(string jsonContent)
+        /// <summary>POSTs <paramref name="body"/> as JSON and returns the parsed reply. Throws with the provider's error text on a non-2xx status.</summary>
+        protected async Task<JsonDocument> PostJsonAsync(string url, object body, Action<HttpRequestMessage>? addHeaders = null)
         {
-            // Clean up the JSON content (remove markdown code blocks if present)
-            jsonContent = CleanJsonContent(jsonContent);
-
-            // If T is string, return the raw content directly
-            if (typeof(T) == typeof(string))
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
             {
-                return (T)(object)jsonContent;
+                Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json")
+            };
+            addHeaders?.Invoke(request);
+
+            using var response = await HttpClient.SendAsync(request);
+            var responseText = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var detail = responseText.Length > MaxErrorBodyLength ? responseText[..MaxErrorBodyLength] + "..." : responseText;
+                throw new HttpRequestException(
+                    $"{Name} returned {(int)response.StatusCode} {response.ReasonPhrase}: {detail}", null, response.StatusCode);
             }
+
+            return JsonDocument.Parse(responseText);
+        }
+
+        protected T? DeserializeResponse<T>(string reply)
+        {
+            var json = CleanJsonContent(reply);
+
+            if (typeof(T) == typeof(string))
+                return (T)(object)json;
 
             try
             {
-                // Deserialize to the requested type
-                return JsonSerializer.Deserialize<T>(jsonContent, new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true,
-                    // Models sometimes quote numbers ("12.50")
-                    NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
-                });
+                return JsonSerializer.Deserialize<T>(json, ReplyJsonOptions);
             }
             catch (JsonException ex)
             {
-                _logger.Error(ex, $"JSON deserialization error: {ex.Message}. Content: {jsonContent}");
+                _logger.Error(ex, "{Provider}/{Model} reply is not valid JSON ({Length} chars)", Name, Model, json.Length);
                 return default;
             }
         }
 
-        protected string CleanJsonContent(string jsonContent)
+        protected static string CleanJsonContent(string jsonContent)
         {
             if (string.IsNullOrWhiteSpace(jsonContent))
                 return string.Empty;
 
             jsonContent = jsonContent.Trim();
 
-            // Remove markdown code blocks if present
+            // Models often wrap JSON in a markdown fence
             if (jsonContent.StartsWith("```json"))
                 jsonContent = jsonContent.Substring(7);
             else if (jsonContent.StartsWith("```"))

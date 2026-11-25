@@ -1,4 +1,3 @@
-// src/stores/recurringTransactionStore.ts
 import { create } from "zustand";
 import recurringTransactionService from "../services/api/recurringTransactionService";
 import {
@@ -12,7 +11,7 @@ import {
   ExecutionSummary,
   RecurringTransactionStatus,
 } from "../types";
-import { asApiError } from "@/lib/utils";
+import { getApiErrorMessage } from "@/lib/errors";
 
 interface RecurringTransactionStore {
   // State
@@ -114,11 +113,10 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
         },
         isLoading: false,
       });
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       console.error('Failed to fetch recurring transactions:', error);
       set({
-        error: error.response?.data?.message || "Failed to fetch recurring transactions",
+        error: getApiErrorMessage(error, "Failed to fetch recurring transactions"),
         isLoading: false,
       });
     }
@@ -133,10 +131,9 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
         selectedRecurringTransaction: transaction,
         isLoading: false,
       });
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
-        error: error.response?.data?.message || "Failed to fetch recurring transaction",
+        error: getApiErrorMessage(error, "Failed to fetch recurring transaction"),
         isLoading: false,
       });
     }
@@ -155,10 +152,9 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
       }));
       
       return newTransaction;
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
-        error: error.response?.data?.message || "Failed to create recurring transaction",
+        error: getApiErrorMessage(error, "Failed to create recurring transaction"),
         isLoading: false,
       });
       throw error;
@@ -183,10 +179,9 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
       }));
       
       return updatedTransaction;
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
-        error: error.response?.data?.message || "Failed to update recurring transaction",
+        error: getApiErrorMessage(error, "Failed to update recurring transaction"),
         isLoading: false,
       });
       throw error;
@@ -207,10 +202,9 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
           : state.selectedRecurringTransaction,
         isLoading: false,
       }));
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
-        error: error.response?.data?.message || "Failed to delete recurring transaction",
+        error: getApiErrorMessage(error, "Failed to delete recurring transaction"),
         isLoading: false,
       });
       throw error;
@@ -233,10 +227,9 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
           : state.selectedRecurringTransaction,
         isLoading: false,
       }));
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
-        error: error.response?.data?.message || "Failed to pause recurring transaction",
+        error: getApiErrorMessage(error, "Failed to pause recurring transaction"),
         isLoading: false,
       });
       throw error;
@@ -259,10 +252,9 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
           : state.selectedRecurringTransaction,
         isLoading: false,
       }));
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
-        error: error.response?.data?.message || "Failed to resume recurring transaction",
+        error: getApiErrorMessage(error, "Failed to resume recurring transaction"),
         isLoading: false,
       });
       throw error;
@@ -278,10 +270,9 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
         pendingApprovals: result.items,
         isLoading: false,
       });
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
-        error: error.response?.data?.message || "Failed to fetch pending approvals",
+        error: getApiErrorMessage(error, "Failed to fetch pending approvals"),
         isLoading: false,
       });
     }
@@ -302,10 +293,9 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
         },
         isLoading: false,
       });
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
-        error: error.response?.data?.message || "Failed to fetch execution history",
+        error: getApiErrorMessage(error, "Failed to fetch execution history"),
         isLoading: false,
       });
     }
@@ -323,10 +313,9 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
         executions: state.executions.map((e) => e.id === executionId ? updatedExecution : e),
         isLoading: false,
       }));
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
-        error: error.response?.data?.message || "Failed to approve execution",
+        error: getApiErrorMessage(error, "Failed to approve execution"),
         isLoading: false,
       });
       throw error;
@@ -345,10 +334,9 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
         executions: state.executions.map((e) => e.id === executionId ? updatedExecution : e),
         isLoading: false,
       }));
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
-        error: error.response?.data?.message || "Failed to reject execution",
+        error: getApiErrorMessage(error, "Failed to reject execution"),
         isLoading: false,
       });
       throw error;
@@ -360,10 +348,9 @@ export const useRecurringTransactionStore = create<RecurringTransactionStore>((s
   fetchExecutionSummary: async (recurringTransactionId: number) => {
     try {
       return await recurringTransactionService.getExecutionSummary(recurringTransactionId);
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
-        error: error.response?.data?.message || "Failed to fetch execution summary",
+        error: getApiErrorMessage(error, "Failed to fetch execution summary"),
       });
       throw error;
     }

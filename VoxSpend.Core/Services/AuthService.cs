@@ -64,14 +64,8 @@ namespace VoxSpend.Core.Services
 
         public async Task<(string Token, string RefreshToken)> RefreshTokenAsync(string refreshToken)
         {
-            // Consumes the old token and issues a replacement (rotation)
-            var rotated = await _refreshTokenService.RotateAsync(refreshToken);
-            if (rotated == null)
-            {
-                throw new UnauthorizedAccessException("Invalid or expired refresh token");
-            }
-
-            var (userId, newRefreshToken) = rotated.Value;
+            // Revokes the presented token and issues its replacement (throws if invalid, expired or reused)
+            var (userId, newRefreshToken) = await _refreshTokenService.RotateAsync(refreshToken);
 
             var user = await _userService.GetUserByIdAsync(userId);
             if (user == null)
@@ -139,14 +133,8 @@ namespace VoxSpend.Core.Services
 
         public async Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
         {
-            var changed = await _passwordService.ChangePasswordAsync(userId, currentPassword, newPassword);
-            if (changed)
-            {
-                // Sign out every other session once the password changes
-                await _refreshTokenService.RevokeAllForUserAsync(userId);
-            }
-
-            return changed;
+            // PasswordService revokes all of the user's refresh tokens on success
+            return await _passwordService.ChangePasswordAsync(userId, currentPassword, newPassword);
         }
 
         public async Task<bool> ForgotPasswordAsync(string email)
