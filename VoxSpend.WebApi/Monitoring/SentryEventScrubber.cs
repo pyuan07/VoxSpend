@@ -7,7 +7,9 @@ namespace VoxSpend.WebApi.Monitoring;
 /// Removes personal and secret data from Sentry payloads before they leave the server.
 /// Request bodies can hold users' spoken transactions (audio, transcripts, amounts),
 /// headers and cookies hold JWTs and refresh tokens, and query strings can hold
-/// OAuth codes or third-party API keys, so none of those are ever sent.
+/// OAuth codes or third-party API keys, so none of those are ever sent. Log messages
+/// written by our own code can contain emails, amounts or reset links, so only their
+/// templates are sent, never the formatted values.
 /// </summary>
 public static class SentryEventScrubber
 {
@@ -15,8 +17,17 @@ public static class SentryEventScrubber
 
     private static readonly string[] SensitiveHeaderFragments =
     {
-        "authorization", "cookie", "token", "api-key", "apikey", "secret"
+        "authorization", "cookie", "token", "api-key", "apikey", "secret",
+        // The referrer can be a reset-password or OAuth callback URL; the others carry client IPs.
+        "referer", "forwarded", "x-real-ip"
     };
+
+    private const string AppLoggerPrefix = "VoxSpend.";
+
+    private static readonly Regex TemplatePlaceholderPattern = new(
+        @"\{@?([^{}:,]+)[^{}]*\}",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(100));
 
     // A '?' followed by key=value pairs, e.g. "/callback?code=abc&state=xyz".
     private static readonly Regex QueryStringPattern = new(
@@ -28,6 +39,7 @@ public static class SentryEventScrubber
     {
         ScrubRequest(sentryEvent.Request);
         ScrubUser(sentryEvent.User);
+        ScrubLogMessage(sentryEvent);
         return sentryEvent;
     }
 
@@ -42,8 +54,15 @@ public static class SentryEventScrubber
         return transaction;
     }
 
-    public static Breadcrumb ScrubBreadcrumb(Breadcrumb breadcrumb)
+    public static Breadcrumb? ScrubBreadcrumb(Breadcrumb breadcrumb)
     {
+        // Our own log lines (transfers with amounts, dev emails with reset links) are not
+        // safe to send, and breadcrumbs keep no template to fall back to. Framework logs stay.
+        if (breadcrumb.Category?.StartsWith(AppLoggerPrefix, StringComparison.Ordinal) == true)
+        {
+            return null;
+        }
+
         var data = breadcrumb.Data?.ToDictionary(
             pair => pair.Key,
             pair => StripQueryStrings(pair.Value) ?? string.Empty);
@@ -71,6 +90,26 @@ public static class SentryEventScrubber
         foreach (var header in sensitiveHeaders)
         {
             request.Headers.Remove(header);
+        }
+    }
+
+    /// <summary>
+    /// The logging integration sends the formatted message and turns each structured
+    /// property into a tag. Keep the template (e.g. "Transferred {Amount} ...") and drop the values.
+    /// </summary>
+    private static void ScrubLogMessage(SentryEvent sentryEvent)
+    {
+        var template = sentryEvent.Message?.Message;
+        if (string.IsNullOrEmpty(template))
+        {
+            return;
+        }
+
+        sentryEvent.Message!.Formatted = template;
+        sentryEvent.Message.Params = null;
+        foreach (Match placeholder in TemplatePlaceholderPattern.Matches(template))
+        {
+            sentryEvent.UnsetTag(placeholder.Groups[1].Value.Trim());
         }
     }
 

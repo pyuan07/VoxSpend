@@ -8,7 +8,7 @@ import { getBackendUrl } from "@/config/mobile.config";
 const FILTERED = "[Filtered]";
 const SENSITIVE_HEADER = /authorization|cookie|token|referer/i;
 
-let enabled = false;
+let monitoringEnabled = false;
 
 function parseRate(value: string | undefined, fallback: number): number {
   if (value === undefined || value.trim() === "") return fallback;
@@ -77,7 +77,7 @@ export function initMonitoring(): void {
     beforeSend: scrubEvent,
     beforeBreadcrumb: scrubBreadcrumb,
   });
-  enabled = true;
+  monitoringEnabled = true;
 
   // Imported lazily: the auth store depends on the API client, which depends on this module.
   void import("@/stores/useAuthStore").then(({ useAuthStore }) => {
@@ -89,18 +89,24 @@ export function initMonitoring(): void {
 
 /** Reports an error caught by a React error boundary. */
 export function reportRenderError(error: Error, componentStack?: string | null): void {
-  if (!enabled) return;
+  if (!monitoringEnabled) return;
   Sentry.captureException(error, { contexts: { react: { componentStack: componentStack ?? "" } } });
 }
 
 /** Reports failed API calls, but only server (5xx) and network errors — 4xx are expected. */
 export function reportApiError(error: unknown): void {
-  if (!enabled || !axios.isAxiosError(error) || error.code === axios.AxiosError.ERR_CANCELED) return;
+  if (!monitoringEnabled || !axios.isAxiosError(error) || error.code === axios.AxiosError.ERR_CANCELED) return;
 
   const status = error.response?.status;
   if (status !== undefined && status < 500) return;
 
-  Sentry.captureException(error, {
+  // Report a plain Error, not the AxiosError: its config holds the Authorization header and
+  // the request body, which any integration that serialises error properties would send.
+  const apiError = new Error(error.message);
+  apiError.name = "ApiError";
+  apiError.stack = error.stack;
+
+  Sentry.captureException(apiError, {
     tags: { "api.status": status ?? "network" },
     contexts: {
       api: {

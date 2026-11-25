@@ -116,7 +116,7 @@ Configured in `appsettings.json` under `RateLimiting`. Policies: `Auth` (sliding
 
 ### Error Monitoring (Sentry)
 Off unless a DSN is configured, on both sides.
-- **Backend**: `Extensions/MonitoringExtensions.cs` (`builder.AddVoxSpendMonitoring()`, `app.UseVoxSpendMonitoring()`), enabled by `Sentry:Dsn` (env var `Sentry__Dsn`). Errors that `ExceptionHandlingMiddleware` logs are reported through the logging integration; `DomainException` and subclasses (4xx) are filtered out. `Monitoring/SentryEventScrubber.cs` strips request bodies, cookies, query strings, auth/token headers and all user fields except the id.
+- **Backend**: `Extensions/MonitoringExtensions.cs` (`builder.AddVoxSpendMonitoring()`, `app.UseVoxSpendMonitoring()`), enabled by `Sentry:Dsn` (env var `Sentry__Dsn`). Errors that `ExceptionHandlingMiddleware` logs are reported through the logging integration; `DomainException` and subclasses (4xx) are filtered out. `Monitoring/SentryEventScrubber.cs` strips request bodies, cookies, query strings, auth/token/referer/forwarded-IP headers and all user fields except the id; error events keep only the log template (no formatted values or property tags), and breadcrumbs from `VoxSpend.*` loggers are dropped.
 - **Frontend**: `src/lib/monitoring.ts`, initialised in `main.tsx` when `VITE_SENTRY_DSN` is set (see `.env.example`). Reports `ErrorBoundary` render errors and axios 5xx/network errors only; console breadcrumbs are dropped.
 - Never send audio, transcripts, request bodies or emails to Sentry — users' spoken transactions are personal financial data. Tag users by id (Guid) only.
 
