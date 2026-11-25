@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using System.Linq;
+using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Data.Entities;
@@ -121,20 +122,16 @@ namespace VoxSpend.Core.Services
                 if (fromAccount.UserId != request.UserId || toAccount.UserId != request.UserId)
                     throw new UnauthorizedAccessException("You can only transfer between your own accounts");
 
-                // Determine transfer amount
+                if (fromAccount.Id == toAccount.Id)
+                    throw new ArgumentException("Cannot transfer to the same account");
+
                 decimal transferAmount;
                 if (request.Amount.HasValue && request.Amount.Value > 0)
                 {
-                    // Amount-based transfer (normal transfer)
                     transferAmount = request.Amount.Value;
-                    
-                    // Check if source account has sufficient balance
-                    if (fromAccount.Balance < transferAmount)
-                        throw new InvalidOperationException($"Insufficient balance. Available: {fromAccount.Balance}, Requested: {transferAmount}");
                 }
-                else if (request.TransferBalance == true)
+                else if (request.TransferBalance)
                 {
-                    // Full balance transfer (for delete operations)
                     transferAmount = fromAccount.Balance;
                     if (transferAmount <= 0)
                         throw new InvalidOperationException("No balance to transfer");
@@ -144,179 +141,179 @@ namespace VoxSpend.Core.Services
                     throw new ArgumentException("Either Amount or TransferBalance must be specified");
                 }
 
-                // Calculate conversion if needed
-                var requiresConversion = fromAccount.Currency != toAccount.Currency;
-                var exchangeRate = 1.0m;
-                var convertedAmount = transferAmount;
-
-                if (requiresConversion)
-                {
-                    if (request.CustomExchangeRate.HasValue)
-                    {
-                        if (request.CustomExchangeRate.Value <= 0)
-                            throw new ArgumentException("Exchange rate must be greater than zero");
-                        exchangeRate = request.CustomExchangeRate.Value;
-                    }
-                    else
-                    {
-                        var defaultRate = await _currencyRateService.GetExchangeRateAsync(
-                            fromAccount.Currency.ToString(), toAccount.Currency.ToString());
-                        if (!defaultRate.HasValue)
-                            throw new InvalidOperationException($"Exchange rate not available for {fromAccount.Currency} to {toAccount.Currency}");
-                        exchangeRate = defaultRate.Value;
-                    }
-                    convertedAmount = Math.Round(transferAmount * exchangeRate, 2);
-                }
-
-                // Create transfer pair ID to link transactions
-                var transferPairId = Guid.NewGuid();
-                
-                // Use provided transfer date or current UTC business date
-                DateTimeOffset transferDate;
-                if (request.TransferDate.HasValue)
-                {
-                    var userDate = request.TransferDate.Value;
-                    transferDate = new DateTimeOffset(userDate.Year, userDate.Month, userDate.Day, 12, 0, 0, TimeSpan.Zero);
-                }
-                else
-                {
-                    // Fallback to current UTC business date
-                    var now = DateTimeOffset.UtcNow;
-                    transferDate = new DateTimeOffset(now.Year, now.Month, now.Day, 12, 0, 0, TimeSpan.Zero);
-                }
-
-                // Create outgoing transaction (from source account)
-                var outgoingTransaction = new Transaction
-                {
-                    UserId = request.UserId,
-                    AccountId = request.FromAccountId,
-                    Amount = transferAmount,
-                    Currency = fromAccount.Currency,
-                    Type = VoxSpend.Data.Enums.TransactionType.TransferOut,
-                    TransactionDate = transferDate,
-                    Description = $"Transfer to {toAccount.Name}" + (string.IsNullOrEmpty(request.Description) ? "" : $": {request.Description}"),
-                    CategoryId = await GetTransferCategoryIdAsync(),
-                    TransferPairId = transferPairId,
-                    ExchangeRate = requiresConversion ? exchangeRate : null,
-                    OriginalAmount = requiresConversion ? transferAmount : null,
-                    OriginalCurrency = requiresConversion ? fromAccount.Currency : null,
-                    CreatedAt = transferDate,
-                    UpdatedAt = transferDate
-                };
-
-                // Create incoming transaction (to destination account)  
-                var incomingTransaction = new Transaction
-                {
-                    UserId = request.UserId,
-                    AccountId = request.ToAccountId,
-                    Amount = convertedAmount,
-                    Currency = toAccount.Currency,
-                    Type = VoxSpend.Data.Enums.TransactionType.TransferIn,
-                    TransactionDate = transferDate,
-                    Description = $"Transfer from {fromAccount.Name}" + (string.IsNullOrEmpty(request.Description) ? "" : $": {request.Description}"),
-                    CategoryId = await GetTransferCategoryIdAsync(),
-                    TransferPairId = transferPairId,
-                    ExchangeRate = requiresConversion ? exchangeRate : null,
-                    OriginalAmount = requiresConversion ? transferAmount : null,
-                    OriginalCurrency = requiresConversion ? fromAccount.Currency : null,
-                    CreatedAt = transferDate,
-                    UpdatedAt = transferDate
-                };
-
-                // Update account balances with audit timestamp
-                var accountUpdateTimestamp = DateTimeOffset.UtcNow;
-                // Both balances and both transaction rows commit together or not at all
-                await _transactionRepository.ExecuteInTransactionAsync(async () =>
-                {
-                    fromAccount.Balance -= transferAmount;
-                    fromAccount.UpdatedAt = accountUpdateTimestamp;
-                
-                    toAccount.Balance += convertedAmount;
-                    toAccount.UpdatedAt = accountUpdateTimestamp;
-
-                    // Update accounts
-                    await _accountRepository.UpdateAsync(fromAccount);
-                    await _accountRepository.UpdateAsync(toAccount);
-
-                    // Add transactions
-                    var transactions = new List<Transaction> { outgoingTransaction, incomingTransaction };
-                    await _transactionRepository.AddRangeAsync(transactions);
-
-                    // Handle account deactivation for delete operations
-                    if (request.TransferBalance == true && request.TransferTransactions == true)
-                    {
-                        fromAccount.IsActive = false;
-                        fromAccount.UpdatedAt = accountUpdateTimestamp;
-                        await _accountRepository.UpdateAsync(fromAccount);
-                    }
-                    return true;
-                });
-
-                _logger.LogInformation("Successfully transferred {Amount} {FromCurrency} from account {FromId} to account {ToId} (converted to {ConvertedAmount} {ToCurrency})",
-                    transferAmount, fromAccount.Currency, request.FromAccountId, request.ToAccountId, convertedAmount, toAccount.Currency);
-
-                return new TransferResult
-                {
-                    Success = true,
-                    Message = "Transfer completed successfully",
-                    TransactionsTransferred = 0,
-                    BalanceTransferred = transferAmount,
-                    ConvertedBalance = convertedAmount,
-                    ExchangeRateUsed = requiresConversion ? exchangeRate : null
-                };
+                var exchangeRate = await ResolveExchangeRateAsync(fromAccount, toAccount, request.CustomExchangeRate);
+                return await ExecuteTransferAsync(fromAccount, toAccount, transferAmount, exchangeRate,
+                    request.Description, request.TransferDate, request.UserId, allowOverdraft: false);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (IsBusinessRuleViolation(ex))
             {
-                _logger.LogError(ex, "Error processing transfer for user {UserId}", request.UserId);
-                return new TransferResult
-                {
-                    Success = false,
-                    Message = "Transfer failed: " + ex.Message,
-                    ErrorDetails = ex.Message
-                };
+                // Expected refusals (bad input, not your account, insufficient funds): safe to show.
+                // Anything else propagates and is logged/sanitised by the API's exception handling.
+                _logger.LogInformation("Transfer refused for user {UserId}: {Reason}", request.UserId, ex.Message);
+                return new TransferResult { Success = false, Message = ex.Message };
             }
         }
 
+        /// <summary>
+        /// Moves money and writes both legs in one database transaction. Balances change atomically in SQL:
+        /// the debit is conditional on sufficient funds (unless <paramref name="allowOverdraft"/>), so two
+        /// concurrent transfers cannot both spend the same money.
+        /// </summary>
+        private async Task<TransferResult> ExecuteTransferAsync(
+            Account fromAccount,
+            Account toAccount,
+            decimal transferAmount,
+            decimal? exchangeRate,
+            string? description,
+            DateTimeOffset? requestedDate,
+            Guid userId,
+            bool allowOverdraft)
+        {
+            var requiresConversion = exchangeRate.HasValue;
+            var convertedAmount = requiresConversion ? Math.Round(transferAmount * exchangeRate!.Value, 2) : transferAmount;
+
+            var transferPairId = Guid.NewGuid();
+            var day = requestedDate ?? DateTimeOffset.UtcNow;
+            var transferDate = new DateTimeOffset(day.Year, day.Month, day.Day, 12, 0, 0, TimeSpan.Zero);
+            var categoryId = await GetTransferCategoryIdAsync();
+            var suffix = string.IsNullOrEmpty(description) ? "" : $": {description}";
+
+            var outgoingTransaction = new Transaction
+            {
+                UserId = userId,
+                AccountId = fromAccount.Id,
+                Amount = transferAmount,
+                Currency = fromAccount.Currency,
+                Type = TransactionType.TransferOut,
+                TransactionDate = transferDate,
+                Description = $"Transfer to {toAccount.Name}{suffix}",
+                CategoryId = categoryId,
+                TransferPairId = transferPairId,
+                ExchangeRate = exchangeRate,
+                OriginalAmount = requiresConversion ? transferAmount : null,
+                OriginalCurrency = requiresConversion ? fromAccount.Currency : null,
+                CreatedAt = transferDate,
+                UpdatedAt = transferDate
+            };
+
+            var incomingTransaction = new Transaction
+            {
+                UserId = userId,
+                AccountId = toAccount.Id,
+                Amount = convertedAmount,
+                Currency = toAccount.Currency,
+                Type = TransactionType.TransferIn,
+                TransactionDate = transferDate,
+                Description = $"Transfer from {fromAccount.Name}{suffix}",
+                CategoryId = categoryId,
+                TransferPairId = transferPairId,
+                ExchangeRate = exchangeRate,
+                OriginalAmount = requiresConversion ? transferAmount : null,
+                OriginalCurrency = requiresConversion ? fromAccount.Currency : null,
+                CreatedAt = transferDate,
+                UpdatedAt = transferDate
+            };
+
+            await _transactionRepository.ExecuteInTransactionAsync(async () =>
+            {
+                if (allowOverdraft)
+                {
+                    await _accountRepository.AdjustBalanceAsync(fromAccount.Id, -transferAmount);
+                }
+                else if (!await _accountRepository.TryDebitAsync(fromAccount.Id, transferAmount))
+                {
+                    throw new InvalidOperationException($"Insufficient balance in {fromAccount.Name}");
+                }
+
+                await _accountRepository.AdjustBalanceAsync(toAccount.Id, convertedAmount);
+                await _transactionRepository.AddRangeAsync(new[] { outgoingTransaction, incomingTransaction });
+                return true;
+            });
+
+            _logger.LogInformation("Transferred {Amount} {FromCurrency} from account {FromId} to account {ToId} ({ConvertedAmount} {ToCurrency})",
+                transferAmount, fromAccount.Currency, fromAccount.Id, toAccount.Id, convertedAmount, toAccount.Currency);
+
+            return new TransferResult
+            {
+                Success = true,
+                Message = "Transfer completed successfully",
+                BalanceTransferred = transferAmount,
+                ConvertedBalance = convertedAmount,
+                ExchangeRateUsed = exchangeRate
+            };
+        }
+
+        /// <summary>Null when both accounts share a currency.</summary>
+        private async Task<decimal?> ResolveExchangeRateAsync(Account fromAccount, Account toAccount, decimal? customRate)
+        {
+            if (fromAccount.Currency == toAccount.Currency)
+                return null;
+
+            if (customRate.HasValue)
+            {
+                if (customRate.Value <= 0)
+                    throw new ArgumentException("Exchange rate must be greater than zero");
+                return customRate.Value;
+            }
+
+            return await _currencyRateService.GetExchangeRateAsync(fromAccount.Currency.ToString(), toAccount.Currency.ToString())
+                ?? throw new InvalidOperationException($"Exchange rate not available for {fromAccount.Currency} to {toAccount.Currency}");
+        }
+
+        private static bool IsBusinessRuleViolation(Exception ex) =>
+            ex is ArgumentException or InvalidOperationException or UnauthorizedAccessException or DomainException;
+
+        /// <summary>
+        /// Settles the account's balance into <paramref name="transferToAccountId"/>, then deactivates it (kept for audit),
+        /// all in one database transaction:
+        /// positive balance moves to the target; zero needs no transfer; a negative balance (e.g. card debt)
+        /// is paid off from the target, which may go negative itself because the debt still exists.
+        /// </summary>
         public async Task<TransferResult> DeleteAccountWithTransferAsync(int accountId, int transferToAccountId, Guid userId)
         {
             try
             {
-                var transferRequest = new TransferRequest
-                {
-                    UserId = userId,
-                    FromAccountId = accountId,
-                    ToAccountId = transferToAccountId,
-                    TransferType = "AccountDeletion",
-                    Description = "Account deletion transfer",
-                    TransferBalance = true,
-                    TransferTransactions = true
-                };
+                var account = await GetAccountAsync(accountId, userId)
+                    ?? throw new ArgumentException("Account not found");
+                var target = await GetAccountAsync(transferToAccountId, userId)
+                    ?? throw new ArgumentException("Target account not found");
+                if (account.Id == target.Id)
+                    throw new ArgumentException("Cannot transfer to the same account that is being deleted");
 
-                var transferResult = await TransferTransactionsAsync(transferRequest);
-
-                if (transferResult.Success)
+                return await _transactionRepository.ExecuteInTransactionAsync(async () =>
                 {
-                    // Deactivate the account instead of deleting (for audit purposes)
-                    var accountToDelete = await _accountRepository.GetByIdAsync(accountId);
-                    if (accountToDelete != null && accountToDelete.UserId == userId)
+                    var result = new TransferResult { Success = true, Message = "Account deleted" };
+                    const string reason = "Account deletion transfer";
+
+                    if (account.Balance > 0)
                     {
-                        accountToDelete.IsActive = false;
-                        accountToDelete.UpdatedAt = DateTimeOffset.UtcNow;
-                        await _accountRepository.UpdateAsync(accountToDelete);
+                        var rate = await ResolveExchangeRateAsync(account, target, null);
+                        result = await ExecuteTransferAsync(account, target, account.Balance, rate, reason, null, userId, allowOverdraft: false);
                     }
-                }
+                    else if (account.Balance < 0)
+                    {
+                        var debt = -account.Balance;
+                        var marketRate = await ResolveExchangeRateAsync(target, account, null);
 
-                return transferResult;
+                        // Pick the source amount (target currency) and a rate that converts to exactly the debt,
+                        // so the deleted account lands on 0.00 despite rounding.
+                        var fromAmount = marketRate.HasValue ? Math.Max(0.01m, Math.Round(debt / marketRate.Value, 2)) : debt;
+                        decimal? exactRate = marketRate.HasValue ? debt / fromAmount : null;
+
+                        result = await ExecuteTransferAsync(target, account, fromAmount, exactRate, reason, null, userId, allowOverdraft: true);
+                    }
+
+                    account.IsActive = false;
+                    account.IsDefault = false;
+                    account.UpdatedAt = DateTimeOffset.UtcNow;
+                    await _accountRepository.UpdateAsync(account);
+                    return result;
+                });
             }
-            catch (Exception ex)
+            catch (Exception ex) when (IsBusinessRuleViolation(ex))
             {
-                _logger.LogError(ex, "Error deleting account {AccountId} for user {UserId}", accountId, userId);
-                return new TransferResult
-                {
-                    Success = false,
-                    Message = "Failed to delete account",
-                    ErrorDetails = ex.Message
-                };
+                _logger.LogInformation("Account deletion refused for user {UserId}: {Reason}", userId, ex.Message);
+                return new TransferResult { Success = false, Message = ex.Message };
             }
         }
 

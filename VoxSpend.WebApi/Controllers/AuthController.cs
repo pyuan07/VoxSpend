@@ -8,6 +8,7 @@ using VoxSpend.Core.Constants;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Services;
+using VoxSpend.WebApi.Infrastructure;
 using VoxSpend.WebApi.Models.Common;
 using VoxSpend.WebApi.Models.Requests;
 using VoxSpend.WebApi.Models.Responses;
@@ -141,6 +142,7 @@ namespace VoxSpend.WebApi.Controllers
         /// Refresh authentication token
         /// </summary>
         [HttpPost("refresh-token")]
+        [RequireClientHeader]
         [AllowAnonymous]
         [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> RefreshToken()
@@ -253,6 +255,7 @@ namespace VoxSpend.WebApi.Controllers
         /// Logout user and clear refresh token cookie
         /// </summary>
         [HttpPost("logout")]
+        [RequireClientHeader]
         [AllowAnonymous] // Revocation only needs the refresh cookie; must work after the access token expires
         public async Task<IActionResult> Logout()
         {
