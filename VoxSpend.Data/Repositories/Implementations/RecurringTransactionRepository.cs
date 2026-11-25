@@ -54,12 +54,13 @@ public class RecurringTransactionRepository : Repository<RecurringTransaction>, 
 
     public async Task<IEnumerable<RecurringTransaction>> GetActiveRecurringTransactionsDueForExecutionAsync(DateTimeOffset currentDate)
     {
+        // Not tracked: the generator reloads each rule inside its own transaction, and a tracked
+        // copy from here would hide changes another instance or the user made in the meantime.
         return await _dbSet
+            .AsNoTracking()
             .Where(rt => rt.Status == RecurringTransactionStatus.Active &&
                         rt.NextExecutionDate.HasValue &&
                         rt.NextExecutionDate.Value <= currentDate)
-            .Include(rt => rt.Category)
-            .Include(rt => rt.Account)
             .ToListAsync();
     }
 

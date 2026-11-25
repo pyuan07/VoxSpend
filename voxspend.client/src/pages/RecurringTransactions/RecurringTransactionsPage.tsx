@@ -102,10 +102,10 @@ const RecurringTransactionsPage = () => {
     }
   };
 
-  const handleReject = async (execution: RecurringTransactionExecution, data: RejectExecutionRequest) => {
+  const handleReject = async (execution: RecurringTransactionExecution, rejection: RejectExecutionRequest) => {
     setBusyExecutionId(execution.id);
     try {
-      await reject(execution.id, data);
+      await reject(execution.id, rejection);
       toast({ title: t('recurring.toast.skipped') });
     } catch (error) {
       showError(error);

@@ -28,9 +28,11 @@ public interface IRecurringTransactionExecutionRepository : IRepository<Recurrin
     /// Runs <paramref name="operation"/> in one database transaction, inside the context's
     /// execution strategy (so it works with retry-on-failure). On failure the transaction is
     /// rolled back and the change tracker is cleared, so callers must reload what they need
-    /// inside <paramref name="operation"/>.
+    /// inside <paramref name="operation"/>. Unlike the base repository's version it always opens its
+    /// own transaction (also on the in-memory test provider) and resets the context on failure, so the
+    /// generator can keep using the same context for the next occurrence.
     /// </summary>
-    Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> operation);
+    new Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> operation);
 
     /// <summary>
     /// Get pending executions for a specific user

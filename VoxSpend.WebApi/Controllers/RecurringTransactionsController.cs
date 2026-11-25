@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
-using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Enums;
 using VoxSpend.WebApi.Filters;
@@ -50,7 +49,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return HandleRecurringException(ex, "Failed to retrieve recurring transactions");
+                return HandleException(ex, "Failed to retrieve recurring transactions");
             }
         }
 
@@ -76,7 +75,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return HandleRecurringException(ex, "Failed to retrieve recurring transaction");
+                return HandleException(ex, "Failed to retrieve recurring transaction");
             }
         }
 
@@ -106,7 +105,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return HandleRecurringException(ex, "Failed to create recurring transaction");
+                return HandleException(ex, "Failed to create recurring transaction");
             }
         }
 
@@ -133,7 +132,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return HandleRecurringException(ex, "Failed to update recurring transaction");
+                return HandleException(ex, "Failed to update recurring transaction");
             }
         }
 
@@ -159,7 +158,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return HandleRecurringException(ex, "Failed to delete recurring transaction");
+                return HandleException(ex, "Failed to delete recurring transaction");
             }
         }
 
@@ -183,7 +182,7 @@ namespace VoxSpend.WebApi.Controllers
                 var result = new PagedResult<RecurringTransactionExecutionDto>
                 {
                     Items = pending.Skip((page - 1) * size).Take(size).ToList(),
-                    Pagination = new VoxSpend.Core.DTOs.PaginationMetadata
+                    Pagination = new PaginationMetadata
                     {
                         Page = page,
                         PageSize = size,
@@ -195,7 +194,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return HandleRecurringException(ex, "Failed to retrieve pending recurring transactions");
+                return HandleException(ex, "Failed to retrieve pending recurring transactions");
             }
         }
 
@@ -219,7 +218,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return HandleRecurringException(ex, "Failed to retrieve execution history");
+                return HandleException(ex, "Failed to retrieve execution history");
             }
         }
 
@@ -246,7 +245,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return HandleRecurringException(ex, "Failed to approve execution");
+                return HandleException(ex, "Failed to approve execution");
             }
         }
 
@@ -273,7 +272,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return HandleRecurringException(ex, "Failed to skip execution");
+                return HandleException(ex, "Failed to skip execution");
             }
         }
 
@@ -295,7 +294,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return HandleRecurringException(ex, "Failed to pause recurring transaction");
+                return HandleException(ex, "Failed to pause recurring transaction");
             }
         }
 
@@ -317,21 +316,8 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                return HandleRecurringException(ex, "Failed to resume recurring transaction");
+                return HandleException(ex, "Failed to resume recurring transaction");
             }
-        }
-
-        /// <summary>
-        /// Maps domain errors to 400/404; everything else goes through <see cref="BaseController.HandleException"/>.
-        /// </summary>
-        private IActionResult HandleRecurringException(Exception exception, string defaultMessage)
-        {
-            return exception switch
-            {
-                EntityNotFoundException => NotFoundResponse(exception.Message),
-                ValidationException => ErrorResponse(exception.Message),
-                _ => HandleException(exception, defaultMessage)
-            };
         }
     }
 }

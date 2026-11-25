@@ -26,6 +26,5 @@ public sealed class RecurringTransactionsFeatureAttribute : Attribute, IResource
 
     public void OnResourceExecuted(ResourceExecutedContext context)
     {
-        // Nothing to do after the action.
     }
 }

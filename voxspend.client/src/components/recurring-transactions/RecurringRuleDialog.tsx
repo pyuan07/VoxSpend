@@ -153,7 +153,7 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
     if (Object.keys(found).length > 0) return;
 
     const account = accounts.find((candidate) => candidate.id === form.accountId);
-    const base = {
+    const ruleFields = {
       name: form.name.trim(),
       amount: Number(form.amount),
       currency: (account?.currency ?? rule?.currency ?? 'USD') as CreateRecurringTransactionRequest['currency'],
@@ -171,11 +171,11 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
     setSaving(true);
     try {
       if (rule) {
-        await onSubmit({ mode: 'edit', id: rule.id, data: base });
+        await onSubmit({ mode: 'edit', id: rule.id, data: ruleFields });
       } else {
         await onSubmit({
           mode: 'create',
-          data: { ...base, startDate: toLocalMidnightIso(form.startDate), isEnabled: true },
+          data: { ...ruleFields, startDate: toLocalMidnightIso(form.startDate), isEnabled: true },
         });
       }
       onOpenChange(false);

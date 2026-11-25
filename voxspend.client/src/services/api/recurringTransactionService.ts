@@ -1,4 +1,3 @@
-// src/services/api/recurringTransactionService.ts
 import apiClient from './apiClient';
 import {
   RecurringTransaction,

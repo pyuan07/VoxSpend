@@ -142,15 +142,39 @@ public class RecurringTransactionService : IRecurringTransactionService
 
         await ValidateOwnershipAsync(updateDto.Type, updateDto.CategoryId, updateDto.AccountId, userId);
 
-        var timeZone = ResolveTimeZone(updateDto.TimeZoneId) ?? ResolveStoredTimeZone(rule);
+        var previousTimeZone = ResolveStoredTimeZone(rule);
+        var timeZone = ResolveTimeZone(updateDto.TimeZoneId) ?? previousTimeZone;
+        var timeZoneChanged = rule.TimeZoneId != timeZone.Id;
+
+        // StartDate is local midnight in the old zone; read in another zone it can fall on the
+        // previous calendar day, so keep the same calendar day at midnight in the new zone.
+        var startDate = timeZoneChanged
+            ? RecurrenceSchedule.StartOfLocalDay(RecurrenceSchedule.ToLocalDate(rule.StartDate, previousTimeZone), timeZone)
+            : rule.StartDate;
+
         var newEndDate = NormalizeEndDate(updateDto.EndDate, timeZone);
-        if (newEndDate.HasValue && newEndDate.Value < rule.StartDate)
+        if (newEndDate.HasValue && newEndDate.Value < startDate)
             throw new ValidationException("End date must be on or after the start date.");
 
         var scheduleChanged = rule.Pattern != updateDto.Pattern
             || rule.RecurrenceInterval != updateDto.RecurrenceInterval
             || rule.EndDate != newEndDate
-            || rule.TimeZoneId != timeZone.Id;
+            || timeZoneChanged;
+
+        // In a new zone, today's occurrence has a different instant, so the one-execution-per-occurrence
+        // rule no longer recognises an occurrence that was already generated today: start after it instead.
+        var replanFrom = StartOfToday(timeZone);
+        if (timeZoneChanged)
+        {
+            var lastGenerated = (await _executionRepository.GetExecutionHistoryAsync(rule.Id, 0, 1)).FirstOrDefault();
+            if (lastGenerated != null)
+            {
+                var dayAfter = RecurrenceSchedule.ToLocalDate(lastGenerated.ScheduledDate, previousTimeZone).AddDays(1);
+                var afterLastGenerated = RecurrenceSchedule.StartOfLocalDay(dayAfter, timeZone);
+                if (afterLastGenerated > replanFrom)
+                    replanFrom = afterLastGenerated;
+            }
+        }
 
         rule.Name = updateDto.Name.Trim();
         rule.Description = DescriptionOrName(updateDto.Description, updateDto.Name);
@@ -161,6 +185,7 @@ public class RecurringTransactionService : IRecurringTransactionService
         rule.AccountId = updateDto.AccountId;
         rule.Pattern = updateDto.Pattern;
         rule.RecurrenceInterval = updateDto.RecurrenceInterval;
+        rule.StartDate = startDate;
         rule.EndDate = newEndDate;
         rule.TimeZoneId = timeZone.Id;
         rule.RequiresApproval = updateDto.RequiresApproval;
@@ -169,9 +194,9 @@ public class RecurringTransactionService : IRecurringTransactionService
 
         if (scheduleChanged && rule.Status != RecurringTransactionStatus.Cancelled)
         {
-            // Re-plan from today: missed occurrences are not backfilled after an edit, and an occurrence
-            // that was already generated today is protected by the one-execution-per-occurrence rule.
-            var next = BuildSchedule(rule).FirstOnOrAfter(StartOfToday(timeZone));
+            // Re-plan from today: missed occurrences are not backfilled after an edit. In the same zone an
+            // occurrence already generated today is protected by the one-execution-per-occurrence rule.
+            var next = BuildSchedule(rule).FirstOnOrAfter(replanFrom);
             rule.NextExecutionDate = next;
             if (next == null)
                 rule.Status = RecurringTransactionStatus.Completed;
@@ -371,7 +396,7 @@ public class RecurringTransactionService : IRecurringTransactionService
                 _logger.LogInformation(ex, "Recurring transaction {RuleId} was processed concurrently; skipping this run", ruleId);
                 return;
             }
-            catch (Exception ex) when (ex is ValidationException or EntityNotFoundException)
+            catch (DomainException ex)
             {
                 // The rule can no longer produce a transaction (e.g. its account was removed).
                 // Record the failure and move on so the rule does not retry forever.
