@@ -1,11 +1,12 @@
 import { LogoMark } from "@/components/brand/Logo";
 import { AlertCircle } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link, useSearchParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AuthHero from "../../components/auth/AuthHero";
 import { useAuthStore } from "@/stores/authStore";
 import { useToast } from "@/hooks/use-toast";
+import { consumeOAuthState, createOAuthState } from "@/lib/oauthState";
 import { ThemeToggle } from "../../components/ui/theme-toggle";
 import { LanguageSwitcher } from "../../components/ui/language-switcher";
 
@@ -29,6 +30,10 @@ const LoginPage = () => {
     password: "",
   });
 
+  // The callback effect can run twice for one URL (StrictMode, dependency changes);
+  // the code and the stored state are single-use, so process each code once.
+  const handledOAuthCode = useRef<string | null>(null);
+
   // Handle OAuth callback (Google & Microsoft)
   useEffect(() => {
     const code = searchParams.get("code");
@@ -50,14 +55,23 @@ const LoginPage = () => {
     }
     
     // Handle successful OAuth callback
-    if (code) {
+    if (code && handledOAuthCode.current !== code) {
+      handledOAuthCode.current = code;
       const redirectUri = `${window.location.origin}/login`;
-      
-      // Determine provider based on state parameter or referrer
-      const isMicrosoftProvider = state?.includes("microsoft") || 
-                                 document.referrer.includes("login.microsoftonline.com");
-      
-      if (isMicrosoftProvider) {
+
+      // Only accept a callback this tab started (login-CSRF protection); the state also names the provider
+      const provider = consumeOAuthState(state);
+      if (!provider) {
+        toast({
+          title: t("error"),
+          description: "This sign-in link is invalid or has expired. Please start the sign-in again.",
+          variant: "destructive",
+        });
+        navigate("/login", { replace: true });
+        return;
+      }
+
+      if (provider === "microsoft") {
         // Handle Microsoft OAuth callback
         handleMicrosoftCallback(code, redirectUri)
           .then(() => {
@@ -154,7 +168,7 @@ const LoginPage = () => {
   const handleGoogleLogin = async () => {
     try {
       const redirectUri = `${window.location.origin}/login`;
-      const url = await getGoogleAuthUrl(redirectUri);
+      const url = await getGoogleAuthUrl(redirectUri, createOAuthState("google"));
       
       // Validate URL before redirecting
       if (!url || !url.includes('accounts.google.com')) {
@@ -175,7 +189,7 @@ const LoginPage = () => {
   const handleMicrosoftLogin = async () => {
     try {
       const redirectUri = `${window.location.origin}/login`;
-      const url = await getMicrosoftAuthUrl(redirectUri);
+      const url = await getMicrosoftAuthUrl(redirectUri, createOAuthState("microsoft"));
       
       // Validate URL before redirecting
       if (!url || !url.includes('login.microsoftonline.com')) {
