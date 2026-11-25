@@ -45,6 +45,12 @@ namespace VoxSpend.Core.Services
                 throw new UnauthorizedAccessException("Invalid email or password");
             }
 
+            // We hold the verified plaintext now, so upgrade legacy/weaker hashes in the same save
+            if (_passwordService.NeedsRehash(user.PasswordHash))
+            {
+                user.PasswordHash = _passwordService.CreatePasswordHash(password);
+            }
+
             // Update last login
             user.LastLogin = DateTimeOffset.UtcNow;
             await _userService.UpdateUser(user);
@@ -56,11 +62,6 @@ namespace VoxSpend.Core.Services
             return (token, refreshToken);
         }
 
-        public string? GetUserIdFromToken(string token)
-        {
-            return _tokenService.GetUserIdFromToken(token);
-        }
-
         public async Task<(string Token, string RefreshToken)> RefreshTokenAsync(string refreshToken)
         {
             // Revokes the presented token and issues its replacement (throws if invalid, expired or reused)
@@ -69,6 +70,7 @@ namespace VoxSpend.Core.Services
             var user = await _userService.GetUserByIdAsync(userId);
             if (user == null)
             {
+                await _refreshTokenService.RevokeAllForUserAsync(userId);
                 throw new UnauthorizedAccessException("User not found");
             }
 
@@ -81,9 +83,12 @@ namespace VoxSpend.Core.Services
             return (newToken, newRefreshToken);
         }
 
-        public Task LogoutAsync(string refreshToken)
+        public async Task LogoutAsync(string? refreshToken)
         {
-            return _refreshTokenService.RevokeAsync(refreshToken);
+            if (!string.IsNullOrEmpty(refreshToken))
+            {
+                await _refreshTokenService.RevokeAsync(refreshToken);
+            }
         }
 
         #endregion
@@ -114,11 +119,12 @@ namespace VoxSpend.Core.Services
             {
                 throw new ArgumentException("User not found");
             }
-            //TODO: Verify the token and expiration time
-            user.IsEmailVerified = true;
-            await _userService.UpdateUser(user);
-
-            return true;
+            // Email verification tokens are not issued yet (no endpoint or email is sent at registration),
+            // so no token can be valid. Previously any token marked the email as verified.
+            // To finish the feature: issue a hashed, expiring token at registration, email the link,
+            // validate it here, and expose a verify-email endpoint.
+            _ = token;
+            return false;
         }
 
         #endregion
@@ -127,6 +133,7 @@ namespace VoxSpend.Core.Services
 
         public async Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
         {
+            // PasswordService revokes all of the user's refresh tokens on success
             return await _passwordService.ChangePasswordAsync(userId, currentPassword, newPassword);
         }
 
@@ -177,10 +184,10 @@ namespace VoxSpend.Core.Services
         /// <summary>
         /// Get OAuth URL for any supported provider
         /// </summary>
-        public async Task<string> GetOAuthUrlAsync(OAuthProvider provider, string redirectUri)
+        public async Task<string> GetOAuthUrlAsync(OAuthProvider provider, string redirectUri, string state)
         {
             var oauthService = _oauthServiceFactory.GetService(provider);
-            return await oauthService.GetAuthUrlAsync(redirectUri);
+            return await oauthService.GetAuthUrlAsync(redirectUri, state);
         }
 
         /// <summary>

@@ -13,6 +13,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "VoxSpend.WebApi", "VoxSpend
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VoxSpend.Data", "VoxSpend.Data\VoxSpend.Data.csproj", "{A2E4EF3F-2D71-405E-8ED7-3AD3C4301A24}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VoxSpend.Tests", "VoxSpend.Tests\VoxSpend.Tests.csproj", "{CACEF858-8227-4F2E-AD04-944DC9380CDA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -59,6 +61,18 @@ Global
 		{A2E4EF3F-2D71-405E-8ED7-3AD3C4301A24}.Release|x64.Build.0 = Release|Any CPU
 		{A2E4EF3F-2D71-405E-8ED7-3AD3C4301A24}.Release|x86.ActiveCfg = Release|Any CPU
 		{A2E4EF3F-2D71-405E-8ED7-3AD3C4301A24}.Release|x86.Build.0 = Release|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Debug|x64.Build.0 = Debug|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Debug|x86.Build.0 = Debug|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Release|x64.ActiveCfg = Release|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Release|x64.Build.0 = Release|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Release|x86.ActiveCfg = Release|Any CPU
+		{CACEF858-8227-4F2E-AD04-944DC9380CDA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

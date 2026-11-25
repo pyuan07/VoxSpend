@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
 using Moq;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Services;
@@ -8,7 +9,7 @@ using VoxSpend.Tests.Helpers;
 namespace VoxSpend.Tests.Unit.Services;
 
 /// <summary>
-/// Password changes and resets must sign out every existing session.
+/// Password changes must sign out every existing session (resets are covered in PasswordResetTests).
 /// </summary>
 [TestFixture]
 public class PasswordServiceRefreshTokenTests : TestBase
@@ -29,7 +30,12 @@ public class PasswordServiceRefreshTokenTests : TestBase
         _userService = new Mock<IUserService>();
         _cacheService = new Mock<ICacheService>();
         _refreshTokenService = new Mock<IRefreshTokenService>();
-        _passwordService = new PasswordService(_userService.Object, _cacheService.Object, _refreshTokenService.Object);
+        _passwordService = new PasswordService(
+            _userService.Object,
+            _cacheService.Object,
+            new Mock<IEmailSender>().Object,
+            _refreshTokenService.Object,
+            new ConfigurationBuilder().Build());
 
         _user = DataBuilder.CreateUser(u => u.PasswordHash = _passwordService.CreatePasswordHash(CurrentPassword));
         _userService.Setup(s => s.GetUserByIdAsync(_user.Id)).ReturnsAsync(_user);
@@ -53,18 +59,5 @@ public class PasswordServiceRefreshTokenTests : TestBase
 
         await act.Should().ThrowAsync<UnauthorizedAccessException>();
         _refreshTokenService.Verify(s => s.RevokeAllForUserAsync(It.IsAny<Guid>()), Times.Never);
-    }
-
-    [Test]
-    public async Task ResetPasswordAsync_RevokesAllRefreshTokens()
-    {
-        const string resetToken = "reset-token";
-        string? email = _user.Email;
-        _cacheService.Setup(c => c.TryGetValue<string>(resetToken, out email)).Returns(true);
-
-        var result = await _passwordService.ResetPasswordAsync(resetToken, NewPassword);
-
-        result.Should().BeTrue();
-        _refreshTokenService.Verify(s => s.RevokeAllForUserAsync(_user.Id), Times.Once);
     }
 }
