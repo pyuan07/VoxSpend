@@ -67,7 +67,7 @@ namespace VoxSpend.Core.Services.Voices
             _logger.Info($"Initialized Deepgram service with endpoint: {_deepgramEndpoint}, model: {_model}");
         }
 
-        public async Task<string> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
+        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
         {
             try
             {
@@ -159,28 +159,26 @@ namespace VoxSpend.Core.Services.Voices
                         // Log success
                         _logger.Info($"Transcription successful, {transcriptionText.Length} characters");
 
-                        return !string.IsNullOrEmpty(transcriptionText)
-                            ? transcriptionText
-                            : "No speech detected in the audio.";
+                        return SpeechTranscriptionResult.Succeeded(transcriptionText);
                     }
                     else
                     {
                         _logger.Warn("Could not parse transcript from Deepgram response");
-                        return "Could not parse transcription result. The response format was unexpected.";
+                        return SpeechTranscriptionResult.Failed("Could not parse transcription result. The response format was unexpected.");
                     }
                 }
                 else
                 {
                     string errorContent = await response.Content.ReadAsStringAsync();
                     _logger.Error($"Deepgram API error: {response.StatusCode}, {errorContent}");
-                    return $"Error from speech recognition service: {response.StatusCode}";
+                    return SpeechTranscriptionResult.Failed($"Error from speech recognition service: {response.StatusCode}");
                 }
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, $"Error in Deepgram transcription: {ex.Message}");
                 // More helpful error if ffmpeg is somehow still involved or if network fails
-                return $"Error during speech recognition: {ex.Message}";
+                return SpeechTranscriptionResult.Failed($"Error during speech recognition: {ex.Message}");
             }
 
         }

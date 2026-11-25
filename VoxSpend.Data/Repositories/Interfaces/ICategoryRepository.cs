@@ -10,5 +10,7 @@ namespace VoxSpend.Data.Interfaces.Repositories
 {
     public interface ICategoryRepository : IRepository<Category>
     {
+        /// <summary>True when any transaction or recurring transaction still references the category.</summary>
+        Task<bool> IsInUseAsync(int categoryId);
     }
 }

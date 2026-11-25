@@ -59,3 +59,31 @@ export function safeJsonParse<T>(json: string, fallback: T): T {
     return fallback
   }
 }
+
+/**
+ * Shape of the errors our catch blocks read: Axios errors (response.status / response.data)
+ * and plain Error objects (message).
+ */
+export interface ApiError {
+  message?: string
+  code?: string
+  response?: {
+    status?: number
+    data?: {
+      message?: string
+      Message?: string
+      errors?: Record<string, string[]>
+      [key: string]: unknown
+    }
+  }
+}
+
+/**
+ * Narrows a caught value (typed `unknown`) to {@link ApiError} for safe property access.
+ */
+export function asApiError(caught: unknown): ApiError {
+  if (caught && typeof caught === "object") {
+    return caught as ApiError
+  }
+  return { message: typeof caught === "string" ? caught : String(caught) }
+}

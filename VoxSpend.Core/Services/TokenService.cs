@@ -53,34 +53,6 @@ public class TokenService : ITokenService
         return GenerateSecureToken();
     }
 
-    public string? GetUserIdFromToken(string token)
-    {
-        try
-        {
-            if (token == null)
-                return null;
-
-            if (!token.Contains('.'))
-                return token;
-
-            if (token.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-                token = token.Substring(7);
-
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var jwtToken = tokenHandler.ReadJwtToken(token);
-
-            var userIdClaim = jwtToken.Claims.FirstOrDefault(x =>
-                x.Type == JwtRegisteredClaimNames.NameId ||
-                x.Type == ClaimTypes.NameIdentifier);
-
-            return userIdClaim?.Value;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
     public ClaimsPrincipal? ValidateToken(string token)
     {
         try
