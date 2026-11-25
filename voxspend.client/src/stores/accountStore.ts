@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { Account, AccountType, AccountWithStats, CreateAccountRequest, UpdateAccountRequest } from '../types';
 import accountService from '../services/api/accountService';
-import { asApiError } from "@/lib/utils";
+import { getApiErrorMessage } from "@/lib/errors";
 
 interface AccountState {
   // State
@@ -47,10 +47,9 @@ export const useAccountStore = create<AccountState>()(
           set({ isLoading: true, error: null });
           const accounts = await accountService.getAccounts();
           set({ accounts, isLoading: false });
-        } catch (caught) {
-          const error = asApiError(caught);
+        } catch (error: unknown) {
           set({ 
-            error: error?.response?.data?.message || 'Failed to fetch accounts',
+            error: getApiErrorMessage(error, 'Failed to fetch accounts'),
             isLoading: false 
           });
         }
@@ -62,10 +61,9 @@ export const useAccountStore = create<AccountState>()(
           const account = await accountService.getAccount(id);
           set({ isLoading: false });
           return account;
-        } catch (caught) {
-          const error = asApiError(caught);
+        } catch (error: unknown) {
           set({ 
-            error: error?.response?.data?.message || 'Failed to fetch account',
+            error: getApiErrorMessage(error, 'Failed to fetch account'),
             isLoading: false 
           });
           return null;
@@ -78,10 +76,9 @@ export const useAccountStore = create<AccountState>()(
           const account = await accountService.getAccountWithStats(id);
           set({ isLoading: false });
           return account;
-        } catch (caught) {
-          const error = asApiError(caught);
+        } catch (error: unknown) {
           set({ 
-            error: error?.response?.data?.message || 'Failed to fetch account statistics',
+            error: getApiErrorMessage(error, 'Failed to fetch account statistics'),
             isLoading: false 
           });
           return null;
@@ -94,10 +91,9 @@ export const useAccountStore = create<AccountState>()(
           const accounts = await accountService.getAccountsByType(type);
           set({ isLoading: false });
           return accounts;
-        } catch (caught) {
-          const error = asApiError(caught);
+        } catch (error: unknown) {
           set({ 
-            error: error?.response?.data?.message || 'Failed to fetch accounts by type',
+            error: getApiErrorMessage(error, 'Failed to fetch accounts by type'),
             isLoading: false 
           });
           return [];
@@ -109,10 +105,9 @@ export const useAccountStore = create<AccountState>()(
           set({ error: null });
           const defaultAccount = await accountService.getDefaultAccount();
           set({ defaultAccount });
-        } catch (caught) {
-          const error = asApiError(caught);
+        } catch (error: unknown) {
           set({ 
-            error: error?.response?.data?.message || 'Failed to fetch default account'
+            error: getApiErrorMessage(error, 'Failed to fetch default account')
           });
         }
       },
@@ -132,10 +127,9 @@ export const useAccountStore = create<AccountState>()(
           }
           
           return newAccount;
-        } catch (caught) {
-          const error = asApiError(caught);
+        } catch (error: unknown) {
           set({ 
-            error: error?.response?.data?.message || 'Failed to create account',
+            error: getApiErrorMessage(error, 'Failed to create account'),
             isLoading: false 
           });
           throw error;
@@ -166,10 +160,9 @@ export const useAccountStore = create<AccountState>()(
           }
           
           return updatedAccount;
-        } catch (caught) {
-          const error = asApiError(caught);
+        } catch (error: unknown) {
           set({ 
-            error: error?.response?.data?.message || 'Failed to update account',
+            error: getApiErrorMessage(error, 'Failed to update account'),
             isLoading: false 
           });
           throw error;
@@ -195,10 +188,9 @@ export const useAccountStore = create<AccountState>()(
             defaultAccount: newDefaultAccount || null,
             isLoading: false 
           });
-        } catch (caught) {
-          const error = asApiError(caught);
+        } catch (error: unknown) {
           set({ 
-            error: error?.response?.data?.message || 'Failed to set default account',
+            error: getApiErrorMessage(error, 'Failed to set default account'),
             isLoading: false 
           });
           throw error;
@@ -228,10 +220,9 @@ export const useAccountStore = create<AccountState>()(
           if (defaultAccount?.id === id) {
             set({ defaultAccount: { ...defaultAccount, balance } });
           }
-        } catch (caught) {
-          const error = asApiError(caught);
+        } catch (error: unknown) {
           set({ 
-            error: error?.response?.data?.message || 'Failed to update account balance',
+            error: getApiErrorMessage(error, 'Failed to update account balance'),
             isLoading: false 
           });
           throw error;
@@ -259,10 +250,9 @@ export const useAccountStore = create<AccountState>()(
           if (defaultAccount?.id === id) {
             set({ defaultAccount: null });
           }
-        } catch (caught) {
-          const error = asApiError(caught);
+        } catch (error: unknown) {
           set({ 
-            error: error?.response?.data?.message || 'Failed to deactivate account',
+            error: getApiErrorMessage(error, 'Failed to deactivate account'),
             isLoading: false 
           });
           throw error;
@@ -293,10 +283,9 @@ export const useAccountStore = create<AccountState>()(
           
           // Refresh accounts to get updated balances (especially the transfer target account)
           get().fetchAccounts();
-        } catch (caught) {
-          const error = asApiError(caught);
+        } catch (error: unknown) {
           set({ 
-            error: error?.response?.data?.message || 'Failed to delete account',
+            error: getApiErrorMessage(error, 'Failed to delete account'),
             isLoading: false 
           });
           throw error;

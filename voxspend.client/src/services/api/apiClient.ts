@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { getBackendUrl } from "@/config/mobile.config";
 
 // Configuration
@@ -23,7 +23,16 @@ let isRefreshing = false;
 let refreshPromise: Promise<boolean> | null = null;
 
 // Helper functions for response processing
-function normalizeApiResponse(apiResponse: any) {
+interface RawApiResponse {
+  Success?: boolean;
+  success?: boolean;
+  Message?: string | null;
+  message?: string | null;
+  Data?: unknown;
+  data?: unknown;
+}
+
+function normalizeApiResponse(apiResponse: RawApiResponse) {
   return {
     success: apiResponse.Success ?? apiResponse.success ?? false,
     message: apiResponse.Message ?? apiResponse.message ?? null,
@@ -94,9 +103,9 @@ apiClient.interceptors.response.use(
         const errorMessage = responseData.Message || responseData.message;
         
         // Don't try to refresh on specific auth endpoints
-        const isAuthEndpoint = originalRequest.url?.includes('/auth/');
+        const isAuthEndpoint = originalRequest?.url?.includes('/auth/');
         
-        if (error.response.status === 401 && !isAuthEndpoint && !originalRequest._retry) {
+        if (error.response.status === 401 && originalRequest && !isAuthEndpoint && !originalRequest._retry) {
           return handleTokenRefresh(originalRequest, errorMessage);
         }
         
@@ -111,7 +120,7 @@ apiClient.interceptors.response.use(
     }
     
     // Handle 401 errors with token refresh
-    if (error.response.status === 401 && !originalRequest._retry) {
+    if (error.response.status === 401 && originalRequest && !originalRequest._retry) {
       return handleTokenRefresh(originalRequest);
     }
 
@@ -120,7 +129,10 @@ apiClient.interceptors.response.use(
 );
 
 // Handle token refresh logic
-async function handleTokenRefresh(originalRequest: any, errorMessage?: string): Promise<any> {
+async function handleTokenRefresh(
+  originalRequest: InternalAxiosRequestConfig & { _retry?: boolean },
+  errorMessage?: string
+): Promise<AxiosResponse> {
   // Import dynamically to avoid circular dependency
   const { useAuthStore } = await import("@/stores/authStore");
   const authStore = useAuthStore.getState();

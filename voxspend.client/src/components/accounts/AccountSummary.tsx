@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAccountStore } from '../../stores/accountStore';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui';
 import { formatCurrency } from '../../lib/formatters';
+import { CurrencyCode } from "@/types/currency";
 import { AccountType } from '../../types';
 import { renderAccountIcon } from '../../lib/accountSymbolMapping';
 import { 
@@ -107,7 +108,7 @@ export const AccountSummary: React.FC = () => {
             <div className="space-y-1">
               {summarySection.assets.map((item) => (
                 <div key={`assets-${item.currency}`} className="text-lg font-bold text-success">
-                  {formatCurrency(item.amount, item.currency as any)}
+                  {formatCurrency(item.amount, item.currency as CurrencyCode)}
                 </div>
               ))}
             </div>
@@ -128,7 +129,7 @@ export const AccountSummary: React.FC = () => {
             <div className="space-y-1">
               {summarySection.liabilities.map((item) => (
                 <div key={`liabilities-${item.currency}`} className="text-lg font-bold text-destructive">
-                  {formatCurrency(item.amount, item.currency as any)}
+                  {formatCurrency(item.amount, item.currency as CurrencyCode)}
                 </div>
               ))}
             </div>
@@ -151,7 +152,7 @@ export const AccountSummary: React.FC = () => {
                 <div key={`networth-${item.currency}`} className={`text-lg font-bold ${
                   item.amount >= 0 ? 'text-success' : 'text-destructive'
                 }`}>
-                  {formatCurrency(item.amount, item.currency as any)}
+                  {formatCurrency(item.amount, item.currency as CurrencyCode)}
                 </div>
               ))}
             </div>
@@ -241,7 +242,7 @@ export const AccountSummary: React.FC = () => {
                                 ? 'text-destructive' 
                                 : 'text-success'
                             }`}>
-                              {formatCurrency(total, currency as any)}
+                              {formatCurrency(total, currency as CurrencyCode)}
                             </span>
                           </div>
                         );

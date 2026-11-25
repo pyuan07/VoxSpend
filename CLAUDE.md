@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-VoxSpend is a voice-based expense tracking application with a .NET 8 Web API backend and React frontend. Users record audio of their transactions; the audio is transcribed (Vosk, Deepgram, or Azure Speech) then parsed into structured transactions by an LLM (OpenRouter/DeepSeek).
+VoxSpend is a voice-based expense tracking application with a .NET 8 Web API backend and React frontend. Users record audio of their transactions; the audio is transcribed (Vosk, Deepgram, or Azure Speech) then parsed into structured transactions by an LLM (OpenRouter, OpenAI, Anthropic or Gemini; selectable).
 
 ## Architecture
 
@@ -12,7 +12,7 @@ VoxSpend is a voice-based expense tracking application with a .NET 8 Web API bac
 - **VoxSpend.Core**: Business logic — services, interfaces, DTOs, AI prompts, domain exceptions
 - **VoxSpend.Data**: EF Core data layer — entities, repositories, migrations, `AppDbContext`, `SeedData`
 - **VoxSpend.WebApi**: REST API — controllers, middleware, `Program.cs`. DI registration is split into `Extensions/*Extensions.cs` (`AddVoxSpendDatabase`, `AddVoxSpendRepositories`, `AddVoxSpendApplicationServices`, `AddVoxSpendVoiceServices`, etc.), chained from `Program.cs`
-- **VoxSpend.Tests**: NUnit + Moq + FluentAssertions + AutoFixture + EF Core InMemory. **Not included in `VoxSpend.sln`** — build/test it by project path. Use NUnit attributes (`[Test]`, `[TestCase]`), not xUnit
+- **VoxSpend.Tests**: NUnit + Moq + FluentAssertions + AutoFixture + EF Core InMemory. Part of `VoxSpend.sln`. Use NUnit attributes (`[Test]`, `[TestCase]`), not xUnit
 
 ### Frontend (`voxspend.client/src/`)
 - React 18 + TypeScript + Vite
@@ -51,9 +51,11 @@ dotnet test VoxSpend.Tests                                   # all tests
 dotnet test VoxSpend.Tests --filter "FullyQualifiedName~AuthServiceTests"   # one class
 dotnet test VoxSpend.Tests --filter "Name=MethodName"                      # one test
 ```
+Tests tagged `Category=AiEval` call a paid LLM API; exclude them with `--filter "Category!=AiEval"` unless you mean to run the evaluation suite.
+
 Tests in `VoxSpend.Tests/Integration` run against real PostgreSQL (atomic balance SQL, migrations, FK errors) and are skipped unless `VOXSPEND_TEST_POSTGRES` holds a connection string to a throwaway database: they drop and re-create it.
 
-The CI workflow (`.github/workflows/voxspend.yml`) builds/tests/publishes only `VoxSpend.WebApi` and deploys it to Azure Web App, so it does not run `VoxSpend.Tests`.
+The CI workflow (`.github/workflows/voxspend.yml`) runs on pushes to `master` and on pull requests. It builds `VoxSpend.sln`, runs `VoxSpend.Tests` (excluding `AiEval`), and runs `npm ci --ignore-scripts`, `npm run lint` and `npm run build` in `voxspend.client`. Only a push to `master` deploys `VoxSpend.WebApi` to Azure Web App, and only after both the backend and frontend jobs pass.
 
 For manual end-to-end testing see [TESTING.md](TESTING.md) for detailed instructions on environment setup, running services, and executing test cases (Registration, Login, etc.).
 
@@ -81,15 +83,16 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 ### Voice-to-Transaction Pipeline
 1. Frontend records audio via `MediaRecorder` (`voiceStore.ts`)
 2. Audio blob posted to `VoiceController`
-3. `TransactionProcessingService.ExtractMultipleTransactionsWithSpeechAsync` transcribes audio via `IVoiceService` then calls `IAiService`
+3. `TransactionProcessingService.ExtractFromSpeechAsync` transcribes audio via `IVoiceService`, then `TransactionExtractor` (`VoxSpend.Core/Services/TransactionExtraction/`) builds the prompt and calls an `IAiService`
 4. `IVoiceService` is chosen at startup in `Extensions/VoiceServicesExtensions.cs` from `VoiceSettings:DefaultProvider` (`azure` | `deepgram` | anything else → Vosk); `VoiceController` can also take a per-request `provider` via `IVoiceServiceProvider`
-5. `IAiService` is bound (in `Extensions/ApplicationServicesExtensions.cs`) to `OpenRouterService` (using `deepseek/deepseek-r1:free` by default); DeepSeek and GitHubDeepSeek variants exist but are not the active binding
-6. AI prompts live in `VoxSpend.Core/AiPrompts/AiTransactionPrompts.cs`
+5. The `IAiService` comes from `IAiServiceProvider` (`VoxSpend.Core/Services/Ai/AiServiceProvider.cs`, singleton): `AiSettings:DefaultProvider` (`openrouter` | `openai` | `anthropic` | `gemini`), or a per-request `aiProvider` on `voice-to-transaction` / `text-to-transaction`. Only providers whose `AiSettings:<Provider>:ApiKey` is set (not a `PLACEHOLDER_…` / `${…}` value) can be picked; otherwise `AiProviderUnavailableException` → 400. A per-request `aiModel` needs `AiSettings:AllowRequestModelOverride=true`
+6. Providers subclass `BaseAiService` (shared JSON cleanup/parsing; a failed call or invalid JSON returns `null`, which `TransactionExtractor` retries once) and only implement the HTTP call: `OpenRouterService`/`OpenAiService` (`ChatCompletionsAiService`), `AnthropicService`, `GeminiService`. To add one: add it to `AiProviders` and `AiServiceProvider.Create`
+7. Eval suite (`VoxSpend.Tests/AiEval`, explicit, costs money): `AI_EVAL_PROVIDER`, `<PROVIDER>_API_KEY`, `AI_EVAL_MODEL`, then `dotnet test VoxSpend.Tests --filter "Category=AiEval"`. Never use personal dev subscriptions (Claude Code / Codex / Antigravity) to serve app users
 
 ### Authentication Flow
 - JWT access tokens (10-minute expiry) in `Authorization` header
 - Refresh tokens in HTTP-only `Secure` cookie (7-day expiry) scoped to `/api/auth`
-- Refresh tokens are persisted via `IRefreshTokenService` in the `RefreshTokens` table (SHA-256 hash only). Rotation deletes the consumed row; logout and password change/reset revoke sessions. Issue tokens only through this service (AuthService and both OAuth services do)
+- Refresh tokens are persisted via `IRefreshTokenService` / `IRefreshTokenRepository` in the `RefreshTokens` table (lowercase-hex SHA-256 hash only). Every refresh rotates the token (old row revoked, new one issued); presenting a revoked token again revokes all of that user's tokens (reuse detection). Logout revokes the presented token; password change/reset revokes all of the user's tokens. A user's expired rows are deleted whenever they get a new token. Issue tokens only through this service (AuthService and both OAuth services do)
 - Passwords are hashed with PBKDF2-HMAC-SHA512 (`PBKDF2:<iterations>:<salt>:<hash>`). Legacy HMACSHA512 hashes (`salt:hash`) still verify and are upgraded on the next successful login (`IPasswordService.NeedsRehash`)
 - Password-reset tokens are still in `ICacheService` (30 min, key `pwreset_<token>`); emails go through `IEmailSender`: `SendGridEmailSender` when `Email:SendGrid:ApiKey` is set (also requires `Email:FromAddress`, checked at startup), otherwise `LoggingEmailSender` (logs bodies only in Development, sends nothing)
 - `AuthController` extends `BaseAuthController`; every OAuth URL/callback/link endpoint calls `ValidateRedirectUri` (allow-list: `OAuth:AllowedRedirectHosts`)
@@ -121,7 +124,9 @@ Key `appsettings.json` sections:
 |---|---|
 | `ConnectionStrings:DefaultConnection` | Supabase PostgreSQL connection string |
 | `JwtSettings` | Issuer, Audience, Secret, expiry durations |
-| `AiSettings:OpenRouter` | Active AI provider — ApiKey, Endpoint, ModelName |
+| `AiSettings:DefaultProvider` | AI provider used when a request doesn't pick one (`openrouter` default) |
+| `AiSettings:OpenRouter` / `OpenAI` / `Anthropic` / `Gemini` | Per-provider ApiKey, Endpoint, ModelName (keys via env vars, e.g. `AiSettings__Anthropic__ApiKey`) |
+| `AiSettings:AllowRequestModelOverride` | Boolean — allow a per-request `aiModel` (default `false`) |
 | `VoiceSettings:DefaultProvider` | `"azure"` (current default), `"deepgram"`, or `"vosk"` |
 | `DeepgramSettings` | ApiKey, Endpoint, Model |
 | `Authentication:Google/Microsoft` | OAuth ClientId/ClientSecret |
