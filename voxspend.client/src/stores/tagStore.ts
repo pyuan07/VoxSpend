@@ -27,13 +27,11 @@ interface TagState {
 export const useTagStore = create<TagState>()(
   persist(
     (set, get) => ({
-      // Initial state
       tags: [],
       suggestions: [],
       isLoading: false,
       error: null,
 
-      // Get all tags
       getTags: async () => {
         try {
           set({ isLoading: true, error: null });
@@ -62,12 +60,10 @@ export const useTagStore = create<TagState>()(
         }
       },
 
-      // Create a new tag
       createTag: async (tagData: CreateTagRequest) => {
         try {
           set({ isLoading: true, error: null });
           
-          // Validate data
           const validationErrors = tagService.validateTagData(tagData);
           if (validationErrors.length > 0) {
             throw new Error(validationErrors.join(', '));
@@ -81,7 +77,6 @@ export const useTagStore = create<TagState>()(
           
           const result = await tagService.createTag(tagToCreate);
           
-          // Refresh tags list
           await get().getTags();
           
           set({ isLoading: false });
@@ -96,12 +91,10 @@ export const useTagStore = create<TagState>()(
         }
       },
 
-      // Update an existing tag
       updateTag: async (id: number, tagData: UpdateTagRequest) => {
         try {
           set({ isLoading: true, error: null });
           
-          // Validate data
           const validationErrors = tagService.validateTagData(tagData);
           if (validationErrors.length > 0) {
             throw new Error(validationErrors.join(', '));
@@ -109,7 +102,6 @@ export const useTagStore = create<TagState>()(
           
           const result = await tagService.updateTag(id, tagData);
           
-          // Refresh tags list
           await get().getTags();
           
           set({ isLoading: false });
@@ -124,13 +116,11 @@ export const useTagStore = create<TagState>()(
         }
       },
 
-      // Delete a tag
       deleteTag: async (id: number) => {
         try {
           set({ isLoading: true, error: null });
           await tagService.deleteTag(id);
           
-          // Remove from local state
           const { tags } = get();
           set({ 
             tags: tags.filter(tag => tag.id !== id),
@@ -146,7 +136,6 @@ export const useTagStore = create<TagState>()(
         }
       },
 
-      // Clear error state
       clearError: () => set({ error: null }),
 
       // Helper: Find tag by ID
