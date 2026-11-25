@@ -3,43 +3,42 @@ using VoxSpend.Core.Dtos;
 namespace VoxSpend.Core.Interfaces
 {
     /// <summary>
-    /// Service interface for Budget operations
+    /// Monthly per-category budgets. Every method is scoped to <c>userId</c>: budgets of other users
+    /// are reported as not found, and only shared or the user's own expense categories can be used.
     /// </summary>
     public interface IBudgetService
     {
         /// <summary>
-        /// Gets all budgets for a user
+        /// Gets all budgets of the user, ordered by category name
         /// </summary>
-        Task<IEnumerable<BudgetDto>> GetBudgetsAsync(Guid userId, BudgetFilterDto filter);
+        Task<IReadOnlyList<BudgetDto>> GetBudgetsAsync(Guid userId);
 
         /// <summary>
-        /// Gets budget by ID
+        /// Gets one budget of the user, or null if it does not exist or belongs to someone else
         /// </summary>
         Task<BudgetDto?> GetBudgetByIdAsync(int id, Guid userId);
 
         /// <summary>
-        /// Creates a new budget
+        /// Creates a budget. Throws <see cref="Exceptions.ValidationException"/> if the category is unusable
+        /// or already has a budget.
         /// </summary>
-        Task<BudgetDto> CreateBudgetAsync(CreateBudgetDto createBudgetDto, Guid userId);
+        Task<BudgetDto> CreateBudgetAsync(SaveBudgetDto dto, Guid userId);
 
         /// <summary>
-        /// Updates an existing budget
+        /// Updates a budget. Throws <see cref="Exceptions.EntityNotFoundException"/> if it is not the user's.
         /// </summary>
-        Task<BudgetDto> UpdateBudgetAsync(int id, UpdateBudgetDto updateBudgetDto, Guid userId);
+        Task<BudgetDto> UpdateBudgetAsync(int id, SaveBudgetDto dto, Guid userId);
 
         /// <summary>
-        /// Deletes a budget
+        /// Deletes a budget. Throws <see cref="Exceptions.EntityNotFoundException"/> if it is not the user's.
         /// </summary>
         Task DeleteBudgetAsync(int id, Guid userId);
 
         /// <summary>
-        /// Gets budget with spending calculations
+        /// Spending against each budget for a calendar month in the user's time zone
+        /// (IANA or Windows id; UTC if missing or unknown). Only expenses count, converted to the
+        /// user's default currency.
         /// </summary>
-        Task<BudgetDto> GetBudgetWithSpendingAsync(int id, Guid userId);
-
-        /// <summary>
-        /// Gets all active budgets with spending data
-        /// </summary>
-        Task<IEnumerable<BudgetDto>> GetActiveBudgetsWithSpendingAsync(Guid userId);
+        Task<BudgetStatusDto> GetStatusAsync(Guid userId, int year, int month, string? timeZoneId);
     }
 }

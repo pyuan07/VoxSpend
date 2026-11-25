@@ -41,23 +41,11 @@ namespace VoxSpend.Data.Repositories.Implementations
                     && b.IsActive);
         }
 
-        public async Task<decimal> GetSpentAmountAsync(int budgetId, DateTime startDate, DateTime endDate)
+        public async Task<Budget?> GetUserBudgetAsync(int id, Guid userId)
         {
-            var budget = await _dbContext.Budgets.FindAsync(budgetId);
-            if (budget == null) return 0;
-
-            var query = _dbContext.Transactions
-                .Where(t => t.UserId == budget.UserId 
-                    && t.TransactionDate >= startDate 
-                    && t.TransactionDate <= endDate);
-
-            // If budget is for specific category, filter by category
-            if (budget.CategoryId.HasValue)
-            {
-                query = query.Where(t => t.CategoryId == budget.CategoryId);
-            }
-
-            return await query.SumAsync(t => t.Amount);
+            return await _dbContext.Budgets
+                .Include(b => b.Category)
+                .FirstOrDefaultAsync(b => b.Id == id && b.UserId == userId);
         }
     }
 }
