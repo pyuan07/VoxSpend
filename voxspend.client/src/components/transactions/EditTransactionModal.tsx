@@ -65,7 +65,7 @@ const EditTransactionModal = ({
         <div className="p-6 pt-4 overflow-y-auto flex-1 bg-card">
           {/* Error notification */}
           {submitError && (
-            <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-200 px-4 py-3 rounded flex items-center mb-4">
+            <div className="bg-destructive/10 border border-destructive/30 text-destructive px-4 py-3 rounded flex items-center mb-4">
               <XIcon className="h-4 w-4 mr-2" />
               {submitError}
             </div>

@@ -327,7 +327,7 @@ const TransactionForm = ({
 
   return (
     <>
-      <div className={`bg-muted/30 border border-border rounded-md p-4 ${isEditing ? 'border-blue-500 dark:border-blue-400 bg-blue-50 dark:bg-blue-950/20' : ''}`}>
+      <div className={`bg-muted/30 border border-border rounded-md p-4 ${isEditing ? 'border-primary bg-primary/10' : ''}`}>
         {!hideTitle && (
           <h3 className="text-sm font-medium text-muted-foreground mb-3">
             {isEditing ? t('editTransaction') : t('addNewTransaction')}
@@ -370,8 +370,8 @@ const TransactionForm = ({
                   id="type" 
                   className={`h-10 ${
                     watch("type") === TransactionType.Expense 
-                      ? 'text-red-600 dark:text-red-400' 
-                      : 'text-green-600 dark:text-green-400'
+                      ? 'text-destructive' 
+                      : 'text-success'
                   }`}
                 >
                   <SelectValue placeholder={t('selectType')} />
@@ -494,7 +494,7 @@ const TransactionForm = ({
             if (!requiresConversion) return null;
             
             return (
-              <div className="space-y-4 p-4 border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800 rounded-lg">
+              <div className="space-y-4 p-4 border border-primary/30 bg-primary/10 rounded-lg">
                 <div className="flex items-center gap-4">
                   <h4 className="font-medium text-sm">{t('currencyConversion')}:</h4>
                   <div className="flex items-center gap-2">
@@ -539,7 +539,7 @@ const TransactionForm = ({
                       onChange={(e) => handleTransactionRateChange(e.target.value)}
                       placeholder="Rate"
                       disabled={rateMode === 'amount'}
-                      className={rateMode === 'amount' ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                      className={rateMode === 'amount' ? 'bg-muted' : ''}
                     />
                   </div>
 
@@ -560,14 +560,14 @@ const TransactionForm = ({
                       onChange={(e) => handleAccountAmountChange(e.target.value)}
                       placeholder="Amount"
                       disabled={rateMode === 'rate'}
-                      className={rateMode === 'rate' ? 'bg-gray-100 dark:bg-gray-800' : ''}
+                      className={rateMode === 'rate' ? 'bg-muted' : ''}
                     />
                   </div>
                 </div>
 
                 {/* Transaction Preview */}
                 {currentAmount && currentAmount > 0 && (
-                  <div className="bg-white dark:bg-gray-900 p-3 rounded border">
+                  <div className="bg-card p-3 rounded border">
                     <div className="text-sm font-medium text-foreground mb-1">
                       {t('transactionPreview')}:
                     </div>
@@ -593,7 +593,7 @@ const TransactionForm = ({
                       
                       return (
                         <div className="space-y-1">
-                          <div className="text-sm font-semibold text-blue-600">
+                          <div className="text-sm font-semibold text-primary">
                             {display.primary}
                           </div>
                           {display.secondary && (
@@ -602,7 +602,7 @@ const TransactionForm = ({
                             </div>
                           )}
                           {display.rate && (
-                            <div className="text-xs text-gray-500">
+                            <div className="text-xs text-muted-foreground">
                               {display.rate}
                             </div>
                           )}
@@ -697,7 +697,7 @@ const TransactionForm = ({
                   variant="default"
                   disabled={!isValid || isSubmitting}
                   onClick={handleSubmit}
-                  className="flex-1 bg-blue-600 hover:bg-blue-700"
+                  className="flex-1 bg-primary hover:bg-primary/90"
                 >
                   <CheckIcon className="h-4 w-4 mr-2" />
                   {t('updateTransaction')}

@@ -155,10 +155,10 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="flex items-center space-x-2">
-            <AlertCircle className="w-5 h-5 text-orange-500" />
+            <AlertCircle className="w-5 h-5 text-warning" />
             <span>{t('recurringTransactions.pendingApprovals.title')}</span>
             {pendingApprovals.length > 0 && (
-              <Badge variant="outline" className="text-orange-600 border-orange-600">
+              <Badge variant="outline" className="text-warning border-warning">
                 {pendingApprovals.length}
               </Badge>
             )}
@@ -171,11 +171,11 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
         {!isLoading && pendingApprovals.length === 0 && (
           <CardContent>
             <div className="text-center py-12">
-              <CheckCircle className="w-12 h-12 mx-auto text-green-400 mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <CheckCircle className="w-12 h-12 mx-auto text-success mb-4" />
+              <h3 className="text-lg font-medium text-foreground mb-2">
                 {t('recurringTransactions.pendingApprovals.empty.title')}
               </h3>
-              <p className="text-gray-500">
+              <p className="text-muted-foreground">
                 {t('recurringTransactions.pendingApprovals.empty.description')}
               </p>
             </div>
@@ -187,7 +187,7 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
 
             <CardContent className="pt-0 space-y-4">
               {displayedExecutions.map((execution) => (
-                <Card key={execution.id} className="bg-orange-50 border-orange-200">
+                <Card key={execution.id} className="bg-warning/10 border-warning/30">
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between">
                       <div className="flex items-start space-x-4 flex-1">
@@ -205,20 +205,20 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
                         {/* Transaction Details */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center space-x-2 mb-2">
-                            <h3 className="font-semibold text-gray-900">
+                            <h3 className="font-semibold text-foreground">
                               {execution.recurringTransaction?.name || t('common.unknown')}
                             </h3>
-                            <Badge className="bg-orange-100 text-orange-800">
+                            <Badge className="bg-warning/15 text-warning">
                               <Clock className="w-3 h-3 mr-1" />
                               {t('recurringTransactions.executionStatus.pending')}
                             </Badge>
                           </div>
 
-                          <p className="text-gray-600 mb-2 line-clamp-1">
+                          <p className="text-muted-foreground mb-2 line-clamp-1">
                             {execution.recurringTransaction?.description}
                           </p>
 
-                          <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500">
+                          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                             <div className="flex items-center space-x-1">
                               <Calendar className="w-4 h-4" />
                               <span>
@@ -235,7 +235,7 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
                           </div>
 
                           {execution.notes && (
-                            <div className="mt-2 p-2 bg-white rounded text-sm text-gray-600">
+                            <div className="mt-2 p-2 bg-card rounded text-sm text-muted-foreground">
                               {execution.notes}
                             </div>
                           )}
@@ -245,7 +245,7 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
                       {/* Amount and Actions */}
                       <div className="flex flex-col items-end space-y-3">
                         <div className="text-right">
-                          <p className="text-2xl font-bold text-orange-600">
+                          <p className="text-2xl font-bold text-warning">
                             {execution.executedAmount
                               ? formatAmount(execution.executedAmount, execution.recurringTransaction?.currency || 'USD')
                               : formatAmount(execution.recurringTransaction?.amount || 0, execution.recurringTransaction?.currency || 'USD')
@@ -257,7 +257,7 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
                           <Button
                             size="sm"
                             onClick={() => handleApproveClick(execution)}
-                            className="bg-green-600 hover:bg-green-700 text-white"
+                            className="bg-success hover:bg-success/90 text-success-foreground"
                           >
                             <CheckCircle className="w-4 h-4 mr-1" />
                             {t('recurringTransactions.actions.approve')}
@@ -266,7 +266,7 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
                             size="sm"
                             variant="outline"
                             onClick={() => handleRejectClick(execution)}
-                            className="text-red-600 border-red-600 hover:bg-red-50"
+                            className="text-destructive border-destructive hover:bg-destructive/10"
                           >
                             <XCircle className="w-4 h-4 mr-1" />
                             {t('recurringTransactions.actions.reject')}
@@ -280,7 +280,7 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
 
               {maxItems && pendingApprovals.length > maxItems && (
                 <div className="text-center py-4">
-                  <p className="text-sm text-gray-500 mb-2">
+                  <p className="text-sm text-muted-foreground mb-2">
                     {t('recurringTransactions.pendingApprovals.showingCount', {
                       showing: maxItems,
                       total: pendingApprovals.length,
@@ -309,17 +309,17 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center space-x-2">
-              <CheckCircle className="w-5 h-5 text-green-600" />
+              <CheckCircle className="w-5 h-5 text-success" />
               <span>{t('recurringTransactions.modal.approveExecution')}</span>
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="p-4 bg-green-50 rounded-lg">
-              <h3 className="font-medium text-green-900 mb-1">
+            <div className="p-4 bg-success/10 rounded-lg">
+              <h3 className="font-medium text-success mb-1">
                 {currentExecution?.recurringTransaction?.name}
               </h3>
-              <p className="text-sm text-green-700">
+              <p className="text-sm text-success">
                 {t('recurringTransactions.scheduledFor')}: {' '}
                 {currentExecution && format(new Date(currentExecution.scheduledDate), 'MMM dd, yyyy')}
               </p>
@@ -377,7 +377,7 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
               <Button
                 onClick={handleApprove}
                 disabled={isProcessing}
-                className="bg-green-600 hover:bg-green-700"
+                className="bg-success hover:bg-success/90"
               >
                 {isProcessing ? (
                   <LoadingState size="sm" />
@@ -398,17 +398,17 @@ export const PendingApprovals: React.FC<PendingApprovalsProps> = ({
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center space-x-2">
-              <XCircle className="w-5 h-5 text-red-600" />
+              <XCircle className="w-5 h-5 text-destructive" />
               <span>{t('recurringTransactions.modal.rejectExecution')}</span>
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
-            <div className="p-4 bg-red-50 rounded-lg">
-              <h3 className="font-medium text-red-900 mb-1">
+            <div className="p-4 bg-destructive/10 rounded-lg">
+              <h3 className="font-medium text-destructive mb-1">
                 {currentExecution?.recurringTransaction?.name}
               </h3>
-              <p className="text-sm text-red-700">
+              <p className="text-sm text-destructive">
                 {t('recurringTransactions.scheduledFor')}: {' '}
                 {currentExecution && format(new Date(currentExecution.scheduledDate), 'MMM dd, yyyy')}
               </p>

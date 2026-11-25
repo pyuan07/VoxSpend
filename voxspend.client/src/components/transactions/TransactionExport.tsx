@@ -126,7 +126,7 @@ export const TransactionExport = ({
           <DownloadIcon className="h-4 w-4" />
           Export
           {hasActiveFilters && useCurrentFilters && (
-            <FilterIcon className="h-3 w-3 text-blue-500" />
+            <FilterIcon className="h-3 w-3 text-primary" />
           )}
         </Button>
       </DialogTrigger>
@@ -137,7 +137,7 @@ export const TransactionExport = ({
         <div className="space-y-4">
           {/* Option to use current filters or custom */}
           {showFilterOptions && currentFilter && hasActiveFilters && (
-            <div className="space-y-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+            <div className="space-y-3 p-3 bg-primary/10 rounded-lg border border-primary/30">
               <div className="flex items-center space-x-2">
                 <input
                   type="radio"
@@ -145,14 +145,14 @@ export const TransactionExport = ({
                   name="filter-option"
                   checked={useCurrentFilters}
                   onChange={() => setUseCurrentFilters(true)}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="rounded border-input text-primary focus:ring-ring"
                 />
-                <label htmlFor="use-current-filters" className="text-sm font-medium text-blue-800">
+                <label htmlFor="use-current-filters" className="text-sm font-medium text-primary">
                   Use Current Page Filters
                 </label>
               </div>
               {useCurrentFilters && (
-                <div className="text-xs text-blue-600 pl-6">
+                <div className="text-xs text-primary pl-6">
                   <div>Export will include the same filters you're currently viewing:</div>
                   <ul className="list-disc list-inside mt-1 space-y-1">
                     {currentFilter.searchTerm && <li>Search: "{currentFilter.searchTerm}"</li>}
@@ -172,9 +172,9 @@ export const TransactionExport = ({
                   name="filter-option"
                   checked={!useCurrentFilters}
                   onChange={() => setUseCurrentFilters(false)}
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="rounded border-input text-primary focus:ring-ring"
                 />
-                <label htmlFor="use-custom-filters" className="text-sm font-medium text-blue-800">
+                <label htmlFor="use-custom-filters" className="text-sm font-medium text-primary">
                   Use Custom Export Filters
                 </label>
               </div>
@@ -202,7 +202,7 @@ export const TransactionExport = ({
                   placeholder="Filter by description, notes, etc."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full mt-1 px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
 
@@ -216,7 +216,7 @@ export const TransactionExport = ({
                         type="checkbox"
                         checked={selectedCategories.includes(category.id)}
                         onChange={() => toggleCategory(category.id)}
-                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        className="rounded border-input text-primary focus:ring-ring"
                       />
                       <div 
                         className="w-3 h-3 rounded-full"

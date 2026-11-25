@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
-import { Filter, ChevronDown, ChevronUp } from "lucide-react";
+import { Filter, ChevronDown, ChevronUp, ArrowDown, ArrowUp } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 interface TransactionFiltersProps {
@@ -106,7 +106,8 @@ export const TransactionFilters = ({
             }
             className="w-full justify-center"
           >
-            {filter.sortDescending ? `${t('descending')} ↓` : `${t('ascending')} ↑`}
+            {filter.sortDescending ? t('descending') : t('ascending')}
+            {filter.sortDescending ? <ArrowDown className="ml-1.5 h-4 w-4" aria-hidden="true" /> : <ArrowUp className="ml-1.5 h-4 w-4" aria-hidden="true" />}
           </Button>
         </div>
 
@@ -251,7 +252,8 @@ export const TransactionFilters = ({
                 }
                 className="w-full justify-center"
               >
-                {filter.sortDescending ? `${t('descending')} ↓` : `${t('ascending')} ↑`}
+                {filter.sortDescending ? t('descending') : t('ascending')}
+            {filter.sortDescending ? <ArrowDown className="ml-1.5 h-4 w-4" aria-hidden="true" /> : <ArrowUp className="ml-1.5 h-4 w-4" aria-hidden="true" />}
               </Button>
             </div>
 

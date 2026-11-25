@@ -1,0 +1,133 @@
+{
+  "today": "2026-11-20T14:00:00",
+  "timeZone": "Asia/Kuala_Lumpur",
+  "defaultCurrency": "MYR",
+  "accounts": [
+    { "id": 1, "name": "Maybank Debit", "isDefault": true },
+    { "id": 2, "name": "Cash", "isDefault": false },
+    { "id": 3, "name": "Credit Card", "isDefault": false }
+  ],
+  "cases": [
+    {
+      "id": "en-single-today",
+      "input": "Spent 12.50 on lunch today",
+      "expected": [ { "amount": 12.50, "type": "expense", "categoryIds": [101], "date": "2026-11-20" } ]
+    },
+    {
+      "id": "en-two-yesterday",
+      "input": "Yesterday breakfast 8 and dinner 25",
+      "expected": [
+        { "amount": 8, "type": "expense", "categoryIds": [101], "date": "2026-11-19" },
+        { "amount": 25, "type": "expense", "categoryIds": [101], "date": "2026-11-19" }
+      ]
+    },
+    {
+      "id": "zh-two-yesterday",
+      "input": "昨天午餐花了十五块，晚上打车二十二块",
+      "expected": [
+        { "amount": 15, "type": "expense", "categoryIds": [101], "date": "2026-11-19" },
+        { "amount": 22, "type": "expense", "categoryIds": [102], "date": "2026-11-19" }
+      ]
+    },
+    {
+      "id": "mixed-language",
+      "input": "今天 Grab 去 office 18 块，然后 Starbucks coffee 16.90",
+      "expected": [
+        { "amount": 18, "type": "expense", "categoryIds": [102], "date": "2026-11-20" },
+        { "amount": 16.90, "type": "expense", "categoryIds": [101], "date": "2026-11-20" }
+      ]
+    },
+    {
+      "id": "three-items",
+      "input": "Today coffee 6, petrol 80 and phone bill 48",
+      "expected": [
+        { "amount": 6, "type": "expense", "categoryIds": [101], "date": "2026-11-20" },
+        { "amount": 80, "type": "expense", "categoryIds": [102], "date": "2026-11-20" },
+        { "amount": 48, "type": "expense", "categoryIds": [107], "date": "2026-11-20" }
+      ]
+    },
+    {
+      "id": "salary",
+      "input": "Got my salary 4500 today",
+      "expected": [ { "amount": 4500, "type": "income", "categoryIds": [201], "date": "2026-11-20" } ]
+    },
+    {
+      "id": "refund",
+      "input": "Shopee refund 39.90",
+      "expected": [ { "amount": 39.90, "type": "income", "categoryIds": [205] } ]
+    },
+    {
+      "id": "red-packet",
+      "input": "妈妈给我红包 200",
+      "expected": [ { "amount": 200, "type": "income", "categoryIds": [204] } ]
+    },
+    {
+      "id": "foreign-currency",
+      "input": "Paid 20 USD for Netflix",
+      "expected": [ { "amount": 20, "type": "expense", "categoryIds": [114, 104], "currency": "USD" } ]
+    },
+    {
+      "id": "named-account-credit-card",
+      "input": "Paid electricity bill 120 with credit card",
+      "expected": [ { "amount": 120, "type": "expense", "categoryIds": [107], "accountId": 3 } ]
+    },
+    {
+      "id": "named-account-cash-zh",
+      "input": "用现金买了菜 35 块",
+      "expected": [ { "amount": 35, "type": "expense", "categoryIds": [101], "accountId": 2 } ]
+    },
+    {
+      "id": "default-account",
+      "input": "Bought a T-shirt 59",
+      "expected": [ { "amount": 59, "type": "expense", "categoryIds": [106], "accountId": 1, "currency": "MYR" } ]
+    },
+    {
+      "id": "last-saturday",
+      "input": "Last Saturday movie tickets 40",
+      "expected": [ { "amount": 40, "type": "expense", "categoryIds": [104], "date": "2026-11-14" } ]
+    },
+    {
+      "id": "explicit-date",
+      "input": "On 3rd November paid rent 1500",
+      "expected": [ { "amount": 1500, "type": "expense", "categoryIds": [103], "date": "2026-11-03" } ]
+    },
+    {
+      "id": "weekdays-this-week",
+      "input": "Monday gym 50, Tuesday haircut 30",
+      "expected": [
+        { "amount": 50, "type": "expense", "categoryIds": [108], "date": "2026-11-16" },
+        { "amount": 30, "type": "expense", "categoryIds": [112], "date": "2026-11-17" }
+      ]
+    },
+    {
+      "id": "day-before-yesterday-zh",
+      "input": "前天买书 45",
+      "expected": [ { "amount": 45, "type": "expense", "categoryIds": [110, 106], "date": "2026-11-18" } ]
+    },
+    {
+      "id": "shared-total",
+      "input": "Burger and fries for 25 total",
+      "expected": [ { "amount": 25, "type": "expense", "categoryIds": [101] } ]
+    },
+    {
+      "id": "spoken-number",
+      "input": "twelve fifty for parking",
+      "expected": [ { "amount": 12.50, "type": "expense", "categoryIds": [102] } ]
+    },
+    {
+      "id": "zh-big-number",
+      "input": "一千二交房租",
+      "expected": [ { "amount": 1200, "type": "expense", "categoryIds": [103] } ]
+    },
+    {
+      "id": "no-transaction",
+      "input": "Hello, what's my balance?",
+      "expected": []
+    },
+    {
+      "id": "own-transfer-is-skipped",
+      "input": "Transfer 500 from Maybank to cash",
+      "expected": []
+    }
+  ]
+}

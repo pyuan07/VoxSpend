@@ -22,7 +22,6 @@ export const handleApiError = (error: unknown): string => {
     if (error.response) {
       // Server responded with error status
       const status = error.response.status;
-      console.log(error.response);
       // Handle common status codes
       if (status === 401) {
         return "Your session has expired. Please log in again.";

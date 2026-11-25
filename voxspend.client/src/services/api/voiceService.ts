@@ -1,6 +1,9 @@
 import apiClient from "./apiClient";
 import { CreateTransactionRequest } from "@/types";
 
+/** Sent with extraction requests so the server resolves "today" / "yesterday" in the user's own time zone. */
+const userTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 /**
  * Service for voice processing related API calls
  */
@@ -21,7 +24,8 @@ class VoiceService {
       if (language && language !== 'auto') {
         params.append('language', language);
       }
-      const url = `/voice/voice-to-transaction${params.size > 0 ? `?${params}` : ''}`;
+      params.append('timeZone', userTimeZone());
+      const url = `/voice/voice-to-transaction?${params}`;
 
       // Calculate timeout based on audio length and size
       const calculateTimeout = (blob: Blob): number => {
@@ -30,7 +34,6 @@ class VoiceService {
         const sizeMultiplier = Math.max(1, Math.ceil(baseSizeKB / 100));
         const calculatedTimeout = baseTimeout + (sizeMultiplier * 30000);
         const timeout = Math.min(Math.max(calculatedTimeout, 30000), 180000);
-        console.log(`Audio size: ${baseSizeKB.toFixed(2)}KB, Calculated timeout: ${timeout/1000}s`);
         return timeout;
       };
 
@@ -48,6 +51,16 @@ class VoiceService {
     }
   }
   
+  /** Same AI pipeline as voice input, for a typed note such as "lunch 12, grab 8 yesterday". */
+  async extractFromText(text: string): Promise<CreateTransactionRequest[]> {
+    const response = await apiClient.post(
+      '/voice/text-to-transaction',
+      { text, timeZone: userTimeZone() },
+      { timeout: 90000 }
+    );
+    return response.data || [];
+  }
+
   /**
    * Transcribe audio to text
    * @param audioBlob - The recorded audio blob
@@ -76,7 +89,6 @@ class VoiceService {
         // Ensure timeout is between 15s and 90s for transcription
         const timeout = Math.min(Math.max(calculatedTimeout, 15000), 90000);
         
-        console.log(`Transcription audio size: ${baseSizeKB.toFixed(2)}KB, Timeout: ${timeout/1000}s`);
         return timeout;
       };
       

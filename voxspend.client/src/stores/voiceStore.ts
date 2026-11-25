@@ -51,9 +51,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     try {
       // Reset any previous error
       set({ error: null });
-      
-      console.log("Requesting microphone access...");
-      
+
       // Request microphone access
       const constraints: MediaStreamConstraints = { 
         audio: {
@@ -68,9 +66,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         console.error("Microphone access error:", err);
         throw new Error(VoiceErrorHandler.getMicrophoneError(err));
       });
-      
-      console.log("Microphone access granted, setting up recorder...");
-      
+
       // Setup media recorder with better browser compatibility
       const getSupportedMimeType = () => {
         const types = [
@@ -84,7 +80,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         
         for (const type of types) {
           if (MediaRecorder.isTypeSupported(type)) {
-            console.log(`Using supported MIME type: ${type}`);
             return type;
           }
         }
@@ -101,7 +96,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
-          console.log(`Recording data chunk received: ${event.data.size} bytes`);
           audioChunks.push(event.data);
         }
       };
@@ -114,7 +108,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       
       // Start recording - collect data every second to ensure we get data even on quick recordings
       mediaRecorder.start(1000);
-      console.log("Recording started successfully");
       
       set({
         isRecording: true,
@@ -151,17 +144,10 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       console.warn("Cannot stop recording - no active recorder found");
       return;
     }
-    
-    console.log("Stopping recording...");
-    
-    // Debug the recorder state
-    console.log(`MediaRecorder state before stopping: ${mediaRecorder.state}`);
-    
+
     // Create onstop handler before stopping to ensure it's registered
     mediaRecorder.onstop = () => {
-      console.log(`Recording stopped, creating blob from ${audioChunks.length} chunks`);
       const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-      console.log(`Blob created: ${audioBlob.size} bytes, type: ${audioBlob.type}`);
       
       // Stop all tracks in the stream
       mediaRecorder.stream.getTracks().forEach(track => track.stop());
@@ -171,14 +157,11 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         isRecording: false,
         audioBlob
       });
-      
-      console.log("Audio blob stored successfully:", audioBlob.size);
     };
     
     // Stop the media recorder after setting up the handler
     try {
       mediaRecorder.stop();
-      console.log("MediaRecorder.stop() called successfully");
     } catch (error) {
       console.error("Error stopping MediaRecorder:", error);
       set({ 
@@ -196,9 +179,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       console.warn("Cannot cancel recording - no active recorder");
       return;
     }
-    
-    console.log("Cancelling recording...");
-    
+
     try {
       // Check if recorder is in recording state
       const isRecordingActive = mediaRecorder.state === 'recording';
@@ -220,8 +201,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         audioBlob: isRecordingActive ? null : audioBlob,
         audioChunks: isRecordingActive ? [] : get().audioChunks
       });
-      
-      console.log("Recording cancelled successfully");
     } catch (error) {
       console.error("Error cancelling recording:", error);
       
@@ -258,9 +237,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       // Call the voice service to extract transactions
       const { selectedLanguage } = get();
       const transactions = await voiceService.extractTransactions(blobCopy, selectedLanguage);
-      
-      console.log("Voice processing complete, transactions received:", transactions);
-      
+
       set({ 
         extractedTransactions: transactions,
         isProcessing: false 

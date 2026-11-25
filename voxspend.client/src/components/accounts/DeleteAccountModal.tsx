@@ -171,7 +171,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-red-500" />
+            <AlertTriangle className="w-5 h-5 text-destructive" />
             {t('deleteAccount', 'Delete Account')}
           </DialogTitle>
           <DialogDescription>
@@ -180,9 +180,9 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="p-4 border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 rounded-lg">
+          <div className="p-4 border border-warning/30 bg-warning/10 rounded-lg">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 mt-0.5 flex-shrink-0" />
+              <AlertTriangle className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
               <div className="space-y-2">
                 <p><strong>{t('accountToDelete', 'Account to delete')}:</strong> {account.name}</p>
                 <p><strong>{t('currentBalance', 'Current balance')}:</strong> {formatCurrency(account.balance, account.currency as any)}</p>
@@ -194,9 +194,9 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
           </div>
 
           {availableAccounts.length === 0 ? (
-            <div className="p-4 border border-red-200 bg-red-50 dark:bg-red-950/20 dark:border-red-800 rounded-lg">
+            <div className="p-4 border border-destructive/30 bg-destructive/10 rounded-lg">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400 flex-shrink-0" />
+                <AlertTriangle className="h-5 w-5 text-destructive flex-shrink-0" />
                 <div>
                   {t('noAccountsAvailable', 'No other accounts available for transfer. You must have at least one other active account to delete this one.')}
                 </div>
@@ -232,7 +232,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 
               {/* Currency Conversion Section */}
               {needsConversion && (
-                <div className="p-4 border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 rounded-lg">
+                <div className="p-4 border border-warning/30 bg-warning/10 rounded-lg">
                   <div className="flex items-start justify-between mb-3">
                     <h4 className="font-medium flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4" />
@@ -293,7 +293,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
                         )}
                       </>
                     ) : (
-                      <div className="text-sm text-amber-700 dark:text-amber-300">
+                      <div className="text-sm text-warning">
                         {t('exchangeRateNotAvailable', 'Exchange rate not available. Manual rate entry required.')}
                       </div>
                     )}
@@ -303,7 +303,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 
               {/* Balance Conversion Preview */}
               {needsConversion && convertedBalance !== null && (
-                <div className="p-4 border border-green-200 bg-green-50 dark:bg-green-950/20 dark:border-green-800 rounded-lg">
+                <div className="p-4 border border-success/30 bg-success/10 rounded-lg">
                   <h4 className="font-medium mb-3 flex items-center gap-2">
                     <Info className="w-4 h-4" />
                     {t('conversionPreview', 'Conversion Preview')}

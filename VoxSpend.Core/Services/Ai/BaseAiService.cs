@@ -77,7 +77,9 @@ namespace VoxSpend.Core.Services.Ai
                 // Deserialize to the requested type
                 return JsonSerializer.Deserialize<T>(jsonContent, new JsonSerializerOptions
                 {
-                    PropertyNameCaseInsensitive = true
+                    PropertyNameCaseInsensitive = true,
+                    // Models sometimes quote numbers ("12.50")
+                    NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowReadingFromString
                 });
             }
             catch (JsonException ex)
@@ -103,7 +105,16 @@ namespace VoxSpend.Core.Services.Ai
             if (jsonContent.EndsWith("```"))
                 jsonContent = jsonContent.Substring(0, jsonContent.Length - 3);
 
-            return jsonContent.Trim();
+            jsonContent = jsonContent.Trim();
+
+            // Reasoning models sometimes add text around the JSON; keep only the outermost object or array
+            int start = jsonContent.IndexOfAny(new[] { '{', '[' });
+            int end = jsonContent.LastIndexOfAny(new[] { '}', ']' });
+            bool hasSurroundingText = start > 0 || end < jsonContent.Length - 1;
+            if (start >= 0 && end > start && hasSurroundingText)
+                jsonContent = jsonContent.Substring(start, end - start + 1);
+
+            return jsonContent;
         }
     }
 }

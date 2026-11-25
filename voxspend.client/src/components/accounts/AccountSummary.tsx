@@ -99,14 +99,14 @@ export const AccountSummary: React.FC = () => {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               {t('assets', 'Assets')}
             </CardTitle>
-            <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
-              <DollarSign className="w-4 h-4 text-green-600" />
+            <div className="w-8 h-8 rounded-full bg-success/15 flex items-center justify-center">
+              <DollarSign className="w-4 h-4 text-success" />
             </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-1">
               {summarySection.assets.map((item) => (
-                <div key={`assets-${item.currency}`} className="text-lg font-bold text-green-600">
+                <div key={`assets-${item.currency}`} className="text-lg font-bold text-success">
                   {formatCurrency(item.amount, item.currency as any)}
                 </div>
               ))}
@@ -120,14 +120,14 @@ export const AccountSummary: React.FC = () => {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               {t('liabilities', 'Liabilities')}
             </CardTitle>
-            <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center">
-              <CreditCard className="w-4 h-4 text-red-600" />
+            <div className="w-8 h-8 rounded-full bg-destructive/15 flex items-center justify-center">
+              <CreditCard className="w-4 h-4 text-destructive" />
             </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-1">
               {summarySection.liabilities.map((item) => (
-                <div key={`liabilities-${item.currency}`} className="text-lg font-bold text-red-600">
+                <div key={`liabilities-${item.currency}`} className="text-lg font-bold text-destructive">
                   {formatCurrency(item.amount, item.currency as any)}
                 </div>
               ))}
@@ -141,15 +141,15 @@ export const AccountSummary: React.FC = () => {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               {t('netWorth', 'Net Worth')}
             </CardTitle>
-            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4 text-blue-600" />
+            <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center">
+              <TrendingUp className="w-4 h-4 text-primary" />
             </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-1">
               {summarySection.netWorth.map((item) => (
                 <div key={`networth-${item.currency}`} className={`text-lg font-bold ${
-                  item.amount >= 0 ? 'text-green-600' : 'text-red-600'
+                  item.amount >= 0 ? 'text-success' : 'text-destructive'
                 }`}>
                   {formatCurrency(item.amount, item.currency as any)}
                 </div>
@@ -164,12 +164,12 @@ export const AccountSummary: React.FC = () => {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               {t('totalAccounts', 'Total Accounts')}
             </CardTitle>
-            <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
-              <Building className="w-4 h-4 text-gray-600" />
+            <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+              <Building className="w-4 h-4 text-muted-foreground" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+            <div className="text-2xl font-bold text-primary">
               {summarySection.totalAccounts}
             </div>
           </CardContent>
@@ -238,8 +238,8 @@ export const AccountSummary: React.FC = () => {
                             </div>
                             <span className={`font-bold ${
                               [AccountType.CreditCard, AccountType.Loan].includes(typedType) && total > 0
-                                ? 'text-red-600' 
-                                : 'text-green-600'
+                                ? 'text-destructive' 
+                                : 'text-success'
                             }`}>
                               {formatCurrency(total, currency as any)}
                             </span>

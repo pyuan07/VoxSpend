@@ -58,7 +58,7 @@ export const useCurrency = () => {
     
     return {
       formatted,
-      colorClass: isExpense ? 'text-red-600' : 'text-green-600',
+      colorClass: isExpense ? 'text-destructive' : 'text-success',
       prefix: isExpense ? '-' : '+'
     };
   }, [formatCurrency]);

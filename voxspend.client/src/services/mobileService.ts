@@ -57,7 +57,6 @@ export class MobileService {
       // Set up keyboard handling
       this.setupKeyboardHandling();
 
-      console.log('Mobile service initialized successfully');
     } catch (error) {
       console.error('Error initializing mobile service:', error);
     }

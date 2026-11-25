@@ -2,6 +2,7 @@ using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Services;
 using VoxSpend.Core.Services.Ai;
+using VoxSpend.Core.Services.TransactionExtraction;
 using VoxSpend.Core.Services.OAuth;
 
 namespace VoxSpend.WebApi.Extensions;
@@ -42,6 +43,7 @@ public static class ApplicationServicesExtensions
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ITagService, TagService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<TransactionExtractor>();
         services.AddScoped<ITransactionProcessingService, TransactionProcessingService>();
         services.AddScoped<IBudgetService, BudgetService>();
         services.AddScoped<IAccountService, AccountService>();

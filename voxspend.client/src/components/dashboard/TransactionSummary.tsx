@@ -1,5 +1,5 @@
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { formatCurrency } from "@/lib/formatters";
-import { ArrowDownIcon, ArrowUpIcon } from "@heroicons/react/24/solid";
 import { CurrencyCodeType, CurrencyCode } from "@/types";
 
 interface TransactionSummaryProps {
@@ -44,7 +44,7 @@ const TransactionSummary = ({
           <p className="mt-1 flex items-baseline">
             <span
               className={`text-sm font-semibold ${
-                isGood ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
+                isGood ? "text-success" : "text-destructive"
               }`}
             >
               {change > 0 ? "+" : ""}
@@ -56,25 +56,25 @@ const TransactionSummary = ({
       </div>
       <div className={`px-5 py-3 ${
         isGood 
-          ? "bg-green-50 dark:bg-green-950/20" 
-          : "bg-red-50 dark:bg-red-950/20"
+          ? "bg-success/10" 
+          : "bg-destructive/10"
       }`}>
         <div className="text-sm">
           <div className="flex items-center">
             {change > 0 ? (
-              <ArrowUpIcon className={`flex-shrink-0 h-4 w-4 ${
-                isGood ? "text-green-500 dark:text-green-400" : "text-red-500 dark:text-red-400"
+              <ArrowUp className={`flex-shrink-0 h-4 w-4 ${
+                isGood ? "text-success" : "text-destructive"
               }`} />
             ) : (
-              <ArrowDownIcon className={`flex-shrink-0 h-4 w-4 ${
-                isGood ? "text-green-500 dark:text-green-400" : "text-red-500 dark:text-red-400"
+              <ArrowDown className={`flex-shrink-0 h-4 w-4 ${
+                isGood ? "text-success" : "text-destructive"
               }`} />
             )}
             <span
               className={`ml-1 font-medium ${
                 isGood 
-                  ? "text-green-600 dark:text-green-400" 
-                  : "text-red-600 dark:text-red-400"
+                  ? "text-success" 
+                  : "text-destructive"
               }`}
             >
               {Math.abs(formattedChange)}% {change > 0 ? "increase" : "decrease"}
