@@ -1,4 +1,3 @@
-// src/stores/transactionStore.ts
 import { create } from "zustand";
 import TransactionService from "../services/api/transactionService";
 import {
@@ -134,7 +133,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const transactions = await TransactionService.createTransactionBatch(data);
-      get().fetchTransactions(); // Refresh transactions
+      get().fetchTransactions();
       set({ isLoading: false });
       return transactions;
     } catch (error: unknown) {
@@ -150,7 +149,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const transaction = await TransactionService.updateTransaction(id, data);
-      get().fetchTransactions(); // Refresh transactions
+      get().fetchTransactions();
       set({ isLoading: false });
       return transaction;
     } catch (error: unknown) {
@@ -166,7 +165,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       await TransactionService.deleteTransaction(id);
-      get().fetchTransactions(); // Refresh transactions
+      get().fetchTransactions();
       set({ isLoading: false });
     } catch (error: unknown) {
       set({
