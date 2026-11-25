@@ -189,6 +189,7 @@ public class AiProviderMappingTests
         handler.Body.GetProperty("model").GetString().Should().Be("claude-haiku-5-5");
         handler.Body.GetProperty("system").GetString().Should().Be("SYSTEM PROMPT");
         handler.Body.GetProperty("max_tokens").GetInt32().Should().Be(4096);
+        handler.Body.TryGetProperty("temperature", out _).Should().BeFalse("current Claude models reject sampling parameters");
         handler.Body.GetProperty("messages")[0].GetProperty("role").GetString().Should().Be("user");
         handler.Body.GetProperty("messages")[0].GetProperty("content").GetString().Should().Be("lunch 12");
 
