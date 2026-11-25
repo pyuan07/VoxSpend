@@ -17,6 +17,54 @@ const pickLocale = (table: LocaleTable, locale: LocaleIndex): Record<string, unk
     ])
   );
 
+const budgetStrings: LocaleTable = {
+  budgets: {
+    title: ["Budgets", "预算", "預算"],
+    description: ["Monthly spending limits per category", "按分类设置每月支出上限", "依分類設定每月支出上限"],
+    add: ["Add budget", "添加预算", "新增預算"],
+    loading: ["Loading budgets...", "正在加载预算...", "正在載入預算..."],
+    loadFailed: ["Could not load budgets", "无法加载预算", "無法載入預算"],
+    emptyTitle: ["No budgets yet", "还没有预算", "尚未設定預算"],
+    emptyDescription: ["Set a monthly limit for a category. You'll see a warning at 80% and an alert when you reach 100%.", "为分类设置每月上限。达到 80% 时会提醒你，达到 100% 时会发出警告。", "為分類設定每月上限。達到 80% 時會提醒你，達到 100% 時會發出警告。"],
+    totalSpent: ["Spent this month", "本月已支出", "本月已支出"],
+    totalLimit: ["Total budget", "预算总额", "預算總額"],
+    left: ["{{amount}} left", "剩余 {{amount}}", "剩餘 {{amount}}"],
+    over: ["{{amount}} over", "超出 {{amount}}", "超出 {{amount}}"],
+    created: ["Budget created", "预算已创建", "預算已建立"],
+    updated: ["Budget updated", "预算已更新", "預算已更新"],
+    deleted: ["Budget deleted", "预算已删除", "預算已刪除"],
+    deleteFailed: ["Could not delete budget", "无法删除预算", "無法刪除預算"],
+    deleteTitle: ["Delete budget", "删除预算", "刪除預算"],
+    deleteConfirm: ["Delete the budget for {{category}}?", "确定要删除「{{category}}」的预算吗？", "確定要刪除「{{category}}」的預算嗎？"],
+    editAria: ["Edit budget for {{category}}", "编辑「{{category}}」的预算", "編輯「{{category}}」的預算"],
+    deleteAria: ["Delete budget for {{category}}", "删除「{{category}}」的预算", "刪除「{{category}}」的預算"],
+    progressAria: ["{{category}}: {{percent}}% of budget used", "{{category}}：已使用预算的 {{percent}}%", "{{category}}：已使用預算的 {{percent}}%"],
+  },
+  budgetState: {
+    ok: ["On track", "正常", "正常"],
+    warning: ["Near limit", "接近上限", "接近上限"],
+    exceeded: ["Over budget", "已超支", "已超支"],
+  },
+  budgetAlert: {
+    warningTitle_one: ["{{count}} budget is at 80% or more", "{{count}} 项预算已使用 80% 以上", "{{count}} 項預算已使用 80% 以上"],
+    warningTitle_other: ["{{count}} budgets are at 80% or more", "{{count}} 项预算已使用 80% 以上", "{{count}} 項預算已使用 80% 以上"],
+    exceededTitle_one: ["{{count}} budget is over its limit", "{{count}} 项预算已超支", "{{count}} 項預算已超支"],
+    exceededTitle_other: ["{{count}} budgets are over their limit", "{{count}} 项预算已超支", "{{count}} 項預算已超支"],
+    viewBudgets: ["View budgets", "查看预算", "查看預算"],
+  },
+  budgetForm: {
+    createTitle: ["Add budget", "添加预算", "新增預算"],
+    editTitle: ["Edit budget", "编辑预算", "編輯預算"],
+    description: ["Limit how much you spend in one expense category each month.", "限制某个支出分类每月的花费。", "限制某個支出分類每月的花費。"],
+    selectCategory: ["Select a category", "选择分类", "選擇分類"],
+    noCategoriesLeft: ["Every expense category already has a budget.", "所有支出分类都已设置预算。", "所有支出分類都已設定預算。"],
+    monthlyLimit: ["Monthly limit", "每月上限", "每月上限"],
+    categoryRequired: ["Choose a category", "请选择分类", "請選擇分類"],
+    amountInvalid: ["Enter an amount greater than 0", "请输入大于 0 的金额", "請輸入大於 0 的金額"],
+    saveFailed: ["Could not save budget", "无法保存预算", "無法儲存預算"],
+  },
+};
+
 const reportsStrings: LocaleTable = {
   title: ["Reports", "统计报表", "統計報表"],
   description: ["Where your money came from and where it went", "钱从哪里来，花到了哪里", "錢從哪裡來，花到了哪裡"],
@@ -664,6 +712,8 @@ const resources = {
       reports: pickLocale(reportsStrings, 0),
 
       // Category name translations
+      // Budgets
+      ...pickLocale(budgetStrings, 0),
       categoryNames: {
         foodanddining: "Food & Dining",
         transportation: "Transportation", 
@@ -1275,6 +1325,8 @@ const resources = {
       reports: pickLocale(reportsStrings, 1),
 
       // Category name translations
+      // Budgets
+      ...pickLocale(budgetStrings, 1),
       categoryNames: {
         foodanddining: "餐饮",
         transportation: "交通", 
@@ -1888,6 +1940,8 @@ const resources = {
       reports: pickLocale(reportsStrings, 2),
 
       // Category name translations
+      // Budgets
+      ...pickLocale(budgetStrings, 2),
       categoryNames: {
         foodanddining: "餐飲",
         transportation: "交通", 
