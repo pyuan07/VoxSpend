@@ -14,16 +14,15 @@ This document provides instructions for agents and developers to test the VoxSpe
 The application is configured to use a Dockerized PostgreSQL database.
 - **Start DB**: `docker-compose up -d db`
 - **Port Mapping**: Host `5434` -> Container `5432`
-- **Credentials** (see `appsettings.Development.json`):
-  - Database: `voxspend`
-  - User: `voxspend`
-  - Password: `voxspend123`
+- **Credentials**: database `voxspend`, user `voxspend`; the password is whatever `POSTGRES_PASSWORD` is set to in your `.env`.
 
 ### Backend Configuration
-Ensure `VoxSpend.WebApi/appsettings.Development.json` has the correct connection string:
-```json
-"DefaultConnection": "Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=voxspend123;Pooling=true;"
+`VoxSpend.WebApi/appsettings.Development.json` points at this database but leaves out the password,
+so secrets never land in git. Store the full connection string once in user-secrets:
+```bash
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=<your POSTGRES_PASSWORD>;Pooling=true;" --project VoxSpend.WebApi
 ```
+(Setting the `PGPASSWORD` environment variable also works.)
 
 ## 2. Running the Application
 
@@ -130,6 +129,6 @@ To reproduce the CI setup locally, run `VITE_API_BASE_URL=http://localhost:5173/
 
 ## 6. Troubleshooting
 
-- **Authentication Failed**: Ensure the Docker container `voxspend-db` is running and the credentials in `.env` match `appsettings.Development.json`.
+- **Authentication Failed**: Ensure the Docker container `voxspend-db` is running and the password in `.env` matches the one in your user-secrets connection string.
 - **Port Conflict**: If port 5434 or 5298 is in use, update `docker-compose.yml` and `appsettings.Development.json` accordingly.
 - **SPA Proxy Error**: If the backend fails with `Microsoft.AspNetCore.SpaProxy` error, ensure you are running the frontend independently via `npm run dev`.

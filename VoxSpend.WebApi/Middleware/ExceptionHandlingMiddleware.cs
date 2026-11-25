@@ -1,6 +1,5 @@
-using System.Net;
 using System.Text.Json;
-using VoxSpend.Core.Exceptions;
+using VoxSpend.WebApi.Infrastructure;
 using VoxSpend.WebApi.Models.Common;
 
 namespace VoxSpend.WebApi.Middleware
@@ -10,6 +9,8 @@ namespace VoxSpend.WebApi.Middleware
     /// </summary>
     public class ExceptionHandlingMiddleware
     {
+        private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
         private readonly RequestDelegate _next;
         private readonly ILogger<ExceptionHandlingMiddleware> _logger;
 
@@ -25,7 +26,11 @@ namespace VoxSpend.WebApi.Middleware
             {
                 await _next(context);
             }
-            catch (Exception ex)
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+            {
+                // The client went away; there is nobody to respond to and nothing to log as an error
+            }
+            catch (Exception ex) when (!context.Response.HasStarted)
             {
                 _logger.LogError(ex, "An unhandled exception occurred");
                 await HandleExceptionAsync(context, ex);
@@ -34,39 +39,14 @@ namespace VoxSpend.WebApi.Middleware
 
         private static async Task HandleExceptionAsync(HttpContext context, Exception exception)
         {
+            var error = ExceptionMapper.Map(exception);
+
+            context.Response.Clear();
+            context.Response.StatusCode = (int)error.StatusCode;
             context.Response.ContentType = "application/json";
 
-            var response = exception switch
-            {
-                EntityNotFoundException ex =>
-                    CreateErrorResponse(HttpStatusCode.NotFound, ex.Message, ex.ErrorCode),
-
-                ValidationException ex =>
-                    CreateErrorResponse(HttpStatusCode.BadRequest, ex.Message, ex.ErrorCode, ex.ValidationErrors),
-
-                UnauthorizedException ex =>
-                    CreateErrorResponse(HttpStatusCode.Unauthorized, ex.Message, ex.ErrorCode),
-
-                DomainException ex =>
-                    CreateErrorResponse(HttpStatusCode.BadRequest, ex.Message, ex.ErrorCode),
-
-                _ => CreateErrorResponse(HttpStatusCode.InternalServerError,
-                    "An unexpected error occurred. Please try again later.", "INTERNAL_SERVER_ERROR")
-            };
-
-            context.Response.StatusCode = (int)response.statusCode;
-            var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-            await context.Response.WriteAsync(JsonSerializer.Serialize(response.apiResponse, jsonOptions), context.RequestAborted);
-        }
-
-        private static (HttpStatusCode statusCode, object apiResponse) CreateErrorResponse(
-            HttpStatusCode statusCode, 
-            string message, 
-            string errorCode = null, 
-            IEnumerable<string> validationErrors = null)
-        {
-            var response = ApiResponse.IsError(message, errorCode, validationErrors);
-            return (statusCode, response);
+            var body = ApiResponse.IsError(error.Message, error.ErrorCode, error.ValidationErrors);
+            await context.Response.WriteAsync(JsonSerializer.Serialize(body, JsonOptions), context.RequestAborted);
         }
     }
 } 

@@ -18,7 +18,7 @@ public class MicrosoftOAuthService : IOAuthService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IUserService _userService;
     private readonly ITokenService _tokenService;
-    private readonly ICacheService _cacheService;
+    private readonly IRefreshTokenService _refreshTokenService;
 
     public OAuthProvider Provider => OAuthProvider.Microsoft;
 
@@ -27,13 +27,13 @@ public class MicrosoftOAuthService : IOAuthService
         IHttpClientFactory httpClientFactory,
         IUserService userService,
         ITokenService tokenService,
-        ICacheService cacheService)
+        IRefreshTokenService refreshTokenService)
     {
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         _tokenService = tokenService ?? throw new ArgumentNullException(nameof(tokenService));
-        _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
+        _refreshTokenService = refreshTokenService ?? throw new ArgumentNullException(nameof(refreshTokenService));
     }
 
     public async Task<string> GetAuthUrlAsync(string redirectUri, string? state = null)
@@ -86,46 +86,8 @@ public class MicrosoftOAuthService : IOAuthService
             var microsoftUserInfo = await GetMicrosoftUserInfoInternalAsync(code, redirectUri);
             var oauthUserInfo = MapMicrosoftUserToOAuthUser(microsoftUserInfo);
 
-            // Find or create user
-            var user = await _userService.GetUserByEmailAsync(oauthUserInfo.Email);
-            var isNewUser = user == null;
-
-            if (user == null)
-            {
-                // Auto-detect currency from Microsoft user's locale or country
-                var defaultCurrency = GetCurrencyFromLocale(oauthUserInfo.Locale) ?? 
-                                    GetCurrencyFromCountry(microsoftUserInfo.Country);
-
-                await _userService.CreateUserAsync(
-                    oauthUserInfo.Email,
-                    oauthUserInfo.Name ?? string.Empty,
-                    CreateRandomPassword(), // Random password - user won't use it
-                    defaultCurrency);
-
-                user = await _userService.GetUserByEmailAsync(oauthUserInfo.Email);
-                if (user == null)
-                {
-                    return new OAuthResult
-                    {
-                        Success = false,
-                        ErrorMessage = "Failed to create user account"
-                    };
-                }
-
-                // Mark user as email verified since Microsoft already verified it
-                user.IsEmailVerified = true;
-                user.ExternalId = oauthUserInfo.Id;
-                user.ExternalProvider = "Microsoft";
-                await _userService.UpdateUser(user);
-            }
-            else if (string.IsNullOrEmpty(user.ExternalId))
-            {
-                // Link existing account with Microsoft
-                user.ExternalId = oauthUserInfo.Id;
-                user.ExternalProvider = "Microsoft";
-                user.IsEmailVerified = true;
-                await _userService.UpdateUser(user);
-            }
+            var (user, isNewUser) = await new OAuthAccountResolver(_userService, _refreshTokenService)
+                .ResolveAsync(oauthUserInfo, "Microsoft", GetCurrencyFromLocale(oauthUserInfo.Locale) ?? GetCurrencyFromCountry(microsoftUserInfo.Country));
 
             // Update last login
             user.LastLogin = DateTimeOffset.UtcNow;
@@ -133,10 +95,7 @@ public class MicrosoftOAuthService : IOAuthService
 
             // Generate tokens
             var token = _tokenService.GenerateJwtToken(user);
-            var refreshToken = _tokenService.GenerateRefreshToken();
-
-            // Store refresh token in cache (24 hours expiry)
-            _cacheService.Set($"refresh_{refreshToken}", user.Id.ToString(), TimeSpan.FromHours(24));
+            var refreshToken = await _refreshTokenService.IssueAsync(user.Id);
 
             return new OAuthResult
             {
@@ -185,12 +144,6 @@ public class MicrosoftOAuthService : IOAuthService
         // Link the Microsoft account
         user.ExternalId = oauthUserInfo.Id;
         user.ExternalProvider = "Microsoft";
-        
-        // If email isn't verified, mark it as verified now
-        if (!user.IsEmailVerified)
-        {
-            user.IsEmailVerified = true;
-        }
 
         await _userService.UpdateUser(user);
         return true;
@@ -256,6 +209,17 @@ public class MicrosoftOAuthService : IOAuthService
                 throw new InvalidOperationException("Microsoft access token is empty");
             }
 
+            // The ID token came straight from Microsoft's token endpoint over TLS, so its claims can be read
+            // without re-validating the signature (OIDC Core 3.1.3.7). tid tells us whether this is a
+            // personal account, the only kind whose email Microsoft has verified.
+            string? tenantId = null, idTokenEmail = null;
+            if (tokenContent.TryGetProperty("id_token", out var idTokenProperty) && idTokenProperty.GetString() is { Length: > 0 } idToken)
+            {
+                var claims = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(idToken).Claims.ToList();
+                tenantId = claims.FirstOrDefault(c => c.Type == "tid")?.Value;
+                idTokenEmail = claims.FirstOrDefault(c => c.Type == "email")?.Value;
+            }
+
             // Step 2: Get user information with the access token using Microsoft Graph API
             var userInfoEndpoint = "https://graph.microsoft.com/v1.0/me";
             
@@ -271,10 +235,13 @@ public class MicrosoftOAuthService : IOAuthService
 
             var userInfo = await userInfoResponse.Content.ReadFromJsonAsync<MicrosoftUserInfo>();
             
-            if (userInfo == null || string.IsNullOrEmpty(userInfo.Mail))
+            if (userInfo == null || string.IsNullOrEmpty(userInfo.Id))
             {
                 throw new InvalidOperationException("Invalid Microsoft user info received");
             }
+
+            userInfo.TenantId = tenantId;
+            userInfo.IdTokenEmail = idTokenEmail;
 
             return userInfo;
         }
@@ -293,20 +260,16 @@ public class MicrosoftOAuthService : IOAuthService
         return new OAuthUserInfo
         {
             Id = microsoftUser.Id,
-            Email = microsoftUser.Mail ?? microsoftUser.UserPrincipalName,
+            Email = microsoftUser.VerifiedEmail ?? microsoftUser.Mail ?? microsoftUser.UserPrincipalName,
             Name = microsoftUser.DisplayName,
             FirstName = microsoftUser.GivenName,
             LastName = microsoftUser.Surname,
             PictureUrl = null, // Microsoft Graph requires additional call for profile photo
             Locale = microsoftUser.PreferredLanguage,
-            EmailVerified = true, // Microsoft always verifies emails
+            // Work/school accounts: mail and UPN are set by the tenant admin and prove nothing
+            EmailVerified = microsoftUser.VerifiedEmail != null,
             Provider = OAuthProvider.Microsoft
         };
-    }
-
-    private static string CreateRandomPassword()
-    {
-        return Guid.NewGuid().ToString() + Guid.NewGuid().ToString();
     }
 
     #endregion
@@ -345,6 +308,26 @@ public class MicrosoftOAuthService : IOAuthService
 /// </summary>
 public class MicrosoftUserInfo
 {
+    /// <summary>Tenant id of personal Microsoft accounts (outlook.com, hotmail.com, live.com).</summary>
+    public const string PersonalAccountsTenantId = "9188040d-6c67-4c5b-b112-36a304b66dad";
+
+    /// <summary>From the ID token's "tid" claim.</summary>
+    [JsonIgnore]
+    public string? TenantId { get; set; }
+
+    /// <summary>From the ID token's "email" claim.</summary>
+    [JsonIgnore]
+    public string? IdTokenEmail { get; set; }
+
+    /// <summary>
+    /// The email, only when Microsoft has verified it: personal accounts. Null for work/school accounts.
+    /// </summary>
+    [JsonIgnore]
+    public string? VerifiedEmail =>
+        string.Equals(TenantId, PersonalAccountsTenantId, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(IdTokenEmail)
+            ? IdTokenEmail
+            : null;
+
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
     

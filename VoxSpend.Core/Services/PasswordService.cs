@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Net;
+using Microsoft.Extensions.Configuration;
 using VoxSpend.Core.Interfaces;
 
 namespace VoxSpend.Core.Services;
@@ -12,17 +14,35 @@ public class PasswordService : IPasswordService
 {
     private readonly IUserService _userService;
     private readonly ICacheService _cacheService;
+    private readonly IEmailSender _emailSender;
+    private readonly IRefreshTokenService _refreshTokenService;
+    private readonly IConfiguration _configuration;
+    private const string RESET_TOKEN_CACHE_PREFIX = "pwreset_";
     private const char SALT_SEPARATOR = ':';
     private const int TOKEN_EXPIRY_MINUTES = 30;
+
+    // PBKDF2-HMAC-SHA512, OWASP 2023 recommended work factor
+    private const string PBKDF2_PREFIX = "PBKDF2";
+    private const int PBKDF2_ITERATIONS = 210_000;
+    private const int PBKDF2_SALT_SIZE = 16;
+    private const int PBKDF2_HASH_SIZE = 64;
 
     // Password requirements
     private const int MIN_PASSWORD_LENGTH = 8;
     private const int MAX_PASSWORD_LENGTH = 128;
 
-    public PasswordService(IUserService userService, ICacheService cacheService)
+    public PasswordService(
+        IUserService userService,
+        ICacheService cacheService,
+        IEmailSender emailSender,
+        IRefreshTokenService refreshTokenService,
+        IConfiguration configuration)
     {
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
+        _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
+        _refreshTokenService = refreshTokenService ?? throw new ArgumentNullException(nameof(refreshTokenService));
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
     }
 
     public async Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
@@ -74,10 +94,17 @@ public class PasswordService : IPasswordService
         var resetToken = GenerateSecureToken();
         
         // Store token in cache with expiration
-        _cacheService.Set(resetToken, email, TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES));
+        await _cacheService.SetAsync(RESET_TOKEN_CACHE_PREFIX + resetToken, user.Email, TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES));
 
-        // TODO: In a real application, send an email with the reset token/link
-        // await _emailService.SendPasswordResetEmailAsync(email, resetToken);
+        var frontendUrl = (_configuration["App:FrontendUrl"] ?? _configuration["FRONTEND_URL"] ?? "http://localhost:5173").TrimEnd('/');
+        var resetLink = $"{frontendUrl}/reset-password?token={WebUtility.UrlEncode(resetToken)}";
+
+        await _emailSender.SendAsync(
+            user.Email,
+            "Reset your VoxSpend password",
+            $"<p>We received a request to reset your VoxSpend password.</p>" +
+            $"<p><a href=\"{resetLink}\">Reset your password</a> (valid for {TOKEN_EXPIRY_MINUTES} minutes).</p>" +
+            "<p>If you didn't ask for this, you can ignore this email.</p>");
 
         return true;
     }
@@ -85,7 +112,13 @@ public class PasswordService : IPasswordService
     public async Task<bool> ResetPasswordAsync(string token, string newPassword)
     {
         // Check if token exists in cache and retrieve associated email
-        if (!_cacheService.TryGetValue(token, out string? email) || string.IsNullOrEmpty(email))
+        if (string.IsNullOrEmpty(token))
+        {
+            return false;
+        }
+
+        var email = await _cacheService.GetAsync<string>(RESET_TOKEN_CACHE_PREFIX + token);
+        if (string.IsNullOrEmpty(email))
         {
             return false; // Token not found or expired
         }
@@ -109,10 +142,23 @@ public class PasswordService : IPasswordService
         string passwordHash = CreatePasswordHash(newPassword);
         user.PasswordHash = passwordHash;
 
+        // Following the emailed link proves mailbox ownership. If the email was never verified, a
+        // provider identity linked to this account may belong to someone else who signed up with this
+        // address first (e.g. a work account with a spoofed mail attribute), so unlink it.
+        if (!user.IsEmailVerified)
+        {
+            user.ExternalId = null;
+            user.ExternalProvider = null;
+            user.IsEmailVerified = true;
+        }
+
         await _userService.UpdateUser(user);
         
         // Remove the token from cache after successful password reset
-        _cacheService.Remove(token);
+        await _cacheService.RemoveAsync(RESET_TOKEN_CACHE_PREFIX + token);
+
+        // Anyone holding an old session is signed out
+        await _refreshTokenService.RevokeAllForUserAsync(user.Id);
         
         return true;
     }
@@ -122,10 +168,12 @@ public class PasswordService : IPasswordService
         if (string.IsNullOrEmpty(password))
             throw new ArgumentException("Password cannot be null or empty");
 
-        using var hmac = new HMACSHA512();
-        string salt = Convert.ToBase64String(hmac.Key);
-        string hash = Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(password)));
-        return $"{salt}{SALT_SEPARATOR}{hash}";
+        var salt = RandomNumberGenerator.GetBytes(PBKDF2_SALT_SIZE);
+        var hash = Pbkdf2(password, salt, PBKDF2_ITERATIONS, PBKDF2_HASH_SIZE);
+
+        // Self-describing format so the work factor can be raised later without breaking stored hashes
+        return string.Join(SALT_SEPARATOR,
+            PBKDF2_PREFIX, PBKDF2_ITERATIONS, Convert.ToBase64String(salt), Convert.ToBase64String(hash));
     }
 
     public bool VerifyPasswordHash(string password, string storedHashWithSalt)
@@ -133,28 +181,51 @@ public class PasswordService : IPasswordService
         if (string.IsNullOrEmpty(password) || string.IsNullOrEmpty(storedHashWithSalt))
             return false;
 
-        // Split the stored value to extract salt and hash
         var parts = storedHashWithSalt.Split(SALT_SEPARATOR);
-        if (parts.Length != 2)
-            return false;
-
-        string storedSalt = parts[0];
-        string storedHash = parts[1];
-
-        byte[] saltBytes;
         try
         {
-            saltBytes = Convert.FromBase64String(storedSalt);
+            // Current format: PBKDF2:<iterations>:<salt>:<hash>
+            if (parts.Length == 4 && parts[0] == PBKDF2_PREFIX)
+            {
+                if (!int.TryParse(parts[1], out var iterations) || iterations <= 0)
+                    return false;
+
+                var expected = Convert.FromBase64String(parts[3]);
+                var actual = Pbkdf2(password, Convert.FromBase64String(parts[2]), iterations, expected.Length);
+                return CryptographicOperations.FixedTimeEquals(actual, expected);
+            }
+
+            // Legacy format: <hmacKey>:<HMACSHA512 hash>. Still accepted so existing users can sign in;
+            // AuthService upgrades it to PBKDF2 on the next successful login (see NeedsRehash).
+            if (parts.Length == 2)
+            {
+                using var hmac = new HMACSHA512(Convert.FromBase64String(parts[0]));
+                var actual = hmac.ComputeHash(Encoding.UTF8.GetBytes(password));
+                return CryptographicOperations.FixedTimeEquals(actual, Convert.FromBase64String(parts[1]));
+            }
         }
-        catch
+        catch (FormatException)
         {
-            return false;
+            // Corrupt base64 in the stored value
         }
 
-        using var hmac = new HMACSHA512(saltBytes);
-        var computedHash = Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(password)));
-        return computedHash == storedHash;
+        return false;
     }
+
+    public bool NeedsRehash(string storedHashWithSalt)
+    {
+        if (string.IsNullOrEmpty(storedHashWithSalt))
+            return true;
+
+        var parts = storedHashWithSalt.Split(SALT_SEPARATOR);
+        return parts.Length != 4
+               || parts[0] != PBKDF2_PREFIX
+               || !int.TryParse(parts[1], out var iterations)
+               || iterations < PBKDF2_ITERATIONS;
+    }
+
+    private static byte[] Pbkdf2(string password, byte[] salt, int iterations, int length) =>
+        Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(password), salt, iterations, HashAlgorithmName.SHA512, length);
 
     public PasswordValidationResult ValidatePassword(string password)
     {
