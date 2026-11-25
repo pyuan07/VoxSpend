@@ -1,29 +1,29 @@
 namespace VoxSpend.Core.Interfaces
 {
     /// <summary>
-    /// Issues, rotates and revokes refresh tokens persisted in the database,
-    /// so sessions survive restarts and work across multiple instances.
+    /// Issues, rotates and revokes refresh tokens persisted in the database.
     /// </summary>
     public interface IRefreshTokenService
     {
         /// <summary>
-        /// Creates and stores a new refresh token for the user and returns the raw token.
+        /// Creates and stores a new refresh token for the user and returns its raw value.
         /// </summary>
         Task<string> IssueAsync(Guid userId);
 
         /// <summary>
-        /// Validates and consumes a refresh token. Returns the owning user id and a replacement token,
-        /// or null when the token is unknown or expired.
+        /// Exchanges a valid refresh token for a new one. The presented token is revoked.
+        /// Presenting an already revoked token revokes all of the user's tokens.
         /// </summary>
-        Task<(Guid UserId, string NewRefreshToken)?> RotateAsync(string refreshToken);
+        /// <exception cref="UnauthorizedAccessException">The token is unknown, expired, or revoked.</exception>
+        Task<(Guid UserId, string RefreshToken)> RotateAsync(string refreshToken);
 
         /// <summary>
-        /// Revokes a single refresh token (logout). Unknown tokens are ignored.
+        /// Revokes a single token (logout). Unknown or already revoked tokens are ignored.
         /// </summary>
         Task RevokeAsync(string refreshToken);
 
         /// <summary>
-        /// Revokes every refresh token for the user (e.g. after a password change).
+        /// Revokes every active refresh token of the user, e.g. after a password change.
         /// </summary>
         Task RevokeAllForUserAsync(Guid userId);
     }

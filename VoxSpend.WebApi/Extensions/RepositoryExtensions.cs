@@ -17,6 +17,7 @@ public static class RepositoryExtensions
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IBudgetRepository, BudgetRepository>();
         services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IRepository<ExchangeRate>, Repository<ExchangeRate>>();
 
         if (configuration.GetValue<bool>("FeatureFlags:EnableRecurringTransactions", false))
