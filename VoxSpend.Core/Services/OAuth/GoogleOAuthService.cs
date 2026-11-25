@@ -18,7 +18,7 @@ public class GoogleOAuthService : IOAuthService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IUserService _userService;
     private readonly ITokenService _tokenService;
-    private readonly ICacheService _cacheService;
+    private readonly IRefreshTokenService _refreshTokenService;
 
     public OAuthProvider Provider => OAuthProvider.Google;
 
@@ -27,13 +27,13 @@ public class GoogleOAuthService : IOAuthService
         IHttpClientFactory httpClientFactory,
         IUserService userService,
         ITokenService tokenService,
-        ICacheService cacheService)
+        IRefreshTokenService refreshTokenService)
     {
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         _httpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         _tokenService = tokenService ?? throw new ArgumentNullException(nameof(tokenService));
-        _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
+        _refreshTokenService = refreshTokenService ?? throw new ArgumentNullException(nameof(refreshTokenService));
     }
 
     public async Task<string> GetAuthUrlAsync(string redirectUri, string? state = null)
@@ -86,45 +86,8 @@ public class GoogleOAuthService : IOAuthService
             var googleUserInfo = await GetGoogleUserInfoInternalAsync(code, redirectUri);
             var oauthUserInfo = MapGoogleUserToOAuthUser(googleUserInfo);
 
-            // Find or create user
-            var user = await _userService.GetUserByEmailAsync(oauthUserInfo.Email);
-            var isNewUser = user == null;
-
-            if (user == null)
-            {
-                // Auto-detect currency from Google user's locale
-                var defaultCurrency = GetCurrencyFromLocale(oauthUserInfo.Locale);
-
-                await _userService.CreateUserAsync(
-                    oauthUserInfo.Email,
-                    oauthUserInfo.Name ?? string.Empty,
-                    CreateRandomPassword(), // Random password - user won't use it
-                    defaultCurrency);
-
-                user = await _userService.GetUserByEmailAsync(oauthUserInfo.Email);
-                if (user == null)
-                {
-                    return new OAuthResult
-                    {
-                        Success = false,
-                        ErrorMessage = "Failed to create user account"
-                    };
-                }
-
-                // Mark user as email verified since Google already verified it
-                user.IsEmailVerified = true;
-                user.ExternalId = oauthUserInfo.Id;
-                user.ExternalProvider = "Google";
-                await _userService.UpdateUser(user);
-            }
-            else if (string.IsNullOrEmpty(user.ExternalId))
-            {
-                // Link existing account with Google
-                user.ExternalId = oauthUserInfo.Id;
-                user.ExternalProvider = "Google";
-                user.IsEmailVerified = true;
-                await _userService.UpdateUser(user);
-            }
+            var (user, isNewUser) = await new OAuthAccountResolver(_userService, _refreshTokenService)
+                .ResolveAsync(oauthUserInfo, "Google", GetCurrencyFromLocale(oauthUserInfo.Locale));
 
             // Update last login
             user.LastLogin = DateTimeOffset.UtcNow;
@@ -132,10 +95,7 @@ public class GoogleOAuthService : IOAuthService
 
             // Generate tokens
             var token = _tokenService.GenerateJwtToken(user);
-            var refreshToken = _tokenService.GenerateRefreshToken();
-
-            // Store refresh token in cache (24 hours expiry)
-            _cacheService.Set($"refresh_{refreshToken}", user.Id.ToString(), TimeSpan.FromHours(24));
+            var refreshToken = await _refreshTokenService.IssueAsync(user.Id);
 
             return new OAuthResult
             {
@@ -184,12 +144,6 @@ public class GoogleOAuthService : IOAuthService
         // Link the Google account
         user.ExternalId = oauthUserInfo.Id;
         user.ExternalProvider = "Google";
-        
-        // If email isn't verified, mark it as verified now
-        if (!user.IsEmailVerified)
-        {
-            user.IsEmailVerified = true;
-        }
 
         await _userService.UpdateUser(user);
         return true;
@@ -270,7 +224,7 @@ public class GoogleOAuthService : IOAuthService
 
             var userInfo = await userInfoResponse.Content.ReadFromJsonAsync<GoogleUserInfo>();
             
-            if (userInfo == null || string.IsNullOrEmpty(userInfo.Email))
+            if (userInfo == null || string.IsNullOrEmpty(userInfo.Id) || string.IsNullOrEmpty(userInfo.Email))
             {
                 throw new InvalidOperationException("Invalid Google user info received");
             }
@@ -298,14 +252,9 @@ public class GoogleOAuthService : IOAuthService
             LastName = googleUser.FamilyName,
             PictureUrl = googleUser.Picture,
             Locale = googleUser.Locale,
-            EmailVerified = true, // Google always verifies emails
+            EmailVerified = googleUser.VerifiedEmail,
             Provider = OAuthProvider.Google
         };
-    }
-
-    private static string CreateRandomPassword()
-    {
-        return Guid.NewGuid().ToString() + Guid.NewGuid().ToString();
     }
 
     #endregion
@@ -465,11 +414,15 @@ public class GoogleOAuthService : IOAuthService
 /// </summary>
 public class GoogleUserInfo
 {
-    [JsonPropertyName("sub")]
+    // The v2 userinfo endpoint returns "id" (the OpenID Connect endpoint would return "sub")
+    [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
     
     [JsonPropertyName("email")]
     public string Email { get; set; } = string.Empty;
+
+    [JsonPropertyName("verified_email")]
+    public bool VerifiedEmail { get; set; }
     
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;

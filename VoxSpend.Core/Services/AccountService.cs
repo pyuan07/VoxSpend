@@ -1,4 +1,3 @@
-using AutoMapper;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
@@ -18,13 +17,17 @@ namespace VoxSpend.Core.Services
         private readonly ITransactionRepository _transactionRepository;
         private readonly ITransferService _transferService;
 
-        public AccountService(IAccountRepository accountRepository, ITransactionRepository transactionRepository, ITransferService transferService, IMapper mapper) 
-            : base(accountRepository, mapper)
+        public AccountService(IAccountRepository accountRepository, ITransactionRepository transactionRepository, ITransferService transferService)
+            : base(accountRepository)
         {
             _accountRepository = accountRepository ?? throw new ArgumentNullException(nameof(accountRepository));
             _transactionRepository = transactionRepository ?? throw new ArgumentNullException(nameof(transactionRepository));
             _transferService = transferService ?? throw new ArgumentNullException(nameof(transferService));
         }
+
+        protected override Account ToEntity(CreateAccountDto createDto) => createDto.ToEntity();
+
+        protected override void ApplyUpdate(UpdateAccountDto updateDto, Account entity) => updateDto.ApplyTo(entity);
 
         protected override bool ValidateUserAccess(Account? entity, Guid userId)
         {
@@ -44,19 +47,19 @@ namespace VoxSpend.Core.Services
         public async Task<IEnumerable<AccountDto>> GetUserAccountsAsync(Guid userId)
         {
             var accounts = await _accountRepository.GetActiveAccountsAsync(userId);
-            return accounts.MapCollectionTo<Account, AccountDto>(_mapper);
+            return accounts.Select(a => a.ToDto()).ToList();
         }
 
         public async Task<IEnumerable<AccountDto>> GetAccountsByTypeAsync(Guid userId, AccountType accountType)
         {
             var accounts = await _accountRepository.GetAccountsByTypeAsync(userId, accountType);
-            return accounts.MapCollectionTo<Account, AccountDto>(_mapper);
+            return accounts.Select(a => a.ToDto()).ToList();
         }
 
         public async Task<AccountDto?> GetDefaultAccountAsync(Guid userId)
         {
             var account = await _accountRepository.GetDefaultAccountAsync(userId);
-            return account?.MapTo<Account, AccountDto>(_mapper);
+            return account?.ToDto();
         }
 
         public async Task<Account> CreateAccountAsync(CreateAccountDto createAccountDto, Guid userId)
@@ -127,7 +130,7 @@ namespace VoxSpend.Core.Services
         public async Task<AccountWithStatsDto?> GetAccountWithStatsAsync(int accountId, Guid userId)
         {
             var account = await _accountRepository.GetAccountWithStatsAsync(userId, accountId);
-            return account?.MapTo<Account, AccountWithStatsDto>(_mapper);
+            return account?.ToDtoWithStats();
         }
 
         public async Task<bool> DeleteAccountAsync(int accountId, int transferToAccountId, Guid userId)

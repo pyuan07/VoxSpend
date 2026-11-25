@@ -275,10 +275,5 @@ namespace VoxSpend.Tests.Unit.Controllers
             Assert.AreEqual(response.Data.Currencies.Length, response.Data.TotalCount);
         }
 
-        [TearDown]
-        public void TearDown()
-        {
-            _controller?.Dispose();
-        }
     }
 }

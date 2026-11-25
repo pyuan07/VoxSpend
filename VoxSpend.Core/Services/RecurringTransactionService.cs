@@ -1,10 +1,10 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Mapping;
 using VoxSpend.Core.Services.RecurringTransactions;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Enums;
@@ -40,7 +40,6 @@ public class RecurringTransactionService : IRecurringTransactionService
     private readonly ITransactionService _transactionService;
     private readonly IAccountService _accountService;
     private readonly ICategoryRepository _categoryRepository;
-    private readonly IMapper _mapper;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<RecurringTransactionService> _logger;
 
@@ -50,7 +49,6 @@ public class RecurringTransactionService : IRecurringTransactionService
         ITransactionService transactionService,
         IAccountService accountService,
         ICategoryRepository categoryRepository,
-        IMapper mapper,
         TimeProvider timeProvider,
         ILogger<RecurringTransactionService> logger)
     {
@@ -59,7 +57,6 @@ public class RecurringTransactionService : IRecurringTransactionService
         _transactionService = transactionService ?? throw new ArgumentNullException(nameof(transactionService));
         _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
         _categoryRepository = categoryRepository ?? throw new ArgumentNullException(nameof(categoryRepository));
-        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
@@ -71,7 +68,7 @@ public class RecurringTransactionService : IRecurringTransactionService
     public async Task<RecurringTransactionDto?> GetRecurringTransactionByIdAsync(long id, Guid userId)
     {
         var rule = await _ruleRepository.GetByIdForUserAsync(id, userId);
-        return rule == null ? null : _mapper.Map<RecurringTransactionDto>(rule);
+        return rule == null ? null : rule.ToDto();
     }
 
     public async Task<PagedResult<RecurringTransactionDto>> GetUserRecurringTransactionsAsync(Guid userId, RecurringTransactionFilterDto filter)
@@ -85,7 +82,7 @@ public class RecurringTransactionService : IRecurringTransactionService
 
         return new PagedResult<RecurringTransactionDto>
         {
-            Items = _mapper.Map<IEnumerable<RecurringTransactionDto>>(rules),
+            Items = rules.Select(x => x.ToDto()).ToList(),
             Pagination = new PaginationMetadata
             {
                 TotalCount = totalCount,
@@ -208,7 +205,7 @@ public class RecurringTransactionService : IRecurringTransactionService
 
         rule.Status = RecurringTransactionStatus.Paused;
         await _ruleRepository.UpdateAsync(rule);
-        return _mapper.Map<RecurringTransactionDto>(rule);
+        return rule.ToDto();
     }
 
     public async Task<RecurringTransactionDto> ResumeRecurringTransactionAsync(long id, Guid userId)
@@ -230,7 +227,7 @@ public class RecurringTransactionService : IRecurringTransactionService
         rule.Status = next == null ? RecurringTransactionStatus.Completed : RecurringTransactionStatus.Active;
 
         await _ruleRepository.UpdateAsync(rule);
-        return _mapper.Map<RecurringTransactionDto>(rule);
+        return rule.ToDto();
     }
 
     #endregion
@@ -240,7 +237,7 @@ public class RecurringTransactionService : IRecurringTransactionService
     public async Task<IEnumerable<RecurringTransactionExecutionDto>> GetPendingExecutionsAsync(Guid userId)
     {
         var executions = await _executionRepository.GetPendingExecutionsAsync(userId);
-        return _mapper.Map<IEnumerable<RecurringTransactionExecutionDto>>(executions);
+        return executions.Select(x => x.ToDto()).ToList();
     }
 
     public async Task<PagedResult<RecurringTransactionExecutionDto>> GetExecutionHistoryAsync(long recurringTransactionId, Guid userId, int pageNumber = 1, int pageSize = 50)
@@ -255,7 +252,7 @@ public class RecurringTransactionService : IRecurringTransactionService
 
         return new PagedResult<RecurringTransactionExecutionDto>
         {
-            Items = _mapper.Map<IEnumerable<RecurringTransactionExecutionDto>>(executions),
+            Items = executions.Select(x => x.ToDto()).ToList(),
             Pagination = new PaginationMetadata
             {
                 TotalCount = totalCount,
@@ -586,14 +583,14 @@ public class RecurringTransactionService : IRecurringTransactionService
     {
         var rule = await _ruleRepository.GetByIdForUserAsync(id, userId)
             ?? throw new EntityNotFoundException($"Recurring transaction with ID {id} not found.");
-        return _mapper.Map<RecurringTransactionDto>(rule);
+        return rule.ToDto();
     }
 
     private async Task<RecurringTransactionExecutionDto> MapExecutionAsync(long executionId, Guid userId)
     {
         var execution = await _executionRepository.GetByIdForUserAsync(executionId, userId)
             ?? throw new EntityNotFoundException($"Execution with ID {executionId} not found.");
-        return _mapper.Map<RecurringTransactionExecutionDto>(execution);
+        return execution.ToDto();
     }
 
     #endregion

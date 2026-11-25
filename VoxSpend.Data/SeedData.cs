@@ -5,7 +5,11 @@ namespace VoxSpend.Data;
 
 public static class SeedData
 {
-    public static async Task SeedDemoDataAsync(AppDbContext context)
+    /// <param name="demoPasswordHash">
+    /// Hash of the demo password, created by the application's password service so the demo user can
+    /// actually sign in (the Data layer cannot reference Core's hashing).
+    /// </param>
+    public static async Task SeedDemoDataAsync(AppDbContext context, string demoPasswordHash)
     {
         // Check if demo data already exists
         if (context.Users.Any(u => u.Email == "demo@voxspend.com"))
@@ -19,7 +23,7 @@ public static class SeedData
             Id = Guid.NewGuid(),
             Email = "demo@voxspend.com",
             Username = "demouser",
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("DemoPassword123!"), // Hash a demo password
+            PasswordHash = demoPasswordHash,
             IsEmailVerified = true,
             CreatedAt = DateTimeOffset.UtcNow.AddDays(-30)
         };
