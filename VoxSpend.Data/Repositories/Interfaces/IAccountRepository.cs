@@ -40,5 +40,17 @@ namespace VoxSpend.Data.Interfaces.Repositories
         /// Update account balance
         /// </summary>
         Task UpdateBalanceAsync(int accountId, decimal newBalance);
+
+        /// <summary>
+        /// Atomically adds <paramref name="delta"/> to the balance (one UPDATE ... SET Balance = Balance + delta),
+        /// so concurrent requests cannot overwrite each other's changes.
+        /// </summary>
+        Task AdjustBalanceAsync(int accountId, decimal delta);
+
+        /// <summary>
+        /// Atomically subtracts <paramref name="amount"/> only if the balance covers it.
+        /// Returns false, changing nothing, when funds are insufficient.
+        /// </summary>
+        Task<bool> TryDebitAsync(int accountId, decimal amount);
     }
 }

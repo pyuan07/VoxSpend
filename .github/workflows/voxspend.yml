@@ -26,6 +26,8 @@ jobs:
     - name: Build
       run: dotnet build VoxSpend.sln --configuration ${{ env.CONFIGURATION }} --no-restore
     - name: Test
+      # The test project references WebApi/Core/Data, so this also verifies they compile.
+      # A failing test stops the workflow before Publish and deploy.
       # AiEval tests call a paid LLM API and are run manually, not in CI.
       run: dotnet test VoxSpend.Tests --configuration ${{ env.CONFIGURATION }} --no-build --filter "Category!=AiEval"
     - name: Publish

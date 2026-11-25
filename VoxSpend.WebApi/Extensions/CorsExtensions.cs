@@ -2,6 +2,12 @@ namespace VoxSpend.WebApi.Extensions;
 
 public static class CorsExtensions
 {
+    private static readonly string[] DefaultProductionOrigins =
+    {
+        "https://voxspend.vercel.app",
+        "https://voxspend-demo.vercel.app"
+    };
+
     public static IServiceCollection AddVoxSpendCors(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -21,26 +27,11 @@ public static class CorsExtensions
                 }
                 else
                 {
-                    var configuredOrigins = new[]
-                    {
-                        configuration["FRONTEND_URL"] ?? "https://voxspend.vercel.app",
-                        "https://voxspend-demo.vercel.app"
-                    };
-
+                    // Explicit allow-list only. Wildcards such as *.vercel.app must never be combined
+                    // with AllowCredentials: any third party can deploy to that domain and send
+                    // credentialed requests (e.g. to the refresh-token endpoint) on a user's behalf.
                     policy
-                        .SetIsOriginAllowed(origin =>
-                        {
-                            if (configuredOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase))
-                                return true;
-
-                            if (Uri.TryCreate(origin, UriKind.Absolute, out var uri))
-                            {
-                                return uri.Host.EndsWith(".vercel.app", StringComparison.OrdinalIgnoreCase)
-                                    || uri.Host.Equals("vercel.app", StringComparison.OrdinalIgnoreCase);
-                            }
-
-                            return false;
-                        })
+                        .WithOrigins(GetProductionOrigins(configuration))
                         .AllowAnyMethod()
                         .AllowAnyHeader()
                         .AllowCredentials();
@@ -49,5 +40,26 @@ public static class CorsExtensions
         });
 
         return services;
+    }
+
+    private static string[] GetProductionOrigins(IConfiguration configuration)
+    {
+        var origins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+        if (origins.Length == 0)
+        {
+            origins = DefaultProductionOrigins;
+        }
+
+        var frontendUrl = configuration["FRONTEND_URL"];
+        if (!string.IsNullOrWhiteSpace(frontendUrl))
+        {
+            origins = origins.Append(frontendUrl).ToArray();
+        }
+
+        return origins
+            .Select(o => o.Trim().TrimEnd('/'))
+            .Where(o => o.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 }
