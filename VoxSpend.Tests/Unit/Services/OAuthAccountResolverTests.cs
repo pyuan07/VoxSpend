@@ -112,7 +112,7 @@ public class OAuthAccountResolverTests
         var (user, _) = await _resolver.ResolveAsync(Info("google-real", "victim@gmail.com", true), "Google", null);
 
         user.Should().BeSameAs(squatted);
-        squatted.PasswordHash.Should().Be(OAuthAccountResolver.DisabledPasswordHash);
+        squatted.PasswordHash.Should().StartWith(OAuthAccountResolver.UnusableHashPrefix);
         squatted.IsEmailVerified.Should().BeTrue();
         _sessions.Verify(s => s.RevokeAllForUserAsync(squatted.Id), Times.Once);
     }
@@ -126,7 +126,7 @@ public class OAuthAccountResolverTests
         isNew.Should().BeTrue();
         user.ExternalId.Should().Be("id-1");
         user.IsEmailVerified.Should().Be(providerVerified);
-        user.PasswordHash.Should().Be(OAuthAccountResolver.DisabledPasswordHash);
+        user.PasswordHash.Should().StartWith(OAuthAccountResolver.UnusableHashPrefix);
     }
 
     [Test]
@@ -141,14 +141,19 @@ public class OAuthAccountResolverTests
     }
 
     [Test]
-    public void DisabledPasswordHash_NeverVerifies()
+    public void UnusablePasswordHash_NeverVerifiesAndIsUniquePerAccount()
     {
         var passwords = new VoxSpend.Core.Services.PasswordService(
             _users.Object, new Mock<ICacheService>().Object, new Mock<IEmailSender>().Object, _sessions.Object,
             new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
 
-        passwords.VerifyPasswordHash("DISABLED", OAuthAccountResolver.DisabledPasswordHash).Should().BeFalse();
-        passwords.VerifyPasswordHash("anything", OAuthAccountResolver.DisabledPasswordHash).Should().BeFalse();
+        var first = OAuthAccountResolver.CreateUnusablePasswordHash();
+        var second = OAuthAccountResolver.CreateUnusablePasswordHash();
+
+        first.Should().NotBe(second);
+        passwords.VerifyPasswordHash(first, first).Should().BeFalse();
+        passwords.VerifyPasswordHash(first.TrimStart('!'), first).Should().BeFalse();
+        passwords.VerifyPasswordHash("anything", first).Should().BeFalse();
     }
 
     [TestCase("9188040d-6c67-4c5b-b112-36a304b66dad", "me@outlook.com", "me@outlook.com")]
