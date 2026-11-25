@@ -13,7 +13,6 @@ initMonitoring();
 if (import.meta.env.DEV) {
   const checkBackendConnection = async () => {
     try {
-      // Try to ping the backend API
       await axios.get("/healthcheck", { timeout: 3000 });
       console.log("Backend connection successful!");
     } catch (error) {

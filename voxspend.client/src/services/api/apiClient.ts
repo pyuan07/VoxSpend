@@ -11,6 +11,9 @@ const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
+    // Required by the cookie-authenticated auth endpoints (refresh, logout) as CSRF protection:
+    // a custom header can't be sent cross-site without passing the API's CORS allow-list.
+    "X-VoxSpend-Client": "web",
   },
   timeout: REQUEST_TIMEOUT,
   withCredentials: true, // Enable credentials for HTTP-only cookies
@@ -68,8 +71,8 @@ apiClient.interceptors.response.use(
 
     // For 201 responses that don't follow ApiResponse pattern, assume success
     if (response.status === 201 && 
-        !apiResponse.hasOwnProperty('Success') && 
-        !apiResponse.hasOwnProperty('success')) {
+        !Object.prototype.hasOwnProperty.call(apiResponse, 'Success') && 
+        !Object.prototype.hasOwnProperty.call(apiResponse, 'success')) {
       return response;
     }
 
@@ -165,7 +168,7 @@ async function handleTokenRefresh(originalRequest: any, errorMessage?: string): 
         authStore.logout();
         return Promise.reject(new Error(errorMessage || "Authentication failed"));
       }
-    } catch (refreshError) {
+    } catch {
       // Refresh failed, logout user
       authStore.logout();
       return Promise.reject(new Error(errorMessage || "Authentication failed"));

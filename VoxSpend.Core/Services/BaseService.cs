@@ -1,4 +1,3 @@
-using AutoMapper;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Interfaces.Repositories;
 
@@ -15,13 +14,21 @@ namespace VoxSpend.Core.Services
         where TEntity : class
     {
         protected readonly IRepository<TEntity> _repository;
-        protected readonly IMapper _mapper;
 
-        protected BaseService(IRepository<TEntity> repository, IMapper mapper)
+        protected BaseService(IRepository<TEntity> repository)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
-            _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         }
+
+        /// <summary>
+        /// Build a new, unsaved entity from the create DTO
+        /// </summary>
+        protected abstract TEntity ToEntity(TCreateDto createDto);
+
+        /// <summary>
+        /// Copy the editable fields from the update DTO onto the existing entity
+        /// </summary>
+        protected abstract void ApplyUpdate(TUpdateDto updateDto, TEntity entity);
 
         /// <summary>
         /// Get entity by ID with user validation
@@ -47,7 +54,7 @@ namespace VoxSpend.Core.Services
         /// </summary>
         protected virtual async Task<TEntity> CreateEntityAsync(TCreateDto createDto, Guid userId)
         {
-            var entity = _mapper.Map<TEntity>(createDto);
+            var entity = ToEntity(createDto);
             SetUserId(entity, userId);
             return await _repository.AddAsync(entity);
         }
@@ -63,7 +70,7 @@ namespace VoxSpend.Core.Services
                 throw new UnauthorizedAccessException("Entity not found or access denied.");
             }
 
-            _mapper.Map(updateDto, existingEntity);
+            ApplyUpdate(updateDto, existingEntity);
             await _repository.UpdateAsync(existingEntity);
             return existingEntity;
         }

@@ -1,10 +1,10 @@
 using System.Text;
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
+using VoxSpend.Core.Models;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Filters;
 using VoxSpend.Data.Interfaces.Repositories;
@@ -17,20 +17,17 @@ public class TransactionService : ITransactionService
     private readonly ICategoryService _categoryService;
     private readonly ITagService _tagService;
     private readonly IAccountBalanceService _balanceService;
-    private readonly IMapper _mapper;
 
     public TransactionService(
         ITransactionRepository transactionRepository,
         ICategoryService categoryService,
         ITagService tagService,
-        IAccountBalanceService balanceService,
-        IMapper mapper)
+        IAccountBalanceService balanceService)
     {
         _transactionRepository = transactionRepository ?? throw new ArgumentNullException(nameof(transactionRepository));
         _categoryService = categoryService ?? throw new ArgumentNullException(nameof(categoryService));
         _tagService = tagService ?? throw new ArgumentNullException(nameof(tagService));
         _balanceService = balanceService ?? throw new ArgumentNullException(nameof(balanceService));
-        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
     public async Task<PagedResult<TransactionDto>> GetTransactionsAsync(TransactionFilterSpecification filter)
@@ -47,7 +44,7 @@ public class TransactionService : ITransactionService
         var totalPages = totalCount > 0 ? (int)Math.Ceiling(totalCount / (double)filter.PageSize) : 0;
 
         var transactionDtos = pagedTransactions
-            .Select(e => e.MapTo<Transaction, TransactionDto>(_mapper))
+            .Select(e => e.ToDto())
             .ToList();
 
         return new PagedResult<TransactionDto>
@@ -76,33 +73,34 @@ public class TransactionService : ITransactionService
 
     public async Task<Transaction> CreateTransactionAsync(CreateTransactionDto createTransactionDto, Guid userId)
     {
-        var category = await _categoryService.GetCategoryByIdAsync(createTransactionDto.CategoryId)
+        // Validate everything the transaction references before writing anything
+        var category = await _categoryService.GetCategoryByIdAsync(createTransactionDto.CategoryId, userId)
             ?? throw new ValidationException($"Category with ID {createTransactionDto.CategoryId} does not exist");
 
-        if (createTransactionDto.TagIds?.Any() == true)
-        {
-            var validTags = await _tagService.GetTagsByIdsAsync(createTransactionDto.TagIds, userId);
-            if (validTags.Count() != createTransactionDto.TagIds.Count)
-                throw new ValidationException("One or more tags are invalid or do not exist");
-        }
+        await EnsureTagsAccessibleAsync(createTransactionDto.TagIds, userId);
 
-        var transactionEntity = createTransactionDto.MapTo<CreateTransactionDto, Transaction>(_mapper);
+        if (createTransactionDto.AccountId > 0)
+            await _balanceService.EnsureAccountAccessibleAsync(createTransactionDto.AccountId, userId);
+
+        var transactionEntity = createTransactionDto.ToEntity();
         transactionEntity.UserId = userId;
         transactionEntity.CategoryId = category.Id;
         transactionEntity.Category = null;
 
-        var createdTransaction = await _transactionRepository.AddAsync(transactionEntity);
-
-        if (createTransactionDto.TagIds?.Any() == true)
-            await _tagService.AssociateTagsWithTransactionAsync(createdTransaction.Id, createTransactionDto.TagIds);
-
-        if (createTransactionDto.AccountId > 0)
+        return await _transactionRepository.ExecuteInTransactionAsync(async () =>
         {
-            var amount = _balanceService.ResolveBalanceAmount(createTransactionDto.OriginalAmount, createdTransaction.Amount);
-            await _balanceService.ApplyTransactionAsync(createTransactionDto.AccountId, amount, createdTransaction.Type, userId);
-        }
+            var createdTransaction = await _transactionRepository.AddAsync(transactionEntity);
 
-        return createdTransaction;
+            if (createTransactionDto.TagIds?.Any() == true)
+                await _tagService.AssociateTagsWithTransactionAsync(createdTransaction.Id, createTransactionDto.TagIds);
+
+            if (createTransactionDto.AccountId > 0)
+            {
+                await _balanceService.ApplyTransactionAsync(createTransactionDto.AccountId, MoneyAmounts.Of(createdTransaction), createdTransaction.Type, userId);
+            }
+
+            return createdTransaction;
+        });
     }
 
     public async Task<IEnumerable<Transaction>> CreateTransactionByBatchAsync(
@@ -115,23 +113,17 @@ public class TransactionService : ITransactionService
         var validationErrors = new List<string>();
         var entities = new List<Transaction>();
 
-        var uniqueCategoryIds = dtoList.Select(dto => dto.CategoryId).Distinct().ToList();
-        var categoryExists = new Dictionary<int, bool>();
-        foreach (var categoryId in uniqueCategoryIds)
-        {
-            var category = await _categoryService.GetCategoryByIdAsync(categoryId);
-            categoryExists[categoryId] = category != null;
-        }
+        var accessibleCategoryIds = (await _categoryService.GetCategoriesAsync(userId)).Select(c => c.Id).ToHashSet();
 
         foreach (var dto in dtoList)
         {
-            if (!categoryExists[dto.CategoryId])
+            if (!accessibleCategoryIds.Contains(dto.CategoryId))
             {
                 validationErrors.Add($"Category with ID {dto.CategoryId} does not exist");
                 continue;
             }
 
-            var entity = dto.MapTo<CreateTransactionDto, Transaction>(_mapper);
+            var entity = dto.ToEntity();
             entity.UserId = userId;
             entity.CategoryId = dto.CategoryId;
             entity.Category = null;
@@ -141,18 +133,29 @@ public class TransactionService : ITransactionService
         if (validationErrors.Any())
             throw new ValidationException($"Validation errors during batch creation: {string.Join(", ", validationErrors)}");
 
-        var saved = (await _transactionRepository.AddRangeAsync(entities)).ToList();
+        var allTagIds = dtoList.Where(d => d.TagIds != null).SelectMany(d => d.TagIds).Distinct().ToList();
+        await EnsureTagsAccessibleAsync(allTagIds, userId);
 
-        for (int i = 0; i < saved.Count; i++)
+        foreach (var accountId in dtoList.Where(d => d.AccountId > 0).Select(d => d.AccountId).Distinct())
+            await _balanceService.EnsureAccountAccessibleAsync(accountId, userId);
+
+        return await _transactionRepository.ExecuteInTransactionAsync(async () =>
         {
-            if (dtoList[i].AccountId > 0)
-            {
-                var amount = _balanceService.ResolveBalanceAmount(dtoList[i].OriginalAmount, saved[i].Amount);
-                await _balanceService.ApplyTransactionAsync(dtoList[i].AccountId, amount, saved[i].Type, userId);
-            }
-        }
+            var saved = (await _transactionRepository.AddRangeAsync(entities)).ToList();
 
-        return saved;
+            for (int i = 0; i < saved.Count; i++)
+            {
+                if (dtoList[i].TagIds?.Any() == true)
+                    await _tagService.AssociateTagsWithTransactionAsync(saved[i].Id, dtoList[i].TagIds);
+
+                if (dtoList[i].AccountId > 0)
+                {
+                    await _balanceService.ApplyTransactionAsync(dtoList[i].AccountId, MoneyAmounts.Of(saved[i]), saved[i].Type, userId);
+                }
+            }
+
+            return (IEnumerable<Transaction>)saved;
+        });
     }
 
     public async Task<Transaction> UpdateTransactionAsync(long id, UpdateTransactionDto updateTransactionDto, Guid userId)
@@ -163,21 +166,29 @@ public class TransactionService : ITransactionService
         if (existingTransaction.UserId != userId)
             throw new UnauthorizedException("You are not authorized to update this Transaction");
 
-        var category = await _categoryService.GetCategoryByIdAsync(updateTransactionDto.CategoryId)
+        // Editing one leg would desync the pair; transfers are deleted (both legs) and recreated instead
+        if (existingTransaction.TransferPairId != null)
+            throw new ValidationException("Transfer transactions cannot be edited. Delete the transfer and create it again.");
+
+        _ = await _categoryService.GetCategoryByIdAsync(updateTransactionDto.CategoryId, userId)
             ?? throw new ValidationException($"Category with ID {updateTransactionDto.CategoryId} does not exist or is not accessible");
 
-        if (updateTransactionDto.TagIds?.Any() == true)
-        {
-            var validTags = await _tagService.GetTagsByIdsAsync(updateTransactionDto.TagIds, userId);
-            if (validTags.Count() != updateTransactionDto.TagIds.Count)
-                throw new ValidationException("One or more tags are invalid or do not exist");
-        }
+        await EnsureTagsAccessibleAsync(updateTransactionDto.TagIds, userId);
+
+        if (updateTransactionDto.AccountId > 0)
+            await _balanceService.EnsureAccountAccessibleAsync(updateTransactionDto.AccountId, userId);
 
         var originalAccountId = existingTransaction.AccountId;
-        var originalAmount = _balanceService.ResolveBalanceAmount(existingTransaction.OriginalAmount, existingTransaction.Amount);
+        var originalAmounts = MoneyAmounts.Of(existingTransaction);
         var originalType = existingTransaction.Type;
 
+        // Persist every field the balance math uses, so a later delete/edit reverses exactly what was applied
         existingTransaction.Amount = updateTransactionDto.Amount;
+        existingTransaction.Currency = updateTransactionDto.Currency;
+        existingTransaction.Type = updateTransactionDto.Type;
+        existingTransaction.OriginalAmount = updateTransactionDto.OriginalAmount;
+        existingTransaction.OriginalCurrency = updateTransactionDto.OriginalCurrency;
+        existingTransaction.ExchangeRate = updateTransactionDto.ExchangeRate;
         existingTransaction.Description = updateTransactionDto.Description;
         existingTransaction.TransactionDate = updateTransactionDto.TransactionDate.ToUniversalTime();
         existingTransaction.CategoryId = updateTransactionDto.CategoryId;
@@ -185,32 +196,26 @@ public class TransactionService : ITransactionService
         existingTransaction.Notes = updateTransactionDto.Notes;
         existingTransaction.UpdatedAt = DateTimeOffset.UtcNow;
 
-        if (updateTransactionDto.TagIds != null)
-        {
-            if (updateTransactionDto.TagIds.Any())
-                await _tagService.AssociateTagsWithTransactionAsync(id, updateTransactionDto.TagIds);
-            else
-                await _tagService.RemoveTagsFromTransactionAsync(id);
-        }
 
-        var newAmount = _balanceService.ResolveBalanceAmount(updateTransactionDto.OriginalAmount, updateTransactionDto.Amount);
+        return await _transactionRepository.ExecuteInTransactionAsync(async () =>
+        {
+            if (updateTransactionDto.TagIds != null)
+            {
+                if (updateTransactionDto.TagIds.Any())
+                    await _tagService.AssociateTagsWithTransactionAsync(id, updateTransactionDto.TagIds);
+                else
+                    await _tagService.RemoveTagsFromTransactionAsync(id);
+            }
 
-        if (originalAccountId > 0 && updateTransactionDto.AccountId > 0)
-        {
-            await _balanceService.ReverseTransactionAsync(originalAccountId, originalAmount, originalType, userId);
-            await _balanceService.ApplyTransactionAsync(updateTransactionDto.AccountId, newAmount, updateTransactionDto.Type, userId);
-        }
-        else if (originalAccountId > 0)
-        {
-            await _balanceService.ReverseTransactionAsync(originalAccountId, originalAmount, originalType, userId);
-        }
-        else if (updateTransactionDto.AccountId > 0)
-        {
-            await _balanceService.ApplyTransactionAsync(updateTransactionDto.AccountId, newAmount, updateTransactionDto.Type, userId);
-        }
+            if (originalAccountId > 0)
+                await _balanceService.ReverseTransactionAsync(originalAccountId, originalAmounts, originalType, userId);
 
-        await _transactionRepository.UpdateAsync(existingTransaction);
-        return existingTransaction;
+            if (updateTransactionDto.AccountId > 0)
+                await _balanceService.ApplyTransactionAsync(updateTransactionDto.AccountId, MoneyAmounts.Of(existingTransaction), updateTransactionDto.Type, userId);
+
+            await _transactionRepository.UpdateAsync(existingTransaction);
+            return existingTransaction;
+        });
     }
 
     public async Task<bool> DeleteTransactionAsync(long id, Guid userId)
@@ -221,14 +226,29 @@ public class TransactionService : ITransactionService
         if (transaction.UserId != userId)
             throw new UnauthorizedException("You are not authorized to delete this Transaction");
 
-        if (transaction.AccountId > 0)
+        // A transfer is two rows; deleting one leg must remove and reverse both
+        var toDelete = new List<Transaction> { transaction };
+        if (transaction.TransferPairId != null)
         {
-            var reversalAmount = _balanceService.ResolveBalanceAmount(transaction.OriginalAmount, transaction.Amount);
-            await _balanceService.ReverseTransactionAsync(transaction.AccountId, reversalAmount, transaction.Type, userId);
+            var pairId = transaction.TransferPairId;
+            var legs = await _transactionRepository.FindAsync(t => t.TransferPairId == pairId && t.UserId == userId);
+            toDelete.AddRange(legs.Where(l => l.Id != transaction.Id));
         }
 
-        await _transactionRepository.DeleteAsync(transaction);
-        return true;
+        return await _transactionRepository.ExecuteInTransactionAsync(async () =>
+        {
+            foreach (var leg in toDelete)
+            {
+                if (leg.AccountId > 0)
+                {
+                    await _balanceService.ReverseTransactionAsync(leg.AccountId, MoneyAmounts.Of(leg), leg.Type, userId);
+                }
+
+                await _transactionRepository.DeleteAsync(leg);
+            }
+
+            return true;
+        });
     }
 
     public async Task<IEnumerable<Transaction>> SearchTransactionsAsync(Guid userId, string searchTerm)
@@ -246,14 +266,15 @@ public class TransactionService : ITransactionService
 
         foreach (var t in transactions)
         {
-            csv.AppendLine($"{t.TransactionDate:yyyy-MM-dd HH:mm:ss}," +
-                           $"\"{t.Description}\"," +
-                           $"{t.Amount}," +
-                           $"{t.Type}," +
-                           $"\"{t.Category?.Name ?? "Uncategorized"}\"," +
-                           $"{t.Currency}," +
-                           $"\"{t.Notes ?? ""}\"," +
-                           $"{t.IsVoiceGenerated}");
+            csv.AppendLine(string.Join(",",
+                $"{t.TransactionDate:yyyy-MM-dd HH:mm:ss}",
+                CsvField(t.Description),
+                t.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                t.Type.ToString(),
+                CsvField(t.Category?.Name ?? "Uncategorized"),
+                t.Currency.ToString(),
+                CsvField(t.Notes ?? ""),
+                t.IsVoiceGenerated.ToString()));
         }
 
         return csv.ToString();
@@ -261,4 +282,28 @@ public class TransactionService : ITransactionService
 
     public async Task<byte[]> ExportTransactionsToExcelAsync(TransactionFilterSpecification filter)
         => Encoding.UTF8.GetBytes(await ExportTransactionsToCsvAsync(filter));
+
+    /// <summary>
+    /// Quotes a user-supplied CSV field: doubles embedded quotes, and prefixes values that a spreadsheet
+    /// would execute as a formula (=, +, -, @, tab, CR) with an apostrophe (CSV/formula injection).
+    /// </summary>
+    internal static string CsvField(string? value)
+    {
+        var text = value ?? string.Empty;
+        if (text.Length > 0 && "=+-@\t\r".Contains(text[0]))
+            text = "'" + text;
+
+        return $"\"{text.Replace("\"", "\"\"")}\"";
+    }
+
+    private async Task EnsureTagsAccessibleAsync(List<int>? tagIds, Guid userId)
+    {
+        if (tagIds == null || !tagIds.Any())
+            return;
+
+        var distinct = tagIds.Distinct().ToList();
+        var validTags = await _tagService.GetTagsByIdsAsync(distinct, userId);
+        if (validTags.Count() != distinct.Count)
+            throw new ValidationException("One or more tags are invalid or do not exist");
+    }
 }
