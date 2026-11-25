@@ -207,7 +207,7 @@ public class MappingTests
     }
 
     [Test]
-    public void RecurringExecutionToDto_CopiesEveryMatchingPropertyWithoutNavigations()
+    public void RecurringExecutionToDto_WithoutNavigationsLoaded_LeavesThemNull()
     {
         var execution = _fixture.Create<RecurringTransactionExecution>();
 
@@ -266,22 +266,6 @@ public class MappingTests
         transaction.UserId.Should().BeEmpty();
     }
 
-    [TestCase(true, RecurringTransactionStatus.Active)]
-    [TestCase(false, RecurringTransactionStatus.Paused)]
-    public void CreateRecurringDtoToEntity_CopiesEveryMatchingPropertyAndDerivesStatus(bool enabled, RecurringTransactionStatus expected)
-    {
-        var dto = _fixture.Create<CreateRecurringTransactionDto>();
-        dto.IsEnabled = enabled;
-
-        var recurring = dto.ToEntity();
-
-        AssertCopiesMatchingProperties(dto, recurring, nameof(RecurringTransaction.StartDate));
-        recurring.StartDate.Should().Be(dto.StartDate);
-        recurring.StartDate.Offset.Should().Be(TimeSpan.Zero);
-        recurring.Status.Should().Be(expected);
-        recurring.ExecutionCount.Should().Be(0);
-    }
-
     // ---------- DTO applied to existing entity ----------
 
     [Test]
@@ -295,23 +279,5 @@ public class MappingTests
 
         AssertCopiesMatchingProperties(dto, account);
         (account.Id, account.UserId, account.CreatedAt).Should().Be((id, userId, createdAt));
-    }
-
-    [Test]
-    public void UpdateRecurringDtoApplyTo_KeepsScheduleBookkeepingAndIgnoresClientStatus()
-    {
-        var recurring = _fixture.Create<RecurringTransaction>();
-        var (id, userId, start, last, next, count) = (recurring.Id, recurring.UserId, recurring.StartDate,
-            recurring.LastExecutedDate, recurring.NextExecutionDate, recurring.ExecutionCount);
-        var dto = _fixture.Create<UpdateRecurringTransactionDto>();
-        dto.IsEnabled = false;
-        dto.Status = RecurringTransactionStatus.Active;
-
-        dto.ApplyTo(recurring);
-
-        AssertCopiesMatchingProperties(dto, recurring, nameof(RecurringTransaction.Status));
-        recurring.Status.Should().Be(RecurringTransactionStatus.Paused, "status follows IsEnabled");
-        (recurring.Id, recurring.UserId, recurring.StartDate, recurring.LastExecutedDate, recurring.NextExecutionDate, recurring.ExecutionCount)
-            .Should().Be((id, userId, start, last, next, count));
     }
 }

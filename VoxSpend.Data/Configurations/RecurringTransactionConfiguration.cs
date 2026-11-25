@@ -50,6 +50,11 @@ public class RecurringTransactionConfiguration : IEntityTypeConfiguration<Recurr
         builder.Property(rt => rt.StartDate)
             .IsRequired();
 
+        builder.Property(rt => rt.TimeZoneId)
+            .IsRequired()
+            .HasMaxLength(64)
+            .HasDefaultValue("UTC");
+
         builder.Property(rt => rt.RequiresApproval)
             .IsRequired()
             .HasDefaultValue(true);
