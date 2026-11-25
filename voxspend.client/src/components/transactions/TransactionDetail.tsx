@@ -97,7 +97,7 @@ const TransactionDetail = ({
 
   const isExpense = transaction.type === 0 || transaction.amount < 0;
   const isTransfer = transaction.type === TransactionType.TransferOut || transaction.type === TransactionType.TransferIn; // TransferOut or TransferIn
-  const bgColor = isExpense ? "bg-red-50 dark:bg-red-950/20" : "bg-green-50 dark:bg-green-950/20";
+  const bgColor = isExpense ? "bg-destructive/10" : "bg-success/10";
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -140,7 +140,7 @@ const TransactionDetail = ({
                   
                   const isExpense = transaction.type === 0 || transaction.amount < 0;
                   const amountPrefix = isExpense ? "-" : "+";
-                  const amountColor = isExpense ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400";
+                  const amountColor = isExpense ? "text-expense" : "text-income";
                   
                   return (
                     <>

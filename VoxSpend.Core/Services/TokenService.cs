@@ -3,7 +3,6 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.Text;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Entities;
 
@@ -24,7 +23,7 @@ public class TokenService : ITokenService
     public string GenerateJwtToken(User user)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
-        var key = Encoding.UTF8.GetBytes(_configuration["JwtSettings:Secret"]!);
+        var key = JwtSigningKey.FromConfiguration(_configuration);
         
         // Get configurable expiry time
         var expiryMinutes = _configuration.GetValue<int>("JwtSettings:AccessTokenExpirationMinutes", 10);
@@ -40,7 +39,7 @@ public class TokenService : ITokenService
         {
             Subject = new ClaimsIdentity(claims),
             Expires = DateTime.UtcNow.AddMinutes(expiryMinutes),
-            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature),
+            SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature),
             Issuer = _configuration["JwtSettings:Issuer"],
             Audience = _configuration["JwtSettings:Audience"]
         };
@@ -59,12 +58,12 @@ public class TokenService : ITokenService
         try
         {
             var tokenHandler = new JwtSecurityTokenHandler();
-            var key = Encoding.UTF8.GetBytes(_configuration["JwtSettings:Secret"]!);
+            var key = JwtSigningKey.FromConfiguration(_configuration);
 
             var parameters = new TokenValidationParameters
             {
                 ValidateIssuerSigningKey = true,
-                IssuerSigningKey = new SymmetricSecurityKey(key),
+                IssuerSigningKey = key,
                 ValidateIssuer = true,
                 ValidIssuer = _configuration["JwtSettings:Issuer"],
                 ValidateAudience = true,

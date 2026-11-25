@@ -12,6 +12,7 @@ import { useTagStore } from '../../stores/tagStore';
 import { Tag, CreateTagRequest, UpdateTagRequest } from '../../types';
 import { useToast } from '../../hooks/use-toast';
 import MainLayout from '../../components/layout/MainLayout';
+import { PageHeader } from "@/components/ui/page-header";
 import { asApiError } from "@/lib/utils";
 
 const TagManagementPage: React.FC = () => {
@@ -287,13 +288,10 @@ const TagManagementPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold text-foreground mb-2">{t('tagManagement', 'Tag Management')}</h1>
-          <p className="text-muted-foreground">
-            {t('createAndManageTags', 'Create and manage tags to organize your transactions')}
-          </p>
-        </div>
+        <PageHeader
+          title={t('tagManagement', 'Tag Management')}
+          description={t('createAndManageTags', 'Create and manage tags to organize your transactions')}
+        />
 
         {/* Actions Bar */}
         <div className="flex flex-col sm:flex-row gap-4 mb-6">

@@ -100,7 +100,7 @@ export const RecurringTransactionFilters: React.FC<RecurringTransactionFiltersPr
     <div className={`space-y-4 ${className}`}>
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <Filter className="w-4 h-4 text-gray-500" />
+          <Filter className="w-4 h-4 text-muted-foreground" />
           <Label className="text-sm font-medium">
             {t('filter')}
           </Label>
@@ -110,7 +110,7 @@ export const RecurringTransactionFilters: React.FC<RecurringTransactionFiltersPr
             variant="ghost"
             size="sm"
             onClick={handleClearFilters}
-            className="flex items-center space-x-1 text-gray-500 hover:text-gray-700"
+            className="flex items-center space-x-1 text-muted-foreground hover:text-foreground"
           >
             <X className="w-4 h-4" />
             <span>{t('clearFilters')}</span>
@@ -269,16 +269,16 @@ export const RecurringTransactionFilters: React.FC<RecurringTransactionFiltersPr
       {/* Active Filters Summary */}
       {hasActiveFilters && (
         <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t">
-          <span className="text-sm text-gray-500 mr-2">
+          <span className="text-sm text-muted-foreground mr-2">
             {t('activeFilters')}:
           </span>
           
           {filter.status !== undefined && (
-            <div className="flex items-center space-x-1 px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs">
+            <div className="flex items-center space-x-1 px-2 py-1 bg-primary/15 text-primary rounded-full text-xs">
               <span>{t('statusFilter')}: {getStatusOptions().find(o => o.value === filter.status?.toString())?.label}</span>
               <button
                 onClick={() => handleFilterChange('status', undefined)}
-                className="hover:bg-blue-200 rounded-full p-0.5"
+                className="hover:bg-primary/20 rounded-full p-0.5"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -286,11 +286,11 @@ export const RecurringTransactionFilters: React.FC<RecurringTransactionFiltersPr
           )}
 
           {filter.type !== undefined && (
-            <div className="flex items-center space-x-1 px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs">
+            <div className="flex items-center space-x-1 px-2 py-1 bg-success/15 text-success rounded-full text-xs">
               <span>{t('type')}: {getTypeOptions().find(o => o.value === filter.type?.toString())?.label}</span>
               <button
                 onClick={() => handleFilterChange('type', undefined)}
-                className="hover:bg-green-200 rounded-full p-0.5"
+                className="hover:bg-success/20 rounded-full p-0.5"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -298,11 +298,11 @@ export const RecurringTransactionFilters: React.FC<RecurringTransactionFiltersPr
           )}
 
           {filter.pattern !== undefined && (
-            <div className="flex items-center space-x-1 px-2 py-1 bg-purple-100 text-purple-800 rounded-full text-xs">
+            <div className="flex items-center space-x-1 px-2 py-1 bg-accent text-accent-foreground rounded-full text-xs">
               <span>{t('recurrencePattern')}: {getPatternOptions().find(o => o.value === filter.pattern?.toString())?.label}</span>
               <button
                 onClick={() => handleFilterChange('pattern', undefined)}
-                className="hover:bg-purple-200 rounded-full p-0.5"
+                className="hover:bg-accent/70 rounded-full p-0.5"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -310,11 +310,11 @@ export const RecurringTransactionFilters: React.FC<RecurringTransactionFiltersPr
           )}
 
           {filter.searchTerm && (
-            <div className="flex items-center space-x-1 px-2 py-1 bg-gray-100 text-gray-800 rounded-full text-xs">
+            <div className="flex items-center space-x-1 px-2 py-1 bg-muted text-foreground rounded-full text-xs">
               <span>"{filter.searchTerm}"</span>
               <button
                 onClick={() => handleFilterChange('searchTerm', '')}
-                className="hover:bg-gray-200 rounded-full p-0.5"
+                className="hover:bg-secondary rounded-full p-0.5"
               >
                 <X className="w-3 h-3" />
               </button>

@@ -1,27 +1,25 @@
-import { useState, useEffect, useCallback } from "react";
-import {
-  CreateTransactionRequest,
-  CurrencyCodeType,
-  CurrencyCode
-} from "../../../types";
-import { useVoiceStore } from "../../../stores/voiceStore";
-import { useUserStore } from "../../../stores/userStore";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { CheckIcon, XIcon, MicIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-
-// Import sub-components
-import TransactionForm from "./TransactionForm";
-import PendingTransactionsList from "./PendingTransactionsList";
-import VoiceRecorder from "./VoiceRecorder";
-import TransactionFooter, { CurrencyTotal } from "./TransactionFooter";
-import { useToast } from "@/hooks/use-toast";
+import { Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
+import { CreateTransactionRequest, CurrencyCode, CurrencyCodeType, TransactionType } from "@/types";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { formatCurrency } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
+import { useVoiceStore } from "@/stores/voiceStore";
+import { useUserStore } from "@/stores/userStore";
+import { useCategoryStore } from "@/stores/categoryStore";
+import { useAccountStore } from "@/stores/accountStore";
+import QuickEntry from "./QuickEntry";
+import DraftCard from "./DraftCard";
+import { TransactionDraft, blankDraft, fromExtracted, isValidDraft, needsReview, toRequest } from "./drafts";
 
 interface TransactionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (_transactions: CreateTransactionRequest | CreateTransactionRequest[]) => void;
+  /** Should throw if saving fails, so the drafts stay open for another try. */
+  onSubmit: (_transactions: CreateTransactionRequest | CreateTransactionRequest[]) => Promise<void> | void;
   isSubmitting: boolean;
   submitError?: string;
   title?: string;
@@ -29,25 +27,13 @@ interface TransactionModalProps {
   pendingTransactions?: CreateTransactionRequest[];
 }
 
-// Define types for modal state to improve type safety
-interface ModalState {
-  formSuccess: boolean;
-  expandedTransactionIndex: number | null;
-  isEditingPendingTx: number | null;
-  showNewTransactionForm: boolean;
-  localSubmitting: boolean;
-  voiceModeActive: boolean;
-}
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
-const initialModalState: ModalState = {
-  formSuccess: false,
-  expandedTransactionIndex: null,
-  isEditingPendingTx: null,
-  showNewTransactionForm: false,
-  localSubmitting: false,
-  voiceModeActive: false
-};
-
+/**
+ * Add one or many transactions: say or type a note, the AI turns it into editable cards,
+ * fix anything that looks wrong, then save them all at once.
+ * Phones get a bottom sheet with the input near the thumb; desktops get a centred dialog with keyboard shortcuts.
+ */
 const TransactionModal = ({
   isOpen,
   onClose,
@@ -55,333 +41,223 @@ const TransactionModal = ({
   isSubmitting,
   submitError,
   title,
-  defaultCurrency = "USD" as CurrencyCode,
+  defaultCurrency = CurrencyCode.USD,
   pendingTransactions = [],
 }: TransactionModalProps) => {
   const { t } = useTranslation();
-  const { profile, fetchProfile } = useUserStore();
-  const { 
-    isRecording, 
-    isProcessing, 
-    error: voiceError,
-    resetState
-  } = useVoiceStore();
   const { toast } = useToast();
+  const { profile, fetchProfile } = useUserStore();
+  const { categories, fetchCategories } = useCategoryStore();
+  const { accounts, fetchAccounts } = useAccountStore();
+  const { error: voiceError, resetState: resetVoice, clearError: clearVoiceError } = useVoiceStore();
 
-  // Use user's preferred currency from profile if available
-  const effectiveCurrency = profile?.defaultCurrency as CurrencyCodeType || defaultCurrency;
+  const [drafts, setDrafts] = useState<TransactionDraft[]>([]);
+  const [showErrors, setShowErrors] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const entryRef = useRef<HTMLTextAreaElement>(null);
 
-  // State management
-  const [modalState, setModalState] = useState<ModalState>(initialModalState);
-  const [localPendingTransactions, setLocalPendingTransactions] = useState<CreateTransactionRequest[]>(pendingTransactions);
+  const currency = (profile?.defaultCurrency as CurrencyCodeType) || defaultCurrency;
+  const activeAccounts = useMemo(() => accounts.filter((a) => a.isActive), [accounts]);
+  const isBusy = saving || isSubmitting;
 
-  // Destructure for readability
-  const {
-    formSuccess,
-    expandedTransactionIndex,
-    isEditingPendingTx,
-    showNewTransactionForm,
-    localSubmitting,
-    voiceModeActive
-  } = modalState;
-
-  // Helper function to update a specific field in the modal state
-  const updateModalState = useCallback((field: keyof ModalState, value: unknown) => {
-    setModalState(prev => ({ ...prev, [field]: value }));
-  }, []);
-  
-  // Reset state when modal closes
   useEffect(() => {
-    if (!isOpen) {
-      resetState();
-      setLocalPendingTransactions([]);
-      setModalState(initialModalState);
-    }
-  }, [isOpen, resetState]);
+    if (!isOpen) return;
+    setDrafts(fromExtracted(pendingTransactions));
+    if (!profile) fetchProfile().catch(() => undefined);
+    if (categories.length === 0) fetchCategories();
+    if (accounts.length === 0) fetchAccounts();
+    // Only when the modal opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
-  // Handle voice-related errors
   useEffect(() => {
-    if (voiceError) {
-      toast({
-        variant: "destructive",
-        title: t('voiceInputError'),
-        description: voiceError,
-      });
-    }
-  }, [voiceError, toast, t]);
+    if (isOpen) return;
+    resetVoice();
+    setDrafts([]);
+    setShowErrors(false);
+  }, [isOpen, resetVoice]);
 
-  // Fetch user profile if needed
   useEffect(() => {
-    if (isOpen && !profile) {
-      fetchProfile().catch(error => {
-        console.error("Error fetching user profile:", error);
-        toast({
-          variant: "destructive",
-          title: t('error'),
-          description: t('failedToFetchProfile'),
-        });
-      });
-    }
-  }, [isOpen, profile, fetchProfile, toast, t]);
+    if (!voiceError) return;
+    toast({ variant: "destructive", title: t("voiceInputError"), description: voiceError });
+    clearVoiceError();
+  }, [voiceError, toast, t, clearVoiceError]);
 
-  // Transaction handling functions
-  const transactionHandlers = {
-    // Submit all pending transactions
-    submitAll: useCallback(async () => {
-      if (localPendingTransactions.length === 0) return;
-      
-      updateModalState('localSubmitting', true);
-      
-      try {
-        // Use batch submission for multiple transactions, otherwise submit single
-        if (localPendingTransactions.length > 1) {
-          await onSubmit(localPendingTransactions);
-        } else {
-          await onSubmit(localPendingTransactions[0]);
-        }
-        
-        toast({
-          variant: "success",
-          title: t('success'),
-          description: t('transactionsSubmittedSuccessfully'),
-        });
-        
-        // Close the form and reset state
-        setLocalPendingTransactions([]);
-        onClose();
-      } catch (error) {
-        toast({
-          variant: "destructive",
-          title: t('error'),
-          description: error instanceof Error ? error.message : t('failedToSubmitTransactions'),
-        });
-      } finally {
-        updateModalState('localSubmitting', false);
+  const addExtracted = useCallback(
+    (transactions: CreateTransactionRequest[]) => {
+      if (transactions.length === 0) {
+        toast({ variant: "destructive", title: t("noTransactionsFound"), description: t("noTransactionsDetected") });
+        return;
       }
-    }, [localPendingTransactions, onSubmit, onClose, updateModalState, toast, t]),
+      setDrafts((current) => [...current, ...fromExtracted(transactions)]);
+    },
+    [toast, t]
+  );
 
-    // Remove transaction at specified index
-    remove: useCallback((index: number) => {
-      setLocalPendingTransactions(prev => prev.filter((_, i) => i !== index));
-      toast({
-        title: t('transactionRemoved'),
-        description: t('transactionRemovedFromList'),
-      });
-    }, [toast, t]),
-    
-    // Toggle expanded state of transaction
-    toggleExpand: useCallback((index: number | null) => {
-      updateModalState('expandedTransactionIndex', 
-        expandedTransactionIndex === index ? null : index
-      );
-    }, [expandedTransactionIndex, updateModalState]),
+  const showError = useCallback(
+    (message: string) => toast({ variant: "destructive", title: t("error"), description: message }),
+    [toast, t]
+  );
 
-    // Edit pending transaction
-    edit: useCallback((index: number, e?: React.MouseEvent) => {
-      if (e) e.stopPropagation();
-      updateModalState('isEditingPendingTx', index);
-      updateModalState('expandedTransactionIndex', null);
-      updateModalState('showNewTransactionForm', true);
-    }, [updateModalState]),
+  const updateDraft = useCallback(
+    (changed: TransactionDraft) => setDrafts((current) => current.map((d) => (d.key === changed.key ? changed : d))),
+    []
+  );
 
-    // Submit transaction from form
-    submitForm: useCallback((newTransaction: CreateTransactionRequest) => {
-      if (isEditingPendingTx !== null) {
-        // Update existing transaction
-        setLocalPendingTransactions(prev => {
-          const updated = [...prev];
-          updated[isEditingPendingTx] = newTransaction;
-          return updated;
-        });
-        updateModalState('isEditingPendingTx', null);
-        toast({
-          variant: "success",
-          title: t('transactionUpdated'),
-          description: t('transactionUpdatedSuccessfully'),
-        });
-      } else {
-        // Add new transaction
-        setLocalPendingTransactions(prev => [...prev, newTransaction]);
-        toast({
-          variant: "success",
-          title: t('transactionAdded'),
-          description: t('newTransactionAddedToList'),
-        });
-      }
-      
-      updateModalState('formSuccess', true);
-      updateModalState('showNewTransactionForm', false);
-      
-      // Hide success message after 2 seconds
-      setTimeout(() => {
-        updateModalState('formSuccess', false);
-      }, 2000);
-    }, [isEditingPendingTx, updateModalState, toast, t]),
+  const removeDraft = useCallback(
+    (key: string) => setDrafts((current) => current.filter((d) => d.key !== key)),
+    []
+  );
 
-    // Add processed voice transactions
-    addFromVoice: useCallback((transactions: CreateTransactionRequest[]) => {
-      if (transactions.length > 0) {
-        // Add to pending transactions
-        setLocalPendingTransactions(prev => [...prev, ...transactions]);
-        
-        toast({
-          variant: "success",
-          title: t('voiceProcessingComplete'),
-          description: `${t('added')} ${transactions.length} ${transactions.length === 1 ? t('transaction') : t('transactions')} ${t('fromVoiceInput')}`,
-        });
-      } else {
-        toast({
-          variant: "destructive",
-          title: t('noTransactionsFound'),
-          description: t('noTransactionsDetected'),
-        });
-      }
-      
-    }, [toast, t, isRecording, isProcessing])
+  const addBlank = () => setDrafts((current) => [...current, blankDraft(categories, activeAccounts, currency)]);
+
+  const requestClose = () => {
+    if (isBusy) return;
+    if (drafts.length > 0 && !window.confirm(t("discardDraftsConfirm"))) return;
+    onClose();
   };
 
-  // UI action handlers
-  const uiHandlers = {
-    // Show new transaction form
-    showNewForm: useCallback(() => {
-      updateModalState('isEditingPendingTx', null);
-      updateModalState('showNewTransactionForm', true);
-    }, [updateModalState]),
-
-    // Cancel form and close modal
-    cancel: useCallback(() => {
-      setLocalPendingTransactions([]);
+  const saveAll = async () => {
+    if (drafts.length === 0 || isBusy) return;
+    if (drafts.some((d) => !isValidDraft(d))) {
+      setShowErrors(true);
+      toast({ variant: "destructive", title: t("fixHighlightedItems") });
+      return;
+    }
+    setSaving(true);
+    try {
+      const requests = drafts.map((d) => toRequest(d, categories));
+      await onSubmit(requests.length === 1 ? requests[0] : requests);
+      toast({ variant: "success", title: t("success"), description: t("transactionsSubmittedSuccessfully") });
+      setDrafts([]);
       onClose();
-    }, [onClose]),
-
-    // Cancel form editing
-    cancelForm: useCallback(() => {
-      updateModalState('isEditingPendingTx', null);
-      updateModalState('showNewTransactionForm', false);
-    }, [updateModalState]),
-
-    // Start voice recording mode (user will click start in the recorder component)
-    startVoiceRecording: useCallback(() => {
-      console.log("Entering voice recording mode...");
-      updateModalState('voiceModeActive', true);
-    }, [updateModalState])
+    } catch (error) {
+      showError(error instanceof Error ? error.message : t("failedToSubmitTransactions"));
+    } finally {
+      setSaving(false);
+    }
   };
 
-  // Calculate currency totals for footer display
-  const currencyTotals: CurrencyTotal[] = localPendingTransactions.reduce((totals, tx) => {
-    const amount = tx.type === 0 ? -tx.amount : tx.amount;
-    const existingTotal = totals.find(total => total.currency === tx.currency);
-    
-    if (existingTotal) {
-      existingTotal.amount += amount;
-    } else {
-      totals.push({
-        currency: tx.currency,
-        amount: amount
-      });
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      void saveAll();
     }
-    
-    return totals;
-  }, [] as CurrencyTotal[]);
+  };
 
-  // Show voice recorder when either recording/processing is active OR when voice mode is explicitly active
-  const showVoiceRecorder = isRecording || isProcessing || voiceModeActive;
+  const totals = useMemo(() => {
+    const byCurrency = new Map<CurrencyCodeType, number>();
+    for (const d of drafts) {
+      const signed = d.type === TransactionType.Income ? d.amount : -d.amount;
+      byCurrency.set(d.currency, (byCurrency.get(d.currency) ?? 0) + signed);
+    }
+    return [...byCurrency.entries()];
+  }, [drafts]);
+
+  const reviewCount = drafts.filter(needsReview).length;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[550px] w-[95vw] max-w-[95vw] sm:max-w-[550px] modal-content overflow-hidden p-0 flex flex-col m-2 sm:m-auto rounded-2xl sm:rounded-lg border border-border shadow-2xl bg-card">
-        <div className="sticky top-0 z-10 bg-card pt-3 sm:pt-4 px-4 sm:px-6 pb-2 border-b border-border rounded-t-2xl sm:rounded-t-lg">
-          <DialogHeader>
-            <DialogTitle className="text-lg sm:text-xl leading-tight text-foreground">
-              {isEditingPendingTx !== null ? t('editTransaction') : (title || t('addNewTransaction'))}
-            </DialogTitle>
-          </DialogHeader>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && requestClose()}>
+      <DialogContent
+        onKeyDown={onKeyDown}
+        onOpenAutoFocus={(e) => {
+          // Don't pop up the phone keyboard; on desktop, jump straight into the input.
+          e.preventDefault();
+          if (window.matchMedia("(pointer: fine)").matches) entryRef.current?.focus();
+        }}
+        className={cn(
+          "flex flex-col gap-0 overflow-hidden border-border bg-card p-0",
+          // Phone: bottom sheet
+          "bottom-0 left-0 top-auto max-h-[92dvh] w-full max-w-full translate-x-0 translate-y-0 rounded-b-none rounded-t-2xl",
+          "data-[state=open]:slide-in-from-left-0 data-[state=open]:slide-in-from-top-0 data-[state=open]:slide-in-from-bottom-10",
+          "data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0 data-[state=closed]:slide-out-to-bottom-10",
+          // Desktop: centred dialog
+          "sm:bottom-auto sm:left-[50%] sm:top-[50%] sm:max-h-[85dvh] sm:max-w-2xl sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl",
+          "sm:data-[state=open]:slide-in-from-left-1/2 sm:data-[state=open]:slide-in-from-top-[48%] sm:data-[state=open]:slide-in-from-bottom-0"
+        )}
+      >
+        <div className="order-0 mx-auto mt-2 h-1.5 w-10 rounded-full bg-muted sm:hidden" aria-hidden />
+        <DialogHeader className="order-0 space-y-1 px-4 pb-3 pt-3 text-left sm:px-6 sm:pt-5">
+          <DialogTitle className="text-lg text-foreground">{title || t("addNewTransaction")}</DialogTitle>
+          <DialogDescription className="text-sm">{t("addTransactionIntro")}</DialogDescription>
+        </DialogHeader>
+
+        <div className="order-3 border-t border-border px-4 pb-2 pt-3 sm:order-1 sm:border-b sm:border-t-0 sm:px-6 sm:pb-4 sm:pt-0">
+          <QuickEntry ref={entryRef} onExtracted={addExtracted} onError={showError} />
         </div>
 
-        <div className="p-4 sm:p-6 pt-4 overflow-y-auto flex-1 min-h-0 pb-2 bg-card">
-          {/* Success notification */}
-          {formSuccess && (
-            <div className="bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 text-green-600 dark:text-green-200 px-4 py-3 rounded flex items-center mb-4">
-              <CheckIcon className="h-4 w-4 mr-2" />
-              {isEditingPendingTx !== null 
-                ? t('transactionUpdatedSuccessfully')
-                : t('transactionAddedToPendingList')}
-            </div>
-          )}
-          
-          {/* Error notification */}
+        <div className="order-2 min-h-[8rem] flex-1 overflow-y-auto overscroll-contain bg-muted/30 px-4 py-3 sm:px-6 sm:py-4">
           {submitError && (
-            <div className="bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-200 px-4 py-3 rounded flex items-center mb-4">
-              <XIcon className="h-4 w-4 mr-2" />
+            <div className="mb-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {submitError}
             </div>
           )}
 
-          {/* Voice recording UI - Keep in DOM with display property instead of conditional render */}
-          <div style={{ display: showVoiceRecorder ? 'block' : 'none' }}>
-            <VoiceRecorder 
-              onTransactionsExtracted={transactionHandlers.addFromVoice}
-              onCancel={() => {
-                // Exit voice mode
-                updateModalState('voiceModeActive', false);
-              }}
-            />
-          </div>
-
-          {/* Pending Transactions List */}
-          {!showNewTransactionForm && (
-            <PendingTransactionsList
-              transactions={localPendingTransactions}
-              expandedIndex={expandedTransactionIndex}
-              onExpand={transactionHandlers.toggleExpand}
-              onEdit={transactionHandlers.edit}
-              onRemove={transactionHandlers.remove}
-              onAddNew={uiHandlers.showNewForm}
-              showAddNew={true}
-              isRecording={isRecording}
-              isProcessing={isProcessing}
-            />
-          )}
-          
-          {/* Voice Input Button - Only shown when not already recording */}
-          {!showVoiceRecorder && !showNewTransactionForm && (
-            <div className="mb-4">
-              <Button 
-                onClick={uiHandlers.startVoiceRecording}
-                className="bg-blue-600 hover:bg-blue-700 text-white w-full h-12 sm:h-10 text-base sm:text-sm font-medium rounded-lg shadow-sm active:scale-[0.98] transition-transform"
-                size="lg"
-              >
-                <MicIcon className="h-5 w-5 mr-2 sm:h-4 sm:w-4" />
-                <span>{t('startVoiceInput')}</span>
-              </Button>
+          {drafts.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 py-6 text-center">
+              <SparklesIcon className="h-6 w-6 text-primary" />
+              <p className="text-sm font-medium text-foreground">{t("noDraftsTitle")}</p>
+              <p className="max-w-sm text-sm text-muted-foreground">{t("noDraftsExample")}</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {reviewCount > 0 && <p className="text-xs font-medium text-warning">{t("draftsNeedReview", { count: reviewCount })}</p>}
+              {drafts.map((draft) => (
+                <DraftCard
+                  key={draft.key}
+                  draft={draft}
+                  categories={categories}
+                  accounts={activeAccounts}
+                  showErrors={showErrors}
+                  onChange={updateDraft}
+                  onRemove={removeDraft}
+                />
+              ))}
             </div>
           )}
 
-          {/* Transaction Form */}
-          {showNewTransactionForm && (
-            <TransactionForm
-              transaction={isEditingPendingTx !== null ? localPendingTransactions[isEditingPendingTx] : undefined}
-              onSubmitTransaction={transactionHandlers.submitForm}
-              onCancel={uiHandlers.cancelForm}
-              isEditing={isEditingPendingTx !== null}
-              defaultCurrency={effectiveCurrency}
-              isSubmitting={localSubmitting || isSubmitting}
-            />
-          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={addBlank}
+            disabled={activeAccounts.length === 0}
+            className="mt-2 w-full justify-center text-muted-foreground"
+          >
+            <PlusIcon className="mr-1.5 h-4 w-4" />
+            {t("addManually")}
+          </Button>
         </div>
 
-        {/* Footer buttons */}
-        <TransactionFooter
-          pendingTransactionsCount={localPendingTransactions.length}
-          currencyTotals={currencyTotals}
-          onCancel={uiHandlers.cancel}
-          onSubmit={transactionHandlers.submitAll}
-          isSubmitting={localSubmitting || isSubmitting}
-          isEditing={isEditingPendingTx !== null}
-        />
+        <div className="safe-area-bottom order-4 flex items-center gap-3 border-t border-border bg-card px-4 pt-3 sm:px-6 sm:pb-4">
+          <div className="min-w-0 flex-1 text-sm">
+            {totals.length === 0 ? (
+              <span className="text-muted-foreground">{t("noPendingTransactions")}</span>
+            ) : (
+              totals.map(([code, amount]) => (
+                <div key={code} className={cn("truncate font-semibold tabular-nums", amount >= 0 ? "text-income" : "text-expense")}>
+                  {amount >= 0 ? "+" : "−"}
+                  {formatCurrency(Math.abs(amount), code)}
+                </div>
+              ))
+            )}
+          </div>
+          <Button
+            type="button"
+            onClick={saveAll}
+            disabled={drafts.length === 0 || isBusy}
+            className="h-12 shrink-0 px-5 text-base sm:h-10 sm:text-sm"
+          >
+            {isBusy && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
+            {t("saveCount", { count: drafts.length })}
+            <kbd className="ml-2 hidden rounded border border-primary-foreground/30 px-1 text-[10px] font-normal opacity-80 sm:inline">
+              {isMac ? "⌘" : "Ctrl"}↵
+            </kbd>
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );
 };
 
-export default TransactionModal; 
+export default TransactionModal;

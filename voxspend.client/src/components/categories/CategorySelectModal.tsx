@@ -1,3 +1,4 @@
+import { RefreshCw } from "lucide-react";
 import { useState, useEffect } from "react";
 import { renderIcon } from "../../lib/iconRenderer";
 import { 
@@ -14,7 +15,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Category, TransactionType } from "@/types";
 import { useCategoryStore } from "@/stores/categoryStore";
-import { ReloadIcon } from "@radix-ui/react-icons";
 import { useTranslation } from "react-i18next";
 
 interface CategorySelectModalProps {
@@ -153,7 +153,7 @@ const CategorySelectModal = ({
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="bg-card border border-border">
           <div className="flex justify-center items-center py-8">
-            <ReloadIcon className="h-6 w-6 animate-spin mr-2 text-primary" />
+            <RefreshCw className="h-6 w-6 animate-spin mr-2 text-primary" />
             <span className="text-muted-foreground">{t('loadingCategories')}</span>
           </div>
         </DialogContent>
@@ -263,8 +263,8 @@ const CategorySelectModal = ({
                     <span 
                       className={`text-xs ml-auto px-2 py-1 rounded-full ${
                         category.type === 0 
-                          ? "bg-red-100 dark:bg-red-950/20 text-red-700 dark:text-red-300" 
-                          : "bg-green-100 dark:bg-green-950/20 text-green-700 dark:text-green-300"
+                          ? "bg-destructive/15 text-destructive" 
+                          : "bg-success/15 text-success"
                       }`}
                     >
                       {category.type === 0 ? t('expense') : t('income')}

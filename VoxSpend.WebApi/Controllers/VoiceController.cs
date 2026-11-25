@@ -19,6 +19,11 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         public const long MaxAudioUploadBytes = 10 * 1024 * 1024;
 
+        /// <summary>
+        /// Every character of a typed note is sent to the AI model, so cap it to bound cost per request.
+        /// </summary>
+        public const int MaxNoteLength = 2000;
+
         private static readonly string[] AllowedNonAudioContentTypes = { "video/webm", "video/mp4" };
 
         private readonly VoskVoiceService _voskService;
@@ -76,7 +81,7 @@ namespace VoxSpend.WebApi.Controllers
                     : language;
 
                 using var stream = audioFile.OpenReadStream();
-                string transcription;
+                SpeechTranscriptionResult transcription;
 
                 if (string.Equals(provider, "deepgram", StringComparison.OrdinalIgnoreCase))
                 {
@@ -91,8 +96,13 @@ namespace VoxSpend.WebApi.Controllers
                     // Default to Vosk (or configured default)
                     transcription = await _voskService.ConvertSpeechToTextAsync(stream, normalizedLanguage);
                 }
-                
-                return SuccessResponse(transcription);
+
+                if (!transcription.IsSuccess)
+                {
+                    return ErrorResponse(transcription.ErrorMessage ?? "No speech detected in the audio.");
+                }
+
+                return SuccessResponse(transcription.Transcript);
             }
             catch (Exception ex)
             {
@@ -100,10 +110,11 @@ namespace VoxSpend.WebApi.Controllers
             }
         }
 
+        /// <param name="timeZone">The user's IANA time zone (e.g. "Asia/Kuala_Lumpur"), so "yesterday" means the user's yesterday.</param>
         [HttpPost("voice-to-transaction")]
         [RequestSizeLimit(MaxAudioUploadBytes)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxAudioUploadBytes)]
-        public async Task<IActionResult> ExtractTransactionDetails(IFormFile audioFile, [FromQuery] string language = null)
+        public async Task<IActionResult> ExtractTransactionDetails(IFormFile audioFile, [FromQuery] string language = null, [FromQuery] string timeZone = null)
         {
             var validationError = ValidateAudioFile(audioFile);
             if (validationError != null)
@@ -119,13 +130,45 @@ namespace VoxSpend.WebApi.Controllers
 
                 var userId = GetCurrentUserId();
                 using var stream = audioFile.OpenReadStream();
-                var result = await _transactionProcessing.ExtractMultipleTransactionsWithSpeechAsync(stream, userId, normalizedLanguage);
-                if(result == null || !result.Any())
+                var transactions = await _transactionProcessing.ExtractFromSpeechAsync(stream, userId, normalizedLanguage, timeZone);
+                if (transactions.Count == 0)
                 {
                     return ErrorResponse("Failed to extract transaction details. Could not understand the speech.");
                 }
 
-                return SuccessResponse(result);
+                return SuccessResponse(transactions);
+            }
+            catch (Exception ex)
+            {
+                return HandleException(ex, "Error extracting transaction details");
+            }
+        }
+
+        public record TextToTransactionRequest(string Text, string? TimeZone);
+
+        /// <summary>Same as voice-to-transaction, for a typed note.</summary>
+        [HttpPost("text-to-transaction")]
+        public async Task<IActionResult> ExtractTransactionsFromText([FromBody] TextToTransactionRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request?.Text))
+            {
+                return ErrorResponse("Text is empty");
+            }
+
+            if (request.Text.Length > MaxNoteLength)
+            {
+                return ErrorResponse($"Text is too long (max {MaxNoteLength} characters).");
+            }
+
+            try
+            {
+                var transactions = await _transactionProcessing.ExtractFromTextAsync(request.Text, GetCurrentUserId(), request.TimeZone);
+                if (transactions.Count == 0)
+                {
+                    return ErrorResponse("No transaction found in the text.");
+                }
+
+                return SuccessResponse(transactions);
             }
             catch (Exception ex)
             {
