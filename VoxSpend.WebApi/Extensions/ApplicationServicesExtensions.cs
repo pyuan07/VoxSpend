@@ -43,21 +43,22 @@ public static class ApplicationServicesExtensions
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ITagService, TagService>();
         services.AddScoped<IUserService, UserService>();
-        services.AddScoped<TransactionExtractor>();
         services.AddScoped<ITransactionProcessingService, TransactionProcessingService>();
         services.AddScoped<IBudgetService, BudgetService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ICurrencyRateService, CurrencyRateService>();
         services.AddScoped<ITransferService, TransferService>();
 
-        // AI: typed client with retries (429/5xx/timeouts) and bounded timeouts.
+        // AI: AiSettings:DefaultProvider picks the provider; each AiSettings:<Provider> section with an ApiKey can be chosen per request.
+        // Shared named client with retries (429/5xx/timeouts) and bounded timeouts.
         // Reasoning models can take tens of seconds, so the per-attempt timeout is generous.
         var aiAttemptTimeout = TimeSpan.FromSeconds(configuration.GetValue("AiSettings:AttemptTimeoutSeconds", 60));
         var aiTotalTimeout = TimeSpan.FromSeconds(configuration.GetValue("AiSettings:TotalTimeoutSeconds", 150));
-        services.AddHttpClient<IAiService, OpenRouterService>(client =>
+        services.AddHttpClient(AiServiceProvider.HttpClientName, client =>
             {
                 // Timeouts are enforced by the resilience pipeline below
                 client.Timeout = Timeout.InfiniteTimeSpan;
+                client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
             })
             .AddStandardResilienceHandler(options =>
             {
@@ -67,6 +68,7 @@ public static class ApplicationServicesExtensions
                 // Must be at least twice the attempt timeout
                 options.CircuitBreaker.SamplingDuration = aiAttemptTimeout * 2;
             });
+        services.AddSingleton<IAiServiceProvider, AiServiceProvider>();
 
         // Currency rate HttpClient
         services.AddHttpClient<CurrencyRateService>(client =>

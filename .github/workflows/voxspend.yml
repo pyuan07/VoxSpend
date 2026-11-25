@@ -3,12 +3,17 @@ on:
   push:
     branches:
     - master
+  pull_request:
+permissions:
+  contents: read
 env:
   AZURE_WEBAPP_NAME: voxspend
   AZURE_WEBAPP_PACKAGE_PATH: VoxSpend.WebApi/publish
   CONFIGURATION: Release
   DOTNET_CORE_VERSION: 8.0.x
+  NODE_VERSION: 22.x
   WORKING_DIRECTORY: VoxSpend.WebApi
+  FRONTEND_DIRECTORY: voxspend.client
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,13 +24,14 @@ jobs:
       with:
         dotnet-version: ${{ env.DOTNET_CORE_VERSION }}
     - name: Restore
-      run: dotnet restore "${{ env.WORKING_DIRECTORY }}"
+      run: dotnet restore VoxSpend.sln
     - name: Build
-      run: dotnet build "${{ env.WORKING_DIRECTORY }}" --configuration ${{ env.CONFIGURATION }} --no-restore
+      run: dotnet build VoxSpend.sln --configuration ${{ env.CONFIGURATION }} --no-restore
     - name: Test
       # The test project references WebApi/Core/Data, so this also verifies they compile.
       # A failing test stops the workflow before Publish and deploy.
-      run: dotnet test VoxSpend.Tests --configuration ${{ env.CONFIGURATION }}
+      # AiEval tests call a paid LLM API and are run manually, not in CI.
+      run: dotnet test VoxSpend.Tests --configuration ${{ env.CONFIGURATION }} --no-build --filter "Category!=AiEval"
     - name: Publish
       run: dotnet publish "${{ env.WORKING_DIRECTORY }}" --configuration ${{ env.CONFIGURATION }} --no-build --output "${{ env.AZURE_WEBAPP_PACKAGE_PATH }}"
     - name: Publish Artifacts
@@ -33,9 +39,30 @@ jobs:
       with:
         name: webapp
         path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.FRONTEND_DIRECTORY }}
+    steps:
+    - uses: actions/checkout@v4
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: npm
+        cache-dependency-path: ${{ env.FRONTEND_DIRECTORY }}/package-lock.json
+    - name: Install
+      # No dependency needs its install script for lint/build (esbuild ships its binary as an optional package).
+      run: npm ci --ignore-scripts
+    - name: Lint
+      run: npm run lint
+    - name: Build
+      run: npm run build
   deploy:
     runs-on: ubuntu-latest
-    needs: build
+    needs: [build, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     steps:
     - name: Download artifact from build job
       uses: actions/download-artifact@v4
