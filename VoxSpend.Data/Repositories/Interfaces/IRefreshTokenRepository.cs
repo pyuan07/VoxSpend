@@ -29,6 +29,7 @@ namespace VoxSpend.Data.Interfaces.Repositories
 
         /// <summary>
         /// Deletes the user's tokens that expired at or before <paramref name="now"/>.
+        /// Best-effort: returns 0 without throwing if a concurrent request deleted them first.
         /// </summary>
         Task<int> DeleteExpiredForUserAsync(Guid userId, DateTimeOffset now);
     }

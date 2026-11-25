@@ -1,5 +1,7 @@
 using FluentAssertions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using VoxSpend.Core.Interfaces;
@@ -191,6 +193,31 @@ public class RefreshTokenServiceTests : TestBase
         (await FindAsync(raw)).ReplacedByTokenHash.Should().Be(firstReplacement.TokenHash);
     }
 
+    [Test]
+    public async Task DeleteExpiredForUserAsync_WhenAnotherRequestDeletesTheRowsFirst_DoesNotThrowOrLeavePendingDeletes()
+    {
+        var userId = Guid.NewGuid();
+        await _service.IssueAsync(userId);
+        _clock.Advance(TimeSpan.FromDays(8));
+
+        // Another request deletes the same expired rows between our read and our save
+        var interceptor = new DeleteRowsBeforeSaveInterceptor(_databaseName);
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(_databaseName)
+            .AddInterceptors(interceptor)
+            .Options;
+        using var racingContext = new AppDbContext(options, new Mock<IHttpContextAccessor>().Object);
+        var repository = new RefreshTokenRepository(racingContext);
+
+        var deleted = await repository.DeleteExpiredForUserAsync(userId, _clock.GetUtcNow());
+
+        interceptor.Fired.Should().BeTrue();
+        deleted.Should().Be(0);
+        racingContext.ChangeTracker.Entries<RefreshToken>().Should().BeEmpty();
+        var laterSave = () => racingContext.SaveChangesAsync();
+        await laterSave.Should().NotThrowAsync();
+    }
+
     private RefreshTokenService CreateService(AppDbContext dbContext)
     {
         var tokenService = new Mock<ITokenService>();
@@ -232,5 +259,36 @@ public class RefreshTokenServiceTests : TestBase
         public override DateTimeOffset GetUtcNow() => _now;
 
         public void Advance(TimeSpan by) => _now = _now.Add(by);
+    }
+
+    private sealed class DeleteRowsBeforeSaveInterceptor : SaveChangesInterceptor
+    {
+        private readonly string _databaseName;
+
+        public DeleteRowsBeforeSaveInterceptor(string databaseName) => _databaseName = databaseName;
+
+        public bool Fired { get; private set; }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            var pendingDeletes = eventData.Context!.ChangeTracker.Entries<RefreshToken>()
+                .Where(e => e.State == EntityState.Deleted)
+                .Select(e => e.Entity.Id)
+                .ToList();
+
+            if (!Fired && pendingDeletes.Count > 0)
+            {
+                Fired = true;
+                using var otherContext = CreateInMemoryDbContext(_databaseName);
+                otherContext.RefreshTokens.RemoveRange(
+                    otherContext.RefreshTokens.Where(t => pendingDeletes.Contains(t.Id)));
+                await otherContext.SaveChangesAsync(cancellationToken);
+            }
+
+            return result;
+        }
     }
 }
