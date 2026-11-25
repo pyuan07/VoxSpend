@@ -17,6 +17,8 @@ public class SentryEventScrubberTests
         sentryEvent.Request.Headers["Authorization"] = "Bearer jwt-secret";
         sentryEvent.Request.Headers["Cookie"] = "refreshToken=refresh-secret";
         sentryEvent.Request.Headers["X-Refresh-Token"] = "refresh-secret";
+        sentryEvent.Request.Headers["Referer"] = "https://app.example.test/reset-password?token=reset-secret";
+        sentryEvent.Request.Headers["X-Forwarded-For"] = "203.0.113.7";
         sentryEvent.Request.Headers["Content-Type"] = "application/json";
         sentryEvent.User = new SentryUser
         {
@@ -45,7 +47,7 @@ public class SentryEventScrubberTests
     {
         var scrubbed = SentryEventScrubber.ScrubEvent(CreateEventWithSensitiveData());
 
-        scrubbed.Request.Headers.Should().NotContainKeys("Authorization", "Cookie", "X-Refresh-Token");
+        scrubbed.Request.Headers.Should().NotContainKeys("Authorization", "Cookie", "X-Refresh-Token", "Referer", "X-Forwarded-For");
         scrubbed.Request.Headers.Should().ContainKey("Content-Type");
     }
 
@@ -73,10 +75,45 @@ public class SentryEventScrubberTests
 
         var scrubbed = SentryEventScrubber.ScrubBreadcrumb(breadcrumb);
 
-        scrubbed.Message.Should().Be("Request starting HTTP/1.1 GET https://api.example.test/latest?[Filtered] - -");
+        scrubbed.Should().NotBeNull();
+        scrubbed!.Message.Should().Be("Request starting HTTP/1.1 GET https://api.example.test/latest?[Filtered] - -");
         scrubbed.Data!["url"].Should().Be("https://api.example.test/latest?[Filtered]");
         scrubbed.Category.Should().Be("http");
         scrubbed.Level.Should().Be(BreadcrumbLevel.Info);
+    }
+
+    [Test]
+    public void ScrubEvent_KeepsLogTemplate_DropsFormattedValuesAndPropertyTags()
+    {
+        var sentryEvent = new SentryEvent
+        {
+            Message = new SentryMessage
+            {
+                Message = "Transferred {Amount} {Currency} for {Email:l}",
+                Formatted = "Transferred 42.50 USD for someone@example.test"
+            }
+        };
+        sentryEvent.SetTag("Amount", "42.50");
+        sentryEvent.SetTag("Currency", "USD");
+        sentryEvent.SetTag("Email", "someone@example.test");
+        sentryEvent.SetTag("environment-kind", "kept");
+
+        var scrubbed = SentryEventScrubber.ScrubEvent(sentryEvent);
+
+        scrubbed.Message!.Formatted.Should().Be("Transferred {Amount} {Currency} for {Email:l}");
+        scrubbed.Tags.Should().NotContainKeys("Amount", "Currency", "Email");
+        scrubbed.Tags.Should().ContainKey("environment-kind");
+    }
+
+    [Test]
+    public void ScrubBreadcrumb_DropsAppLogBreadcrumbs()
+    {
+        var breadcrumb = new Breadcrumb(
+            "Transferred 42.50 USD from account 1 to account 2",
+            "default",
+            category: "VoxSpend.Core.Services.TransferService");
+
+        SentryEventScrubber.ScrubBreadcrumb(breadcrumb).Should().BeNull();
     }
 
     [TestCase(null, null)]
