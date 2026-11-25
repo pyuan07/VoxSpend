@@ -181,13 +181,29 @@ function MicButton({ isRecording, onStart, onStop }: Readonly<MicButtonProps>) {
   const { t } = useTranslation();
   const pressStartedAt = useRef(0);
   const stopOnRelease = useRef(false);
+  const isStarting = useRef(false);
+  const stopAfterStart = useRef(false);
 
   const start = async () => {
-    if (!(await onStart())) stopOnRelease.current = false;
+    isStarting.current = true;
+    const started = await onStart();
+    isStarting.current = false;
+
+    if (!started) {
+      stopOnRelease.current = false;
+      stopAfterStart.current = false;
+      return;
+    }
+
+    if (stopAfterStart.current) {
+      stopAfterStart.current = false;
+      onStop();
+    }
   };
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     e.preventDefault();
+    if (isStarting.current) return;
     if (isRecording) {
       onStop();
       return;
@@ -195,13 +211,19 @@ function MicButton({ isRecording, onStart, onStop }: Readonly<MicButtonProps>) {
     e.currentTarget.setPointerCapture(e.pointerId);
     pressStartedAt.current = Date.now();
     stopOnRelease.current = true;
+    stopAfterStart.current = false;
     void start();
   };
 
   const onPointerUp = () => {
     if (!stopOnRelease.current) return;
     stopOnRelease.current = false;
-    if (Date.now() - pressStartedAt.current >= HOLD_MS) onStop();
+    if (Date.now() - pressStartedAt.current < HOLD_MS) return;
+    if (isStarting.current) {
+      stopAfterStart.current = true;
+      return;
+    }
+    onStop();
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {

@@ -12,7 +12,7 @@ VoxSpend is a voice-based expense tracking application with a .NET 8 Web API bac
 - **VoxSpend.Core**: Business logic — services, interfaces, DTOs, AI prompts, domain exceptions
 - **VoxSpend.Data**: EF Core data layer — entities, repositories, migrations, `AppDbContext`, `SeedData`
 - **VoxSpend.WebApi**: REST API — controllers, middleware, `Program.cs`. DI registration is split into `Extensions/*Extensions.cs` (`AddVoxSpendDatabase`, `AddVoxSpendRepositories`, `AddVoxSpendApplicationServices`, `AddVoxSpendVoiceServices`, etc.), chained from `Program.cs`
-- **VoxSpend.Tests**: NUnit + Moq + FluentAssertions + AutoFixture + EF Core InMemory. **Not included in `VoxSpend.sln`** — build/test it by project path. Use NUnit attributes (`[Test]`, `[TestCase]`), not xUnit
+- **VoxSpend.Tests**: NUnit + Moq + FluentAssertions + AutoFixture + EF Core InMemory. Part of `VoxSpend.sln`. Use NUnit attributes (`[Test]`, `[TestCase]`), not xUnit
 
 ### Frontend (`voxspend.client/src/`)
 - React 18 + TypeScript + Vite
@@ -51,9 +51,11 @@ dotnet test VoxSpend.Tests                                   # all tests
 dotnet test VoxSpend.Tests --filter "FullyQualifiedName~AuthServiceTests"   # one class
 dotnet test VoxSpend.Tests --filter "Name=MethodName"                      # one test
 ```
+Tests tagged `Category=AiEval` call a paid LLM API; exclude them with `--filter "Category!=AiEval"` unless you mean to run the evaluation suite.
+
 Tests in `VoxSpend.Tests/Integration` run against real PostgreSQL (atomic balance SQL, migrations, FK errors) and are skipped unless `VOXSPEND_TEST_POSTGRES` holds a connection string to a throwaway database: they drop and re-create it.
 
-The CI workflow (`.github/workflows/voxspend.yml`) builds/tests/publishes only `VoxSpend.WebApi` and deploys it to Azure Web App, so it does not run `VoxSpend.Tests`.
+The CI workflow (`.github/workflows/voxspend.yml`) runs on pushes to `master` and on pull requests. It builds `VoxSpend.sln`, runs `VoxSpend.Tests` (excluding `AiEval`), and runs `npm ci --ignore-scripts`, `npm run lint` and `npm run build` in `voxspend.client`. Only a push to `master` deploys `VoxSpend.WebApi` to Azure Web App, and only after both the backend and frontend jobs pass.
 
 For manual end-to-end testing see [TESTING.md](TESTING.md) for detailed instructions on environment setup, running services, and executing test cases (Registration, Login, etc.).
 
@@ -97,7 +99,7 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 ### Authentication Flow
 - JWT access tokens (10-minute expiry) in `Authorization` header
 - Refresh tokens in HTTP-only `Secure` cookie (7-day expiry) scoped to `/api/auth`
-- Refresh tokens are persisted via `IRefreshTokenService` in the `RefreshTokens` table (SHA-256 hash only). Rotation deletes the consumed row; logout and password change/reset revoke sessions. Issue tokens only through this service (AuthService and both OAuth services do)
+- Refresh tokens are persisted via `IRefreshTokenService` / `IRefreshTokenRepository` in the `RefreshTokens` table (lowercase-hex SHA-256 hash only). Every refresh rotates the token (old row revoked, new one issued); presenting a revoked token again revokes all of that user's tokens (reuse detection). Logout revokes the presented token; password change/reset revokes all of the user's tokens. A user's expired rows are deleted whenever they get a new token. Issue tokens only through this service (AuthService and both OAuth services do)
 - Passwords are hashed with PBKDF2-HMAC-SHA512 (`PBKDF2:<iterations>:<salt>:<hash>`). Legacy HMACSHA512 hashes (`salt:hash`) still verify and are upgraded on the next successful login (`IPasswordService.NeedsRehash`)
 - Password-reset tokens are still in `ICacheService` (30 min, key `pwreset_<token>`); emails go through `IEmailSender`: `SendGridEmailSender` when `Email:SendGrid:ApiKey` is set (also requires `Email:FromAddress`, checked at startup), otherwise `LoggingEmailSender` (logs bodies only in Development, sends nothing)
 - `AuthController` extends `BaseAuthController`; every OAuth URL/callback/link endpoint calls `ValidateRedirectUri` (allow-list: `OAuth:AllowedRedirectHosts`)

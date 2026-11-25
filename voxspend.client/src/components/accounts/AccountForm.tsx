@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Account, AccountType, CreateAccountRequest, UpdateAccountRequest } from '../../types';
+import { Account, AccountType, CreateAccountRequest, CurrencyCode, UpdateAccountRequest } from '../../types';
 import { 
   Dialog, 
   DialogContent, 
@@ -18,10 +18,11 @@ import {
   SelectTrigger,
   SelectValue,
   Textarea,
-  CurrencySelect
+  CurrencySelect,
+  useToast
 } from '../ui';
 import accountService from '../../services/api/accountService';
-import { asApiError } from "@/lib/utils";
+import { getErrorMessage } from '@/lib/errors';
 
 const accountFormSchema = z.object({
   name: z.string().min(1, 'Account name is required').max(100, 'Name too long'),
@@ -50,6 +51,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
   onSuccess
 }) => {
   const { t } = useTranslation();
+  const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const isEditing = !!account;
 
@@ -71,7 +73,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
     setValue,
     formState: { errors },
     reset
-  } = useForm<any>({
+  } = useForm<z.input<typeof accountFormSchema>, unknown, AccountFormData>({
     resolver: zodResolver(accountFormSchema),
     defaultValues
   });
@@ -104,7 +106,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
     onClose();
   };
 
-  const onSubmit = async (data: any) => {
+  const onSubmit = async (data: AccountFormData) => {
     setIsLoading(true);
     try {
       let result: Account;
@@ -112,20 +114,24 @@ export const AccountForm: React.FC<AccountFormProps> = ({
       if (isEditing && account) {
         const updateData: UpdateAccountRequest = {
           ...data,
+          currency: data.currency as CurrencyCode,
           isActive: true, // Assume active when updating
         };
         result = await accountService.updateAccount(account.id, updateData);
       } else {
-        const createData: CreateAccountRequest = data;
+        const createData: CreateAccountRequest = { ...data, currency: data.currency as CurrencyCode };
         result = await accountService.createAccount(createData);
       }
 
       onSuccess(result);
       handleClose();
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       console.error('Failed to save account:', error);
-      // Handle error - could show a toast notification
+      toast({
+        title: t('error', 'Error'),
+        description: getErrorMessage(error, t('failedToSaveAccount', 'Failed to save account')),
+        variant: 'destructive',
+      });
     } finally {
       setIsLoading(false);
     }
@@ -197,7 +203,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
             <div className="space-y-2">
               <Label htmlFor="currency">{t('accountCurrency', 'Currency')} *</Label>
               <CurrencySelect
-                value={watch('currency') as any}
+                value={watch('currency') as CurrencyCode}
                 onValueChange={(value) => setValue('currency', value)}
                 showCommonOnly={true}
               />

@@ -40,3 +40,50 @@ public class CategorySummaryDto
     public int TransactionCount { get; set; }
     public decimal Percentage { get; set; }
 }
+
+/// <summary>
+/// Parameters for <see cref="Interfaces.ITransactionAnalyticsService.GetReportAsync"/>.
+/// Dates are calendar days in <see cref="TimeZoneId"/>; both ends are inclusive.
+/// </summary>
+/// <param name="StartDate">First day of the period.</param>
+/// <param name="EndDate">Last day of the period (inclusive).</param>
+/// <param name="AccountId">Only include transactions of this account when set.</param>
+/// <param name="TimeZoneId">IANA or Windows time zone id of the user; UTC when missing or unknown.</param>
+public sealed record ReportQuery(DateOnly StartDate, DateOnly EndDate, int? AccountId = null, string? TimeZoneId = null);
+
+/// <summary>
+/// Income/expense report for a period. All amounts are converted to <see cref="Currency"/>
+/// (the user's default currency). Transfers between accounts are not counted.
+/// </summary>
+public class ReportDto
+{
+    public DateOnly StartDate { get; set; }
+    public DateOnly EndDate { get; set; }
+
+    /// <summary>Time zone the period boundaries and months were computed in.</summary>
+    public string TimeZone { get; set; } = "UTC";
+
+    public string Currency { get; set; } = string.Empty;
+    public decimal TotalIncome { get; set; }
+    public decimal TotalExpenses { get; set; }
+    public decimal NetIncome { get; set; }
+    public int TransactionCount { get; set; }
+
+    /// <summary>One entry per calendar month in the period, including months without transactions.</summary>
+    public List<ReportMonthDto> Months { get; set; } = new();
+
+    /// <summary>Expense totals per category, largest first.</summary>
+    public List<CategorySummaryDto> ExpenseCategories { get; set; } = new();
+}
+
+public class ReportMonthDto
+{
+    public int Year { get; set; }
+
+    /// <summary>Month number, 1-12.</summary>
+    public int Month { get; set; }
+
+    public decimal TotalIncome { get; set; }
+    public decimal TotalExpenses { get; set; }
+    public int TransactionCount { get; set; }
+}

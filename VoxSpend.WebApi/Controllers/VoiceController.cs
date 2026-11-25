@@ -85,7 +85,7 @@ namespace VoxSpend.WebApi.Controllers
                     : language;
 
                 using var stream = audioFile.OpenReadStream();
-                string transcription;
+                SpeechTranscriptionResult transcription;
 
                 if (string.Equals(provider, "deepgram", StringComparison.OrdinalIgnoreCase))
                 {
@@ -100,8 +100,13 @@ namespace VoxSpend.WebApi.Controllers
                     // Default to Vosk (or configured default)
                     transcription = await _voskService.ConvertSpeechToTextAsync(stream, normalizedLanguage);
                 }
-                
-                return SuccessResponse(transcription);
+
+                if (!transcription.IsSuccess)
+                {
+                    return ErrorResponse(transcription.ErrorMessage ?? "No speech detected in the audio.");
+                }
+
+                return SuccessResponse(transcription.Transcript);
             }
             catch (Exception ex)
             {

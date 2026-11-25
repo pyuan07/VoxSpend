@@ -9,6 +9,7 @@ import { analyticsService, DashboardAnalytics } from "../../services/api/analyti
 import { useAsyncOperation } from "../../hooks/useAsyncOperation";
 import { CurrencyCode, CurrencyCodeType } from "@/types";
 import { PageHeader } from "@/components/ui/page-header";
+import { DashboardBudgetAlert } from "@/components/budgets/BudgetAlert";
 
 const DashboardPage = () => {
   const { t } = useTranslation();
@@ -91,6 +92,9 @@ const DashboardPage = () => {
             />
           </div>
         </div>
+
+        {/* Budget alerts (80% / 100% of a monthly limit) */}
+        <DashboardBudgetAlert year={selectedYear} month={selectedMonth} />
 
         {/* Transaction Summaries */}
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 mb-6">

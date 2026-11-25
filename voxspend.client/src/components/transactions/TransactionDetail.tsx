@@ -19,6 +19,7 @@ import {
 import { formatDisplayDate } from "@/lib/dateUtils";
 import { renderAccountIcon } from "@/lib/accountSymbolMapping";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { formatCrossCurrencyDisplay } from "../../lib/currencyDisplay";
 
 interface TransactionDetailProps {
@@ -30,7 +31,7 @@ interface TransactionDetailProps {
 }
 
 
-const getTransactionTypeText = (transaction: Transaction, t: any) => {
+const getTransactionTypeText = (transaction: Transaction, t: TFunction) => {
   return transaction.type === 0 || transaction.amount < 0
     ? t('expense')
     : t('income');

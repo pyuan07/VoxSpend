@@ -64,8 +64,8 @@
 
 ## 4. 新功能（先做前 3 个）
 
-- [ ] 预算：按类别设每月上限，用到 80% / 100% 提醒
-- [ ] 统计报表：类别饼图、每月趋势、收支对比
+- [x] 预算：按类别设每月上限，用到 80% / 100% 提醒
+- [x] 统计报表：类别饼图、每月趋势、收支对比
 - [ ] 定期交易 / 订阅：已有代码，关掉了（`FeatureFlags:EnableRecurringTransactions`），打开并完善
 - [ ] 储蓄目标
 - [ ] 账单提醒
@@ -90,12 +90,12 @@
 
 ## 7. 其他建议要做的
 
-- [ ] **测试进 CI**：`VoxSpend.Tests` 不在 sln 里，CI 也没跑测试。加进去，评估集才有意义。
-- [ ] **Repair stale tests**：5 个测试文件跟不上代码已编译不过，暂时在 `VoxSpend.Tests.csproj` 里排除了
+- [x] **测试进 CI**：`VoxSpend.Tests` 不在 sln 里，CI 也没跑测试。加进去，评估集才有意义。
+- [x] **Repair stale tests**：5 个测试文件跟不上代码已编译不过，暂时在 `VoxSpend.Tests.csproj` 里排除了
       （SimplifiedTransferController、CurrencyController、AuthService、CurrencyServiceCache、TransactionService）。
       另外 `AuthControllerTests.Login_WithValidCredentials_ReturnsOkResult` 原本就失败。
       `RateLimitOptionsTests` 已从 xUnit 改成 NUnit。
-- [ ] **Refresh token 存在内存**：重启服务器所有人都会被登出，也无法多台扩展。改存 DB 或 Redis。
+- [x] **Refresh token 存在内存**：重启服务器所有人都会被登出，也无法多台扩展。改存 DB 或 Redis。（已改存 PostgreSQL `RefreshTokens` 表，只存哈希，带轮换和重用检测）
 - [ ] **AI 成本 / 滥用控制**：每个用户每天的 AI 调用次数上限，记录 token 用量。
 - [ ] **隐私**：用户可以导出全部数据、删除账号；语音文件处理完就删。
 - [ ] **错误监控**：接 Sentry 或 Application Insights，前后端都要。

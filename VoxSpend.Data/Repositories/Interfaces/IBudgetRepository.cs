@@ -24,8 +24,8 @@ namespace VoxSpend.Data.Interfaces.Repositories
         Task<Budget?> GetBudgetAsync(Guid userId, int? categoryId, string period);
 
         /// <summary>
-        /// Gets spent amount for a budget within its date range
+        /// Gets a budget with its category, only if it belongs to the user
         /// </summary>
-        Task<decimal> GetSpentAmountAsync(int budgetId, DateTime startDate, DateTime endDate);
+        Task<Budget?> GetUserBudgetAsync(int id, Guid userId);
     }
 }

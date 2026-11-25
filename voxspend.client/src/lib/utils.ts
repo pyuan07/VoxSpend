@@ -17,7 +17,7 @@ export function cn(...inputs: ClassValue[]): string {
  * @param ms - The number of milliseconds to delay
  * @returns Debounced function
  */
-export function debounce<T extends (...args: any[]) => any>(
+export function debounce<T extends (...args: never[]) => unknown>(
   fn: T,
   ms = 300
 ): (...args: Parameters<T>) => void {
@@ -58,32 +58,4 @@ export function safeJsonParse<T>(json: string, fallback: T): T {
   } catch {
     return fallback
   }
-}
-
-/**
- * Shape of the errors our catch blocks read: Axios errors (response.status / response.data)
- * and plain Error objects (message).
- */
-export interface ApiError {
-  message?: string
-  code?: string
-  response?: {
-    status?: number
-    data?: {
-      message?: string
-      Message?: string
-      errors?: Record<string, string[]>
-      [key: string]: unknown
-    }
-  }
-}
-
-/**
- * Narrows a caught value (typed `unknown`) to {@link ApiError} for safe property access.
- */
-export function asApiError(caught: unknown): ApiError {
-  if (caught && typeof caught === "object") {
-    return caught as ApiError
-  }
-  return { message: typeof caught === "string" ? caught : String(caught) }
 }
