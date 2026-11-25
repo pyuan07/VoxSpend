@@ -20,6 +20,7 @@ public class TransactionProcessingServiceTests : TestBase
 {
     private readonly Guid _userId = Guid.NewGuid();
     private Mock<IAiService> _ai = null!;
+    private Mock<IVoiceService> _voice = null!;
     private Mock<IAccountService> _accounts = null!;
     private Mock<ICategoryService> _categories = null!;
     private TransactionProcessingService _service = null!;
@@ -29,6 +30,7 @@ public class TransactionProcessingServiceTests : TestBase
     {
         base.Setup();
         _ai = new Mock<IAiService>();
+        _voice = new Mock<IVoiceService>();
         _accounts = new Mock<IAccountService>();
         _categories = new Mock<ICategoryService>();
 
@@ -45,7 +47,7 @@ public class TransactionProcessingServiceTests : TestBase
         aiProvider.Setup(p => p.Get(It.IsAny<string?>(), It.IsAny<string?>())).Returns(_ai.Object);
 
         _service = new TransactionProcessingService(
-            aiProvider.Object, new Mock<IVoiceService>().Object, users.Object, _accounts.Object, _categories.Object);
+            aiProvider.Object, _voice.Object, users.Object, _accounts.Object, _categories.Object);
     }
 
     private void AiReturns(params ExtractedTransaction[] extracted) =>
@@ -120,5 +122,44 @@ public class TransactionProcessingServiceTests : TestBase
         var act = () => _service.ExtractFromTextAsync("   ", _userId);
 
         await act.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Test]
+    public async Task ExtractFromSpeech_NoSpeech_ThrowsWithoutCallingAi()
+    {
+        _voice.Setup(v => v.ConvertSpeechToTextAsync(It.IsAny<Stream>(), It.IsAny<string>()))
+            .ReturnsAsync(SpeechTranscriptionResult.NoSpeechDetected());
+
+        using var audio = new MemoryStream(new byte[] { 1, 2, 3 });
+        var act = () => _service.ExtractFromSpeechAsync(audio, _userId);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Speech not detected");
+        _ai.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task ExtractFromSpeech_ErrorResult_ThrowsErrorWithoutCallingAi()
+    {
+        _voice.Setup(v => v.ConvertSpeechToTextAsync(It.IsAny<Stream>(), It.IsAny<string>()))
+            .ReturnsAsync(SpeechTranscriptionResult.Failed("STT service unavailable"));
+
+        using var audio = new MemoryStream(new byte[] { 1, 2, 3 });
+        var act = () => _service.ExtractFromSpeechAsync(audio, _userId);
+
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("STT service unavailable");
+        _ai.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task ExtractFromSpeech_Success_SetsOriginalVoiceText()
+    {
+        _voice.Setup(v => v.ConvertSpeechToTextAsync(It.IsAny<Stream>(), It.IsAny<string>()))
+            .ReturnsAsync(SpeechTranscriptionResult.Succeeded("lunch 12"));
+        AiReturns(Lunch());
+
+        using var audio = new MemoryStream(new byte[] { 1, 2, 3 });
+        var result = (await _service.ExtractFromSpeechAsync(audio, _userId)).Single();
+
+        result.OriginalVoiceText.Should().Be("lunch 12");
     }
 }
