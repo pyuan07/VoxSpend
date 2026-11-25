@@ -4,6 +4,8 @@ on:
     branches:
     - master
   pull_request:
+permissions:
+  contents: read
 env:
   AZURE_WEBAPP_NAME: voxspend
   AZURE_WEBAPP_PACKAGE_PATH: VoxSpend.WebApi/publish
@@ -26,6 +28,8 @@ jobs:
     - name: Build
       run: dotnet build VoxSpend.sln --configuration ${{ env.CONFIGURATION }} --no-restore
     - name: Test
+      # The test project references WebApi/Core/Data, so this also verifies they compile.
+      # A failing test stops the workflow before Publish and deploy.
       # AiEval tests call a paid LLM API and are run manually, not in CI.
       run: dotnet test VoxSpend.Tests --configuration ${{ env.CONFIGURATION }} --no-build --filter "Category!=AiEval"
     - name: Publish
@@ -49,7 +53,8 @@ jobs:
         cache: npm
         cache-dependency-path: ${{ env.FRONTEND_DIRECTORY }}/package-lock.json
     - name: Install
-      run: npm ci
+      # No dependency needs its install script for lint/build (esbuild ships its binary as an optional package).
+      run: npm ci --ignore-scripts
     - name: Lint
       run: npm run lint
     - name: Build

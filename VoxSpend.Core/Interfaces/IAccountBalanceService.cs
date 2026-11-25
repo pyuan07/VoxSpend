@@ -1,3 +1,4 @@
+using VoxSpend.Core.Models;
 using VoxSpend.Data.Enums;
 
 namespace VoxSpend.Core.Interfaces;
@@ -5,18 +6,20 @@ namespace VoxSpend.Core.Interfaces;
 public interface IAccountBalanceService
 {
     /// <summary>
-    /// Apply a transaction's effect to an account balance (expense subtracts, income adds).
+    /// Throws a ValidationException unless the account exists and belongs to the user.
+    /// Call before persisting anything that references the account.
     /// </summary>
-    Task ApplyTransactionAsync(int accountId, decimal amount, TransactionType transactionType, Guid userId);
+    Task EnsureAccountAccessibleAsync(int accountId, Guid userId);
+
+    /// <summary>
+    /// Apply a transaction's effect to an account balance (Expense and TransferOut subtract;
+    /// Income and TransferIn add), using the amount that is in the account's currency.
+    /// The update is atomic, so concurrent requests can't lose each other's changes.
+    /// </summary>
+    Task ApplyTransactionAsync(int accountId, MoneyAmounts amounts, TransactionType transactionType, Guid userId);
 
     /// <summary>
     /// Reverse a previously-applied transaction effect on an account balance.
     /// </summary>
-    Task ReverseTransactionAsync(int accountId, decimal amount, TransactionType transactionType, Guid userId);
-
-    /// <summary>
-    /// Resolve the amount to use for balance math: OriginalAmount (account currency) when present,
-    /// otherwise the transaction amount.
-    /// </summary>
-    decimal ResolveBalanceAmount(decimal? originalAmount, decimal transactionAmount);
+    Task ReverseTransactionAsync(int accountId, MoneyAmounts amounts, TransactionType transactionType, Guid userId);
 }

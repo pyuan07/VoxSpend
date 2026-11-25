@@ -22,13 +22,6 @@ public interface ITokenService
     string GenerateRefreshToken();
 
     /// <summary>
-    /// Extracts user ID from JWT token
-    /// </summary>
-    /// <param name="token">JWT token</param>
-    /// <returns>User ID or null if invalid</returns>
-    string? GetUserIdFromToken(string token);
-
-    /// <summary>
     /// Validates a JWT token and returns claims principal
     /// </summary>
     /// <param name="token">JWT token to validate</param>

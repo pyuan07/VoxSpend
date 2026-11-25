@@ -42,7 +42,7 @@ namespace VoxSpend.Core.Services
             Stream audio, Guid userId, string? language = null, string? timeZoneId = null)
         {
             var transcript = await _voiceService.ConvertSpeechToTextAsync(audio, language);
-            Log.Debug("Transcript: {transcript}", transcript);
+            Log.Debug("Transcript received ({Length} chars)", transcript?.Length ?? 0);
 
             if (string.IsNullOrWhiteSpace(transcript) || transcript.Contains("No speech detected in the audio."))
                 throw new InvalidOperationException("Speech not detected");
@@ -76,7 +76,7 @@ namespace VoxSpend.Core.Services
             if (accounts.Count == 0)
                 throw new ValidationException("Please create an account before adding transactions.");
 
-            var categories = (await _categoryService.GetCategoriesAsync())
+            var categories = (await _categoryService.GetCategoriesAsync(userId))
                 .Select(c => new CategoryOption(c.Id, c.Name, c.Description, c.Type))
                 .ToList();
 
@@ -97,7 +97,7 @@ namespace VoxSpend.Core.Services
             }
             catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
             {
-                Log.Warn(ex, "Unknown time zone {TimeZoneId}, using UTC+8", timeZoneId);
+                Log.Warn(ex, "Unknown time zone from client, using UTC+8");
                 return FallbackTimeZone;
             }
         }

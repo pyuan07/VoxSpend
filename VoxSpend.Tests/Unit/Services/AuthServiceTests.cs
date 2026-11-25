@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
 using Moq;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
@@ -13,10 +14,8 @@ namespace VoxSpend.Tests.Unit.Services;
 public class AuthServiceTests : TestBase
 {
     private Mock<IUserService> _userServiceMock = null!;
-    private Mock<ITokenService> _tokenServiceMock = null!;
-    private Mock<IPasswordService> _passwordServiceMock = null!;
-    private Mock<IOAuthServiceFactory> _oauthServiceFactoryMock = null!;
-    private Mock<ICacheService> _cacheServiceMock = null!;
+    private Mock<IRefreshTokenService> _refreshTokenServiceMock = null!;
+    private PasswordService _passwordService = null!;
     private AuthService _authService = null!;
 
     [SetUp]
@@ -24,47 +23,58 @@ public class AuthServiceTests : TestBase
     {
         base.Setup();
         _userServiceMock = TestMockFactory.CreateUserServiceMock();
-        _tokenServiceMock = new Mock<ITokenService>();
-        _passwordServiceMock = new Mock<IPasswordService>();
-        _oauthServiceFactoryMock = new Mock<IOAuthServiceFactory>();
-        _cacheServiceMock = new Mock<ICacheService>();
+        _refreshTokenServiceMock = new Mock<IRefreshTokenService>();
+        _refreshTokenServiceMock.Setup(x => x.IssueAsync(It.IsAny<Guid>())).ReturnsAsync("issued-refresh-token");
+
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["JwtSettings:Secret"] = "unit-test-secret-that-is-at-least-32-bytes-long",
+                ["JwtSettings:Issuer"] = "VoxSpend",
+                ["JwtSettings:Audience"] = "VoxSpendClient",
+                ["JwtSettings:AccessTokenExpirationMinutes"] = "10"
+            })
+            .Build();
+
+        _passwordService = new PasswordService(
+            _userServiceMock.Object,
+            new Mock<ICacheService>().Object,
+            new Mock<IEmailSender>().Object,
+            _refreshTokenServiceMock.Object,
+            configuration);
 
         _authService = new AuthService(
             _userServiceMock.Object,
-            _tokenServiceMock.Object,
-            _passwordServiceMock.Object,
-            _oauthServiceFactoryMock.Object,
-            _cacheServiceMock.Object);
+            new TokenService(configuration),
+            _passwordService,
+            new Mock<IOAuthServiceFactory>().Object,
+            _refreshTokenServiceMock.Object);
     }
 
     [Test]
-    public async Task AuthenticateAsync_WithValidCredentials_ReturnsTokens()
+    public async Task AuthenticateAsync_WithValidCredentials_ReturnsTokensAndPersistsRefreshToken()
     {
         // Arrange
         var email = "test@example.com";
         var password = "Password123!";
+
         var user = DataBuilder.CreateUser(u =>
         {
             u.Email = email;
             u.IsEmailVerified = true;
-            u.PasswordHash = "stored-hash";
+            u.PasswordHash = _passwordService.CreatePasswordHash(password);
         });
 
         _userServiceMock.Setup(x => x.GetUserByEmailAsync(email)).ReturnsAsync(user);
         _userServiceMock.Setup(x => x.UpdateUser(It.IsAny<User>())).ReturnsAsync(true);
-        _passwordServiceMock.Setup(x => x.VerifyPasswordHash(password, "stored-hash")).Returns(true);
-        _tokenServiceMock.Setup(x => x.GenerateJwtToken(user)).Returns("access-token");
-        _tokenServiceMock.Setup(x => x.GenerateRefreshToken()).Returns("refresh-token");
 
         // Act
         var result = await _authService.AuthenticateAsync(email, password);
 
         // Assert
-        result.Token.Should().Be("access-token");
-        result.RefreshToken.Should().Be("refresh-token");
-        _cacheServiceMock.Verify(
-            x => x.Set("refresh_refresh-token", user.Id.ToString(), It.IsAny<TimeSpan>()),
-            Times.Once);
+        result.Token.Should().NotBeNullOrEmpty();
+        result.RefreshToken.Should().Be("issued-refresh-token");
+        _refreshTokenServiceMock.Verify(x => x.IssueAsync(user.Id), Times.Once);
     }
 
     [Test]
@@ -72,15 +82,14 @@ public class AuthServiceTests : TestBase
     {
         // Arrange
         var email = "nonexistent@example.com";
-        var password = "Password123!";
 
-        _userServiceMock.Setup(x => x.GetUserByEmailAsync(email))
-            .ReturnsAsync((User?)null);
+        _userServiceMock.Setup(x => x.GetUserByEmailAsync(email)).ReturnsAsync((User?)null);
 
         // Act & Assert
-        var act = () => _authService.AuthenticateAsync(email, password);
+        var act = () => _authService.AuthenticateAsync(email, "Password123!");
         await act.Should().ThrowAsync<UnauthorizedAccessException>()
             .WithMessage("Invalid email or password");
+        _refreshTokenServiceMock.Verify(x => x.IssueAsync(It.IsAny<Guid>()), Times.Never);
     }
 
     [Test]
@@ -95,10 +104,7 @@ public class AuthServiceTests : TestBase
             ConfirmPassword = "Password123!"
         };
 
-        _passwordServiceMock.Setup(x => x.ValidatePassword(registerDto.Password))
-            .Returns(new PasswordValidationResult { IsValid = true });
-        _passwordServiceMock.Setup(x => x.CreatePasswordHash(registerDto.Password))
-            .Returns("new-hash");
+        _userServiceMock.Setup(x => x.GetUserByEmailAsync(registerDto.Email)).ReturnsAsync((User?)null);
         _userServiceMock.Setup(x => x.CreateUserAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CurrencyCode?>()))
             .ReturnsAsync(DataBuilder.CreateUser());
 
@@ -107,54 +113,117 @@ public class AuthServiceTests : TestBase
 
         // Assert
         result.Should().BeTrue();
-        _userServiceMock.Verify(
-            x => x.CreateUserAsync(registerDto.Email, registerDto.Username, "new-hash", It.IsAny<CurrencyCode?>()),
-            Times.Once);
     }
 
     [Test]
-    public async Task ChangePasswordAsync_WithValidData_ReturnsTrue()
+    public async Task ChangePasswordAsync_WithValidData_ReturnsTrueAndRevokesAllSessions()
     {
         // Arrange
         var userId = Guid.NewGuid();
         var oldPassword = "OldPassword123!";
-        var newPassword = "NewPassword123!";
 
-        _passwordServiceMock.Setup(x => x.ChangePasswordAsync(userId, oldPassword, newPassword))
-            .ReturnsAsync(true);
+        var user = DataBuilder.CreateUser(u =>
+        {
+            u.Id = userId;
+            u.PasswordHash = _passwordService.CreatePasswordHash(oldPassword);
+        });
+
+        _userServiceMock.Setup(x => x.GetUserByIdAsync(userId)).ReturnsAsync(user);
+        _userServiceMock.Setup(x => x.UpdateUser(It.IsAny<User>())).ReturnsAsync(true);
 
         // Act
-        var result = await _authService.ChangePasswordAsync(userId, oldPassword, newPassword);
+        var result = await _authService.ChangePasswordAsync(userId, oldPassword, "NewPassword123!");
 
         // Assert
         result.Should().BeTrue();
+        _refreshTokenServiceMock.Verify(x => x.RevokeAllForUserAsync(userId), Times.Once);
     }
 
     [Test]
-    public async Task RefreshTokenAsync_WithInvalidToken_ThrowsException()
+    public async Task RefreshTokenAsync_WithInvalidToken_ThrowsUnauthorized()
     {
         // Arrange
-        var refreshToken = "invalid-token";
-        string? cachedUserId = null;
-        _cacheServiceMock.Setup(x => x.TryGetValue($"refresh_{refreshToken}", out cachedUserId))
-            .Returns(false);
+        _refreshTokenServiceMock.Setup(x => x.RotateAsync("invalid-token"))
+            .ReturnsAsync(((Guid, string)?)null);
 
         // Act & Assert
-        var act = () => _authService.RefreshTokenAsync(refreshToken);
+        var act = () => _authService.RefreshTokenAsync("invalid-token");
         await act.Should().ThrowAsync<UnauthorizedAccessException>();
     }
 
     [Test]
-    public void GetUserIdFromToken_WithInvalidToken_ReturnsNull()
+    public async Task RefreshTokenAsync_WithValidToken_ReturnsNewAccessAndRotatedRefreshToken()
     {
         // Arrange
-        var invalidToken = "invalid.jwt.token";
-        _tokenServiceMock.Setup(x => x.GetUserIdFromToken(invalidToken)).Returns((string?)null);
+        var user = DataBuilder.CreateUser();
+        _refreshTokenServiceMock.Setup(x => x.RotateAsync("old-token"))
+            .ReturnsAsync((user.Id, "rotated-token"));
+        _userServiceMock.Setup(x => x.GetUserByIdAsync(user.Id)).ReturnsAsync(user);
+        _userServiceMock.Setup(x => x.UpdateUser(It.IsAny<User>())).ReturnsAsync(true);
 
         // Act
-        var result = _authService.GetUserIdFromToken(invalidToken);
+        var result = await _authService.RefreshTokenAsync("old-token");
 
         // Assert
-        result.Should().BeNull();
+        result.Token.Should().NotBeNullOrEmpty();
+        result.RefreshToken.Should().Be("rotated-token");
+    }
+
+    [Test]
+    public async Task LogoutAsync_RevokesRefreshToken()
+    {
+        // Act
+        await _authService.LogoutAsync("session-token");
+
+        // Assert
+        _refreshTokenServiceMock.Verify(x => x.RevokeAsync("session-token"), Times.Once);
+    }
+
+    [Test]
+    public async Task AuthenticateAsync_WithLegacyHmacHash_SignsInAndUpgradesToPbkdf2()
+    {
+        // Arrange: a hash in the pre-PBKDF2 format (<hmacKey>:<HMACSHA512 hash>)
+        var password = "Password123!";
+        using var hmac = new System.Security.Cryptography.HMACSHA512();
+        var legacyHash = Convert.ToBase64String(hmac.Key) + ":" +
+                         Convert.ToBase64String(hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password)));
+
+        var user = DataBuilder.CreateUser(u =>
+        {
+            u.Email = "legacy@example.com";
+            u.PasswordHash = legacyHash;
+        });
+
+        User? saved = null;
+        _userServiceMock.Setup(x => x.GetUserByEmailAsync(user.Email)).ReturnsAsync(user);
+        _userServiceMock.Setup(x => x.UpdateUser(It.IsAny<User>()))
+            .Callback<User>(u => saved = u)
+            .ReturnsAsync(true);
+
+        // Act
+        await _authService.AuthenticateAsync(user.Email, password);
+
+        // Assert
+        saved.Should().NotBeNull();
+        saved!.PasswordHash.Should().StartWith("PBKDF2:");
+        _passwordService.VerifyPasswordHash(password, saved.PasswordHash).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task AuthenticateAsync_WithCurrentHash_DoesNotRehash()
+    {
+        var password = "Password123!";
+        var hash = _passwordService.CreatePasswordHash(password);
+        var user = DataBuilder.CreateUser(u =>
+        {
+            u.Email = "current@example.com";
+            u.PasswordHash = hash;
+        });
+        _userServiceMock.Setup(x => x.GetUserByEmailAsync(user.Email)).ReturnsAsync(user);
+        _userServiceMock.Setup(x => x.UpdateUser(It.IsAny<User>())).ReturnsAsync(true);
+
+        await _authService.AuthenticateAsync(user.Email, password);
+
+        user.PasswordHash.Should().Be(hash);
     }
 }
