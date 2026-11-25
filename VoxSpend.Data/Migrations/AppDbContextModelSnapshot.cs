@@ -767,6 +767,38 @@ namespace VoxSpend.Data.Migrations
                     b.ToTable("RecurringTransactionExecutions");
                 });
 
+            modelBuilder.Entity("VoxSpend.Data.Entities.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("IX_RefreshTokens_TokenHash");
+
+                    b.HasIndex("UserId", "ExpiresAt")
+                        .HasDatabaseName("IX_RefreshTokens_UserId_ExpiresAt");
+
+                    b.ToTable("RefreshTokens", (string)null);
+                });
+
             modelBuilder.Entity("VoxSpend.Data.Entities.Tag", b =>
                 {
                     b.Property<int>("Id")
@@ -1104,6 +1136,17 @@ namespace VoxSpend.Data.Migrations
                     b.Navigation("RecurringTransaction");
 
                     b.Navigation("Transaction");
+                });
+
+            modelBuilder.Entity("VoxSpend.Data.Entities.RefreshToken", b =>
+                {
+                    b.HasOne("VoxSpend.Data.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.Tag", b =>

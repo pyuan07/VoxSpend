@@ -120,11 +120,27 @@ namespace VoxSpend.Data.Repositories.Implementations
             return await _dbContext.Database.BeginTransactionAsync();
         }
 
+        /// <summary>
+        /// Runs <paramref name="operation"/> in one database transaction so its multiple SaveChanges calls
+        /// (e.g. transaction row + account balances) commit or roll back together. Uses the execution
+        /// strategy because Npgsql retry-on-failure forbids user-initiated transactions outside it.
+        /// Joins an already-open transaction, and runs directly on non-relational providers (tests).
+        /// </summary>
         public async Task<TResult> ExecuteInTransactionAsync<TResult>(Func<Task<TResult>> operation)
         {
-            // For PostgreSQL with retry strategy, we execute the operation directly
-            // The DbContext will handle the transaction automatically with SaveChanges
-            return await operation();
+            if (!_dbContext.Database.IsRelational() || _dbContext.Database.CurrentTransaction != null)
+            {
+                return await operation();
+            }
+
+            var strategy = _dbContext.Database.CreateExecutionStrategy();
+            return await strategy.ExecuteAsync(async () =>
+            {
+                await using var transaction = await _dbContext.Database.BeginTransactionAsync();
+                var result = await operation();
+                await transaction.CommitAsync();
+                return result;
+            });
         }
     }
 } 

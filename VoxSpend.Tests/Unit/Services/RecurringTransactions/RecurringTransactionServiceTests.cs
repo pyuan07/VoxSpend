@@ -1,4 +1,3 @@
-using AutoMapper;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +8,6 @@ using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
-using VoxSpend.Core.Mapping;
 using VoxSpend.Core.Services;
 using VoxSpend.Core.Services.RecurringTransactions;
 using VoxSpend.Data;
@@ -67,20 +65,12 @@ public class RecurringTransactionServiceTests
             .Setup(s => s.GetAccountByIdAsync(It.IsAny<int>(), It.IsAny<Guid>()))
             .ReturnsAsync((int id, Guid userId) => _db.Accounts.FirstOrDefault(a => a.Id == id && a.UserId == userId));
 
-        var mapper = new MapperConfiguration(cfg =>
-        {
-            cfg.AddProfile<RecurringTransactionMappingProfile>();
-            cfg.AddProfile<RecurringTransactionExecutionMappingProfile>();
-            cfg.AddProfile<TransactionMappingProfile>();
-        }).CreateMapper();
-
         _service = new RecurringTransactionService(
             new RecurringTransactionRepository(_db),
             new RecurringTransactionExecutionRepository(_db),
             _transactions.Object,
             accounts.Object,
             new CategoryRepository(_db),
-            mapper,
             _clock,
             NullLogger<RecurringTransactionService>.Instance);
     }
