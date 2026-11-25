@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net.Http;
 using System.IO.Compression;
@@ -62,7 +62,7 @@ namespace VoxSpend.Core.Services.Voices
             }
         }
 
-        public async Task<string> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
+        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
         {
             string tempInputFile = null;
             string tempOutputFile = null;
@@ -100,7 +100,7 @@ namespace VoxSpend.Core.Services.Voices
                             return await ConvertSpeechToTextAsync(audioStream, "small");
                         }
 
-                        return "Could not transcribe audio. Speech recognition model could not be downloaded automatically.";
+                        return SpeechTranscriptionResult.Failed("Could not transcribe audio. Speech recognition model could not be downloaded automatically.");
                     }
                 }
 
@@ -193,14 +193,14 @@ namespace VoxSpend.Core.Services.Voices
 
                                 _logger.Info($"Transcription complete. Result length: {fullText.Length} characters");
 
-                                return !string.IsNullOrEmpty(fullText) ? fullText : "No speech detected.";
+                                return SpeechTranscriptionResult.Succeeded(fullText);
                             }
                         }
                     }
                     catch (Exception modelEx)
                     {
                         _logger.Error(modelEx, $"Error during speech recognition: {modelEx.Message}");
-                        return $"Error during transcription: {modelEx.Message}";
+                        return SpeechTranscriptionResult.Failed($"Error during transcription: {modelEx.Message}");
                     }
                 }
             }
@@ -211,7 +211,7 @@ namespace VoxSpend.Core.Services.Voices
                 // In case of error, return a fallback response
                 if (ex.Message.Contains("model"))
                 {
-                    return "Speech recognition model is missing or invalid. Please try again later.";
+                    return SpeechTranscriptionResult.Failed("Speech recognition model is missing or invalid. Please try again later.");
                 }
 
                 throw;
