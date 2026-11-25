@@ -2,8 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 
-// Locale tables: one row per key, [en, zh-CN, zh-TW].
-// Kept in a single table so the three locales cannot drift apart.
+// Newer strings live in tables with one row per key, [en, zh-CN, zh-TW], so the three locales cannot drift apart.
 type LocaleIndex = 0 | 1 | 2;
 type LocaleRow = [en: string, zhCN: string, zhTW: string];
 interface LocaleTable {
@@ -18,7 +17,6 @@ const pickLocale = (table: LocaleTable, locale: LocaleIndex): Record<string, unk
     ])
   );
 
-// Quick add (transaction modal) strings, one row per key: [en, zh-CN, zh-TW].
 const quickAddStrings: LocaleTable = {
   description: ["Description", "描述", "描述"],
   currency: ["Currency", "货币", "貨幣"],
@@ -249,7 +247,6 @@ const resources = {
       couldNotStartRecording: "Could not start recording. Please check microphone permissions.",
       startVoiceInput: "Start Voice Input",
       closeMenu: "Close menu",
-      // Quick add (transaction modal)
       ...pickLocale(quickAddStrings, 0),
       
       // Additional voice error messages
@@ -861,7 +858,6 @@ const resources = {
       couldNotStartRecording: "无法开始录音。请检查麦克风权限。",
       startVoiceInput: "开始语音输入",
       closeMenu: "关闭菜单",
-      // Quick add (transaction modal)
       ...pickLocale(quickAddStrings, 1),
       
       // Additional voice error messages
@@ -1471,7 +1467,6 @@ const resources = {
       couldNotStartRecording: "無法開始錄音。請檢查麥克風權限。",
       startVoiceInput: "開始語音輸入",
       closeMenu: "關閉選單",
-      // Quick add (transaction modal)
       ...pickLocale(quickAddStrings, 2),
       
       // Additional voice error messages

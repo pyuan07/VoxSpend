@@ -19,6 +19,11 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         public const long MaxAudioUploadBytes = 10 * 1024 * 1024;
 
+        /// <summary>
+        /// Every character of a typed note is sent to the AI model, so cap it to bound cost per request.
+        /// </summary>
+        public const int MaxNoteLength = 2000;
+
         private static readonly string[] AllowedNonAudioContentTypes = { "video/webm", "video/mp4" };
 
         private readonly VoskVoiceService _voskService;
@@ -120,13 +125,13 @@ namespace VoxSpend.WebApi.Controllers
 
                 var userId = GetCurrentUserId();
                 using var stream = audioFile.OpenReadStream();
-                var result = await _transactionProcessing.ExtractFromSpeechAsync(stream, userId, normalizedLanguage, timeZone);
-                if (result.Count == 0)
+                var transactions = await _transactionProcessing.ExtractFromSpeechAsync(stream, userId, normalizedLanguage, timeZone);
+                if (transactions.Count == 0)
                 {
                     return ErrorResponse("Failed to extract transaction details. Could not understand the speech.");
                 }
 
-                return SuccessResponse(result);
+                return SuccessResponse(transactions);
             }
             catch (Exception ex)
             {
@@ -145,15 +150,20 @@ namespace VoxSpend.WebApi.Controllers
                 return ErrorResponse("Text is empty");
             }
 
+            if (request.Text.Length > MaxNoteLength)
+            {
+                return ErrorResponse($"Text is too long (max {MaxNoteLength} characters).");
+            }
+
             try
             {
-                var result = await _transactionProcessing.ExtractFromTextAsync(request.Text, GetCurrentUserId(), request.TimeZone);
-                if (result.Count == 0)
+                var transactions = await _transactionProcessing.ExtractFromTextAsync(request.Text, GetCurrentUserId(), request.TimeZone);
+                if (transactions.Count == 0)
                 {
                     return ErrorResponse("No transaction found in the text.");
                 }
 
-                return SuccessResponse(result);
+                return SuccessResponse(transactions);
             }
             catch (Exception ex)
             {
