@@ -11,6 +11,9 @@ namespace VoxSpend.WebApi.Extensions;
 /// </summary>
 public static class RateLimitingExtensions
 {
+    private static readonly string[] PolicyNames =
+        { "AuthPolicy", "RegisterPolicy", "PasswordResetPolicy", "ApiPolicy", "GlobalPolicy" };
+
     /// <summary>
     /// Adds comprehensive rate limiting with configuration-based policies
     /// </summary>
@@ -32,9 +35,17 @@ public static class RateLimitingExtensions
         var rateLimitOptions = new RateLimitOptions();
         configuration.GetSection(RateLimitOptions.SectionName).Bind(rateLimitOptions);
 
-        // Skip if disabled
+        // When disabled, still register every policy name (as no-op limiters): endpoints carry
+        // [EnableRateLimiting("...")], and the middleware throws for a policy name it doesn't know.
         if (!rateLimitOptions.General.Enabled)
         {
+            services.AddRateLimiter(options =>
+            {
+                foreach (var policy in PolicyNames)
+                {
+                    options.AddPolicy(policy, _ => RateLimitPartition.GetNoLimiter(string.Empty));
+                }
+            });
             return services;
         }
 
@@ -65,14 +76,15 @@ public static class RateLimitingExtensions
     /// </summary>
     private static void AddAuthPolicy(RateLimiterOptions options, AuthPolicyOptions authOptions)
     {
-        options.AddSlidingWindowLimiter("AuthPolicy", config =>
-        {
-            config.Window = TimeSpan.FromMinutes(authOptions.WindowMinutes);
-            config.PermitLimit = authOptions.PermitLimit;
-            config.SegmentsPerWindow = authOptions.SegmentsPerWindow;
-            config.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-            config.QueueLimit = 0; // No queuing for auth endpoints
-        });
+        options.AddPolicy("AuthPolicy", context =>
+            RateLimitPartition.GetSlidingWindowLimiter(GetClientIdentifier(context), _ => new SlidingWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(authOptions.WindowMinutes),
+                PermitLimit = authOptions.PermitLimit,
+                SegmentsPerWindow = authOptions.SegmentsPerWindow,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0 // No queuing for auth endpoints
+            }));
     }
 
     /// <summary>
@@ -80,13 +92,14 @@ public static class RateLimitingExtensions
     /// </summary>
     private static void AddRegisterPolicy(RateLimiterOptions options, RegisterPolicyOptions registerOptions)
     {
-        options.AddFixedWindowLimiter("RegisterPolicy", config =>
-        {
-            config.Window = TimeSpan.FromHours(registerOptions.WindowHours);
-            config.PermitLimit = registerOptions.PermitLimit;
-            config.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-            config.QueueLimit = 0; // No queuing
-        });
+        options.AddPolicy("RegisterPolicy", context =>
+            RateLimitPartition.GetFixedWindowLimiter(GetClientIdentifier(context), _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromHours(registerOptions.WindowHours),
+                PermitLimit = registerOptions.PermitLimit,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
     }
 
     /// <summary>
@@ -94,13 +107,14 @@ public static class RateLimitingExtensions
     /// </summary>
     private static void AddPasswordResetPolicy(RateLimiterOptions options, PasswordResetPolicyOptions passwordOptions)
     {
-        options.AddFixedWindowLimiter("PasswordResetPolicy", config =>
-        {
-            config.Window = TimeSpan.FromMinutes(passwordOptions.WindowMinutes);
-            config.PermitLimit = passwordOptions.PermitLimit;
-            config.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-            config.QueueLimit = 0; // No queuing
-        });
+        options.AddPolicy("PasswordResetPolicy", context =>
+            RateLimitPartition.GetFixedWindowLimiter(GetClientIdentifier(context), _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(passwordOptions.WindowMinutes),
+                PermitLimit = passwordOptions.PermitLimit,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
     }
 
     /// <summary>
@@ -108,15 +122,16 @@ public static class RateLimitingExtensions
     /// </summary>
     private static void AddApiPolicy(RateLimiterOptions options, ApiPolicyOptions apiOptions)
     {
-        options.AddTokenBucketLimiter("ApiPolicy", config =>
-        {
-            config.TokenLimit = apiOptions.TokenLimit;
-            config.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-            config.QueueLimit = apiOptions.QueueLimit;
-            config.ReplenishmentPeriod = TimeSpan.FromMinutes(apiOptions.ReplenishmentPeriodMinutes);
-            config.TokensPerPeriod = apiOptions.TokensPerPeriod;
-            config.AutoReplenishment = true;
-        });
+        options.AddPolicy("ApiPolicy", context =>
+            RateLimitPartition.GetTokenBucketLimiter(GetClientIdentifier(context), _ => new TokenBucketRateLimiterOptions
+            {
+                TokenLimit = apiOptions.TokenLimit,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = apiOptions.QueueLimit,
+                ReplenishmentPeriod = TimeSpan.FromMinutes(apiOptions.ReplenishmentPeriodMinutes),
+                TokensPerPeriod = apiOptions.TokensPerPeriod,
+                AutoReplenishment = true
+            }));
     }
 
     /// <summary>
@@ -138,13 +153,14 @@ public static class RateLimitingExtensions
         );
 
         // General API policy for non-auth endpoints
-        options.AddFixedWindowLimiter("GlobalPolicy", config =>
-        {
-            config.Window = TimeSpan.FromMinutes(globalOptions.WindowMinutes);
-            config.PermitLimit = globalOptions.GeneralApiLimit;
-            config.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-            config.QueueLimit = 10;
-        });
+        options.AddPolicy("GlobalPolicy", context =>
+            RateLimitPartition.GetFixedWindowLimiter(GetClientIdentifier(context), _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(globalOptions.WindowMinutes),
+                PermitLimit = globalOptions.GeneralApiLimit,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 10
+            }));
     }
 
     /// <summary>

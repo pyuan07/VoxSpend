@@ -25,7 +25,9 @@ public class AuthControllerTests : TestBase
     {
         base.Setup();
         _authServiceMock = TestMockFactory.CreateAuthServiceMock();
-        _authController = new AuthController(_authServiceMock.Object);
+        var uriValidatorMock = new Mock<VoxSpend.Core.Services.IUriValidationService>();
+        uriValidatorMock.Setup(x => x.IsValidRedirectUri(It.IsAny<string>(), It.IsAny<string>())).Returns(true);
+        _authController = new AuthController(_authServiceMock.Object, uriValidatorMock.Object);
         
         // Setup HttpContext
         _httpContextMock = TestMockFactory.CreateHttpContextMock();
@@ -107,7 +109,10 @@ public class AuthControllerTests : TestBase
         apiResponse.Success.Should().BeTrue();
         apiResponse.Data.Should().NotBeNull();
         apiResponse.Data!.Token.Should().Be("jwt-token");
-        apiResponse.Data.RefreshToken.Should().Be("refresh-token");
+        // Refresh token travels only in the HTTP-only cookie, never in the body
+        apiResponse.Data.RefreshToken.Should().BeNull();
+        _httpContextMock.Object.Response.Headers.SetCookie.ToString()
+            .Should().Contain("refreshToken=refresh-token").And.Contain("httponly");
     }
 
     [Test]
