@@ -38,27 +38,25 @@ namespace VoxSpend.Core.Services.Ai
         {
             try
             {
-                _logger.Debug("AI request to {Provider}/{Model} - Temperature: {Temperature}, MaxTokens: {MaxTokens}", Name, Model, temperature, maxTokens);
-                _logger.Debug("AI Input - System Prompt: {Prompt}", systemPrompt);
-                _logger.Debug("AI Input - User Text: {Text}", inputText);
+                // Prompt, note and reply hold the user's financial data, so only their sizes are logged
+                _logger.Debug("AI request to {Provider}/{Model} - Temperature: {Temperature}, MaxTokens: {MaxTokens}, PromptLength: {PromptLength}, InputLength: {InputLength}",
+                    Name, Model, temperature, maxTokens, systemPrompt.Length, inputText.Length);
 
                 string reply = await GetModelResponseAsync(inputText, systemPrompt, temperature, maxTokens);
 
-                _logger.Debug("AI Output: {Reply}", reply);
+                _logger.Debug("AI reply received ({Length} chars)", reply.Length);
 
                 return DeserializeResponse<T>(reply);
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, "Error calling AI provider {Provider}/{Model}: {Message}", Name, Model, ex.Message);
+                _logger.Error(ex, "Error calling AI provider {Provider}/{Model}", Name, Model);
                 return default;
             }
         }
 
-        public async Task<IEnumerable<T>?> ProcessCollectionAsync<T>(string inputText, string systemPrompt, float temperature = 0.1f, int maxTokens = 300)
-        {
-            return await ProcessAsync<IEnumerable<T>>(inputText, systemPrompt, temperature, maxTokens);
-        }
+        public Task<IEnumerable<T>?> ProcessCollectionAsync<T>(string inputText, string systemPrompt, float temperature = 0.1f, int maxTokens = 300) =>
+            ProcessAsync<IEnumerable<T>>(inputText, systemPrompt, temperature, maxTokens);
 
         /// <summary>Sends the prompt to the provider and returns the model's text reply.</summary>
         protected abstract Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens);
@@ -89,7 +87,6 @@ namespace VoxSpend.Core.Services.Ai
         {
             var json = CleanJsonContent(reply);
 
-            // If T is string, return the raw content directly
             if (typeof(T) == typeof(string))
                 return (T)(object)json;
 
@@ -99,7 +96,7 @@ namespace VoxSpend.Core.Services.Ai
             }
             catch (JsonException ex)
             {
-                _logger.Error(ex, "AI reply is not valid JSON: {Message}. Content: {Json}", ex.Message, json);
+                _logger.Error(ex, "{Provider}/{Model} reply is not valid JSON ({Length} chars)", Name, Model, json.Length);
                 return default;
             }
         }
@@ -111,7 +108,7 @@ namespace VoxSpend.Core.Services.Ai
 
             jsonContent = jsonContent.Trim();
 
-            // Remove markdown code blocks if present
+            // Models often wrap JSON in a markdown fence
             if (jsonContent.StartsWith("```json"))
                 jsonContent = jsonContent.Substring(7);
             else if (jsonContent.StartsWith("```"))

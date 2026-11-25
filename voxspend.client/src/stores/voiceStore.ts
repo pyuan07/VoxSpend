@@ -51,8 +51,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     try {
       // Reset any previous error
       set({ error: null });
-      
-      
+
       // Request microphone access
       const constraints: MediaStreamConstraints = { 
         audio: {
@@ -67,8 +66,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         console.error("Microphone access error:", err);
         throw new Error(VoiceErrorHandler.getMicrophoneError(err));
       });
-      
-      
+
       // Setup media recorder with better browser compatibility
       const getSupportedMimeType = () => {
         const types = [
@@ -146,10 +144,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       console.warn("Cannot stop recording - no active recorder found");
       return;
     }
-    
-    
-    // Debug the recorder state
-    
+
     // Create onstop handler before stopping to ensure it's registered
     mediaRecorder.onstop = () => {
       const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
@@ -162,7 +157,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         isRecording: false,
         audioBlob
       });
-      
     };
     
     // Stop the media recorder after setting up the handler
@@ -185,8 +179,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       console.warn("Cannot cancel recording - no active recorder");
       return;
     }
-    
-    
+
     try {
       // Check if recorder is in recording state
       const isRecordingActive = mediaRecorder.state === 'recording';
@@ -208,7 +201,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         audioBlob: isRecordingActive ? null : audioBlob,
         audioChunks: isRecordingActive ? [] : get().audioChunks
       });
-      
     } catch (error) {
       console.error("Error cancelling recording:", error);
       
@@ -245,8 +237,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       // Call the voice service to extract transactions
       const { selectedLanguage } = get();
       const transactions = await voiceService.extractTransactions(blobCopy, selectedLanguage);
-      
-      
+
       set({ 
         extractedTransactions: transactions,
         isProcessing: false 
