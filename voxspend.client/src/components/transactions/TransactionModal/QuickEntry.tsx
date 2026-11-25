@@ -14,6 +14,9 @@ interface QuickEntryProps {
 /** Pressing the mic longer than this counts as hold-to-talk; a shorter press is a tap that toggles recording. */
 const HOLD_MS = 350;
 
+/** Matches VoiceController.MaxNoteLength on the server. */
+const MAX_NOTE_LENGTH = 2000;
+
 const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
 const roundButton = "flex h-12 w-12 shrink-0 items-center justify-center rounded-full";
@@ -128,6 +131,7 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
           <textarea
             ref={textareaRef}
             rows={1}
+            maxLength={MAX_NOTE_LENGTH}
             value={text}
             disabled={busy}
             placeholder={busy ? t("readingYourNote") : t("quickEntryPlaceholder")}
@@ -173,7 +177,7 @@ interface MicButtonProps {
 }
 
 /** Hold to talk (release stops), or tap / press Enter or Space to start and again to stop. */
-function MicButton({ isRecording, onStart, onStop }: MicButtonProps) {
+function MicButton({ isRecording, onStart, onStop }: Readonly<MicButtonProps>) {
   const { t } = useTranslation();
   const pressStartedAt = useRef(0);
   const stopOnRelease = useRef(false);

@@ -29,9 +29,11 @@ const authService = {
   /**
    * Get Google OAuth URL
    */
-  getGoogleAuthUrl: async (redirectUri: string): Promise<string> => {
+  getGoogleAuthUrl: async (redirectUri: string, state: string): Promise<string> => {
     try {
-      const response = await apiClient.get<string>(`/auth/google/url?redirectUri=${encodeURIComponent(redirectUri)}`);
+      const response = await apiClient.get<string>(
+        `/auth/google/url?redirectUri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(state)}`
+      );
       if (!response.data || typeof response.data !== 'string') {
         throw new Error('Invalid Google auth URL response from server');
       }
@@ -86,9 +88,11 @@ const authService = {
   /**
    * Get Microsoft OAuth URL
    */
-  getMicrosoftAuthUrl: async (redirectUri: string): Promise<string> => {
+  getMicrosoftAuthUrl: async (redirectUri: string, state: string): Promise<string> => {
     try {
-      const response = await apiClient.get<string>(`/auth/microsoft/url?redirectUri=${encodeURIComponent(redirectUri)}`);
+      const response = await apiClient.get<string>(
+        `/auth/microsoft/url?redirectUri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(state)}`
+      );
       if (!response.data || typeof response.data !== 'string') {
         throw new Error('Invalid Microsoft auth URL response from server');
       }

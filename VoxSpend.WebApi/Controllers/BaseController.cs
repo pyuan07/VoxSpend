@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Net;
 using System.Security.Claims;
+using VoxSpend.WebApi.Infrastructure;
 using VoxSpend.WebApi.Models.Common;
 
 namespace VoxSpend.WebApi.Controllers
@@ -124,13 +126,18 @@ namespace VoxSpend.WebApi.Controllers
         /// <returns>Error API response</returns>
         protected IActionResult HandleException(Exception exception, string defaultMessage = "An error occurred")
         {
-            return exception switch
+            var error = ExceptionMapper.Map(exception, defaultMessage);
+
+            if (error.StatusCode == HttpStatusCode.InternalServerError)
             {
-                UnauthorizedAccessException => UnauthorizedResponse(exception.Message),
-                ArgumentException => ErrorResponse(exception.Message),
-                InvalidOperationException => ErrorResponse(exception.Message),
-                _ => StatusCode(500, ApiResponse<object>.IsError($"{defaultMessage}: {exception.Message}"))
-            };
+                // The action swallowed this exception, so it must be logged here or it is lost
+                HttpContext?.RequestServices?.GetService<ILogger<BaseController>>()
+                    ?.LogError(exception, "Unhandled error in {Action}: {DefaultMessage}",
+                        ControllerContext?.ActionDescriptor?.DisplayName, defaultMessage);
+            }
+
+            return StatusCode((int)error.StatusCode,
+                ApiResponse<object>.IsError(error.Message, error.ErrorCode, error.ValidationErrors));
         }
     }
 }
