@@ -159,4 +159,105 @@ public class TransferServiceTests : TestBase
         result.Success.Should().BeFalse();
         BalanceOf(_strangersAccount).Should().Be(1000m);
     }
+
+    [Test]
+    public async Task ToSameAccount_IsRejected()
+    {
+        var result = await _service.TransferTransactionsAsync(Request(_wallet, _wallet, 50m));
+
+        result.Success.Should().BeFalse();
+        BalanceOf(_wallet).Should().Be(500m);
+    }
+
+    [Test]
+    public async Task BalanceSpentAfterItWasRead_DebitIsRefusedAtomically()
+    {
+        // Another request spends the money between our read and our debit
+        var service = _service;
+        var result = await service.TransferTransactionsAsync(Request(_savings, _wallet, 80m));
+        result.Success.Should().BeTrue();
+
+        var second = await service.TransferTransactionsAsync(Request(_savings, _wallet, 80m));
+
+        second.Success.Should().BeFalse();
+        second.Message.Should().Contain("Insufficient balance");
+        BalanceOf(_savings).Should().Be(20m);
+        _context.Transactions.Should().HaveCount(2, "only the first transfer's two legs were written");
+    }
+
+    [Test]
+    public async Task UnexpectedFailure_IsNotTurnedIntoAUserMessage()
+    {
+        _rates.Setup(r => r.GetExchangeRateAsync("MYR", "SGD")).ThrowsAsync(new TimeoutException("db at 10.0.0.5 timed out"));
+
+        var act = () => _service.TransferTransactionsAsync(Request(_wallet, _sgdAccount, 100m));
+
+        await act.Should().ThrowAsync<TimeoutException>("unexpected errors go to the API's exception handling, which hides details");
+    }
+
+    // ---------- Deleting an account ----------
+
+    private Account Reload(Account a) => _context.Accounts.Single(x => x.Id == a.Id);
+
+    [Test]
+    public async Task DeleteAccount_PositiveBalance_MovesItAndDeactivates()
+    {
+        var result = await _service.DeleteAccountWithTransferAsync(_savings.Id, _wallet.Id, _userId);
+
+        result.Success.Should().BeTrue();
+        BalanceOf(_savings).Should().Be(0m);
+        BalanceOf(_wallet).Should().Be(600m);
+        Reload(_savings).IsActive.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task DeleteAccount_ZeroBalance_DeactivatesWithoutATransfer()
+    {
+        // Regression: used to fail with "No balance to transfer"
+        var result = await _service.DeleteAccountWithTransferAsync(_sgdAccount.Id, _wallet.Id, _userId);
+
+        result.Success.Should().BeTrue();
+        Reload(_sgdAccount).IsActive.Should().BeFalse();
+        _context.Transactions.Should().BeEmpty();
+        BalanceOf(_wallet).Should().Be(500m);
+    }
+
+    [Test]
+    public async Task DeleteAccount_NegativeBalance_SettlesDebtFromTargetEvenIntoOverdraft()
+    {
+        var card = NewAccount("Card", _userId, -650m, CurrencyCode.MYR);
+        _context.Accounts.Add(card);
+        _context.SaveChanges();
+
+        var result = await _service.DeleteAccountWithTransferAsync(card.Id, _wallet.Id, _userId);
+
+        result.Success.Should().BeTrue();
+        BalanceOf(card).Should().Be(0m);
+        BalanceOf(_wallet).Should().Be(-150m, "the debt still exists, now on the target account");
+        Reload(card).IsActive.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task DeleteAccount_NegativeForeignCurrencyBalance_LandsOnExactlyZero()
+    {
+        var card = NewAccount("SGD card", _userId, -100m, CurrencyCode.SGD);
+        _context.Accounts.Add(card);
+        _context.SaveChanges();
+        _rates.Setup(r => r.GetExchangeRateAsync("MYR", "SGD")).ReturnsAsync(0.3047m);
+
+        var result = await _service.DeleteAccountWithTransferAsync(card.Id, _wallet.Id, _userId);
+
+        result.Success.Should().BeTrue();
+        BalanceOf(card).Should().Be(0m);
+        BalanceOf(_wallet).Should().Be(500m - 328.19m); // 100 / 0.3047 = 328.19 MYR
+    }
+
+    [Test]
+    public async Task DeleteAccount_SomeoneElsesAccount_IsRefused()
+    {
+        var result = await _service.DeleteAccountWithTransferAsync(_strangersAccount.Id, _wallet.Id, _userId);
+
+        result.Success.Should().BeFalse();
+        Reload(_strangersAccount).IsActive.Should().BeTrue();
+    }
 }

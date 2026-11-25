@@ -10,6 +10,9 @@ const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     "Content-Type": "application/json",
+    // Required by the cookie-authenticated auth endpoints (refresh, logout) as CSRF protection:
+    // a custom header can't be sent cross-site without passing the API's CORS allow-list.
+    "X-VoxSpend-Client": "web",
   },
   timeout: REQUEST_TIMEOUT,
   withCredentials: true, // Enable credentials for HTTP-only cookies
