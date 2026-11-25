@@ -9,17 +9,12 @@ using VoxSpend.WebApi.Models.Common;
 
 namespace VoxSpend.WebApi.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    [Authorize]
     [Produces("application/json")]
-    public class CategoriesController : ControllerBase
+    public class CategoriesController : BaseController
     {
         private readonly ICategoryService _categoryService;
 
-        public CategoriesController(
-            ICategoryService categoryService, 
-            IHttpContextAccessor httpContextAccessor)
+        public CategoriesController(ICategoryService categoryService)
         {
             _categoryService = categoryService ?? throw new ArgumentNullException(nameof(categoryService));
         }
@@ -27,14 +22,14 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet]
         public async Task<IActionResult> GetCategories()
         {
-            var categories = await _categoryService.GetCategoriesAsync();
+            var categories = await _categoryService.GetCategoriesAsync(GetCurrentUserId());
             return Ok(ApiResponse<IEnumerable<CategoryDto>>.IsSuccess(categories, "Categories retrieved successfully"));
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetCategory(int id)
         {
-            var category = await _categoryService.GetCategoryByIdAsync(id);
+            var category = await _categoryService.GetCategoryByIdAsync(id, GetCurrentUserId());
                 
             if (category == null)
             {
@@ -52,7 +47,7 @@ namespace VoxSpend.WebApi.Controllers
                 return BadRequest(ApiResponse.IsError("Invalid category data"));
             }
 
-            var createdCategory = await _categoryService.CreateCategoryAsync(categoryDto);
+            var createdCategory = await _categoryService.CreateCategoryAsync(categoryDto, GetCurrentUserId());
             return CreatedAtAction(nameof(GetCategory), new { id = createdCategory.Id }, 
                 ApiResponse<CategoryDto>.IsSuccess(createdCategory, "Category created successfully"));
         }
@@ -65,7 +60,7 @@ namespace VoxSpend.WebApi.Controllers
                 return BadRequest(ApiResponse.IsError("Invalid category data"));
             }
 
-            var updatedCategory = await _categoryService.UpdateCategoryAsync(id, categoryDto);
+            var updatedCategory = await _categoryService.UpdateCategoryAsync(id, categoryDto, GetCurrentUserId());
             if (updatedCategory == null)
             {
                 return NotFound(ApiResponse.IsError("Category not found"));
@@ -77,7 +72,7 @@ namespace VoxSpend.WebApi.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteCategory(int id)
         {
-            var deleted = await _categoryService.DeleteCategoryAsync(id);
+            var deleted = await _categoryService.DeleteCategoryAsync(id, GetCurrentUserId());
             if (!deleted)
             {
                 return NotFound(ApiResponse.IsError("Category not found or cannot be deleted"));

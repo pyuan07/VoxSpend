@@ -89,7 +89,7 @@ namespace VoxSpend.Core.Services
             if (accounts.Count == 0)
                 throw new ValidationException("Please create an account before adding transactions.");
 
-            var categories = (await _categoryService.GetCategoriesAsync())
+            var categories = (await _categoryService.GetCategoriesAsync(userId))
                 .Select(c => new CategoryOption(c.Id, c.Name, c.Description, c.Type))
                 .ToList();
 

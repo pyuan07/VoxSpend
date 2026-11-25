@@ -45,6 +45,12 @@ public interface IPasswordService
     bool VerifyPasswordHash(string password, string storedHashWithSalt);
 
     /// <summary>
+    /// True when a stored hash uses an outdated scheme or work factor and should be
+    /// re-created once the password has been verified.
+    /// </summary>
+    bool NeedsRehash(string storedHashWithSalt);
+
+    /// <summary>
     /// Validates password complexity requirements
     /// </summary>
     /// <param name="password">Password to validate</param>

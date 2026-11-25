@@ -131,7 +131,7 @@ namespace VoxSpend.Tests.Unit.Services
             var result = await _service.GetExchangeRateAsync("SGD", "MYR");
 
             // Assert
-            Assert.AreEqual(1 / 0.304m, result, 0.001m); // Should return calculated rate
+            Assert.That(result, Is.EqualTo(1 / 0.304m).Within(0.001m)); // Should return calculated rate
         }
 
         [Test]

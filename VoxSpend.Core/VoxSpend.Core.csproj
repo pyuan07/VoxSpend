@@ -7,7 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AutoMapper" Version="14.0.0" />
     <PackageReference Include="Deepgram" Version="5.1.2" />
     <PackageReference Include="FFMpegCore" Version="5.4.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.8" />
@@ -29,4 +28,7 @@
     <None Remove="C:\Users\Pyuan\.nuget\packages\vosk\0.3.38\build\lib\win-x64\libwinpthread-1.dll" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="VoxSpend.Tests" />
+  </ItemGroup>
 </Project>
