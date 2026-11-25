@@ -1,4 +1,3 @@
-using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -22,20 +21,17 @@ public class TransactionsController : BaseController
     private readonly ITransactionAnalyticsService _analyticsService;
     private readonly IAuthService _authService;
     private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IMapper _mapper;
 
     public TransactionsController(
         ITransactionService transactionService,
         ITransactionAnalyticsService analyticsService,
         IAuthService authService,
-        IHttpContextAccessor httpContextAccessor,
-        IMapper mapper)
+        IHttpContextAccessor httpContextAccessor)
     {
         _transactionService = transactionService ?? throw new ArgumentNullException(nameof(transactionService));
         _analyticsService = analyticsService ?? throw new ArgumentNullException(nameof(analyticsService));
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _httpContextAccessor = httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
-        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
     [HttpGet]
