@@ -55,7 +55,7 @@ public class RecurringTransactionExecutionRepository : Repository<RecurringTrans
         return true;
     }
 
-    public async Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> operation)
+    public new async Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> operation)
     {
         var strategy = _dbContext.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async () =>

@@ -367,6 +367,23 @@ public class RecurringTransactionServiceTests
         updated.NextExecutionDate.Should().Be(Local(2026, 1, 31));
     }
 
+    [Test]
+    public async Task Update_ChangingTheTimeZone_KeepsTheCalendarDay_AndDoesNotRepeatToday()
+    {
+        var dto = await CreateMonthlyOn31stAsync();
+        await _service.ProcessDueRecurringTransactionsAsync();
+        _created.Should().HaveCount(1);
+
+        var update = UpdateFrom(dto);
+        update.TimeZoneId = "UTC";
+        var updated = await _service.UpdateRecurringTransactionAsync(dto.Id, update, Owner);
+        await _service.ProcessDueRecurringTransactionsAsync();
+
+        updated.StartDate.Should().Be(new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero));
+        updated.NextExecutionDate.Should().Be(new DateTimeOffset(2026, 2, 28, 0, 0, 0, TimeSpan.Zero));
+        _created.Should().HaveCount(1);
+    }
+
     #endregion
 
     #region Helpers
