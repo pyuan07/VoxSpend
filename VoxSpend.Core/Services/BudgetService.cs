@@ -133,11 +133,12 @@ namespace VoxSpend.Core.Services
                 .Select(t => new { t.CategoryId, t.Amount, t.Currency })
                 .ToListAsync();
 
+            // Sum per (category, currency) first so each currency is converted once per category, not once per row.
             var spentByCategory = new Dictionary<int, decimal>();
-            foreach (var row in rows)
+            foreach (var group in rows.GroupBy(r => (r.CategoryId, r.Currency)))
             {
-                var amount = await ConvertAmountAsync(row.Amount, row.Currency, targetCurrency);
-                spentByCategory[row.CategoryId] = spentByCategory.GetValueOrDefault(row.CategoryId) + amount;
+                var amount = await ConvertAmountAsync(group.Sum(r => r.Amount), group.Key.Currency, targetCurrency);
+                spentByCategory[group.Key.CategoryId] = spentByCategory.GetValueOrDefault(group.Key.CategoryId) + amount;
             }
 
             var items = budgets
@@ -239,11 +240,16 @@ namespace VoxSpend.Core.Services
         /// <summary>
         /// UTC instant at which <paramref name="date"/> begins in <paramref name="timeZone"/>.
         /// If local midnight is skipped by a DST change, the standard offset yields the first valid instant of the day.
+        /// If it occurs twice, the larger (daylight) offset picks the earlier occurrence, so the first hour of the
+        /// day is not counted in the previous month.
         /// </summary>
         private static DateTimeOffset StartOfDayUtc(DateOnly date, TimeZoneInfo timeZone)
         {
             var localMidnight = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
-            return new DateTimeOffset(localMidnight, timeZone.GetUtcOffset(localMidnight)).ToUniversalTime();
+            var offset = timeZone.IsAmbiguousTime(localMidnight)
+                ? timeZone.GetAmbiguousTimeOffsets(localMidnight).Max()
+                : timeZone.GetUtcOffset(localMidnight);
+            return new DateTimeOffset(localMidnight, offset).ToUniversalTime();
         }
 
         private async Task<decimal> ConvertAmountAsync(decimal amount, CurrencyCode currency, string targetCurrency)
