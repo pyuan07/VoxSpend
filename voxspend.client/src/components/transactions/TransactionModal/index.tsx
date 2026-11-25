@@ -36,6 +36,7 @@ interface ModalState {
   isEditingPendingTx: number | null;
   showNewTransactionForm: boolean;
   localSubmitting: boolean;
+  voiceModeActive: boolean;
 }
 
 const initialModalState: ModalState = {
@@ -43,7 +44,8 @@ const initialModalState: ModalState = {
   expandedTransactionIndex: null,
   isEditingPendingTx: null,
   showNewTransactionForm: false,
-  localSubmitting: false
+  localSubmitting: false,
+  voiceModeActive: false
 };
 
 const TransactionModal = ({
@@ -62,7 +64,6 @@ const TransactionModal = ({
     isRecording, 
     isProcessing, 
     error: voiceError,
-    startRecording, 
     resetState
   } = useVoiceStore();
   const { toast } = useToast();
@@ -80,7 +81,8 @@ const TransactionModal = ({
     expandedTransactionIndex,
     isEditingPendingTx,
     showNewTransactionForm,
-    localSubmitting
+    localSubmitting,
+    voiceModeActive
   } = modalState;
 
   // Helper function to update a specific field in the modal state
@@ -106,7 +108,7 @@ const TransactionModal = ({
         description: voiceError,
       });
     }
-  }, [voiceError, toast]);
+  }, [voiceError, toast, t]);
 
   // Fetch user profile if needed
   useEffect(() => {
@@ -120,7 +122,7 @@ const TransactionModal = ({
         });
       });
     }
-  }, [isOpen, profile, fetchProfile, toast]);
+  }, [isOpen, profile, fetchProfile, toast, t]);
 
   // Transaction handling functions
   const transactionHandlers = {
@@ -156,7 +158,7 @@ const TransactionModal = ({
       } finally {
         updateModalState('localSubmitting', false);
       }
-    }, [localPendingTransactions, onSubmit, onClose, updateModalState, toast]),
+    }, [localPendingTransactions, onSubmit, onClose, updateModalState, toast, t]),
 
     // Remove transaction at specified index
     remove: useCallback((index: number) => {
@@ -165,7 +167,7 @@ const TransactionModal = ({
         title: t('transactionRemoved'),
         description: t('transactionRemovedFromList'),
       });
-    }, [toast]),
+    }, [toast, t]),
     
     // Toggle expanded state of transaction
     toggleExpand: useCallback((index: number | null) => {
@@ -214,7 +216,7 @@ const TransactionModal = ({
       setTimeout(() => {
         updateModalState('formSuccess', false);
       }, 2000);
-    }, [isEditingPendingTx, updateModalState, toast]),
+    }, [isEditingPendingTx, updateModalState, toast, t]),
 
     // Add processed voice transactions
     addFromVoice: useCallback((transactions: CreateTransactionRequest[]) => {
@@ -235,7 +237,7 @@ const TransactionModal = ({
         });
       }
       
-    }, [toast, isRecording, isProcessing])
+    }, [toast, t, isRecording, isProcessing])
   };
 
   // UI action handlers
@@ -258,20 +260,11 @@ const TransactionModal = ({
       updateModalState('showNewTransactionForm', false);
     }, [updateModalState]),
 
-    // Start voice recording
-    startVoiceRecording: useCallback(async () => {
-      try {
-        console.log("Starting voice recording...");
-        await startRecording();
-      } catch (error) {
-        console.error("Failed to start recording:", error);
-        toast({
-          variant: "destructive",
-          title: t('recordingFailed'),
-          description: error instanceof Error ? error.message : t('couldNotStartRecording'),
-        });
-      }
-    }, [startRecording, toast])
+    // Start voice recording mode (user will click start in the recorder component)
+    startVoiceRecording: useCallback(() => {
+      console.log("Entering voice recording mode...");
+      updateModalState('voiceModeActive', true);
+    }, [updateModalState])
   };
 
   // Calculate currency totals for footer display
@@ -291,8 +284,8 @@ const TransactionModal = ({
     return totals;
   }, [] as CurrencyTotal[]);
 
-  // Show voice recorder when either recording/processing is active OR when voice has been initiated
-  const showVoiceRecorder = isRecording || isProcessing ;
+  // Show voice recorder when either recording/processing is active OR when voice mode is explicitly active
+  const showVoiceRecorder = isRecording || isProcessing || voiceModeActive;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -329,8 +322,8 @@ const TransactionModal = ({
             <VoiceRecorder 
               onTransactionsExtracted={transactionHandlers.addFromVoice}
               onCancel={() => {
-                // Just close voice recorder, don't open transaction form
-                // The showVoiceRecorder state will automatically update when recording stops
+                // Exit voice mode
+                updateModalState('voiceModeActive', false);
               }}
             />
           </div>

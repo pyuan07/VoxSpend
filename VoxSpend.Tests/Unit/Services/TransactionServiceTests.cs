@@ -28,19 +28,14 @@ public class TransactionServiceTests : TestBase
         _tagServiceMock = TestMockFactory.CreateTagServiceMock();
 
         // Create additional required mocks
-        var accountServiceMock = new Mock<IAccountService>();
-        var currencyRateServiceMock = new Mock<ICurrencyRateService>();
-        var userServiceMock = new Mock<IUserService>();
-        var mapperMock = new Mock<IMapper>();
+        var balanceServiceMock = new Mock<IAccountBalanceService>();
 
         _transactionService = new TransactionService(
             _transactionRepositoryMock.Object,
             _categoryServiceMock.Object,
             _tagServiceMock.Object,
-            accountServiceMock.Object,
-            mapperMock.Object,
-            currencyRateServiceMock.Object,
-            userServiceMock.Object);
+            balanceServiceMock.Object,
+            Mapper);
     }
 
     [Test]
@@ -52,6 +47,8 @@ public class TransactionServiceTests : TestBase
         var transaction = DataBuilder.CreateTransaction(userId, null, t => 
         {
             t.Id = transactionId;
+            t.TransferPairId = null; // plain transaction, not a transfer leg
+            t.AccountId = 0;
         });
 
         _transactionRepositoryMock.Setup(x => x.FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<System.Func<Transaction, bool>>>()))
@@ -87,7 +84,7 @@ public class TransactionServiceTests : TestBase
             t.Amount = createDto.Amount;
         });
 
-        _categoryServiceMock.Setup(x => x.GetCategoryByIdAsync(categoryId))
+        _categoryServiceMock.Setup(x => x.GetCategoryByIdAsync(categoryId, It.IsAny<Guid>()))
             .ReturnsAsync(categoryDto);
 
         _transactionRepositoryMock.Setup(x => x.AddAsync(It.IsAny<Transaction>()))
@@ -112,6 +109,8 @@ public class TransactionServiceTests : TestBase
         var transaction = DataBuilder.CreateTransaction(userId, null, t => 
         {
             t.Id = transactionId;
+            t.TransferPairId = null; // plain transaction, not a transfer leg
+            t.AccountId = 0;
         });
 
         _transactionRepositoryMock.Setup(x => x.FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<System.Func<Transaction, bool>>>()))

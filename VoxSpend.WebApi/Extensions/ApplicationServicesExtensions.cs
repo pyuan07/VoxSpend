@@ -1,0 +1,87 @@
+using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Interfaces.AI;
+using VoxSpend.Core.Services;
+using VoxSpend.Core.Services.Ai;
+using VoxSpend.Core.Services.OAuth;
+
+namespace VoxSpend.WebApi.Extensions;
+
+public static class ApplicationServicesExtensions
+{
+    public static IServiceCollection AddVoxSpendApplicationServices(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        // Auth services
+        services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        // Stateless (reads config once); singleton avoids rebuilding the allow-list on every request
+        services.AddSingleton<IUriValidationService, UriValidationService>();
+        // Email: SendGrid when an API key is configured, otherwise log-only (no email is sent)
+        var sendGridKey = configuration[SendGridEmailSender.ApiKeySetting];
+        if (!string.IsNullOrWhiteSpace(sendGridKey) && !sendGridKey.StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<IEmailSender, SendGridEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+        }
+        else
+        {
+            services.AddScoped<IEmailSender, LoggingEmailSender>();
+        }
+        services.AddScoped<IPasswordService, PasswordService>();
+        services.AddScoped<IAuthService, AuthService>();
+
+        // OAuth
+        services.AddScoped<GoogleOAuthService>();
+        services.AddScoped<MicrosoftOAuthService>();
+        services.AddScoped<IOAuthServiceFactory, OAuthServiceFactory>();
+
+        // Domain services
+        services.AddScoped<IAccountBalanceService, AccountBalanceService>();
+        services.AddScoped<ITransactionAnalyticsService, TransactionAnalyticsService>();
+        services.AddScoped<ITransactionService, TransactionService>();
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<ITagService, TagService>();
+        services.AddScoped<IUserService, UserService>();
+        services.AddScoped<ITransactionProcessingService, TransactionProcessingService>();
+        services.AddScoped<IBudgetService, BudgetService>();
+        services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<ICurrencyRateService, CurrencyRateService>();
+        services.AddScoped<ITransferService, TransferService>();
+
+        // AI: typed client with retries (429/5xx/timeouts) and bounded timeouts.
+        // Reasoning models can take tens of seconds, so the per-attempt timeout is generous.
+        var aiAttemptTimeout = TimeSpan.FromSeconds(configuration.GetValue("AiSettings:AttemptTimeoutSeconds", 60));
+        var aiTotalTimeout = TimeSpan.FromSeconds(configuration.GetValue("AiSettings:TotalTimeoutSeconds", 150));
+        services.AddHttpClient<IAiService, OpenRouterService>(client =>
+            {
+                // Timeouts are enforced by the resilience pipeline below
+                client.Timeout = Timeout.InfiniteTimeSpan;
+            })
+            .AddStandardResilienceHandler(options =>
+            {
+                options.AttemptTimeout.Timeout = aiAttemptTimeout;
+                options.TotalRequestTimeout.Timeout = aiTotalTimeout;
+                options.Retry.MaxRetryAttempts = configuration.GetValue("AiSettings:MaxRetries", 2);
+                // Must be at least twice the attempt timeout
+                options.CircuitBreaker.SamplingDuration = aiAttemptTimeout * 2;
+            });
+
+        // Currency rate HttpClient
+        services.AddHttpClient<CurrencyRateService>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+            client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
+        });
+
+        // Background services
+        services.AddHostedService<ExchangeRateBackgroundService>();
+
+        if (configuration.GetValue<bool>("FeatureFlags:EnableRecurringTransactions", false))
+        {
+            services.AddScoped<IRecurringTransactionService, RecurringTransactionService>();
+            services.AddHostedService<RecurringTransactionBackgroundService>();
+        }
+
+        return services;
+    }
+}

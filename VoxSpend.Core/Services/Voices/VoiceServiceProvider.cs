@@ -24,7 +24,8 @@ namespace VoxSpend.Core.Services.Voices
         public VoiceServiceProvider(
             IConfiguration configuration,
             VoskVoiceService voskService,
-            DeepgramVoiceService deepgramService)
+            DeepgramVoiceService deepgramService,
+            AzureSpeechVoiceService azureService)
         {
             _logger = LogManager.GetLogger(GetType().FullName);
 
@@ -32,7 +33,8 @@ namespace VoxSpend.Core.Services.Voices
             _services = new Dictionary<string, IVoiceService>(StringComparer.OrdinalIgnoreCase)
             {
                 { "vosk", voskService },
-                { "deepgram", deepgramService }
+                { "deepgram", deepgramService },
+                { "azure", azureService }
             };
 
             // Get default service from configuration or use Vosk

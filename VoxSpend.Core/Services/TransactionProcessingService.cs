@@ -74,8 +74,9 @@ namespace VoxSpend.Core.Services
                         else
                         {
                             // This should not happen in a properly set up system, but as a fallback
-                            _logger.Warn("No accounts found for user {userId}. Setting AccountId to 1 as fallback.", userId);
-                            result.AccountId = 1;
+                            // No account: leave unset (0) rather than guessing an id that may belong to another user
+                            _logger.Warn("No accounts found for user {userId}; transaction will have no account.", userId);
+                            result.AccountId = 0;
                         }
                     }
                 }
@@ -103,7 +104,7 @@ namespace VoxSpend.Core.Services
             if (result != null)
             {
                 // Get default account once for all transactions to avoid multiple DB calls
-                int defaultAccountId = 1; // fallback
+                int defaultAccountId = 0; // 0 = no account; never guess another user's account id
                 var defaultAccount = await _accountService.GetDefaultAccountAsync(userId);
                 if (defaultAccount != null)
                 {
@@ -120,7 +121,7 @@ namespace VoxSpend.Core.Services
                     }
                     else
                     {
-                        _logger.Warn("No accounts found for user {userId}. Using AccountId 1 as fallback.", userId);
+                        _logger.Warn("No accounts found for user {userId}; transactions will have no account.", userId);
                     }
                 }
 
