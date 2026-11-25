@@ -41,16 +41,19 @@ namespace VoxSpend.Core.Services
         public async Task<IReadOnlyList<CreateTransactionDto>> ExtractFromSpeechAsync(
             Stream audio, Guid userId, string? language = null, string? timeZoneId = null)
         {
-            var transcript = await _voiceService.ConvertSpeechToTextAsync(audio, language);
-            Log.Debug("Transcript received ({Length} chars)", transcript?.Length ?? 0);
+            var result = await _voiceService.ConvertSpeechToTextAsync(audio, language);
+            Log.Debug("Transcript status: {Status} ({Length} chars)", result.Status, result.Transcript?.Length ?? 0);
 
-            if (string.IsNullOrWhiteSpace(transcript) || transcript.Contains("No speech detected in the audio."))
+            if (result.Status == SpeechTranscriptionStatus.Error)
+                throw new InvalidOperationException(result.ErrorMessage ?? "Speech recognition failed");
+
+            if (result.Status == SpeechTranscriptionStatus.NoSpeech || string.IsNullOrWhiteSpace(result.Transcript))
                 throw new InvalidOperationException("Speech not detected");
 
-            var transactions = await ExtractFromTextAsync(transcript, userId, timeZoneId);
+            var transactions = await ExtractFromTextAsync(result.Transcript, userId, timeZoneId);
             foreach (var transaction in transactions)
             {
-                transaction.OriginalVoiceText = transcript;
+                transaction.OriginalVoiceText = result.Transcript;
             }
             return transactions;
         }
