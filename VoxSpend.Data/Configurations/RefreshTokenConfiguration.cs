@@ -41,8 +41,9 @@ namespace VoxSpend.Data.Configurations
                 .IsUnique()
                 .HasDatabaseName("IX_RefreshTokens_TokenHash");
 
-            builder.HasIndex(t => t.UserId)
-                .HasDatabaseName("IX_RefreshTokens_UserId");
+            // Revoke-all and expired-token cleanup per user
+            builder.HasIndex(t => new { t.UserId, t.ExpiresAt })
+                .HasDatabaseName("IX_RefreshTokens_UserId_ExpiresAt");
         }
     }
 }

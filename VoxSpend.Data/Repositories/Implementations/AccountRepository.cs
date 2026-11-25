@@ -77,5 +77,69 @@ namespace VoxSpend.Data.Repositories.Implementations
                 await _dbContext.SaveChangesAsync();
             }
         }
+
+        public async Task AdjustBalanceAsync(int accountId, decimal delta)
+        {
+            if (!_dbContext.Database.IsRelational())
+            {
+                await ApplyInMemoryAsync(accountId, delta, requireFunds: false);
+                return;
+            }
+
+            var now = DateTimeOffset.UtcNow;
+            await _dbSet.Where(a => a.Id == accountId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(a => a.Balance, a => a.Balance + delta)
+                    .SetProperty(a => a.UpdatedAt, now));
+            await RefreshTrackedBalanceAsync(accountId);
+        }
+
+        public async Task<bool> TryDebitAsync(int accountId, decimal amount)
+        {
+            if (!_dbContext.Database.IsRelational())
+                return await ApplyInMemoryAsync(accountId, -amount, requireFunds: true);
+
+            var now = DateTimeOffset.UtcNow;
+            var updated = await _dbSet.Where(a => a.Id == accountId && a.Balance >= amount)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(a => a.Balance, a => a.Balance - amount)
+                    .SetProperty(a => a.UpdatedAt, now));
+            await RefreshTrackedBalanceAsync(accountId);
+            return updated == 1;
+        }
+
+        /// <summary>
+        /// ExecuteUpdate bypasses the change tracker. If this request already loaded the account, bring its
+        /// Balance up to date and mark it unchanged, so a later SaveChanges doesn't write the stale value back.
+        /// </summary>
+        private async Task RefreshTrackedBalanceAsync(int accountId)
+        {
+            var tracked = _dbSet.Local.FirstOrDefault(a => a.Id == accountId);
+            if (tracked == null)
+                return;
+
+            var current = await _dbSet.AsNoTracking()
+                .Where(a => a.Id == accountId)
+                .Select(a => new { a.Balance, a.UpdatedAt })
+                .FirstAsync();
+
+            var entry = _dbContext.Entry(tracked);
+            entry.Property(a => a.Balance).CurrentValue = current.Balance;
+            entry.Property(a => a.Balance).OriginalValue = current.Balance;
+            entry.Property(a => a.UpdatedAt).CurrentValue = current.UpdatedAt;
+            entry.Property(a => a.UpdatedAt).OriginalValue = current.UpdatedAt;
+        }
+
+        /// <summary>Non-relational providers (unit tests) have no ExecuteUpdate; apply through the tracker.</summary>
+        private async Task<bool> ApplyInMemoryAsync(int accountId, decimal delta, bool requireFunds)
+        {
+            var account = await _dbSet.FindAsync(accountId);
+            if (account == null || (requireFunds && account.Balance + delta < 0))
+                return false;
+
+            account.Balance += delta;
+            await _dbContext.SaveChangesAsync();
+            return true;
+        }
     }
 }

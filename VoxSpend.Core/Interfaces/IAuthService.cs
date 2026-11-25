@@ -9,7 +9,6 @@ namespace VoxSpend.Core.Interfaces
     public interface IAuthService
     {
         Task<(string Token, string RefreshToken)> AuthenticateAsync(string email, string password);
-        string? GetUserIdFromToken(string token);
 
 
         Task<bool> RegisterUserAsync(RegisterUserDto registerUserDto);
@@ -19,7 +18,7 @@ namespace VoxSpend.Core.Interfaces
         Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword);
 
         Task<(string Token, string RefreshToken)> RefreshTokenAsync(string refreshToken);
-        Task LogoutAsync(string refreshToken);
+        Task LogoutAsync(string? refreshToken);
         
         // Google OAuth methods (legacy - kept for backward compatibility)
         Task<string> GetGoogleAuthUrlAsync(string redirectUri);
@@ -27,7 +26,11 @@ namespace VoxSpend.Core.Interfaces
         Task<bool> LinkGoogleAccountAsync(Guid userId, string code, string redirectUri);
         
         // Generic OAuth methods
-        Task<string> GetOAuthUrlAsync(OAuthProvider provider, string redirectUri);
+        /// <param name="state">
+        /// Client-generated anti-CSRF value; the provider echoes it back on the redirect and the
+        /// client must check it matches before exchanging the code.
+        /// </param>
+        Task<string> GetOAuthUrlAsync(OAuthProvider provider, string redirectUri, string state);
         Task<(string Token, string RefreshToken)> AuthenticateOAuthUserAsync(OAuthProvider provider, string code, string redirectUri);
         Task<bool> LinkOAuthAccountAsync(OAuthProvider provider, Guid userId, string code, string redirectUri);
         IEnumerable<OAuthProvider> GetAvailableOAuthProviders();

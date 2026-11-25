@@ -103,10 +103,11 @@ namespace VoxSpend.Core.Services
             await _repository.RevokeAllForUserAsync(userId, _timeProvider.GetUtcNow());
         }
 
+        // Lowercase hex: rows written before rotation tracking was added use this format.
         public static string HashToken(string rawToken)
         {
             var hash = SHA256.HashData(Encoding.UTF8.GetBytes(rawToken));
-            return Convert.ToHexString(hash);
+            return Convert.ToHexString(hash).ToLowerInvariant();
         }
 
         private (string RawToken, RefreshToken Entity) CreateToken(Guid userId, DateTimeOffset now)

@@ -793,8 +793,8 @@ namespace VoxSpend.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_RefreshTokens_TokenHash");
 
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("IX_RefreshTokens_UserId");
+                    b.HasIndex("UserId", "ExpiresAt")
+                        .HasDatabaseName("IX_RefreshTokens_UserId_ExpiresAt");
 
                     b.ToTable("RefreshTokens", (string)null);
                 });

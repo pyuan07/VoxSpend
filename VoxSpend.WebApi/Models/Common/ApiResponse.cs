@@ -25,6 +25,12 @@ namespace VoxSpend.WebApi.Models.Common
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string ErrorCode { get; set; }
+
+        /// <summary>
+        /// Field-level validation errors, when the failure was a validation failure
+        /// </summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<string>? ValidationErrors { get; set; }
         
         /// <summary>
         /// Timestamp when the response was generated
@@ -55,6 +61,7 @@ namespace VoxSpend.WebApi.Models.Common
                 Success = false,
                 Message = message,
                 ErrorCode = errorCode,
+                ValidationErrors = validationErrors?.ToList()
             };
         }
     }
