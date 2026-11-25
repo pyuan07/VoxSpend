@@ -43,8 +43,6 @@ public class MappingTests
         decimal Money() => Random.Shared.Next(1, 999_999) / 100m;
         _fixture.Customize<CreateAccountDto>(c => c.With(x => x.Balance, Money));
         _fixture.Customize<UpdateAccountDto>(c => c.With(x => x.Balance, Money));
-        _fixture.Customize<CreateBudgetDto>(c => c.With(x => x.Amount, Money));
-        _fixture.Customize<UpdateBudgetDto>(c => c.With(x => x.Amount, Money));
         _fixture.Customize<CreateTransactionDto>(c => c.With(x => x.Amount, Money));
         _fixture.Customize<CreateRecurringTransactionDto>(c => c.With(x => x.Amount, Money));
         _fixture.Customize<UpdateRecurringTransactionDto>(c => c.With(x => x.Amount, Money));
@@ -132,7 +130,6 @@ public class MappingTests
         dto.CategoryName.Should().Be(budget.Category!.Name);
         dto.CategoryIcon.Should().Be(budget.Category.Icon);
         dto.CategoryColor.Should().Be(budget.Category.Color);
-        dto.SpentAmount.Should().Be(0, "spending is calculated by BudgetService");
     }
 
     [Test]
@@ -235,16 +232,6 @@ public class MappingTests
     }
 
     [Test]
-    public void CreateBudgetDtoToEntity_CopiesEveryMatchingProperty()
-    {
-        var dto = _fixture.Create<CreateBudgetDto>();
-        var budget = dto.ToEntity();
-
-        AssertCopiesMatchingProperties(dto, budget);
-        budget.IsActive.Should().BeTrue();
-    }
-
-    [Test]
     public void CategoryDtoToEntity_NeverTrustsIdOrSystemFlag()
     {
         var dto = _fixture.Create<CategoryDto>();
@@ -295,15 +282,20 @@ public class MappingTests
     }
 
     [Test]
-    public void UpdateBudgetDtoApplyTo_CopiesEditableFieldsAndKeepsIdentity()
+    public void UpdateRecurringDtoApplyTo_KeepsScheduleBookkeepingAndIgnoresClientStatus()
     {
-        var budget = _fixture.Create<Budget>();
-        var (id, userId) = (budget.Id, budget.UserId);
-        var dto = _fixture.Create<UpdateBudgetDto>();
+        var recurring = _fixture.Create<RecurringTransaction>();
+        var (id, userId, start, last, next, count) = (recurring.Id, recurring.UserId, recurring.StartDate,
+            recurring.LastExecutedDate, recurring.NextExecutionDate, recurring.ExecutionCount);
+        var dto = _fixture.Create<UpdateRecurringTransactionDto>();
+        dto.IsEnabled = false;
+        dto.Status = RecurringTransactionStatus.Active;
 
-        dto.ApplyTo(budget);
+        dto.ApplyTo(recurring);
 
-        AssertCopiesMatchingProperties(dto, budget);
-        (budget.Id, budget.UserId).Should().Be((id, userId));
+        AssertCopiesMatchingProperties(dto, recurring, nameof(RecurringTransaction.Status));
+        recurring.Status.Should().Be(RecurringTransactionStatus.Paused, "status follows IsEnabled");
+        (recurring.Id, recurring.UserId, recurring.StartDate, recurring.LastExecutedDate, recurring.NextExecutionDate, recurring.ExecutionCount)
+            .Should().Be((id, userId, start, last, next, count));
     }
 }

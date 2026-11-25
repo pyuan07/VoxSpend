@@ -1,4 +1,3 @@
-// src/stores/transactionStore.ts
 import { create } from "zustand";
 import TransactionService from "../services/api/transactionService";
 import {
@@ -8,7 +7,7 @@ import {
   UpdateTransactionRequest,
   TransactionSummary,
 } from "../types";
-import { asApiError } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/errors";
 
 interface TransactionStore {
   transactions: Transaction[];
@@ -91,11 +90,10 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
         },
         isLoading: false,
       }));
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
         isLoading: false,
-        error: error.message || "Failed to load transactions",
+        error: getErrorMessage(error, "Failed to load transactions"),
       });
     }
   },
@@ -105,11 +103,10 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     try {
       const transaction = await TransactionService.getTransactionById(id);
       set({ selectedTransaction: transaction, isLoading: false });
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
         isLoading: false,
-        error: error.message || `Failed to load transaction ${id}`,
+        error: getErrorMessage(error, `Failed to load transaction ${id}`),
       });
     }
   },
@@ -123,11 +120,10 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
       await get().fetchTransactions();
       set({ isLoading: false });
       return transaction;
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
         isLoading: false,
-        error: error.message || "Failed to create transaction",
+        error: getErrorMessage(error, "Failed to create transaction"),
       });
       throw error;
     }
@@ -137,14 +133,13 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const transactions = await TransactionService.createTransactionBatch(data);
-      get().fetchTransactions(); // Refresh transactions
+      get().fetchTransactions();
       set({ isLoading: false });
       return transactions;
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
         isLoading: false,
-        error: error.message || "Failed to create transactions",
+        error: getErrorMessage(error, "Failed to create transactions"),
       });
       throw error;
     }
@@ -154,14 +149,13 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const transaction = await TransactionService.updateTransaction(id, data);
-      get().fetchTransactions(); // Refresh transactions
+      get().fetchTransactions();
       set({ isLoading: false });
       return transaction;
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
         isLoading: false,
-        error: error.message || "Failed to update transaction",
+        error: getErrorMessage(error, "Failed to update transaction"),
       });
       throw error;
     }
@@ -171,13 +165,12 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       await TransactionService.deleteTransaction(id);
-      get().fetchTransactions(); // Refresh transactions
+      get().fetchTransactions();
       set({ isLoading: false });
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
         isLoading: false,
-        error: error.message || "Failed to delete transaction",
+        error: getErrorMessage(error, "Failed to delete transaction"),
       });
       throw error;
     }
@@ -223,11 +216,10 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
         groupBy
       );
       set({ summary, isLoading: false });
-    } catch (caught) {
-      const error = asApiError(caught);
+    } catch (error: unknown) {
       set({
         isLoading: false,
-        error: error.message || "Failed to load summary",
+        error: getErrorMessage(error, "Failed to load summary"),
       });
     }
   },
