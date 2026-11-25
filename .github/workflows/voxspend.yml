@@ -4,6 +4,8 @@ on:
     branches:
     - master
   pull_request:
+permissions:
+  contents: read
 env:
   AZURE_WEBAPP_NAME: voxspend
   AZURE_WEBAPP_PACKAGE_PATH: VoxSpend.WebApi/publish
@@ -27,6 +29,7 @@ jobs:
       run: dotnet build VoxSpend.sln --configuration ${{ env.CONFIGURATION }} --no-restore
     - name: Test
       # The test project references WebApi/Core/Data, so this also verifies they compile.
+      # A failing test stops the workflow before Publish and deploy.
       # AiEval tests call a paid LLM API and are run manually, not in CI.
       run: dotnet test VoxSpend.Tests --configuration ${{ env.CONFIGURATION }} --no-build --filter "Category!=AiEval"
     - name: Publish
