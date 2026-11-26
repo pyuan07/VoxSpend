@@ -101,7 +101,7 @@
 - [x] **错误监控**：接 Sentry 或 Application Insights，前后端都要。（已接 Sentry，未配置 DSN 时完全关闭）
 - [ ] **界面多语言**：中文 / 英文切换（AI 已经支持多语言，界面还没有）。
 - [ ] **离线记账**（手机）：没网时先存在本地，有网再同步。
-- [ ] **E2E 测试**：Playwright 跑注册、登录、语音新增交易等关键流程。
+- [x] **E2E 测试**：Playwright 跑注册、登录、语音新增交易等关键流程。（`voxspend.client/e2e/`，桌面 + 手机视口；AI 步骤在网络层 mock，录音本身未覆盖；CI 见 `.github/workflows/e2e.yml`）
 
 ---
 
