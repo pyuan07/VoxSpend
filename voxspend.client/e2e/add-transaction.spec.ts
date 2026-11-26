@@ -40,8 +40,10 @@ async function mockExtraction(page: Page, drafts: ExtractedDraft[]) {
   );
 }
 
+const modal = (page: Page) => page.getByRole("dialog");
+const draftCards = (page: Page) => page.getByTestId("draft-card");
 const saveButton = (page: Page, count: number) =>
-  page.getByRole("dialog").getByRole("button", { name: new RegExp(`^Save \\(${count}\\)`) });
+  modal(page).getByRole("button", { name: new RegExp(`^Save \\(${count}\\)`) });
 
 async function openAddModal(page: Page, account: TestAccount) {
   await signIn(page, account.user);
@@ -51,7 +53,7 @@ async function openAddModal(page: Page, account: TestAccount) {
 }
 
 async function typeNote(page: Page, note: string) {
-  const entry = page.getByRole("dialog").getByRole("textbox", { name: "e.g. Lunch 12.50, Grab 8 yesterday" });
+  const entry = modal(page).getByRole("textbox", { name: "e.g. Lunch 12.50, Grab 8 yesterday" });
   await entry.fill(note);
   await entry.press("Enter");
 }
@@ -68,7 +70,7 @@ test.describe("add-transaction modal", () => {
 
     await typeNote(page, "lunch 12.50, taxi 8");
 
-    const dialog = page.getByRole("dialog");
+    const dialog = modal(page);
     const descriptions = dialog.getByRole("textbox", { name: "Description" });
     await expect(descriptions).toHaveCount(2);
     await expect(descriptions.nth(0)).toHaveValue(lunch);
@@ -87,23 +89,25 @@ test.describe("add-transaction modal", () => {
     await openAddModal(page, account);
     await typeNote(page, "groceries 10");
 
-    const card = page.getByTestId("draft-card");
+    const card = draftCards(page);
     await card.getByRole("spinbutton", { name: "Amount" }).fill("42.75");
     await card.getByRole("combobox", { name: "Category" }).selectOption({ label: "Transportation" });
 
-    const created = page.waitForRequest(
-      (request) => request.method() === "POST" && /\/api\/transactions(\/batch)?$/.test(new URL(request.url()).pathname)
-    );
-    await saveButton(page, 1).click();
+    const [created] = await Promise.all([
+      page.waitForRequest(
+        (request) => request.method() === "POST" && /\/api\/transactions(\/batch)?$/.test(new URL(request.url()).pathname)
+      ),
+      saveButton(page, 1).click(),
+    ]);
 
-    const body = (await created).postDataJSON();
+    const body = created.postDataJSON();
     const sent = Array.isArray(body) ? body[0] : body;
     expect(sent).toMatchObject({
       description,
       amount: 42.75,
       categoryId: account.categoryIds.transportation,
     });
-    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(modal(page)).toBeHidden();
     await expect(page.getByText(description, { exact: true })).toBeVisible();
   });
 
@@ -117,10 +121,11 @@ test.describe("add-transaction modal", () => {
     await openAddModal(page, account);
     await typeNote(page, "coffee 4, something like 30");
 
-    const dialog = page.getByRole("dialog");
-    const cards = page.getByTestId("draft-card");
+    const dialog = modal(page);
+    const cards = draftCards(page);
+    const reviewBanner = dialog.getByText("1 highlighted item(s) need a quick check");
     await expect(cards).toHaveCount(2);
-    await expect(dialog.getByText("1 highlighted item(s) need a quick check")).toBeVisible();
+    await expect(reviewBanner).toBeVisible();
 
     const flagged = cards.filter({ hasText: "Please check:" });
     await expect(flagged).toHaveCount(1);
@@ -129,7 +134,7 @@ test.describe("add-transaction modal", () => {
     // Editing the flagged draft means the user has checked it.
     await cards.nth(1).getByRole("spinbutton", { name: "Amount" }).fill("30");
     await expect(cards.filter({ hasText: "Please check:" })).toHaveCount(0);
-    await expect(dialog.getByText("1 highlighted item(s) need a quick check")).toBeHidden();
+    await expect(reviewBanner).toBeHidden();
   });
 
   test("closing with unsaved drafts asks for confirmation", async ({ page, account }) => {
@@ -138,8 +143,9 @@ test.describe("add-transaction modal", () => {
     await openAddModal(page, account);
     await typeNote(page, "unsaved 12.50");
 
-    const dialog = page.getByRole("dialog");
-    await expect(page.getByTestId("draft-card")).toHaveCount(1);
+    const dialog = modal(page);
+    const cards = draftCards(page);
+    await expect(cards).toHaveCount(1);
 
     // Cancel: the modal and its draft stay.
     page.once("dialog", (confirm) => {
@@ -149,7 +155,7 @@ test.describe("add-transaction modal", () => {
     });
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toBeVisible();
-    await expect(page.getByTestId("draft-card")).toHaveCount(1);
+    await expect(cards).toHaveCount(1);
 
     // Confirm: the modal closes and nothing was saved.
     page.once("dialog", (confirm) => void confirm.accept());
@@ -162,7 +168,7 @@ test.describe("add-transaction modal", () => {
     test.skip(!isMobile, "Phone layout only");
     await openAddModal(page, account);
 
-    const dialog = page.getByRole("dialog");
+    const dialog = modal(page);
     // Measure once the slide-in animation has finished.
     await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const box = await dialog.boundingBox();

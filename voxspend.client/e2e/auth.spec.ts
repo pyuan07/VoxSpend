@@ -1,4 +1,4 @@
-import { expect, newTestUser, signIn, signOut, test } from "./fixtures";
+import { expect, newTestUser, signIn, signOut, submitLogin, test } from "./fixtures";
 
 test.describe("authentication", () => {
   test("a new user registers, signs in and lands on the dashboard", async ({ page }) => {
@@ -34,10 +34,10 @@ test.describe("authentication", () => {
   });
 
   test("a wrong password shows an error and stays on the login page", async ({ page, account }) => {
-    await page.goto("/login");
-    await page.getByPlaceholder("Email", { exact: true }).fill(account.user.email);
-    await page.getByPlaceholder("Password", { exact: true }).fill(`${account.user.password}-wrong`);
-    await page.getByRole("button", { name: "Sign In", exact: true }).click();
+    await submitLogin(page, {
+      email: account.user.email,
+      password: `${account.user.password}-wrong`,
+    });
 
     // The login form shows the failure as a level-3 heading. Its wording comes from the API, so it is not pinned here.
     const error = page.getByRole("heading", { level: 3 });
