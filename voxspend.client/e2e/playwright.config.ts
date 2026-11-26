@@ -6,7 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
  * The client is served by Vite (dev server locally, `vite preview` of the production build in CI),
  * which proxies /api to the API on http://localhost:5298. The API must already be running.
  */
-const isCI = !!process.env.CI;
+const isCI = Boolean(process.env.CI);
 // The dev server uses HTTPS (ASP.NET dev certificate); `vite preview` serves plain HTTP.
 const baseURL = process.env.E2E_BASE_URL ?? (isCI ? "http://localhost:5173" : "https://localhost:5173");
 

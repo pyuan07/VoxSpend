@@ -25,7 +25,9 @@ export function newTestUser(): TestUser {
 }
 
 async function apiData<T>(response: APIResponse): Promise<T> {
-  expect(response.ok(), `${response.url()} returned ${response.status()}: ${await response.text()}`).toBeTruthy();
+  if (!response.ok()) {
+    throw new Error(`${response.url()} returned ${response.status()}: ${await response.text()}`);
+  }
   const body = await response.json();
   return body.data as T;
 }
@@ -93,11 +95,15 @@ export const test = base.extend<object, { account: TestAccount }>({
 
 export { expect };
 
-export async function signIn(page: Page, user: Pick<TestUser, "email" | "password">) {
+export async function submitLogin(page: Page, user: Pick<TestUser, "email" | "password">) {
   await page.goto("/login");
   await page.getByPlaceholder("Email", { exact: true }).fill(user.email);
   await page.getByPlaceholder("Password", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
+}
+
+export async function signIn(page: Page, user: Pick<TestUser, "email" | "password">) {
+  await submitLogin(page, user);
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
