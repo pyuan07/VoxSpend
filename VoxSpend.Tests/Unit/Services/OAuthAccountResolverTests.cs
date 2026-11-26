@@ -1,5 +1,7 @@
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Moq;
+using Npgsql;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Models.OAuth;
 using VoxSpend.Core.Services.OAuth;
@@ -215,15 +217,41 @@ public class OAuthAccountResolverTests
         writesOutsideTransaction.Should().Be(0);
     }
 
+    private static DbUpdateException DbException(string sqlState) =>
+        new("db error", new PostgresException("error", "ERROR", "ERROR", sqlState));
+
     [Test]
-    public async Task ConcurrentFirstSignIn_UniqueViolation_IsRefusedWithRetryMessage()
+    public async Task ConcurrentFirstSignIn_CreateUserUniqueViolation_IsRefusedWithRetryMessage()
     {
-        _users.Setup(u => u.LinkExternalLoginAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>()))
-            .ThrowsAsync(new Microsoft.EntityFrameworkCore.DbUpdateException("duplicate key"));
+        _users.Setup(u => u.CreateUserAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CurrencyCode?>()))
+            .ThrowsAsync(DbException(PostgresErrorCodes.UniqueViolation));
 
         var act = () => _resolver.ResolveAsync(Info("google-race", "race@gmail.com", true), "Google", null);
 
         await act.Should().ThrowAsync<OAuthSignInRefusedException>().WithMessage("*try again*");
+    }
+
+    [Test]
+    public async Task ConcurrentFirstSignIn_LinkUniqueViolation_IsRefusedWithRetryMessage()
+    {
+        // UserService.LinkExternalLoginAsync wraps the Postgres unique violation in InvalidOperationException.
+        _users.Setup(u => u.LinkExternalLoginAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ThrowsAsync(new InvalidOperationException("This Google account is already linked", DbException(PostgresErrorCodes.UniqueViolation)));
+
+        var act = () => _resolver.ResolveAsync(Info("google-race", "race@gmail.com", true), "Google", null);
+
+        await act.Should().ThrowAsync<OAuthSignInRefusedException>().WithMessage("*try again*");
+    }
+
+    [Test]
+    public async Task NonUniqueDatabaseError_IsNotMaskedAsSignInRace()
+    {
+        _users.Setup(u => u.LinkExternalLoginAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ThrowsAsync(DbException(PostgresErrorCodes.ForeignKeyViolation));
+
+        var act = () => _resolver.ResolveAsync(Info("google-err", "err@gmail.com", true), "Google", null);
+
+        await act.Should().ThrowAsync<DbUpdateException>();
     }
 
     [TestCase("PBKDF2:210000:salt:hash", true)]

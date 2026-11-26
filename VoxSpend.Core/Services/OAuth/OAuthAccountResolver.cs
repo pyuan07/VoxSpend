@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Models.OAuth;
 using VoxSpend.Data.Entities;
@@ -84,12 +85,19 @@ public class OAuthAccountResolver
             return await _userService.ExecuteInTransactionAsync(
                 () => LinkOrCreateAsync(info, providerName, defaultCurrencyForNewUser));
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (IsUniqueViolation(ex))
         {
             // A concurrent first sign-in with the same identity or email won the unique index.
             throw new OAuthSignInRefusedException($"{providerName} sign-in could not be completed. Please try again.");
         }
     }
+
+    private static bool IsUniqueViolation(Exception ex) => ex switch
+    {
+        DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } => true,
+        InvalidOperationException { InnerException: DbUpdateException inner } => IsUniqueViolation(inner),
+        _ => false
+    };
 
     private async Task<(User User, bool IsNewUser)> LinkOrCreateAsync(
         OAuthUserInfo info,

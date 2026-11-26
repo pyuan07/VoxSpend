@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Npgsql;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Enums;
@@ -87,11 +88,11 @@ namespace VoxSpend.Core.Services
                     CreatedAt = DateTimeOffset.UtcNow
                 });
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
             {
                 // A concurrent request linked the same identity (or this provider) first; the unique
                 // indexes on UserExternalLogins rejected this one.
-                throw new InvalidOperationException($"This {provider} account is already linked");
+                throw new InvalidOperationException($"This {provider} account is already linked", ex);
             }
         }
 

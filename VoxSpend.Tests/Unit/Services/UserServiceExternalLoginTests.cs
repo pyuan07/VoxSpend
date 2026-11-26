@@ -1,8 +1,13 @@
+using System.Linq.Expressions;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Moq;
+using Npgsql;
 using VoxSpend.Core.Services;
 using VoxSpend.Data;
 using VoxSpend.Data.Entities;
+using VoxSpend.Data.Interfaces.Repositories;
 using VoxSpend.Data.Repositories.Implementations;
 using VoxSpend.Tests.Helpers;
 
@@ -117,5 +122,45 @@ public class UserServiceExternalLoginTests : TestBase
         await _service.UnlinkAllExternalLoginsAsync(user.Id);
 
         _db.UserExternalLogins.Should().ContainSingle(l => l.UserId == other.Id);
+    }
+
+    private UserService CreateServiceWithExternalLoginAddException(Exception exception)
+    {
+        var externalLogins = new Mock<IRepository<UserExternalLogin>>();
+        externalLogins
+            .Setup(r => r.FirstOrDefaultAsync(It.IsAny<Expression<Func<UserExternalLogin, bool>>>()))
+            .ReturnsAsync((UserExternalLogin?)null);
+        externalLogins
+            .Setup(r => r.AddAsync(It.IsAny<UserExternalLogin>()))
+            .ThrowsAsync(exception);
+
+        return new UserService(
+            new Repository<User>(_db),
+            new ConfigurationBuilder().Build(),
+            new Repository<Account>(_db),
+            externalLogins.Object);
+    }
+
+    [Test]
+    public async Task Link_UniqueViolationOnSave_ThrowsAlreadyLinkedWithInnerException()
+    {
+        var dbEx = new DbUpdateException("duplicate", new PostgresException("duplicate", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation));
+        var service = CreateServiceWithExternalLoginAddException(dbEx);
+
+        var act = () => service.LinkExternalLoginAsync(Guid.NewGuid(), "Google", "g-race");
+
+        var thrown = await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*already linked*");
+        thrown.Which.InnerException.Should().BeSameAs(dbEx);
+    }
+
+    [Test]
+    public async Task Link_NonUniqueDbUpdateException_RethrowsOriginalException()
+    {
+        var dbEx = new DbUpdateException("fk error", new PostgresException("fk", "ERROR", "ERROR", PostgresErrorCodes.ForeignKeyViolation));
+        var service = CreateServiceWithExternalLoginAddException(dbEx);
+
+        var act = () => service.LinkExternalLoginAsync(Guid.NewGuid(), "Google", "g-fk");
+
+        await act.Should().ThrowAsync<DbUpdateException>().Where(ex => ReferenceEquals(ex, dbEx));
     }
 }
