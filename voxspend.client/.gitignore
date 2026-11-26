@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Playwright output
+e2e/test-results
+e2e/playwright-report
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
