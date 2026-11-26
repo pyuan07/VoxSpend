@@ -64,6 +64,28 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Auth endpoints that either issue/revoke tokens or do not accept a bearer token;
+// retrying them after a 401 refresh would loop or mask genuine credential errors.
+const NO_REFRESH_AUTH_PATHS = [
+  "/auth/login",
+  "/auth/register",
+  "/auth/refresh-token",
+  "/auth/logout",
+  "/auth/validate-token",
+  "/auth/forgot-password",
+  "/auth/reset-password",
+  "/auth/google/url",
+  "/auth/google/callback",
+  "/auth/microsoft/url",
+  "/auth/microsoft/callback",
+];
+
+function shouldSkipTokenRefresh(url?: string): boolean {
+  if (!url) return false;
+  const path = url.split("?")[0].toLowerCase();
+  return NO_REFRESH_AUTH_PATHS.some((p) => path === p || path.endsWith(p));
+}
+
 // Response interceptor with automatic token refresh
 apiClient.interceptors.response.use(
   (response) => {
@@ -90,24 +112,6 @@ apiClient.interceptors.response.use(
   },
   async (error) => {
     reportApiError(error);
-    const originalRequest = error.config;
-    const isAuthEndpoint = originalRequest?.url?.includes('/auth/');
-
-    // Handle Axios errors
-    if (error.response?.data) {
-      const responseData = error.response.data;
-
-      // Extract error message if available in API response format
-      if (responseData.Message || responseData.message) {
-        const errorMessage = responseData.Message || responseData.message;
-
-        if (error.response.status === 401 && originalRequest && !isAuthEndpoint && !originalRequest._retry) {
-          return handleTokenRefresh(originalRequest, errorMessage);
-        }
-
-        return Promise.reject(new Error(errorMessage));
-      }
-    }
 
     // Network errors
     if (!error.response) {
@@ -115,9 +119,21 @@ apiClient.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Handle bare 401 errors (e.g. empty body from [Authorize] middleware) with token refresh
-    if (error.response.status === 401 && originalRequest && !isAuthEndpoint && !originalRequest._retry) {
-      return handleTokenRefresh(originalRequest);
+    const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    const responseData = error.response.data as { Message?: string; message?: string } | undefined;
+    const errorMessage = responseData?.Message || responseData?.message;
+
+    if (
+      error.response.status === 401 &&
+      originalRequest &&
+      !shouldSkipTokenRefresh(originalRequest.url) &&
+      !originalRequest._retry
+    ) {
+      return handleTokenRefresh(originalRequest, errorMessage);
+    }
+
+    if (errorMessage) {
+      return Promise.reject(new Error(errorMessage));
     }
 
     return Promise.reject(error);
