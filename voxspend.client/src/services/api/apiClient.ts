@@ -19,10 +19,6 @@ const apiClient = axios.create({
   withCredentials: true, // Enable credentials for HTTP-only cookies
 });
 
-// Flag to prevent multiple refresh attempts
-let isRefreshing = false;
-let refreshPromise: Promise<boolean> | null = null;
-
 // Helper functions for response processing
 interface RawApiResponse {
   Success?: boolean;
@@ -95,6 +91,7 @@ apiClient.interceptors.response.use(
   async (error) => {
     reportApiError(error);
     const originalRequest = error.config;
+    const isAuthEndpoint = originalRequest?.url?.includes('/auth/');
 
     // Handle Axios errors
     if (error.response?.data) {
@@ -103,14 +100,11 @@ apiClient.interceptors.response.use(
       // Extract error message if available in API response format
       if (responseData.Message || responseData.message) {
         const errorMessage = responseData.Message || responseData.message;
-        
-        // Don't try to refresh on specific auth endpoints
-        const isAuthEndpoint = originalRequest?.url?.includes('/auth/');
-        
+
         if (error.response.status === 401 && originalRequest && !isAuthEndpoint && !originalRequest._retry) {
           return handleTokenRefresh(originalRequest, errorMessage);
         }
-        
+
         return Promise.reject(new Error(errorMessage));
       }
     }
@@ -120,9 +114,9 @@ apiClient.interceptors.response.use(
       console.error("API Connection Error:", error.message);
       return Promise.reject(error);
     }
-    
-    // Handle 401 errors with token refresh
-    if (error.response.status === 401 && originalRequest && !originalRequest._retry) {
+
+    // Handle bare 401 errors (e.g. empty body from [Authorize] middleware) with token refresh
+    if (error.response.status === 401 && originalRequest && !isAuthEndpoint && !originalRequest._retry) {
       return handleTokenRefresh(originalRequest);
     }
 
@@ -137,61 +131,29 @@ async function handleTokenRefresh(
 ): Promise<AxiosResponse> {
   // Import dynamically to avoid circular dependency
   const { useAuthStore } = await import("@/stores/authStore");
-  const authStore = useAuthStore.getState();
-  
+
   originalRequest._retry = true;
 
-  // If already refreshing, wait for it to complete
-  if (isRefreshing && refreshPromise) {
-    try {
-      const success = await refreshPromise;
-      if (success) {
-        // Update the authorization header with new token
-        const newToken = useAuthStore.getState().token;
-        if (newToken) {
-          originalRequest.headers["Authorization"] = `Bearer ${newToken}`;
-          return apiClient(originalRequest);
-        }
-      }
-    } catch {
-      // Refresh failed, logout user
-      authStore.logout();
-      return Promise.reject(new Error(errorMessage || "Authentication failed"));
-    }
+  const retryWith = (token: string) => {
+    originalRequest.headers["Authorization"] = `Bearer ${token}`;
+    return apiClient(originalRequest);
+  };
+
+  // A newer token was issued after this request was sent (e.g. the reload bootstrap refresh
+  // finished meanwhile): retry with it instead of rotating the refresh cookie again.
+  const sentToken = String(originalRequest.headers["Authorization"] ?? "").replace(/^Bearer /, "");
+  const currentToken = useAuthStore.getState().token;
+  if (currentToken && currentToken !== sentToken) {
+    return retryWith(currentToken);
   }
 
-  // Start refresh process
-  if (!isRefreshing) {
-    isRefreshing = true;
-    refreshPromise = authStore.refreshTokens();
-
-    try {
-      const success = await refreshPromise;
-      
-      if (success) {
-        // Update the authorization header with new token
-        const newToken = useAuthStore.getState().token;
-        if (newToken) {
-          originalRequest.headers["Authorization"] = `Bearer ${newToken}`;
-          return apiClient(originalRequest);
-        }
-      } else {
-        // Refresh failed, logout user
-        authStore.logout();
-        return Promise.reject(new Error(errorMessage || "Authentication failed"));
-      }
-    } catch {
-      // Refresh failed, logout user
-      authStore.logout();
-      return Promise.reject(new Error(errorMessage || "Authentication failed"));
-    } finally {
-      isRefreshing = false;
-      refreshPromise = null;
-    }
+  // refreshTokens is single-flight and logs the user out itself when the refresh fails
+  const success = await useAuthStore.getState().refreshTokens();
+  const newToken = useAuthStore.getState().token;
+  if (success && newToken) {
+    return retryWith(newToken);
   }
 
-  // If we get here, something went wrong
-  authStore.logout();
   return Promise.reject(new Error(errorMessage || "Authentication failed"));
 }
 

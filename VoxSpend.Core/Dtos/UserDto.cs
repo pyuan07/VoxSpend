@@ -21,7 +21,10 @@ namespace VoxSpend.Core.DTOs
         public string DefaultLanguage { get; set; } = "en";
         public DateTimeOffset? LastLogin { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
-        public string? ExternalProvider { get; set; }
+        /// <summary>OAuth providers linked to the account, sorted (e.g. "Google", "Microsoft")</summary>
+        public List<string> LinkedProviders { get; set; } = new();
+        /// <summary>False for OAuth-only accounts: they have no password to change</summary>
+        public bool HasPassword { get; set; }
     }
 
     /// <summary>

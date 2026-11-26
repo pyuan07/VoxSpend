@@ -6,7 +6,7 @@ namespace VoxSpend.Core.Interfaces;
 
 public interface ITransactionService
 {
-    Task<Transaction> GetTransactionByIdAsync(int id, Guid userId);
+    Task<Transaction> GetTransactionByIdAsync(long id, Guid userId);
     Task<PagedResult<TransactionDto>> GetTransactionsAsync(TransactionFilterSpecification filter);
     Task<Transaction> CreateTransactionAsync(CreateTransactionDto createTransactionDto, Guid userId);
     Task<IEnumerable<Transaction>> CreateTransactionByBatchAsync(IEnumerable<CreateTransactionDto> createTransactionDtos, Guid userId);

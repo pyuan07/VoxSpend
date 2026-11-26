@@ -1036,14 +1036,6 @@ namespace VoxSpend.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("ExternalId")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("ExternalProvider")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
                     b.Property<bool>("IsEmailVerified")
                         .HasColumnType("boolean");
 
@@ -1068,6 +1060,43 @@ namespace VoxSpend.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("VoxSpend.Data.Entities.UserExternalLogin", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("ProviderUserId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "ProviderUserId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserExternalLogins_Provider_ProviderUserId");
+
+                    b.HasIndex("UserId", "Provider")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserExternalLogins_UserId_Provider");
+
+                    b.ToTable("UserExternalLogins", (string)null);
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.Account", b =>
@@ -1210,6 +1239,17 @@ namespace VoxSpend.Data.Migrations
                     b.Navigation("Transaction");
                 });
 
+            modelBuilder.Entity("VoxSpend.Data.Entities.UserExternalLogin", b =>
+                {
+                    b.HasOne("VoxSpend.Data.Entities.User", "User")
+                        .WithMany("ExternalLogins")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("VoxSpend.Data.Entities.Account", b =>
                 {
                     b.Navigation("Transactions");
@@ -1242,6 +1282,8 @@ namespace VoxSpend.Data.Migrations
                     b.Navigation("Accounts");
 
                     b.Navigation("Budgets");
+
+                    b.Navigation("ExternalLogins");
 
                     b.Navigation("Transactions");
                 });

@@ -28,6 +28,11 @@ namespace VoxSpend.Core.Interfaces.Voices
         string[] GetAvailableServices();
 
         /// <summary>
+        /// Gets the voice service for the given provider name, or the current default service if omitted
+        /// </summary>
+        IVoiceService GetService(string? serviceName = null);
+
+        /// <summary>
         /// Convenience method to perform speech-to-text using the current service
         /// </summary>
         /// <param name="audioStream">The audio stream to process</param>

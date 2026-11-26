@@ -53,7 +53,10 @@ export interface User {
   firstName?: string;
   lastName?: string;
   profileImageUrl?: string;
-  externalProvider?: string;
+  /** OAuth providers linked to the account, e.g. ["Google", "Microsoft"] */
+  linkedProviders?: string[];
+  /** False for OAuth-only accounts, which have no password to change */
+  hasPassword?: boolean;
 }
 
 /**

@@ -141,11 +141,8 @@ public class MicrosoftOAuthService : IOAuthService
             throw new InvalidOperationException("This Microsoft account is already linked to another user");
         }
 
-        // Link the Microsoft account
-        user.ExternalId = oauthUserInfo.Id;
-        user.ExternalProvider = "Microsoft";
-
-        await _userService.UpdateUser(user);
+        // Link the Microsoft account (supports multiple providers per user)
+        await _userService.LinkExternalLoginAsync(userId, "Microsoft", oauthUserInfo.Id);
         return true;
     }
 

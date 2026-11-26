@@ -26,10 +26,24 @@ public class OAuthAccountResolverTests
         _store.Clear();
         _users = new Mock<IUserService>();
         _users.Setup(u => u.GetUserByExternalIdAsync(It.IsAny<string>(), It.IsAny<string>()))
-            .ReturnsAsync((string id, string provider) => _store.FirstOrDefault(u => u.ExternalId == id && u.ExternalProvider == provider)!);
+            .ReturnsAsync((string id, string provider) => _store.FirstOrDefault(u => u.ExternalLogins.Any(l => l.ProviderUserId == id && l.Provider == provider))!);
         _users.Setup(u => u.GetUserByEmailAsync(It.IsAny<string>()))
             .ReturnsAsync((string email) => _store.FirstOrDefault(u => u.Email == email)!);
         _users.Setup(u => u.UpdateUser(It.IsAny<User>())).ReturnsAsync(true);
+        _users.Setup(u => u.LinkExternalLoginAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>()))
+            .Callback((Guid userId, string provider, string providerUserId) =>
+            {
+                var user = _store.First(u => u.Id == userId);
+                user.ExternalLogins.Add(new UserExternalLogin
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = userId,
+                    Provider = provider,
+                    ProviderUserId = providerUserId,
+                    CreatedAt = DateTimeOffset.UtcNow
+                });
+            })
+            .Returns(Task.CompletedTask);
         _users.Setup(u => u.CreateUserAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CurrencyCode?>()))
             .ReturnsAsync((string email, string name, string hash, CurrencyCode? _) =>
             {
@@ -37,17 +51,37 @@ public class OAuthAccountResolverTests
                 _store.Add(user);
                 return user;
             });
+        _users.Setup(u => u.ExecuteInTransactionAsync(It.IsAny<Func<Task<(User, bool)>>>()))
+            .Returns(async (Func<Task<(User, bool)>> operation) =>
+            {
+                _inTransaction = true;
+                try { return await operation(); }
+                finally { _inTransaction = false; }
+            });
         _sessions = new Mock<IRefreshTokenService>();
         _resolver = new OAuthAccountResolver(_users.Object, _sessions.Object);
     }
+
+    private bool _inTransaction;
 
     private User AddUser(string email, string passwordHash = "PBKDF2:1:a:b", bool verified = false, string? externalId = null, string? provider = null)
     {
         var user = new User
         {
             Id = Guid.NewGuid(), Email = email, Username = email, PasswordHash = passwordHash,
-            IsEmailVerified = verified, ExternalId = externalId, ExternalProvider = provider
+            IsEmailVerified = verified
         };
+        if (externalId != null && provider != null)
+        {
+            user.ExternalLogins.Add(new UserExternalLogin
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                Provider = provider,
+                ProviderUserId = externalId,
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+        }
         _store.Add(user);
         return user;
     }
@@ -75,7 +109,7 @@ public class OAuthAccountResolverTests
         var act = () => _resolver.ResolveAsync(Info("attacker-oid", "victim@gmail.com", false), "Microsoft", null);
 
         await act.Should().ThrowAsync<OAuthSignInRefusedException>();
-        victim.ExternalId.Should().BeNull();
+        victim.ExternalLogins.Should().BeEmpty();
         _users.Verify(u => u.UpdateUser(It.IsAny<User>()), Times.Never);
     }
 
@@ -97,8 +131,7 @@ public class OAuthAccountResolverTests
         var (user, _) = await _resolver.ResolveAsync(Info("google-7", "me@gmail.com", true), "Google", null);
 
         user.Should().BeSameAs(existing);
-        existing.ExternalId.Should().Be("google-7");
-        existing.ExternalProvider.Should().Be("Google");
+        existing.ExternalLogins.Should().ContainSingle(l => l.Provider == "Google" && l.ProviderUserId == "google-7");
         existing.PasswordHash.Should().Be("PBKDF2:keep");
         _sessions.Verify(s => s.RevokeAllForUserAsync(It.IsAny<Guid>()), Times.Never);
     }
@@ -124,7 +157,7 @@ public class OAuthAccountResolverTests
         var (user, isNew) = await _resolver.ResolveAsync(Info("id-1", "fresh@example.com", providerVerified), "Google", CurrencyCode.MYR);
 
         isNew.Should().BeTrue();
-        user.ExternalId.Should().Be("id-1");
+        user.ExternalLogins.Should().ContainSingle(l => l.Provider == "Google" && l.ProviderUserId == "id-1");
         user.IsEmailVerified.Should().Be(providerVerified);
         user.PasswordHash.Should().StartWith(OAuthAccountResolver.UnusableHashPrefix);
     }
@@ -165,6 +198,43 @@ public class OAuthAccountResolverTests
         var info = new MicrosoftUserInfo { TenantId = tenantId, IdTokenEmail = idTokenEmail, Mail = "spoofed@gmail.com" };
 
         info.VerifiedEmail.Should().Be(expected);
+    }
+
+    [Test]
+    public async Task NewAccount_IsCreatedAndLinkedInsideOneTransaction()
+    {
+        var writesOutsideTransaction = 0;
+        _users.Invocations.Clear();
+        _users.Setup(u => u.UpdateUser(It.IsAny<User>()))
+            .Callback(() => { if (!_inTransaction) writesOutsideTransaction++; })
+            .ReturnsAsync(true);
+
+        await _resolver.ResolveAsync(Info("google-new", "new@gmail.com", true), "Google", null);
+
+        _users.Verify(u => u.ExecuteInTransactionAsync(It.IsAny<Func<Task<(User, bool)>>>()), Times.Once);
+        writesOutsideTransaction.Should().Be(0);
+    }
+
+    [Test]
+    public async Task ConcurrentFirstSignIn_UniqueViolation_IsRefusedWithRetryMessage()
+    {
+        _users.Setup(u => u.LinkExternalLoginAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>()))
+            .ThrowsAsync(new Microsoft.EntityFrameworkCore.DbUpdateException("duplicate key"));
+
+        var act = () => _resolver.ResolveAsync(Info("google-race", "race@gmail.com", true), "Google", null);
+
+        await act.Should().ThrowAsync<OAuthSignInRefusedException>().WithMessage("*try again*");
+    }
+
+    [TestCase("PBKDF2:210000:salt:hash", true)]
+    [TestCase("legacysalt:legacyhash", true)]
+    [TestCase("DISABLED", false)]
+    [TestCase(null, false)]
+    [TestCase("", false)]
+    public void HasUsablePassword_IsFalseOnlyForOAuthPlaceholders(string? hash, bool expected)
+    {
+        OAuthAccountResolver.HasUsablePassword(hash).Should().Be(expected);
+        OAuthAccountResolver.HasUsablePassword(OAuthAccountResolver.CreateUnusablePasswordHash()).Should().BeFalse();
     }
 
     [Test]

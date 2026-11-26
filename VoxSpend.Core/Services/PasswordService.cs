@@ -150,8 +150,7 @@ public class PasswordService : IPasswordService
         // address first (e.g. a work account with a spoofed mail attribute), so unlink it.
         if (!user.IsEmailVerified)
         {
-            user.ExternalId = null;
-            user.ExternalProvider = null;
+            await _userService.UnlinkAllExternalLoginsAsync(user.Id);
             user.IsEmailVerified = true;
         }
 
