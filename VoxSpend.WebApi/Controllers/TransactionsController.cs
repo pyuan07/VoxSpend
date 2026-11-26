@@ -19,19 +19,13 @@ public class TransactionsController : BaseController
 {
     private readonly ITransactionService _transactionService;
     private readonly ITransactionAnalyticsService _analyticsService;
-    private readonly IAuthService _authService;
-    private readonly IHttpContextAccessor _httpContextAccessor;
 
     public TransactionsController(
         ITransactionService transactionService,
-        ITransactionAnalyticsService analyticsService,
-        IAuthService authService,
-        IHttpContextAccessor httpContextAccessor)
+        ITransactionAnalyticsService analyticsService)
     {
         _transactionService = transactionService ?? throw new ArgumentNullException(nameof(transactionService));
         _analyticsService = analyticsService ?? throw new ArgumentNullException(nameof(analyticsService));
-        _authService = authService ?? throw new ArgumentNullException(nameof(authService));
-        _httpContextAccessor = httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
     }
 
     [HttpGet]
@@ -65,7 +59,7 @@ public class TransactionsController : BaseController
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetTransaction(int id)
+    public async Task<IActionResult> GetTransaction(long id)
     {
         try
         {
@@ -133,7 +127,7 @@ public class TransactionsController : BaseController
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteTransaction(int id)
+    public async Task<IActionResult> DeleteTransaction(long id)
     {
         try
         {

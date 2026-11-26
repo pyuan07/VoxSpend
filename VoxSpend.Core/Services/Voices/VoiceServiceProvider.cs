@@ -74,6 +74,21 @@ namespace VoxSpend.Core.Services.Voices
             return _services.Keys.ToArray();
         }
 
+        public IVoiceService GetService(string? serviceName = null)
+        {
+            if (string.IsNullOrWhiteSpace(serviceName))
+            {
+                return CurrentService;
+            }
+
+            if (_services.TryGetValue(serviceName.Trim(), out var service))
+            {
+                return service;
+            }
+
+            throw new ArgumentException($"Unsupported voice service provider '{serviceName}'. Available: {string.Join(", ", _services.Keys)}.", nameof(serviceName));
+        }
+
         public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
         {
             if (audioStream == null || audioStream.Length == 0)

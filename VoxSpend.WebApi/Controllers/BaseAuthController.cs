@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using VoxSpend.Core.Services;
 using VoxSpend.Core.Constants;
 using VoxSpend.WebApi.Models.Common;
+using VoxSpend.WebApi.Models.Responses;
 
 namespace VoxSpend.WebApi.Controllers
 {
@@ -133,14 +134,14 @@ namespace VoxSpend.WebApi.Controllers
                 var (token, refreshToken) = await authCallback();
                 
                 SetRefreshTokenCookie(refreshToken);
-                    
-                var authResponse = new
+
+                var authResponse = new AuthResponse
                 {
                     Token = token,
-                    RefreshToken = (string?)null // Don't send refresh token in response body
+                    RefreshToken = null // Don't send refresh token in response body
                 };
-                    
-                return Ok(ApiResponse<object>.IsSuccess(authResponse, $"{provider} authentication successful"));
+
+                return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, $"{provider} authentication successful"));
             }
             catch (NotSupportedException ex)
             {

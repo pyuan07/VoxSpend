@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Models.OAuth;
 using VoxSpend.Data.Entities;
@@ -42,6 +43,15 @@ public class OAuthAccountResolver
     public static string CreateUnusablePasswordHash() =>
         UnusableHashPrefix + Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
+    /// <summary>
+    /// Whether the user has a password they can sign in with. False for <see cref="CreateUnusablePasswordHash"/>
+    /// values and for the legacy shared "DISABLED" placeholder that older OAuth accounts may still hold.
+    /// </summary>
+    public static bool HasUsablePassword(string? passwordHash) =>
+        !string.IsNullOrEmpty(passwordHash)
+        && !passwordHash.StartsWith(UnusableHashPrefix, StringComparison.Ordinal)
+        && passwordHash != "DISABLED";
+
     private readonly IUserService _userService;
     private readonly IRefreshTokenService _refreshTokenService;
 
@@ -67,11 +77,30 @@ public class OAuthAccountResolver
         if (linked != null)
             return (linked, false);
 
+        // 2 and 3 write the user, its sessions and the link separately; commit them together so a failure
+        // can't leave a user changed (password disabled, email verified) or created without its link.
+        try
+        {
+            return await _userService.ExecuteInTransactionAsync(
+                () => LinkOrCreateAsync(info, providerName, defaultCurrencyForNewUser));
+        }
+        catch (DbUpdateException)
+        {
+            // A concurrent first sign-in with the same identity or email won the unique index.
+            throw new OAuthSignInRefusedException($"{providerName} sign-in could not be completed. Please try again.");
+        }
+    }
+
+    private async Task<(User User, bool IsNewUser)> LinkOrCreateAsync(
+        OAuthUserInfo info,
+        string providerName,
+        CurrencyCode? defaultCurrencyForNewUser)
+    {
         // 2. Existing account with the same email
         var existing = await _userService.GetUserByEmailAsync(info.Email);
         if (existing != null)
         {
-            var linkedToOtherIdentity = !string.IsNullOrEmpty(existing.ExternalId);
+            var linkedToOtherIdentity = existing.ExternalLogins.Any();
             if (!info.EmailVerified || linkedToOtherIdentity)
             {
                 throw new OAuthSignInRefusedException(
@@ -85,10 +114,9 @@ public class OAuthAccountResolver
                 await _refreshTokenService.RevokeAllForUserAsync(existing.Id);
             }
 
-            existing.ExternalId = info.Id;
-            existing.ExternalProvider = providerName;
             existing.IsEmailVerified = true;
             await _userService.UpdateUser(existing);
+            await _userService.LinkExternalLoginAsync(existing.Id, providerName, info.Id);
             return (existing, false);
         }
 
@@ -97,10 +125,9 @@ public class OAuthAccountResolver
         var created = await _userService.GetUserByEmailAsync(info.Email)
             ?? throw new InvalidOperationException("Failed to create user account");
 
-        created.ExternalId = info.Id;
-        created.ExternalProvider = providerName;
         created.IsEmailVerified = info.EmailVerified;
         await _userService.UpdateUser(created);
+        await _userService.LinkExternalLoginAsync(created.Id, providerName, info.Id);
         return (created, true);
     }
 }

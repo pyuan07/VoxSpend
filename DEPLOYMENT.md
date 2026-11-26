@@ -222,7 +222,12 @@ az container logs --resource-group voxspend-rg --name voxspend-api
    - Check API URL in Vercel environment variables
    - Ensure container is running and healthy
 
-3. **Database connection failed**:
+3. **Users are signed out on every page reload (Safari, or browsers blocking third-party cookies)**:
+   - The SPA keeps the access token in memory only and restores it on reload from the HTTP-only refresh cookie
+   - With the frontend on Vercel and the API on Azure, that cookie belongs to another site (`SameSite=None`), and Safari ITP / third-party-cookie blocking drops it
+   - Fix: serve the API from a subdomain of the frontend's domain (e.g. `api.example.com` next to `app.example.com`) and set `Auth:RefreshCookieSameSite=Lax`
+
+4. **Database connection failed**:
    - Verify Supabase project is active
    - Check connection string format
    - Ensure IP isn't blocked (Supabase allows all by default)

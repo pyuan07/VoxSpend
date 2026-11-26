@@ -206,8 +206,19 @@ export const useAuthStore = create<AuthStore>()(
       partialize: (state) => ({
         user: state.user,
         isAuthenticated: state.isAuthenticated,
-        // token is persisted in useTokenStore under "token-storage"
+        // access token lives in memory only (useTokenStore)
       }),
+      onRehydrateStorage: () => (state) => {
+        // On page reload, access token is not persisted; silently restore it via HttpOnly refresh cookie
+        if (state?.isAuthenticated && !useTokenStore.getState().token) {
+          queueMicrotask(() => {
+            useAuthStore.setState({ isLoading: true });
+            void useTokenStore.getState().refreshTokens().finally(() => {
+              useAuthStore.setState({ isLoading: false });
+            });
+          });
+        }
+      },
     }
   )
 );

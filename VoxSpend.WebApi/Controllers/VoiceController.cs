@@ -27,30 +27,18 @@ namespace VoxSpend.WebApi.Controllers
 
         private static readonly string[] AllowedNonAudioContentTypes = { "video/webm", "video/mp4" };
 
-        private readonly VoskVoiceService _voskService;
-        private readonly DeepgramVoiceService _deepgramService;
-        private readonly AzureSpeechVoiceService _azureService;
         private readonly IVoiceServiceProvider _voiceServiceProvider;
         private readonly ITransactionProcessingService _transactionProcessing;
-        private readonly IConfiguration _configuration;
         private readonly IAiServiceProvider _aiServiceProvider;
 
         public VoiceController(
-            VoskVoiceService voskService,
-            DeepgramVoiceService deepgramService,
-            AzureSpeechVoiceService azureService,
             IVoiceServiceProvider voiceServiceProvider,
             ITransactionProcessingService transactionProcessing,
-            IConfiguration configuration,
             IAiServiceProvider aiServiceProvider)
         {
             _aiServiceProvider = aiServiceProvider ?? throw new ArgumentNullException(nameof(aiServiceProvider));
             _transactionProcessing = transactionProcessing ?? throw new ArgumentNullException(nameof(transactionProcessing));
-            _voskService = voskService ?? throw new ArgumentNullException(nameof(voskService));
-            _deepgramService = deepgramService ?? throw new ArgumentNullException(nameof(deepgramService));
-            _azureService = azureService ?? throw new ArgumentNullException(nameof(azureService));
             _voiceServiceProvider = voiceServiceProvider ?? throw new ArgumentNullException(nameof(voiceServiceProvider));
-            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         }
 
         /// <summary>
@@ -73,33 +61,14 @@ namespace VoxSpend.WebApi.Controllers
 
             try
             {
-                // If no provider specified, use the default from configuration
-                if (string.IsNullOrEmpty(provider))
-                {
-                    provider = _configuration["VoiceSettings:DefaultProvider"] ?? "vosk";
-                }
-
                 // Normalize: pass null for "auto" so each service applies its own auto-detect logic
                 string normalizedLanguage = string.IsNullOrEmpty(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase)
                     ? null
                     : language;
 
+                var voiceService = _voiceServiceProvider.GetService(provider);
                 using var stream = audioFile.OpenReadStream();
-                SpeechTranscriptionResult transcription;
-
-                if (string.Equals(provider, "deepgram", StringComparison.OrdinalIgnoreCase))
-                {
-                    transcription = await _deepgramService.ConvertSpeechToTextAsync(stream, normalizedLanguage);
-                }
-                else if (string.Equals(provider, "azure", StringComparison.OrdinalIgnoreCase))
-                {
-                    transcription = await _azureService.ConvertSpeechToTextAsync(stream, normalizedLanguage);
-                }
-                else
-                {
-                    // Default to Vosk (or configured default)
-                    transcription = await _voskService.ConvertSpeechToTextAsync(stream, normalizedLanguage);
-                }
+                var transcription = await voiceService.ConvertSpeechToTextAsync(stream, normalizedLanguage);
 
                 if (!transcription.IsSuccess)
                 {
@@ -198,7 +167,7 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet("services")]
         public IActionResult GetVoiceServices()
         {
-            var defaultProvider = _configuration["VoiceSettings:DefaultProvider"] ?? "vosk";
+            var defaultProvider = _voiceServiceProvider.CurrentServiceName;
             
             var result = new
             {

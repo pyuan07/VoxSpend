@@ -11,20 +11,14 @@ namespace VoxSpend.WebApi.Controllers
     /// <summary>
     /// Controller for handling account transfers with currency conversion
     /// </summary>
-    [ApiController]
-    [Route("api/[controller]")]
-    [Authorize]
-    public class TransferController : ControllerBase
+    public class TransferController : BaseController
     {
         private readonly ITransferService _transferService;
-        private readonly ILogger<TransferController> _logger;
 
         public TransferController(
-            ITransferService transferService,
-            ILogger<TransferController> logger)
+            ITransferService transferService)
         {
             _transferService = transferService;
-            _logger = logger;
         }
 
         // REMOVED: Preview endpoint - now using separate currency API and local calculations
@@ -97,12 +91,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error executing transfer");
-                return BadRequest(new ApiResponse<TransferResult>
-                {
-                    Success = false,
-                    Message = "Failed to execute transfer"
-                });
+                return HandleException(ex, "Failed to execute transfer");
             }
         }
 
@@ -128,29 +117,8 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting transfer history");
-                return BadRequest(new ApiResponse<IReadOnlyList<TransferSummary>>
-                {
-                    Success = false,
-                    Message = "Failed to get transfer history"
-                });
+                return HandleException(ex, "Failed to get transfer history");
             }
-        }
-
-        // MOVED: Exchange rate endpoints moved to CurrencyController for better separation
-
-        // MOVED: Update rates endpoint moved to CurrencyController
-
-        private Guid GetCurrentUserId()
-        {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
-            {
-                throw new UnauthorizedAccessException("Invalid or missing user ID");
-            }
-            return userId;
         }
     }
-
-    // MOVED: ExchangeRateResponse moved to CurrencyController
 }
