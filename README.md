@@ -4,7 +4,7 @@ A modern expense tracking application that allows users to record transactions v
 
 ## 🏗️ Architecture
 
-- **Backend**: .NET 8 Web API with PostgreSQL
+- **Backend**: .NET 10 Web API with PostgreSQL
 - **Frontend**: React + TypeScript with Vite
 - **Voice Processing**: Vosk (offline) + Deepgram (cloud) 
 - **AI Services**: OpenRouter, DeepSeek, GitHub Models
@@ -15,7 +15,7 @@ A modern expense tracking application that allows users to record transactions v
 
 ### Prerequisites
 
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - [Node.js 18+](https://nodejs.org/)
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 - [Git](https://git-scm.com/)

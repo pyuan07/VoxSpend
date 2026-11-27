@@ -15,7 +15,7 @@ az group create --name voxspend-rg --location eastus
 az appservice plan create --name voxspend-plan --resource-group voxspend-rg --sku F1 --is-linux false
 
 # Create Web App
-az webapp create --name voxspend --resource-group voxspend-rg --plan voxspend-plan --runtime "DOTNET|8.0"
+az webapp create --name voxspend --resource-group voxspend-rg --plan voxspend-plan --runtime "DOTNET|10.0"
 ```
 
 ### 2. Configure Environment Variables
