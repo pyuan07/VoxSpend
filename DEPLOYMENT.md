@@ -3,20 +3,20 @@
 This guide covers deploying VoxSpend to production using:
 - **Azure Container Instances** (API)
 - **Supabase** (PostgreSQL Database) 
-- **Vercel** (Frontend)
+- **Cloudflare Pages** (Frontend)
 
 ## 🏗️ Architecture Overview
 
 ```
-Frontend (Vercel) ← HTTPS → API (Azure Container) ← PostgreSQL → Supabase
+Frontend (Cloudflare Pages) ← HTTPS → API (Azure Container) ← PostgreSQL → Supabase
 ```
 
 ## 📋 Prerequisites
 
 1. **Azure Account** with free subscription
 2. **Supabase Account** (free tier)
-3. **Vercel Account** (free tier)
-4. **GitHub Repository** (for Vercel deployment)
+3. **Cloudflare Account** (free tier)
+4. **GitHub Repository** (for Cloudflare Pages deployment)
 
 ## 🗄️ Step 1: Set up Supabase Database
 
@@ -88,7 +88,7 @@ Frontend (Vercel) ← HTTPS → API (Azure Container) ← PostgreSQL → Supabas
        DEEPGRAM_API_KEY="your-deepgram-api-key" \
        GOOGLE_CLIENT_ID="your-google-client-id" \
        GOOGLE_CLIENT_SECRET="your-google-client-secret" \
-       FRONTEND_URL="https://voxspend.vercel.app" \
+       FRONTEND_URL="https://voxspend.pages.dev" \
        ASPNETCORE_ENVIRONMENT="Production"
    ```
 
@@ -99,35 +99,48 @@ Frontend (Vercel) ← HTTPS → API (Azure Container) ← PostgreSQL → Supabas
    
    Your API will be available at: `https://voxspend-demo.eastus.azurecontainer.io:8080`
 
-## 🌐 Step 3: Deploy Frontend to Vercel
+## 🌐 Step 3: Deploy Frontend to Cloudflare Pages
 
-### 3.1 Prepare Repository
-
-1. **Push code to GitHub** (if not already done):
-   ```bash
-   git add .
-   git commit -m "feat: add production deployment configuration"
-   git push origin main
-   ```
-
-### 3.2 Deploy to Vercel
+### 3.1 Create the Pages project
 
 1. **Connect Repository**:
-   - Go to [vercel.com](https://vercel.com)
-   - Click "New Project"
-   - Import your GitHub repository
+   - In the [Cloudflare dashboard](https://dash.cloudflare.com), go to Workers & Pages → Create → Pages → Connect to Git
+   - Select this GitHub repository and the production branch (`master`)
 
-2. **Configure Environment Variables**:
-   - In Vercel dashboard, go to Project Settings → Environment Variables
-   - Add the following:
+2. **Build settings**:
 
-   | Name | Value | Environment |
-   |------|-------|-------------|
-   | `VITE_API_BASE_URL` | `https://voxspend-demo.eastus.azurecontainer.io:8080/api` | Production |
+   | Setting | Value |
+   |---------|-------|
+   | Framework preset | `React (Vite)` |
+   | Root directory | `voxspend.client` |
+   | Build command | `npm run build` |
+   | Build output directory | `dist` |
 
-3. **Deploy**:
-   - Click "Deploy"
-   - Your app will be available at: `https://voxspend.vercel.app`
+3. **Environment variables** (Settings → Variables and Secrets, Production). Vite inlines `VITE_*` values at build time, so redeploy after changing them:
+
+   | Name | Value |
+   |------|-------|
+   | `VITE_API_BASE_URL` | `https://voxspend-demo.eastus.azurecontainer.io:8080/api` |
+   | `NODE_VERSION` | `22` |
+   | `VITE_SENTRY_DSN` | *(optional)* |
+
+4. **Deploy**:
+   - Click "Save and Deploy"
+   - Your app will be available at: `https://voxspend.pages.dev` (or `https://<project-name>.pages.dev`)
+
+### 3.2 Routing and headers
+
+- `voxspend.client/public/_redirects` sends every path to `index.html` so client-side routes (e.g. `/login`, `/assistant`) survive a reload
+- `voxspend.client/public/_headers` caches the fingerprinted `/assets/*` files forever and adds basic security headers
+
+### 3.3 Point the API at the new origin
+
+The API only accepts the frontend origins it knows about. If the Pages URL is not `voxspend.pages.dev` / `voxspend-demo.pages.dev`, or you add a custom domain:
+- Set `FRONTEND_URL` on the API (added to the CORS allow-list)
+- Add the host to `OAuth:AllowedRedirectHosts` and the origin to `Cors:AllowedOrigins` (e.g. `OAuth__AllowedRedirectHosts__0`, `Cors__AllowedOrigins__0` env vars)
+- Add the new URL as an authorized origin / redirect URI in the Google and Microsoft OAuth apps
+
+Preview deployments (`<hash>.voxspend.pages.dev`) are deliberately **not** allowed: a wildcard origin combined with credentialed CORS would let anyone's deployment call the API as a signed-in user.
 
 ## 🔐 Step 4: Configure API Keys
 
@@ -146,7 +159,7 @@ Frontend (Vercel) ← HTTPS → API (Azure Container) ← PostgreSQL → Supabas
 3. **Google OAuth** (Optional - for social login):
    - Go to [Google Cloud Console](https://console.cloud.google.com)
    - Create OAuth 2.0 credentials
-   - Add authorized origins: `https://voxspend.vercel.app` and your API domain
+   - Add authorized origins: `https://voxspend.pages.dev` and your API domain
 
 ### 4.2 Update Container Environment Variables
 
@@ -166,7 +179,7 @@ az container update \
    ```
 
 2. **Test Frontend**:
-   - Visit your Vercel URL
+   - Visit your Cloudflare Pages URL
    - Try creating an account
    - Test basic functionality
 
@@ -178,7 +191,7 @@ az container update \
 
 - **Azure Container Instances**: 60 vCPU-minutes/day free
 - **Supabase**: 500MB database, 2 concurrent connections
-- **Vercel**: Unlimited bandwidth, 100GB-hours compute
+- **Cloudflare Pages**: Unlimited bandwidth and requests for static assets, 500 builds/month
 - **Total Monthly Cost**: $0 (within free tier limits)
 
 ## 🔧 Maintenance & Monitoring
@@ -218,13 +231,13 @@ az container logs --resource-group voxspend-rg --name voxspend-api
    - Check container logs: `az container logs --resource-group voxspend-rg --name voxspend-api`
 
 2. **Frontend can't connect to API**:
-   - Verify CORS settings in API allow your Vercel domain
-   - Check API URL in Vercel environment variables
+   - Verify CORS settings in API allow your Cloudflare Pages domain (`FRONTEND_URL` / `Cors:AllowedOrigins`)
+   - Check `VITE_API_BASE_URL` in the Pages project variables (and redeploy after changing it)
    - Ensure container is running and healthy
 
 3. **Users are signed out on every page reload (Safari, or browsers blocking third-party cookies)**:
    - The SPA keeps the access token in memory only and restores it on reload from the HTTP-only refresh cookie
-   - With the frontend on Vercel and the API on Azure, that cookie belongs to another site (`SameSite=None`), and Safari ITP / third-party-cookie blocking drops it
+   - With the frontend on Cloudflare Pages and the API on Azure, that cookie belongs to another site (`SameSite=None`), and Safari ITP / third-party-cookie blocking drops it
    - Fix: serve the API from a subdomain of the frontend's domain (e.g. `api.example.com` next to `app.example.com`) and set `Auth:RefreshCookieSameSite=Lax`
 
 4. **Database connection failed**:
@@ -248,7 +261,7 @@ az group delete --name voxspend-rg --yes
 ## 🎉 Demo Access
 
 Once deployed, you can access the demo with:
-- **URL**: Your Vercel deployment URL
+- **URL**: Your Cloudflare Pages URL
 - **Demo Account**: The app auto-creates demo data on first run
 - **Login**: Use the demo@voxspend.com account or create new accounts
 

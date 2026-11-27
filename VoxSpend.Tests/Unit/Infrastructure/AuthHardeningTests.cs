@@ -56,8 +56,8 @@ public class AuthHardeningTests
 
     [TestCase(null)]
     [TestCase("${FRONTEND_URL}")]
-    [TestCase("http://voxspend.vercel.app")]
-    [TestCase("voxspend.vercel.app")]
+    [TestCase("http://voxspend.pages.dev")]
+    [TestCase("voxspend.pages.dev")]
     public void Production_WithoutAnHttpsFrontendUrl_FailsAtStartup(string? frontendUrl)
     {
         var act = () => Config(frontendUrl).ValidateVoxSpendConfiguration(Env(Environments.Production));
@@ -68,7 +68,7 @@ public class AuthHardeningTests
     [Test]
     public void Production_WithHttpsFrontendUrl_Starts()
     {
-        var act = () => Config("https://voxspend.vercel.app").ValidateVoxSpendConfiguration(Env(Environments.Production));
+        var act = () => Config("https://voxspend.pages.dev").ValidateVoxSpendConfiguration(Env(Environments.Production));
 
         act.Should().NotThrow();
     }
