@@ -20,6 +20,7 @@ import AccountManagementPage from "./pages/Accounts/AccountManagementPage";
 import RecurringTransactionsPage from "./pages/RecurringTransactions/RecurringTransactionsPage";
 import BudgetsPage from "./pages/Budgets/BudgetsPage";
 import ReportsPage from "./pages/Reports/ReportsPage";
+import OnboardingPage from "./pages/Onboarding/OnboardingPage";
 
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -44,6 +45,7 @@ function App() {
           <Route path="/reset-password" element={<ErrorBoundary><ResetPasswordPage /></ErrorBoundary>} />
 
           {/* Application Routes */}
+          <Route path="/onboarding" element={<ProtectedRoute><ErrorBoundary><OnboardingPage /></ErrorBoundary></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><ErrorBoundary><DashboardPage /></ErrorBoundary></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><ErrorBoundary><ProfilePage /></ErrorBoundary></ProtectedRoute>} />
 

@@ -94,6 +94,8 @@ CI（`.github/workflows/voxspend.yml`）在 push 到 `master` 且前后端都通
 | `JWT_SECRET` | `openssl rand -base64 48` 生成，≥ 32 bytes |
 | `FRONTEND_URL` | 前端网址，例如 `https://voxspend.pages.dev`（**必填**，必须是 https；忘记密码信的链接和 CORS 都用它） |
 | `OPENROUTER_API_KEY` / `AZURE_SPEECH_KEY` / `FIXER_IO_API_KEY` | 见第 2 节（`DEEPGRAM_API_KEY` 可选） |
+| `API_KEY_ENCRYPTION_KEY` | `openssl rand -base64 32`。用来加密用户自己填的 AI key；不设就不能让用户填自己的 key。**设了之后不要换**，换了已保存的 key 会失效，用户要重新填 |
+| `AiSettings__AllowServerKeyForUsers` | 可选，默认 `true`（没填自己 key 的用户用服务器的 key）。设 `false` 就必须用自己的 key |
 | `VoiceSettings__DefaultLanguage` | 可选，默认 `cn`（`zh-CN`）。`tw` = `zh-TW`，`en` = `en-US` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 见第 5 节 |
 | `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` | 见第 5 节 |

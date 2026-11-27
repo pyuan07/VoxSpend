@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import authService from "../services/api/authService";
 import { useTokenStore } from "./useTokenStore";
+import { useUserStore } from "./userStore";
 
 interface OAuthStore {
   // State
@@ -35,6 +36,7 @@ export const useOAuthStore = create<OAuthStore>()((set) => ({
     set({ isLoading: true });
     try {
       const response = await authService.handleGoogleCallback(code, redirectUri);
+      useUserStore.getState().resetState();
       useTokenStore.getState().updateTokens(response.token, response.user);
       set({ isLoading: false });
     } catch (error) {
@@ -56,6 +58,7 @@ export const useOAuthStore = create<OAuthStore>()((set) => ({
     set({ isLoading: true });
     try {
       const response = await authService.handleMicrosoftCallback(code, redirectUri);
+      useUserStore.getState().resetState();
       useTokenStore.getState().updateTokens(response.token, response.user);
       set({ isLoading: false });
     } catch (error) {

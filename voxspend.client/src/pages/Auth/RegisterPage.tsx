@@ -21,7 +21,7 @@ const RegisterPage = () => {
   const navigate = useNavigate();
 
   // Use authStore instead of useAuth
-  const { register, isLoading, isAuthenticated } = useAuthStore();
+  const { register, login, isLoading, isAuthenticated } = useAuthStore();
   const [error, setError] = useState<string | null>(null);
 
   // Redirect if already authenticated
@@ -86,14 +86,19 @@ const RegisterPage = () => {
         confirmPassword: formData.confirmPassword,
         defaultCurrency: formData.defaultCurrency,
       });
-      // Successfully registered, navigate to login page
-      navigate("/login", { 
-        replace: true,
-        state: { 
-          message: "Registration successful! Please log in with your new account.",
-          email: formData.email 
-        }
-      });
+      // Sign the new user in straight away and start onboarding. If that fails, fall back to the login page.
+      try {
+        await login({ email: formData.email, password: formData.password });
+        navigate("/onboarding", { replace: true });
+      } catch {
+        navigate("/login", {
+          replace: true,
+          state: {
+            message: "Registration successful! Please log in with your new account.",
+            email: formData.email
+          }
+        });
+      }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : t("error");
       setError(errorMessage);

@@ -69,7 +69,7 @@ namespace VoxSpend.Core.Services.UserAi
             return new UserAiSettingsDto(
                 _protector.IsConfigured,
                 serverAvailable,
-                AiProviders.All,
+                AiProviders.All.Select(p => new UserAiProviderDto(p, _aiProvider.DefaultModelFor(p))).ToList(),
                 credentials.Select(ToDto).ToList());
         }
 
