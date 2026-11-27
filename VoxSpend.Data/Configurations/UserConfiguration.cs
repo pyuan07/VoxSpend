@@ -41,6 +41,9 @@ namespace VoxSpend.Data.Configurations
                 .HasMaxLength(5)
                 .HasDefaultValue("en");
 
+            builder.Property(u => u.VoiceLanguage)
+                .HasMaxLength(5);
+
             builder.Property(u => u.CreatedAt)
                 .IsRequired()
                 .HasDefaultValueSql("NOW()");

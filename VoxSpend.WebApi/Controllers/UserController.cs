@@ -54,6 +54,8 @@ namespace VoxSpend.WebApi.Controllers
                     IsEmailVerified = user.IsEmailVerified,
                     DefaultCurrency = user.DefaultCurrency.ToString(),
                     DefaultLanguage = user.DefaultLanguage,
+                    VoiceLanguage = user.VoiceLanguage,
+                    OnboardingCompleted = user.OnboardingCompletedAt != null,
                     LastLogin = user.LastLogin,
                     CreatedAt = user.CreatedAt,
                     LinkedProviders = linkedProviders,
@@ -94,13 +96,31 @@ namespace VoxSpend.WebApi.Controllers
                 var result = await _userService.UpdateUserProfileAsync(
                     userId,
                     currencyCode,
-                    updateUserDto.DefaultLanguage);
+                    updateUserDto.DefaultLanguage,
+                    updateUserDto.VoiceLanguage);
 
                 return SuccessResponse("User preferences updated successfully");
             }
             catch (Exception ex)
             {
                 return HandleException(ex, "Error updating user preferences");
+            }
+        }
+
+        /// <summary>
+        /// Marks the first-run onboarding as finished (or skipped). Safe to call more than once.
+        /// </summary>
+        [HttpPost("onboarding/complete")]
+        public async Task<IActionResult> CompleteOnboarding()
+        {
+            try
+            {
+                await _userService.CompleteOnboardingAsync(GetCurrentUserId());
+                return SuccessResponse("Onboarding completed");
+            }
+            catch (Exception ex)
+            {
+                return HandleException(ex, "Error completing onboarding");
             }
         }
 

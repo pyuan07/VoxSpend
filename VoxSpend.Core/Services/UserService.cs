@@ -124,7 +124,7 @@ namespace VoxSpend.Core.Services
             return true;
         }
 
-        public async Task<bool> UpdateUserProfileAsync(Guid userId, CurrencyCode defaultCurrency, string defaultLanguage)
+        public async Task<bool> UpdateUserProfileAsync(Guid userId, CurrencyCode defaultCurrency, string defaultLanguage, string? voiceLanguage = null)
         {
             var user = await _userRepository.GetByIdAsync(userId);
             if (user == null)
@@ -135,8 +135,29 @@ namespace VoxSpend.Core.Services
             user.DefaultCurrency = defaultCurrency;
             user.DefaultLanguage = defaultLanguage;
 
+            if (voiceLanguage != null)
+            {
+                if (string.Equals(voiceLanguage.Trim(), "auto", StringComparison.OrdinalIgnoreCase))
+                    user.VoiceLanguage = null;
+                else
+                    user.VoiceLanguage = Voices.SpeechLanguages.Normalize(voiceLanguage)
+                        ?? throw new ArgumentException($"Voice language '{voiceLanguage}' is not supported.");
+            }
+
             await _userRepository.UpdateAsync(user);
             return true;
+        }
+
+        public async Task CompleteOnboardingAsync(Guid userId)
+        {
+            var user = await _userRepository.GetByIdAsync(userId)
+                ?? throw new ArgumentException("User not found");
+
+            if (user.OnboardingCompletedAt != null)
+                return;
+
+            user.OnboardingCompletedAt = DateTimeOffset.UtcNow;
+            await _userRepository.UpdateAsync(user);
         }
 
         // The user row and its default account are saved separately; commit them together.
