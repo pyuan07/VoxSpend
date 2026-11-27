@@ -52,6 +52,26 @@ test.describe("authentication", () => {
     }
   });
 
+  test("two tabs reloading at the same time both stay signed in", async ({ page, account }) => {
+    await signIn(page, account.user);
+    const secondTab = await page.context().newPage();
+    await secondTab.goto("/dashboard");
+    await expect(secondTab).toHaveURL(/\/dashboard$/);
+
+    // Both tabs share the refresh cookie. Without the cross-tab lock they would present the same cookie at once,
+    // the server would treat the second use as theft and revoke every session, and a tab would land on /login.
+    await Promise.all([page.reload(), secondTab.reload()]);
+    for (const tab of [page, secondTab]) {
+      await tab.waitForLoadState("networkidle");
+      await expect(tab).toHaveURL(/\/dashboard$/);
+    }
+
+    // The sessions were not revoked: a later reload still restores the session from the cookie.
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+
   test("a wrong password shows an error and stays on the login page", async ({ page, account }) => {
     await submitLogin(page, {
       email: account.user.email,
