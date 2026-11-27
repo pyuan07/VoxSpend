@@ -26,8 +26,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -r
 
 COPY --from=build /app/out .
 
-# Directory for Vosk models
-RUN mkdir -p VoskModels
+# The app writes NLog files to logs/ and downloads Vosk models to VoskModels/; everything else stays read-only
+RUN mkdir -p VoskModels logs && chown -R $APP_UID:$APP_UID VoskModels logs
+
+# Run as the image's built-in non-root user (APP_UID is defined by the .NET base images)
+USER $APP_UID
 
 EXPOSE 8080
 
