@@ -13,8 +13,11 @@ namespace VoxSpend.Core.DTOs
     public sealed record UserAiSettingsDto(
         bool UserKeysEnabled,
         bool ServerAiAvailable,
-        IReadOnlyList<string> Providers,
+        IReadOnlyList<UserAiProviderDto> Providers,
         IReadOnlyList<UserAiKeyDto> Keys);
+
+    /// <summary>A provider a user can add a key for, and the model used when they don't name one.</summary>
+    public sealed record UserAiProviderDto(string Name, string DefaultModel);
 
     public sealed record SaveUserAiKeyDto(string? ApiKey, string? ModelName, bool MakeDefault = true);
 }
