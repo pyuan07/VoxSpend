@@ -1,31 +1,18 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-  </PropertyGroup>
-
   <ItemGroup>
-    <PackageReference Include="Deepgram" Version="5.1.2" />
-    <PackageReference Include="FFMpegCore" Version="5.4.0" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.8" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.3" />
-    <PackageReference Include="NLog" Version="5.4.0" />
-    <PackageReference Include="NLog.Extensions.Logging" Version="5.4.0" />
-    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="7.1.2" />
-    <PackageReference Include="Vosk" Version="0.3.38" />
+    <PackageReference Include="Deepgram" />
+    <PackageReference Include="FFMpegCore" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="NLog" />
+    <PackageReference Include="NLog.Extensions.Logging" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+    <PackageReference Include="Vosk" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\VoxSpend.Data\VoxSpend.Data.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Remove="C:\Users\Pyuan\.nuget\packages\vosk\0.3.38\build\lib\win-x64\libgcc_s_seh-1.dll" />
-    <None Remove="C:\Users\Pyuan\.nuget\packages\vosk\0.3.38\build\lib\win-x64\libstdc++-6.dll" />
-    <None Remove="C:\Users\Pyuan\.nuget\packages\vosk\0.3.38\build\lib\win-x64\libvosk.dll" />
-    <None Remove="C:\Users\Pyuan\.nuget\packages\vosk\0.3.38\build\lib\win-x64\libwinpthread-1.dll" />
   </ItemGroup>
 
   <ItemGroup>

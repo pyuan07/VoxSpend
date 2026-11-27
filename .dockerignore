@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.vs/
+**/.vscode/
+**/*.user
+.git/
+.github/
+.claude/
+.serena/
+voxspend.client/
+VoxSpend.Tests/
+VoxSpend.WebApi/logs/
+VoxSpend.WebApi/VoskModels/
+docs/
+*.md
