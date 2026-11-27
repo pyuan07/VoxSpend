@@ -76,8 +76,15 @@ namespace VoxSpend.Core.Services.Voices
 
                 _logger.Info($"Processing audio stream of length: {audioStream.Length} bytes");
 
-                // Use the specified language or fall back to default
-                language = !string.IsNullOrEmpty(language) ? language : _defaultLanguage;
+                // Use the specified language or fall back to default ("small" is the internal fallback model).
+                // Normalizing also keeps the code safe to use as a folder name below.
+                if (!string.Equals(language, "small", StringComparison.OrdinalIgnoreCase))
+                {
+                    language = SpeechLanguages.Resolve(language, _defaultLanguage);
+                    // Vosk has no Traditional Chinese model; the Mandarin model is the closest
+                    if (language == SpeechLanguages.ChineseTraditional)
+                        language = SpeechLanguages.ChineseSimplified;
+                }
 
                 // Get the appropriate model path for the language
                 string modelPath = Path.Combine(_modelsBasePath, language);

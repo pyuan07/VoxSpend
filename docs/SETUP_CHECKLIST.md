@@ -64,8 +64,8 @@ Cloudflare Pages (React SPA)  ──API──▶  Azure Web App "voxspend" (.NET
 |---|---|---|---|
 | OpenRouter | 默认 AI（文字→交易） | ✅ 至少要一个 AI provider | `OPENROUTER_API_KEY`（或 `AiSettings__OpenRouter__ApiKey`） |
 | OpenAI / Anthropic / Gemini | 其他 AI provider | 可选 | `AiSettings__OpenAI__ApiKey`、`AiSettings__Anthropic__ApiKey`、`AiSettings__Gemini__ApiKey` |
-| Deepgram | 语音转文字（Production 默认） | ✅ 若用 deepgram | `DEEPGRAM_API_KEY`（或 `DeepgramSettings__ApiKey`） |
-| Azure Speech | 语音转文字 | 可选 | `AzureSpeechSettings__SubscriptionKey`、`AzureSpeechSettings__Region` |
+| Azure Speech | 语音转文字（**默认 provider**） | ✅ | `AZURE_SPEECH_KEY`（或 `AzureSpeechSettings__SubscriptionKey`）；`AzureSpeechSettings__Region`（默认 `southeastasia`，必须和 Speech 资源的区域一致） |
+| Deepgram | 语音转文字（备用，可按请求选 `provider=deepgram`） | 可选 | `DEEPGRAM_API_KEY`（或 `DeepgramSettings__ApiKey`） |
 | Fixer.io | 汇率 | 建议 | `FIXER_IO_API_KEY` |
 | SendGrid | 忘记密码邮件 | 建议（否则重设密码信不会寄出） | `Email__SendGrid__ApiKey` + `Email__FromAddress`（必须是 SendGrid 验证过的寄件人） |
 | Sentry | 错误监控 | 可选 | `Sentry__Dsn` |
@@ -93,7 +93,8 @@ CI（`.github/workflows/voxspend.yml`）在 push 到 `master` 且前后端都通
 | `DATABASE_URL` | Supabase Session pooler 连接字符串（见 1） |
 | `JWT_SECRET` | `openssl rand -base64 48` 生成，≥ 32 bytes |
 | `FRONTEND_URL` | 前端网址，例如 `https://voxspend.pages.dev`（**必填**，必须是 https；忘记密码信的链接和 CORS 都用它） |
-| `OPENROUTER_API_KEY` / `DEEPGRAM_API_KEY` / `FIXER_IO_API_KEY` | 见第 2 节 |
+| `OPENROUTER_API_KEY` / `AZURE_SPEECH_KEY` / `FIXER_IO_API_KEY` | 见第 2 节（`DEEPGRAM_API_KEY` 可选） |
+| `VoiceSettings__DefaultLanguage` | 可选，默认 `cn`（`zh-CN`）。`tw` = `zh-TW`，`en` = `en-US` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 见第 5 节 |
 | `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` | 见第 5 节 |
 | `Email__SendGrid__ApiKey` / `Email__FromAddress` | 见第 2 节 |
@@ -107,10 +108,16 @@ CI（`.github/workflows/voxspend.yml`）在 push 到 `master` 且前后端都通
 - [ ] 建 service principal：`az ad sp create-for-rbac --name voxspend-github --role contributor --scopes /subscriptions/<id>/resourceGroups/voxspend-rg --sdk-auth`
 - [ ] GitHub repo → Settings → Secrets → Actions，新增 secret **`VOXSPEND_SPN`**（workflow 读的是 `secrets.voxspend_SPN`，GitHub secret 名称不分大小写）。⚠️ `AZURE-WEBAPP-SETUP.md` 写的是 `AZURE_CREDENTIALS`，那是错的。
 
-### 3.4 语音转码（FFmpeg）
-- [ ] `AzureSpeechVoiceService` 和 `VoskVoiceService` 会先用 FFmpeg 把录音转成 WAV。Azure Web App（尤其 Windows）**默认没有 FFmpeg**；转码失败会退回原始档，有可能辨识失败。
-  - 用 **Deepgram**（Production 默认）不需要 FFmpeg → 最省事。
-  - 若要用 Azure Speech / Vosk：改用 Linux Web App 或 Docker（`Dockerfile`），并确认里面装了 ffmpeg，或设 `FFMpeg__BinaryFolder`。
+### 3.4 Azure Speech + 语音转码（FFmpeg）——**必须做**
+Azure Speech 是默认语音 provider。它的 REST API 只接受 WAV 或 Ogg/Opus，而 Chrome 和 Android App 录的是 WebM，Safari 录的是 MP4，所以服务器**必须有 FFmpeg** 把录音转成 16 kHz WAV。没有 FFmpeg 时，只有 Firefox（Ogg）的录音能用，其他浏览器会收到“Could not convert the recording”错误。
+
+- [ ] Azure Portal → 建 **Speech service** 资源，Region 选 `Southeast Asia`，Pricing tier 选 **Free F0**（每月约 5 小时；超过会被拒绝，不会扣钱）。Keys and Endpoint 复制 Key 1 → Web App 的 `AZURE_SPEECH_KEY`。
+- [ ] 在 Web App 上提供 FFmpeg（CI 是 zip 部署，系统里没有 ffmpeg）：
+  - Linux Web App：Kudu SSH（`https://voxspend.scm.azurewebsites.net/webssh/host`）里下载 ffmpeg 静态版到 `/home/site/ffmpeg/`（`/home` 会保留），然后设 `FFMpeg__BinaryFolder=/home/site/ffmpeg`。
+  - Windows Web App：Kudu Debug console 把 `ffmpeg.exe` 放到 `D:\home\site\ffmpeg\`，设 `FFMpeg__BinaryFolder=D:\home\site\ffmpeg`。
+  - 或改用 Docker 部署（`Dockerfile` 已经装了 ffmpeg）。
+- [ ] 部署后用 Chrome 录一段中文，Log stream 里应看到 `Sending ... bytes to Azure Speech (zh-CN)`，不应看到 `FFMpeg transcoding failed`。
+- 语言：前端不选语言时（“auto”）用 `VoiceSettings:DefaultLanguage`，默认 `cn`（`zh-CN`）。Azure 这个 API 不能自动识别语言；夹杂常见英文词通常没问题，整句英文请选 `en`。
 
 ---
 
@@ -216,7 +223,7 @@ CI（`.github/workflows/voxspend.yml`）在 push 到 `master` 且前后端都通
 | 1 | **正式 API 网址到底是哪个？** 文档有 `voxspend.azurewebsites.net`（Web App）、`voxspend-demo.eastus.azurecontainer.io:8080`（旧的 Container Instances），程式码 `mobile.config.ts` 的预设 fallback 是 `https://voxspend.pyuan07.online/api` | 前端 / App 连错 API | 定下一个，统一所有文档与 `.env.example` |
 | 2 | **API 是否要放在前端同网域的子网域**（例如 `api.pyuan07.online` + `app.pyuan07.online`） | Safari / 封锁第三方 cookie 的浏览器每次重新整理都会被登出 | 做的话设 `Auth__RefreshCookieSameSite=Lax`（`TASK.md` 里唯一未完成的 INFRA 项） |
 | 3 | Azure 用 F1 免费还是 B1 | 休眠 → 后台工作不跑、冷启动慢 | 有真实用户就上 B1 + Always On |
-| 4 | 语音 provider：Deepgram 还是 Azure Speech | Azure Speech / Vosk 需要 FFmpeg | `appsettings.json` 预设 azure，Production 预设 deepgram，选一个统一 |
+| 4 | ~~语音 provider~~ | 已定：Azure Speech，默认中文（`cn`） | 记得做 3.4 的 FFmpeg |
 | 5 | Android 的 OAuth 与 cookie 登入流程 | 见 6.2 | 要先决定是否在 App 支援社群登入 |
 | 6 | 是否要做 iOS | `@capacitor/ios` 已安装，但没有 `ios/` 专案、没有文档 | 需要 Mac + Apple Developer（US$99/年） |
 | 7 | OAuth 新用户撞名无法注册 | 两个同名 Google 用户，第二个注册失败 | `TASK.md` 待办，产生唯一 username |
