@@ -41,19 +41,12 @@ namespace VoxSpend.Data.Entities
 
         public DateTimeOffset CreatedAt { get; set; }
 
-        /// <summary>
-        /// ID from external authentication provider (e.g., Google, Facebook)
-        /// </summary>
-        [StringLength(100)]
-        public string? ExternalId { get; set; }
-
-        /// <summary>
-        /// Name of the external authentication provider (e.g., "Google", "Facebook")
-        /// </summary>
-        [StringLength(50)]
-        public string? ExternalProvider { get; set; }
-
         #region Relationships
+
+        /// <summary>
+        /// External OAuth provider identities linked to this user
+        /// </summary>
+        public virtual ICollection<UserExternalLogin> ExternalLogins { get; set; } = new List<UserExternalLogin>();
 
         /// <summary>
         /// Navigation property for user's Transactions

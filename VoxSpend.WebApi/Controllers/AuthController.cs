@@ -150,7 +150,7 @@ namespace VoxSpend.WebApi.Controllers
             try
             {
                 // Get refresh token from HTTP-only cookie
-                if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken) || string.IsNullOrEmpty(refreshToken))
+                if (!Request.Cookies.TryGetValue(SecurityConstants.Cookies.RefreshToken, out var refreshToken) || string.IsNullOrEmpty(refreshToken))
                 {
                     return Unauthorized(ApiResponse.IsError("Refresh token not found"));
                 }
@@ -225,30 +225,9 @@ namespace VoxSpend.WebApi.Controllers
             var redirectError = ValidateRedirectUri(request.RedirectUri, "Google");
             if (redirectError != null) return redirectError;
 
-            try
-            {
-                var (token, refreshToken) = await _authService.AuthenticateOAuthUserAsync(Core.Models.OAuth.OAuthProvider.Google, request.Code, request.RedirectUri);
-                
-                // Set refresh token as HTTP-only cookie
-                SetRefreshTokenCookie(refreshToken);
-                    
-                var authResponse = new AuthResponse
-                {
-                    Token = token,
-                    // Don't send refresh token in response body
-                    RefreshToken = null
-                };
-                    
-                return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Google authentication successful"));
-            }
-            catch (NotSupportedException ex)
-            {
-                return BadRequest(ApiResponse.IsError($"Google OAuth is not supported: {ex.Message}"));
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ApiResponse.IsError($"Google OAuth error: {ex.Message}"));
-            }
+            return await HandleOAuthCallback<AuthResponse>(
+                () => _authService.AuthenticateOAuthUserAsync(Core.Models.OAuth.OAuthProvider.Google, request.Code, request.RedirectUri),
+                "Google");
         }
 
         /// <summary>
@@ -340,30 +319,9 @@ namespace VoxSpend.WebApi.Controllers
             var redirectError = ValidateRedirectUri(request.RedirectUri, "Microsoft");
             if (redirectError != null) return redirectError;
 
-            try
-            {
-                var (token, refreshToken) = await _authService.AuthenticateOAuthUserAsync(Core.Models.OAuth.OAuthProvider.Microsoft, request.Code, request.RedirectUri);
-                
-                // Set refresh token as HTTP-only cookie
-                SetRefreshTokenCookie(refreshToken);
-                    
-                var authResponse = new AuthResponse
-                {
-                    Token = token,
-                    // Don't send refresh token in response body
-                    RefreshToken = null
-                };
-                    
-                return Ok(ApiResponse<AuthResponse>.IsSuccess(authResponse, "Microsoft authentication successful"));
-            }
-            catch (NotSupportedException ex)
-            {
-                return BadRequest(ApiResponse.IsError($"Microsoft OAuth is not supported: {ex.Message}"));
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ApiResponse.IsError($"Microsoft OAuth error: {ex.Message}"));
-            }
+            return await HandleOAuthCallback<AuthResponse>(
+                () => _authService.AuthenticateOAuthUserAsync(Core.Models.OAuth.OAuthProvider.Microsoft, request.Code, request.RedirectUri),
+                "Microsoft");
         }
 
         /// <summary>

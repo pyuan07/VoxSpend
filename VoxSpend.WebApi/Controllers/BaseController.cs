@@ -124,7 +124,7 @@ namespace VoxSpend.WebApi.Controllers
         /// <param name="exception">The exception to handle</param>
         /// <param name="defaultMessage">Default error message if none specified</param>
         /// <returns>Error API response</returns>
-        protected IActionResult HandleException(Exception exception, string defaultMessage = "An error occurred")
+        protected ActionResult HandleException(Exception exception, string defaultMessage = "An error occurred")
         {
             var error = ExceptionMapper.Map(exception, defaultMessage);
 

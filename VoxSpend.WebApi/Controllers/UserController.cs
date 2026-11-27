@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Services.OAuth;
 using VoxSpend.Data.Enums;
 using VoxSpend.WebApi.Models.Common;
 using VoxSpend.WebApi.Models.Requests;
@@ -39,6 +40,12 @@ namespace VoxSpend.WebApi.Controllers
                     return NotFoundResponse("User not found");
                 }
 
+                var linkedProviders = user.ExternalLogins?
+                    .Select(l => l.Provider)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+                    .ToList() ?? new List<string>();
+
                 var userDto = new UserDto
                 {
                     Id = user.Id,
@@ -49,7 +56,8 @@ namespace VoxSpend.WebApi.Controllers
                     DefaultLanguage = user.DefaultLanguage,
                     LastLogin = user.LastLogin,
                     CreatedAt = user.CreatedAt,
-                    ExternalProvider = user.ExternalProvider
+                    LinkedProviders = linkedProviders,
+                    HasPassword = OAuthAccountResolver.HasUsablePassword(user.PasswordHash)
                 };
 
                 return SuccessResponse(userDto);

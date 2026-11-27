@@ -31,6 +31,7 @@ namespace VoxSpend.Data
         public DbSet<RecurringTransaction> RecurringTransactions { get; set; }
         public DbSet<RecurringTransactionExecution> RecurringTransactionExecutions { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
+        public DbSet<UserExternalLogin> UserExternalLogins { get; set; }
 
 
 
@@ -155,6 +156,7 @@ namespace VoxSpend.Data
             modelBuilder.ApplyConfiguration(new RecurringTransactionConfiguration());
             modelBuilder.ApplyConfiguration(new RecurringTransactionExecutionConfiguration());
             modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
+            modelBuilder.ApplyConfiguration(new UserExternalLoginConfiguration());
 
 
         }

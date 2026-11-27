@@ -14,7 +14,6 @@ namespace VoxSpend.Tests.Unit.Controllers
     public class CurrencyControllerTests
     {
         private Mock<ICurrencyRateService> _mockCurrencyRateService;
-        private Mock<ILogger<CurrencyController>> _mockLogger;
         private CurrencyController _controller;
         private readonly Guid _testUserId = Guid.NewGuid();
 
@@ -22,9 +21,8 @@ namespace VoxSpend.Tests.Unit.Controllers
         public void Setup()
         {
             _mockCurrencyRateService = new Mock<ICurrencyRateService>();
-            _mockLogger = new Mock<ILogger<CurrencyController>>();
             
-            _controller = new CurrencyController(_mockCurrencyRateService.Object, _mockLogger.Object);
+            _controller = new CurrencyController(_mockCurrencyRateService.Object);
             
             // Setup user context for authorization
             var claims = new List<Claim>
@@ -135,12 +133,12 @@ namespace VoxSpend.Tests.Unit.Controllers
         }
 
         [Test]
-        public async Task GetExchangeRate_ServiceThrowsException_ReturnsBadRequest()
+        public async Task GetExchangeRate_ServiceThrowsException_ReturnsServerError()
         {
             // Arrange
             const string fromCurrency = "USD";
             const string toCurrency = "EUR";
-            
+
             _mockCurrencyRateService
                 .Setup(s => s.GetExchangeRateAsync(fromCurrency, toCurrency))
                 .ThrowsAsync(new Exception("Service error"));
@@ -149,10 +147,11 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.GetExchangeRate(fromCurrency, toCurrency);
 
             // Assert
-            Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
-            var badResult = (BadRequestObjectResult)result.Result!;
-            var response = (ApiResponse<ExchangeRateResponse>)badResult.Value!;
-            
+            Assert.IsInstanceOf<ObjectResult>(result.Result);
+            var objectResult = (ObjectResult)result.Result!;
+            Assert.AreEqual(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+            var response = (ApiResponse)objectResult.Value!;
+
             Assert.IsFalse(response.Success);
             Assert.AreEqual("Failed to retrieve exchange rate", response.Message);
         }
@@ -234,7 +233,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         }
 
         [Test]
-        public async Task UpdateExchangeRates_ServiceThrowsException_ReturnsBadRequest()
+        public async Task UpdateExchangeRates_ServiceThrowsException_ReturnsServerError()
         {
             // Arrange
             _mockCurrencyRateService
@@ -245,12 +244,12 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.UpdateExchangeRates();
 
             // Assert
-            Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
-            var badResult = (BadRequestObjectResult)result.Result!;
-            var response = (ApiResponse<ExchangeRateUpdateResult>)badResult.Value!;
-            
+            Assert.IsInstanceOf<ObjectResult>(result.Result);
+            var objectResult = (ObjectResult)result.Result!;
+            Assert.AreEqual(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+            var response = (ApiResponse)objectResult.Value!;
+
             Assert.IsFalse(response.Success);
-            Assert.IsFalse(response.Data!.Updated);
             Assert.AreEqual("Failed to update exchange rates", response.Message);
         }
 

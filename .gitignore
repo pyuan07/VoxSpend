@@ -376,3 +376,7 @@ backups/*.sql
 docker-compose.override.yml
 # Local build logs
 build_*log*.txt
+
+# Local publish outputs and SQLite database files
+publish/
+*.sqlite*
