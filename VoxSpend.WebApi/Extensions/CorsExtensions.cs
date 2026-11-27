@@ -4,8 +4,8 @@ public static class CorsExtensions
 {
     private static readonly string[] DefaultProductionOrigins =
     {
-        "https://voxspend.vercel.app",
-        "https://voxspend-demo.vercel.app"
+        "https://voxspend.pages.dev",
+        "https://voxspend-demo.pages.dev"
     };
 
     public static IServiceCollection AddVoxSpendCors(
@@ -27,7 +27,7 @@ public static class CorsExtensions
                 }
                 else
                 {
-                    // Explicit allow-list only. Wildcards such as *.vercel.app must never be combined
+                    // Explicit allow-list only. Wildcards such as *.pages.dev must never be combined
                     // with AllowCredentials: any third party can deploy to that domain and send
                     // credentialed requests (e.g. to the refresh-token endpoint) on a user's behalf.
                     policy

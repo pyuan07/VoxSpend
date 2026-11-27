@@ -22,26 +22,26 @@ public class UriValidationServiceTests
         return new UriValidationService(configuration, NullLogger<UriValidationService>.Instance);
     }
 
-    [TestCase("https://voxspend.vercel.app/login")]
-    [TestCase("https://voxspend-demo.vercel.app/login?next=%2Fdashboard")]
+    [TestCase("https://voxspend.pages.dev/login")]
+    [TestCase("https://voxspend-demo.pages.dev/login?next=%2Fdashboard")]
     public void Production_AllowsConfiguredHttpsFrontends(string uri)
     {
         // Regression: the "//" suspicious-pattern check used to match every "https://" URI
-        Create("Production", "voxspend.vercel.app", "voxspend-demo.vercel.app")
+        Create("Production", "voxspend.pages.dev", "voxspend-demo.pages.dev")
             .IsValidRedirectUri(uri, "Google").Should().BeTrue();
     }
 
     [TestCase("https://evil.com/login")]                       // unknown host
-    [TestCase("https://voxspend.vercel.app.evil.com/login")]   // look-alike host
-    [TestCase("http://voxspend.vercel.app/login")]             // plain http in production
-    [TestCase("https://voxspend.vercel.app//evil.com")]        // protocol-relative path trick
-    [TestCase("https://voxspend.vercel.app/login?u=javascript:alert(1)")]
+    [TestCase("https://voxspend.pages.dev.evil.com/login")]   // look-alike host
+    [TestCase("http://voxspend.pages.dev/login")]             // plain http in production
+    [TestCase("https://voxspend.pages.dev//evil.com")]        // protocol-relative path trick
+    [TestCase("https://voxspend.pages.dev/login?u=javascript:alert(1)")]
     [TestCase("javascript:alert(1)")]
     [TestCase("")]
     [TestCase("not a uri")]
     public void Production_RejectsUnsafeRedirects(string uri)
     {
-        Create("Production", "voxspend.vercel.app")
+        Create("Production", "voxspend.pages.dev")
             .IsValidRedirectUri(uri, "Google").Should().BeFalse();
     }
 
