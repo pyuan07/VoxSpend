@@ -19,6 +19,10 @@ namespace VoxSpend.Core.DTOs
         public bool IsEmailVerified { get; set; }
         public string DefaultCurrency { get; set; } = "USD";
         public string DefaultLanguage { get; set; } = "en";
+        /// <summary>Voice recognition language ("en", "cn", "tw"); null = server default</summary>
+        public string? VoiceLanguage { get; set; }
+        /// <summary>False until the user finishes or skips the first-run onboarding</summary>
+        public bool OnboardingCompleted { get; set; }
         public DateTimeOffset? LastLogin { get; set; }
         public DateTimeOffset CreatedAt { get; set; }
         /// <summary>OAuth providers linked to the account, sorted (e.g. "Google", "Microsoft")</summary>
@@ -56,6 +60,8 @@ namespace VoxSpend.Core.DTOs
     {
         public string DefaultCurrency { get; set; } = string.Empty;
         public string DefaultLanguage { get; set; } = "en";
+        /// <summary>Voice recognition language ("en", "cn", "tw", or "auto" for the server default); null leaves it unchanged</summary>
+        public string? VoiceLanguage { get; set; }
     }
 
     /// <summary>

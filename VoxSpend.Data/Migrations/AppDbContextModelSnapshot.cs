@@ -17,7 +17,7 @@ namespace VoxSpend.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.0")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -1042,6 +1042,9 @@ namespace VoxSpend.Data.Migrations
                     b.Property<DateTimeOffset?>("LastLogin")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("OnboardingCompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1050,6 +1053,10 @@ namespace VoxSpend.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("VoiceLanguage")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
 
                     b.HasKey("Id");
 
@@ -1060,6 +1067,55 @@ namespace VoxSpend.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("VoxSpend.Data.Entities.UserAiCredential", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<string>("EncryptedApiKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("KeyHint")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("ModelName")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("NOW()");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Provider")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserAiCredentials_UserId_Provider");
+
+                    b.ToTable("UserAiCredentials", (string)null);
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.UserExternalLogin", b =>
@@ -1239,6 +1295,17 @@ namespace VoxSpend.Data.Migrations
                     b.Navigation("Transaction");
                 });
 
+            modelBuilder.Entity("VoxSpend.Data.Entities.UserAiCredential", b =>
+                {
+                    b.HasOne("VoxSpend.Data.Entities.User", "User")
+                        .WithMany("AiCredentials")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("VoxSpend.Data.Entities.UserExternalLogin", b =>
                 {
                     b.HasOne("VoxSpend.Data.Entities.User", "User")
@@ -1280,6 +1347,8 @@ namespace VoxSpend.Data.Migrations
             modelBuilder.Entity("VoxSpend.Data.Entities.User", b =>
                 {
                     b.Navigation("Accounts");
+
+                    b.Navigation("AiCredentials");
 
                     b.Navigation("Budgets");
 

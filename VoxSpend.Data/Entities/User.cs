@@ -35,6 +35,17 @@ namespace VoxSpend.Data.Entities
         public string DefaultLanguage { get; set; } = "en";
 
         /// <summary>
+        /// Language for voice recognition (an app code from SpeechLanguages: "en", "cn", "tw").
+        /// Null means the server's VoiceSettings:DefaultLanguage.
+        /// </summary>
+        public string? VoiceLanguage { get; set; }
+
+        /// <summary>
+        /// When the user finished (or skipped) the first-run onboarding. Null shows the onboarding.
+        /// </summary>
+        public DateTimeOffset? OnboardingCompletedAt { get; set; }
+
+        /// <summary>
         /// Last login timestamp
         /// </summary>
         public DateTimeOffset? LastLogin { get; set; }
@@ -47,6 +58,11 @@ namespace VoxSpend.Data.Entities
         /// External OAuth provider identities linked to this user
         /// </summary>
         public virtual ICollection<UserExternalLogin> ExternalLogins { get; set; } = new List<UserExternalLogin>();
+
+        /// <summary>
+        /// The user's own AI provider API keys (encrypted)
+        /// </summary>
+        public virtual ICollection<UserAiCredential> AiCredentials { get; set; } = new List<UserAiCredential>();
 
         /// <summary>
         /// Navigation property for user's Transactions

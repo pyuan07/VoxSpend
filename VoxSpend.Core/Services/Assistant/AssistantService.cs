@@ -19,15 +19,15 @@ namespace VoxSpend.Core.Services.Assistant
 
         private static readonly Logger Log = LogManager.GetCurrentClassLogger();
 
-        private readonly IAiServiceProvider _aiProvider;
+        private readonly IUserAiService _userAi;
         private readonly AssistantQueryTools _tools;
         private readonly IUserService _userService;
         private readonly AssistantOptions _options;
 
         public AssistantService(
-            IAiServiceProvider aiProvider, AssistantQueryTools tools, IUserService userService, AssistantOptions options)
+            IUserAiService userAi, AssistantQueryTools tools, IUserService userService, AssistantOptions options)
         {
-            _aiProvider = aiProvider;
+            _userAi = userAi;
             _tools = tools;
             _userService = userService;
             _options = options;
@@ -42,8 +42,8 @@ namespace VoxSpend.Core.Services.Assistant
             if (question.Length > _options.MaxQuestionLength)
                 throw new ArgumentException($"The question may be at most {_options.MaxQuestionLength} characters.", nameof(question));
 
-            // Fails fast (400) when no AI provider is configured
-            var ai = _aiProvider.Get();
+            // Fails fast (400) when neither the user nor the server has a usable AI key
+            var ai = await _userAi.GetAsync(userId);
             var user = await _userService.GetUserByIdAsync(userId)
                 ?? throw new UnauthorizedAccessException("User not found.");
 

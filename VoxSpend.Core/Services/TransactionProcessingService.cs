@@ -15,20 +15,20 @@ namespace VoxSpend.Core.Services
     {
         private static readonly Logger Log = LogManager.GetCurrentClassLogger();
 
-        private readonly IAiServiceProvider _aiProvider;
+        private readonly IUserAiService _userAi;
         private readonly IVoiceService _voiceService;
         private readonly IUserService _userService;
         private readonly IAccountService _accountService;
         private readonly ICategoryService _categoryService;
 
         public TransactionProcessingService(
-            IAiServiceProvider aiProvider,
+            IUserAiService userAi,
             IVoiceService voiceService,
             IUserService userService,
             IAccountService accountService,
             ICategoryService categoryService)
         {
-            _aiProvider = aiProvider;
+            _userAi = userAi;
             _voiceService = voiceService;
             _userService = userService;
             _accountService = accountService;
@@ -39,7 +39,11 @@ namespace VoxSpend.Core.Services
             Stream audio, Guid userId, string? language = null, string? timeZoneId = null, AiSelection? ai = null)
         {
             // Pick the AI first so a bad provider choice fails before we pay for transcription
-            var extractor = CreateExtractor(ai);
+            var extractor = await CreateExtractorAsync(userId, ai);
+
+            // No language in the request ("auto") → the user's voice language, else the server default
+            if (string.IsNullOrWhiteSpace(language))
+                language = (await _userService.GetUserByIdAsync(userId))?.VoiceLanguage;
 
             var result = await _voiceService.ConvertSpeechToTextAsync(audio, language);
             Log.Debug("Transcript status: {Status} ({Length} chars)", result.Status, result.Transcript?.Length ?? 0);
@@ -64,11 +68,11 @@ namespace VoxSpend.Core.Services
             if (string.IsNullOrWhiteSpace(note))
                 throw new ArgumentException("Text cannot be empty", nameof(note));
 
-            return await ExtractAsync(CreateExtractor(ai), note, userId, timeZoneId);
+            return await ExtractAsync(await CreateExtractorAsync(userId, ai), note, userId, timeZoneId);
         }
 
-        private TransactionExtractor CreateExtractor(AiSelection? ai) =>
-            new(_aiProvider.Get(ai?.Provider, ai?.Model));
+        private async Task<TransactionExtractor> CreateExtractorAsync(Guid userId, AiSelection? ai) =>
+            new(await _userAi.GetAsync(userId, ai));
 
         private async Task<IReadOnlyList<CreateTransactionDto>> ExtractAsync(
             TransactionExtractor extractor, string note, Guid userId, string? timeZoneId)

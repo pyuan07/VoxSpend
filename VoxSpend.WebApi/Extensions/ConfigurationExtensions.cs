@@ -68,6 +68,12 @@ public static class ConfigurationExtensions
         if (!IsMissingOrPlaceholder(sendGridKey) && string.IsNullOrWhiteSpace(configuration["Email:FromAddress"]))
             errors.Add("Email:FromAddress must be set to a SendGrid-verified sender when Email:SendGrid:ApiKey is configured.");
 
+        // Users' own AI keys are encrypted with this; an unusable value would silently disable the feature
+        var apiKeyEncryptionKey = configuration[VoxSpend.Core.Services.UserAi.AesGcmApiKeyProtector.ConfigKey];
+        if (!IsMissingOrPlaceholder(apiKeyEncryptionKey)
+            && VoxSpend.Core.Services.UserAi.AesGcmApiKeyProtector.ParseKey(apiKeyEncryptionKey) == null)
+            errors.Add("ApiKeyEncryption:Key must be 32 bytes in base64 (generate with: openssl rand -base64 32).");
+
         if (errors.Count > 0)
         {
             throw new InvalidOperationException(
