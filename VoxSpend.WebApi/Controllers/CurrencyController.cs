@@ -9,20 +9,14 @@ namespace VoxSpend.WebApi.Controllers
     /// Controller for currency and exchange rate operations
     /// Provides clean separation from transfer logic
     /// </summary>
-    [ApiController]
-    [Route("api/[controller]")]
-    [Authorize]
-    public class CurrencyController : ControllerBase
+    public class CurrencyController : BaseController
     {
         private readonly ICurrencyRateService _currencyRateService;
-        private readonly ILogger<CurrencyController> _logger;
 
         public CurrencyController(
-            ICurrencyRateService currencyRateService,
-            ILogger<CurrencyController> logger)
+            ICurrencyRateService currencyRateService)
         {
             _currencyRateService = currencyRateService;
-            _logger = logger;
         }
 
         /// <summary>
@@ -104,14 +98,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting exchange rate from {FromCurrency} to {ToCurrency}", 
-                    fromCurrency, toCurrency);
-                
-                return BadRequest(new ApiResponse<ExchangeRateResponse>
-                {
-                    Success = false,
-                    Message = "Failed to retrieve exchange rate"
-                });
+                return HandleException(ex, "Failed to retrieve exchange rate");
             }
         }
 
@@ -161,20 +148,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating exchange rates");
-                
-                return BadRequest(new ApiResponse<ExchangeRateUpdateResult>
-                {
-                    Success = false,
-                    Data = new ExchangeRateUpdateResult
-                    {
-                        Updated = false,
-                        Message = "Failed to update exchange rates due to error",
-                        RatesCount = 0,
-                        LastUpdate = DateTimeOffset.UtcNow
-                    },
-                    Message = "Failed to update exchange rates"
-                });
+                return HandleException(ex, "Failed to update exchange rates");
             }
         }
 
@@ -210,13 +184,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error getting supported currencies");
-                
-                return BadRequest(new ApiResponse<SupportedCurrenciesResponse>
-                {
-                    Success = false,
-                    Message = "Failed to get supported currencies"
-                });
+                return HandleException(ex, "Failed to get supported currencies");
             }
         }
 

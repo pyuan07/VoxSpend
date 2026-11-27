@@ -28,15 +28,17 @@ const ProfilePage: React.FC = () => {
   const [languages, setLanguages] = useState<Language[]>([]);
   const [isLanguagesLoading, setIsLanguagesLoading] = useState(false);
   
-  // Check if user is authenticated via Google OAuth
-  const isGoogleUser = profile?.externalProvider === "Google";
+  // Password change needs a current password, which OAuth-only accounts don't have.
+  // Default to showing it while the profile loads (hasPassword undefined).
+  const canChangePassword = profile?.hasPassword !== false;
+  const hasGoogleLinked = profile?.linkedProviders?.includes("Google") ?? false;
 
-  // Switch to preferences tab if user is Google user and on security tab
+  // Leave the security tab if this account has no password
   useEffect(() => {
-    if (isGoogleUser && activeTab === "security") {
+    if (!canChangePassword && activeTab === "security") {
       setActiveTab("preferences");
     }
-  }, [isGoogleUser, activeTab]);
+  }, [canChangePassword, activeTab]);
 
   useEffect(() => {
     fetchProfile().catch((err: Error) => {
@@ -154,7 +156,7 @@ const ProfilePage: React.FC = () => {
           >
             {t('preferences')}
           </button>
-          {!isGoogleUser && (
+          {canChangePassword && (
             <button
               className={`mr-4 py-2 px-1 font-medium ${
                 activeTab === "security"
@@ -273,7 +275,7 @@ const ProfilePage: React.FC = () => {
             </form>
             
             {/* Google OAuth User Info */}
-            {isGoogleUser && (
+            {hasGoogleLinked && !canChangePassword && (
               <div className="mt-6 p-4 bg-primary/10 border border-primary/30 rounded-lg">
                 <div className="flex items-center">
                   <div className="flex-shrink-0">
@@ -296,7 +298,7 @@ const ProfilePage: React.FC = () => {
         )}
 
         {/* Security Tab */}
-        {activeTab === "security" && !isGoogleUser && (
+        {activeTab === "security" && canChangePassword && (
           <div className="bg-card border border-border p-6 rounded-lg shadow">
             <h2 className="text-lg font-medium text-foreground mb-4">
               {t('changePassword')}

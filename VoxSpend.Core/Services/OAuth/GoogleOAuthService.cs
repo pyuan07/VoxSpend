@@ -141,11 +141,8 @@ public class GoogleOAuthService : IOAuthService
             throw new InvalidOperationException("This Google account is already linked to another user");
         }
 
-        // Link the Google account
-        user.ExternalId = oauthUserInfo.Id;
-        user.ExternalProvider = "Google";
-
-        await _userService.UpdateUser(user);
+        // Link the Google account (supports multiple providers per user)
+        await _userService.LinkExternalLoginAsync(userId, "Google", oauthUserInfo.Id);
         return true;
     }
 

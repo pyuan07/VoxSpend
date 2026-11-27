@@ -33,6 +33,25 @@ test.describe("authentication", () => {
     await signIn(page, account.user);
   });
 
+  test("reloading the page keeps the user signed in with a single token refresh", async ({ page, account }) => {
+    await signIn(page, account.user);
+
+    // The access token lives in memory only, so each reload restores it from the refresh cookie. The server
+    // rotates that cookie and treats a second use of the old one as theft (signing out every session), so the
+    // reload must send exactly one refresh even though the dashboard fires its API calls at the same time.
+    const refreshes: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("/auth/refresh-token")) refreshes.push(request.url());
+    });
+
+    for (let reload = 1; reload <= 2; reload++) {
+      await page.reload();
+      await expect(page).toHaveURL(/\/dashboard$/);
+      await page.waitForLoadState("networkidle");
+      expect(refreshes).toHaveLength(reload);
+    }
+  });
+
   test("a wrong password shows an error and stays on the login page", async ({ page, account }) => {
     await submitLogin(page, {
       email: account.user.email,

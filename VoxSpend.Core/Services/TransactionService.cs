@@ -60,7 +60,7 @@ public class TransactionService : ITransactionService
         };
     }
 
-    public async Task<Transaction> GetTransactionByIdAsync(int id, Guid userId)
+    public async Task<Transaction> GetTransactionByIdAsync(long id, Guid userId)
     {
         var transaction = await _transactionRepository.FirstOrDefaultAsync(e => e.Id == id)
             ?? throw new EntityNotFoundException(typeof(Transaction), id);

@@ -22,7 +22,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         public void Setup()
         {
             _mockTransferService = new Mock<ITransferService>();
-            _controller = new TransferController(_mockTransferService.Object, new Mock<ILogger<TransferController>>().Object);
+            _controller = new TransferController(_mockTransferService.Object);
 
             var claims = new List<Claim>
             {
@@ -231,7 +231,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         }
 
         [Test]
-        public async Task ExecuteTransfer_ServiceThrowsException_ReturnsBadRequest()
+        public async Task ExecuteTransfer_ServiceThrowsException_ReturnsServerError()
         {
             // Arrange
             var request = new TransferRequestDto
@@ -249,10 +249,11 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.ExecuteTransfer(request);
 
             // Assert
-            Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
-            var badResult = (BadRequestObjectResult)result.Result!;
-            var response = (ApiResponse<TransferResult>)badResult.Value!;
-            
+            Assert.IsInstanceOf<ObjectResult>(result.Result);
+            var objectResult = (ObjectResult)result.Result!;
+            Assert.AreEqual(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+            var response = (ApiResponse)objectResult.Value!;
+
             Assert.IsFalse(response.Success);
             Assert.AreEqual("Failed to execute transfer", response.Message);
         }
@@ -325,7 +326,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         }
 
         [Test]
-        public async Task GetTransferHistory_ServiceThrowsException_ReturnsBadRequest()
+        public async Task GetTransferHistory_ServiceThrowsException_ReturnsServerError()
         {
             // Arrange
             _mockTransferService
@@ -336,10 +337,11 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.GetTransferHistory();
 
             // Assert
-            Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
-            var badResult = (BadRequestObjectResult)result.Result!;
-            var response = (ApiResponse<IReadOnlyList<TransferSummary>>)badResult.Value!;
-            
+            Assert.IsInstanceOf<ObjectResult>(result.Result);
+            var objectResult = (ObjectResult)result.Result!;
+            Assert.AreEqual(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+            var response = (ApiResponse)objectResult.Value!;
+
             Assert.IsFalse(response.Success);
             Assert.AreEqual("Failed to get transfer history", response.Message);
         }
