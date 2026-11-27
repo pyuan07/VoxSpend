@@ -52,8 +52,8 @@ namespace VoxSpend.Core.Services
             {
                 _allowedHosts.Add("localhost");
                 _allowedHosts.Add("127.0.0.1");
-                _allowedHosts.Add("voxspend.vercel.app");
-                _allowedHosts.Add("voxspend-demo.vercel.app");
+                _allowedHosts.Add("voxspend.pages.dev");
+                _allowedHosts.Add("voxspend-demo.pages.dev");
                 _logger.LogWarning("No OAuth redirect hosts configured, using defaults. Configure OAuth:AllowedRedirectHosts in production.");
             }
 
@@ -139,7 +139,7 @@ namespace VoxSpend.Core.Services
             if (_allowedHosts.Contains(host))
                 return true;
 
-            // Check for wildcard subdomain matches (e.g., *.vercel.app)
+            // Check for wildcard subdomain matches (e.g., *.pages.dev)
             foreach (var allowedHost in _allowedHosts)
             {
                 if (allowedHost.StartsWith("*."))

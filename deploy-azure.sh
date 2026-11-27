@@ -57,7 +57,7 @@ read -p "DATABASE_URL: " DATABASE_URL
 
 read -p "JWT_SECRET (min 32 characters): " JWT_SECRET
 read -p "OPENROUTER_API_KEY: " OPENROUTER_API_KEY
-read -p "FRONTEND_URL (e.g., https://voxspend.vercel.app): " FRONTEND_URL
+read -p "FRONTEND_URL (e.g., https://voxspend.pages.dev): " FRONTEND_URL
 
 # Optional environment variables
 read -p "DEEPGRAM_API_KEY (optional, press enter to skip): " DEEPGRAM_API_KEY
@@ -103,8 +103,8 @@ echo "🏥 Health check: https://$PUBLIC_URL:8080/healthcheck"
 echo "📚 Swagger docs: https://$PUBLIC_URL:8080/swagger"
 echo ""
 echo "📝 Next steps:"
-echo "1. Update your Vercel frontend environment variable VITE_API_BASE_URL to: https://$PUBLIC_URL:8080/api"
-echo "2. Deploy your frontend to Vercel"
+echo "1. Update your Cloudflare Pages environment variable VITE_API_BASE_URL to: https://$PUBLIC_URL:8080/api"
+echo "2. Redeploy your frontend on Cloudflare Pages"
 echo "3. Test the complete application"
 echo ""
 echo "🔍 To check container status: az container show --resource-group $RESOURCE_GROUP --name $CONTAINER_NAME"

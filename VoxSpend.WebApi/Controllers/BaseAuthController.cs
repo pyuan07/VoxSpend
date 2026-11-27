@@ -70,7 +70,7 @@ namespace VoxSpend.WebApi.Controllers
         /// <summary>
         /// SameSite for the refresh cookie. Strict only works when the SPA and API are on the same site
         /// (e.g. localhost in development, or /api proxied through the frontend's domain). When the SPA calls
-        /// the API on another site (Vercel -> Azure), browsers never send a Strict or Lax cookie, so refresh
+        /// the API on another site (Cloudflare Pages -> Azure), browsers never send a Strict or Lax cookie, so refresh
         /// would always fail; there it must be None, with CSRF covered by <see cref="RequireClientHeaderAttribute"/>.
         /// Override with Auth:RefreshCookieSameSite (Strict | Lax | None).
         /// </summary>

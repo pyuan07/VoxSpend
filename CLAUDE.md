@@ -21,6 +21,7 @@ VoxSpend is a voice-based expense tracking application with a .NET 10 Web API ba
 - Radix UI + Tailwind CSS components
 - Axios API client with JWT interceptors in `services/api`
 - Capacitor 7 wraps the same build as an Android/iOS app (`npm run build:mobile` uses Vite `--mode mobile`; see MOBILE_SETUP.md)
+- Hosted on Cloudflare Pages (root `voxspend.client`, output `dist`); SPA fallback and headers are in `public/_redirects` / `public/_headers`. New frontend origins must be added to `Cors:AllowedOrigins` and `OAuth:AllowedRedirectHosts` (see DEPLOYMENT.md)
 
 ### Database
 PostgreSQL everywhere (no SQLite). Production uses Supabase (`appsettings.json`); `appsettings.Development.json` points at a local Postgres on `localhost:5434` (see `docker-compose.yml`). EF Core migrations are in `VoxSpend.Data/Migrations/`; entity configuration (including indexes) lives in `VoxSpend.Data/Configurations/`.

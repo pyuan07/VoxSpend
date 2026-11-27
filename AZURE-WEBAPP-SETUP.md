@@ -26,7 +26,7 @@ az webapp config appsettings set --name voxspend --resource-group voxspend-rg --
   "JWT_SECRET=***REMOVED***" \
   "OPENROUTER_API_KEY=***REMOVED***" \
   "DEEPGRAM_API_KEY=***REMOVED***" \
-  "FRONTEND_URL=https://voxspend.vercel.app" \
+  "FRONTEND_URL=https://voxspend.pages.dev" \
   "ASPNETCORE_ENVIRONMENT=Production"
 ```
 
@@ -57,7 +57,7 @@ az webapp config appsettings set --name voxspend --resource-group voxspend-rg --
 
 ## 🔧 Frontend Configuration
 
-Update your Vercel environment variable:
+Update your Cloudflare Pages environment variable (Settings → Variables and Secrets, then redeploy):
 ```
 VITE_API_BASE_URL=https://voxspend.azurewebsites.net/api
 ```
@@ -66,7 +66,7 @@ VITE_API_BASE_URL=https://voxspend.azurewebsites.net/api
 
 - **Azure Web App (F1 Free)**: $0/month
 - **Supabase**: $0/month (free tier)
-- **Vercel**: $0/month (free tier)
+- **Cloudflare Pages**: $0/month (free tier)
 - **Total**: $0/month ✅
 
 ## 🛠️ Troubleshooting
