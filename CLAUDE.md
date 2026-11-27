@@ -4,15 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-VoxSpend is a voice-based expense tracking application with a .NET 8 Web API backend and React frontend. Users record audio of their transactions; the audio is transcribed (Vosk, Deepgram, or Azure Speech) then parsed into structured transactions by an LLM (OpenRouter, OpenAI, Anthropic or Gemini; selectable).
+VoxSpend is a voice-based expense tracking application with a .NET 10 Web API backend and React frontend. Users record audio of their transactions; the audio is transcribed (Vosk, Deepgram, or Azure Speech) then parsed into structured transactions by an LLM (OpenRouter, OpenAI, Anthropic or Gemini; selectable).
 
 ## Architecture
 
-### Backend (.NET 8) — three projects
+### Backend (.NET 10) — three projects
 - **VoxSpend.Core**: Business logic — services, interfaces, DTOs, AI prompts, domain exceptions
 - **VoxSpend.Data**: EF Core data layer — entities, repositories, migrations, `AppDbContext`, `SeedData`
 - **VoxSpend.WebApi**: REST API — controllers, middleware, `Program.cs`. DI registration is split into `Extensions/*Extensions.cs` (`AddVoxSpendDatabase`, `AddVoxSpendRepositories`, `AddVoxSpendApplicationServices`, `AddVoxSpendVoiceServices`, etc.), chained from `Program.cs`
-- **VoxSpend.Tests**: NUnit + Moq + FluentAssertions + AutoFixture + EF Core InMemory. Part of `VoxSpend.sln`. Use NUnit attributes (`[Test]`, `[TestCase]`), not xUnit
+- **VoxSpend.Tests**: NUnit + Moq + FluentAssertions + AutoFixture + EF Core InMemory. Part of `VoxSpend.sln`. Use NUnit attributes (`[Test]`, `[TestCase]`), not xUnit. Stay on FluentAssertions 7.x (8+ needs a paid licence)
+- **Build settings**: the target framework is set once in `Directory.Build.props`, and every NuGet version lives in `Directory.Packages.props` (Central Package Management): `PackageReference` items in the `.csproj` files carry no `Version`. `global.json` requires the .NET 10 SDK
 
 ### Frontend (`voxspend.client/src/`)
 - React 18 + TypeScript + Vite
