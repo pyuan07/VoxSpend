@@ -26,6 +26,17 @@ const getTokenExpiryTime = (token: string): number | null => {
 // The refresh currently in progress, shared by every caller (see refreshTokens)
 let refreshInFlight: Promise<boolean> | null = null;
 
+const REFRESH_LOCK_NAME = "voxspend-refresh-token";
+
+// Every tab shares the refresh cookie, and each refresh rotates it. Two tabs refreshing at once (e.g. a browser
+// restoring several tabs) would both present the same cookie, which the server treats as theft. The Web Lock makes
+// tabs refresh one after another, so a waiting tab sends the cookie the previous tab's response just set.
+// Browsers without the Web Locks API fall back to refreshing without the cross-tab lock.
+const withCrossTabRefreshLock = <T>(refresh: () => Promise<T>): Promise<T> => {
+  const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  return locks ? locks.request(REFRESH_LOCK_NAME, refresh) : refresh();
+};
+
 interface TokenStore {
   // State
   token: string | null;
@@ -102,15 +113,16 @@ export const useTokenStore = create<TokenStore>()((set, get) => ({
     }
   },
 
-  // Refresh tokens using HTTP-only cookie. Single-flight: concurrent callers share one request,
-  // because the server rotates the cookie on every refresh and treats a second use of the old
-  // cookie as token theft (revoking every session of the user).
+  // Refresh tokens using HTTP-only cookie. Single-flight: concurrent callers in this tab share one
+  // request, and the cross-tab lock serialises refreshes between tabs, because the server rotates the
+  // cookie on every refresh and treats a second use of the old cookie as token theft (revoking every
+  // session of the user).
   refreshTokens: (): Promise<boolean> => {
     if (refreshInFlight) return refreshInFlight;
 
     refreshInFlight = (async () => {
       try {
-        const response = await authService.refreshToken();
+        const response = await withCrossTabRefreshLock(() => authService.refreshToken());
         get().updateTokens(response.token, response.user);
         return true;
       } catch (error) {
