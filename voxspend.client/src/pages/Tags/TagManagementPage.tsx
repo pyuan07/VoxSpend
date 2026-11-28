@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit2, Trash2, Save, X, Tag as TagIcon, Search } from 'lucide-react';
+import { Plus, Edit2, Trash2, Save, Tag as TagIcon, Search } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
 import { Card, CardContent } from '../../components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { TagBadge } from '../../components/ui/tag-badge';
 import { useTagStore } from '../../stores/tagStore';
 import { Tag, CreateTagRequest, UpdateTagRequest } from '../../types';
@@ -266,9 +266,8 @@ const TagManagementPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-4 border-t">
+      <DialogFooter>
         <Button variant="outline" onClick={closeModals} disabled={isSubmitting}>
-          <X className="h-4 w-4 mr-2" />
           {t('cancel', 'Cancel')}
         </Button>
         <Button 
@@ -278,7 +277,7 @@ const TagManagementPage: React.FC = () => {
           <Save className="h-4 w-4 mr-2" />
           {isSubmitting ? t('saving', 'Saving...') : (isEdit ? t('updateTag', 'Update Tag') : t('createTag', 'Create Tag'))}
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   );
 

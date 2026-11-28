@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQuickAddStore } from "@/stores/quickAddStore";
 import { useTranslation } from "react-i18next";
 import TransactionSummary from "../../components/dashboard/TransactionSummary";
 import TransactionChart from "../../components/dashboard/TransactionChart";
@@ -21,6 +22,7 @@ const DashboardPage = () => {
   const currentDate = new Date();
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1);
+  const savedAt = useQuickAddStore((state) => state.savedAt);
 
   const loadAnalytics = async () => {
     // Get monthly analytics for selected month
@@ -36,7 +38,8 @@ const DashboardPage = () => {
 
   useEffect(() => {
     execute(loadAnalytics);
-  }, [execute, selectedYear, selectedMonth]);
+    // savedAt: refresh after a transaction is added from the bottom bar or header
+  }, [execute, selectedYear, selectedMonth, savedAt]);
 
   const currencyCode = analytics?.currency as CurrencyCodeType || CurrencyCode.USD;
   

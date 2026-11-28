@@ -225,7 +225,7 @@ const RecurringTransactionsPage = () => {
             <DialogTitle>{t('recurring.deleteDialog.title')}</DialogTitle>
             <DialogDescription>{t('recurring.deleteDialog.body', { name: deleting?.name ?? '' })}</DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setDeleting(null)}>
               {t('recurring.form.cancel')}
             </Button>

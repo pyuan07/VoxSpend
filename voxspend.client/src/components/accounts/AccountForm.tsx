@@ -6,7 +6,7 @@ import * as z from 'zod';
 import { Account, AccountType, CreateAccountRequest, CurrencyCode, UpdateAccountRequest } from '../../types';
 import { 
   Dialog, 
-  DialogContent, 
+  DialogContent, DialogFooter, 
   DialogHeader, 
   DialogTitle,
   Button,
@@ -141,7 +141,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle>
             {isEditing ? t('editAccount', 'Edit Account') : t('createNewAccount', 'Create New Account')}
@@ -260,23 +260,21 @@ export const AccountForm: React.FC<AccountFormProps> = ({
             <Label htmlFor="isDefault">{t('setAsDefault', 'Set as default account')}</Label>
           </div>
 
-          <div className="flex gap-3 pt-4 border-t">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
               onClick={handleClose}
-              className="flex-1"
             >
               {t('cancel', 'Cancel')}
             </Button>
             <Button
               type="submit"
               disabled={isLoading}
-              className="flex-1"
             >
               {isLoading ? t('saving', 'Saving...') : (isEditing ? t('updateAccount', 'Update Account') : t('createAccount', 'Create Account'))}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "../ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { DateRangePicker } from "../ui/date-range-picker";
 import { analyticsService, ExportParams } from "../../services/api/analyticsService";
 import { useCategoryStore } from "../../stores/categoryStore";
@@ -231,11 +231,11 @@ export const TransactionExport = ({
           )}
 
           {/* Export Buttons */}
-          <div className="flex gap-3 pt-4">
+          <DialogFooter>
             <Button
               onClick={() => handleExport('csv')}
               disabled={isExporting}
-              className="flex-1 gap-2"
+              className="gap-2"
               variant="outline"
             >
               <FileTextIcon className="h-4 w-4" />
@@ -244,12 +244,12 @@ export const TransactionExport = ({
             <Button
               onClick={() => handleExport('excel')}
               disabled={isExporting}
-              className="flex-1 gap-2"
+              className="gap-2"
             >
               <TableIcon className="h-4 w-4" />
               {isExporting ? 'Exporting...' : 'Export Excel'}
             </Button>
-          </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>
