@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { LoadingState } from "@/components/ui/loading-state";
 
 interface ProtectedRouteProps {

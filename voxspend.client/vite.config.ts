@@ -85,8 +85,6 @@ export default defineConfig(({ mode }) => ({
         // Precache only the app's own static files. API responses (personal financial data)
         // are never cached: the API is on another origin and no runtime caching is configured.
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-        // Unused 1 MB brand image; not worth downloading on every install.
-        globIgnores: ["images/Logo1.png"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/swagger/, /^\/healthcheck/],
         cleanupOutdatedCaches: true,

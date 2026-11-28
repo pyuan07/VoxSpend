@@ -3,7 +3,7 @@ import { useQuickAddStore } from "@/stores/quickAddStore";
 import { useTranslation } from "react-i18next";
 import TransactionSummary from "../../components/dashboard/TransactionSummary";
 import { DashboardCharts } from "../../components/dashboard/DashboardCharts";
-import { ExportTransactions } from "../../components/dashboard/ExportTransactions";
+import { TransactionExport } from "../../components/transactions/TransactionExport";
 import MonthSelector from "../../components/dashboard/MonthSelector";
 import { PageWrapper } from "../../components/common";
 import { analyticsService, DashboardAnalytics } from "../../services/api/analyticsService";
@@ -79,7 +79,7 @@ const DashboardPage = () => {
           <PageHeader
             title={t('dashboard')}
             description={t('dashboardSummary.subtitle')}
-            actions={<ExportTransactions />}
+            actions={<TransactionExport />}
             className="mb-4"
           />
           

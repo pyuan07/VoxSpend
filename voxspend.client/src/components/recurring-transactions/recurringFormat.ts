@@ -53,12 +53,6 @@ export const frequencyLabel = (t: TFunction, pattern: RecurrencePattern, interva
     ? t('recurring.everyN', { count: interval, unit: t(`recurring.unit.${pattern}`) })
     : t(`recurring.pattern.${pattern}`);
 
-/** Translated name of a system category ("Bills & Utilities" → categoryNames.billsandutilities), else the name itself. */
-export const categoryDisplayName = (t: TFunction, name: string): string => {
-  const key = name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
-  return t(`categoryNames.${key}`, { defaultValue: name });
-};
-
 /** Message of an API error (the axios interceptor turns ApiResponse errors into Error messages). */
 export const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
