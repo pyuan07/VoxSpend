@@ -197,7 +197,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
                 )}
                 {transaction.isVoiceGenerated && (
                   <div className="text-xs text-primary mt-1">
-                    Voice Generated
+                    {t("ui.transaction.voiceGenerated")}
                   </div>
                 )}
               </div>
@@ -271,7 +271,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
               </div>
             )}
             {transaction.isVoiceGenerated && (
-              <div className="text-xs text-primary mt-1">Voice Generated</div>
+              <div className="text-xs text-primary mt-1">{t("ui.transaction.voiceGenerated")}</div>
             )}
           </div>
 

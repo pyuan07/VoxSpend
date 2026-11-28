@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { DollarSign, BarChart3, Mic } from "lucide-react";
 import React from "react";
 import { LogoMark } from "@/components/brand/Logo";
@@ -6,6 +7,7 @@ import { LogoMark } from "@/components/brand/Logo";
  * Hero component for authentication pages displaying VoxSpend product features
  */
 const AuthHero: React.FC = () => {
+  const { t } = useTranslation();
 
   return (
     <div className="hidden md:block md:w-1/2 bg-brand-gradient relative overflow-hidden">
@@ -44,12 +46,11 @@ const AuthHero: React.FC = () => {
           </div>
 
           <h2 className="text-2xl font-semibold text-white drop-shadow-md mb-4">
-            Smart Voice-Powered Expense Tracking
+            {t("ui.hero.tagline")}
           </h2>
 
           <p className="text-white/95 text-lg mb-8 leading-relaxed drop-shadow-sm">
-            Transform how you manage your finances with intelligent voice commands. 
-            Track expenses, analyze spending, and take control of your financial future.
+            {t("ui.hero.intro")}
           </p>
 
           <ul className="text-white space-y-5">
@@ -57,34 +58,28 @@ const AuthHero: React.FC = () => {
               <div className="w-8 h-8 bg-white/15 rounded-lg flex items-center justify-center mr-4 mt-0.5">
                 <Mic className="h-4 w-4 text-white" />
               </div>
-              <span className="text-white drop-shadow-sm">Voice-to-transaction recording in seconds</span>
+              <span className="text-white drop-shadow-sm">{t("ui.hero.point1")}</span>
             </li>
             <li className="flex items-start group">
               <div className="w-8 h-8 bg-white/15 rounded-lg flex items-center justify-center mr-4 mt-0.5">
                 <BarChart3 className="h-4 w-4 text-white" />
               </div>
-              <span className="text-white drop-shadow-sm">AI-powered automatic categorization</span>
+              <span className="text-white drop-shadow-sm">{t("ui.hero.point2")}</span>
             </li>
             <li className="flex items-start group">
               <div className="w-8 h-8 bg-white/15 rounded-lg flex items-center justify-center mr-4 mt-0.5">
                 <BarChart3 className="h-4 w-4 text-white" />
               </div>
-              <span className="text-white drop-shadow-sm">Beautiful analytics and spending insights</span>
+              <span className="text-white drop-shadow-sm">{t("ui.hero.point3")}</span>
             </li>
             <li className="flex items-start group">
               <div className="w-8 h-8 bg-white/15 rounded-lg flex items-center justify-center mr-4 mt-0.5">
                 <DollarSign className="h-4 w-4 text-white" />
               </div>
-              <span className="text-white drop-shadow-sm">Smart budgets with intelligent alerts</span>
+              <span className="text-white drop-shadow-sm">{t("ui.hero.point4")}</span>
             </li>
           </ul>
 
-          {/* Trust indicators */}
-          <div className="mt-10 pt-8 border-t border-white/20">
-            <p className="text-white/60 text-sm">
-              Join thousands of users managing their finances smarter
-            </p>
-          </div>
         </div>
       </div>
     </div>

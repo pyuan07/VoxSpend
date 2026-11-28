@@ -537,7 +537,7 @@ const TransactionForm = ({
                       min="0.0001"
                       value={exchangeRate}
                       onChange={(e) => handleTransactionRateChange(e.target.value)}
-                      placeholder="Rate"
+                      placeholder={t("ui.transaction.rate")}
                       disabled={rateMode === 'amount'}
                       className={rateMode === 'amount' ? 'bg-muted' : ''}
                     />
@@ -558,7 +558,7 @@ const TransactionForm = ({
                       min="0.01"
                       value={accountAmount}
                       onChange={(e) => handleAccountAmountChange(e.target.value)}
-                      placeholder="Amount"
+                      placeholder={t("ui.transaction.amount")}
                       disabled={rateMode === 'rate'}
                       className={rateMode === 'rate' ? 'bg-muted' : ''}
                     />
@@ -663,18 +663,18 @@ const TransactionForm = ({
             <Textarea
               id="notes"
               rows={2}
-              placeholder="Additional notes about this transaction..."
+              placeholder={t("ui.transaction.notesPlaceholder")}
               {...register("notes")}
             />
           </div>
 
           {/* Tags */}
           <div className="space-y-2">
-            <Label className="text-foreground">Tags ({t('optional')})</Label>
+            <Label className="text-foreground">{t("ui.tags.label")} ({t('optional')})</Label>
             <TagInput
               value={selectedTags}
               onChange={setSelectedTags}
-              placeholder="Add tags..."
+              placeholder={t("ui.tags.addPlaceholder")}
               maxTags={5}
               allowCreate={true}
             />

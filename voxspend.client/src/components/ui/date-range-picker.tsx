@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useTranslation } from "react-i18next"
 import { 
   addDays, 
   format,
@@ -38,6 +39,7 @@ export function DateRangePicker({
   dateRange,
   onRangeChange,
 }: DateRangePickerProps) {
+  const { t } = useTranslation();
   const [date, setDate] = React.useState<DateRange | undefined>(dateRange);
   
   const [open, setOpen] = React.useState(false);
@@ -45,34 +47,34 @@ export function DateRangePicker({
   // Get preset date ranges
   const presets: PresetRange[] = React.useMemo(() => [
     {
-      name: "Today",
+      name: t("ui.common.today"),
       range: {
         from: startOfDay(new Date()),
         to: endOfDay(new Date()),
       },
     },
     {
-      name: "Yesterday",
+      name: t("ui.common.yesterday"),
       range: {
         from: startOfDay(addDays(new Date(), -1)),
         to: endOfDay(addDays(new Date(), -1)),
       },
     },
     {
-      name: "This Week",
+      name: t("ui.common.thisWeek"),
       range: {
         from: startOfWeek(new Date(), { weekStartsOn: 1 }),
         to: endOfWeek(new Date(), { weekStartsOn: 1 }),
       },
     },
     {
-      name: "This Month",
+      name: t("ui.common.thisMonth"),
       range: {
         from: startOfMonth(new Date()),
         to: endOfMonth(new Date()),
       },
     },
-  ], []);
+  ], [t]);
 
   // Update internal state when prop changes
   React.useEffect(() => {
@@ -128,7 +130,7 @@ export function DateRangePicker({
                 format(date.from, "LLL dd, y")
               )
             ) : (
-              <span>All dates</span>
+              <span>{t("ui.common.allDates")}</span>
             )}
           </Button>
         </PopoverTrigger>
@@ -144,7 +146,7 @@ export function DateRangePicker({
                 }}
                 className="text-xs"
               >
-                All dates
+                {t("ui.common.allDates")}
               </Button>
               {presets.map((preset) => (
                 <Button

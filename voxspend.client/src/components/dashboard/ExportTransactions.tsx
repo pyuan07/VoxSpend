@@ -50,13 +50,13 @@ export const ExportTransactions = () => {
         await analyticsService.exportToCsv(params);
         toast({
           title: t('success'),
-          description: "Your transactions have been exported to CSV format.",
+          description: t("ui.exportData.csvDone"),
         });
       } else {
         await analyticsService.exportToExcel(params);
         toast({
           title: t('success'), 
-          description: "Your transactions have been exported to Excel format.",
+          description: t("ui.exportData.excelDone"),
         });
       }
 
@@ -64,7 +64,7 @@ export const ExportTransactions = () => {
     } catch {
       toast({
         title: t('error'),
-        description: "There was an error exporting your transactions. Please try again.",
+        description: t("ui.exportData.failed"),
         variant: "destructive",
       });
     } finally {
@@ -106,7 +106,7 @@ export const ExportTransactions = () => {
             <label className="text-sm font-medium text-foreground">{t('search')} (Optional)</label>
             <Input
               type="text"
-              placeholder="Filter by description, notes, etc."
+              placeholder={t("ui.exportData.searchPlaceholder")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full mt-1"

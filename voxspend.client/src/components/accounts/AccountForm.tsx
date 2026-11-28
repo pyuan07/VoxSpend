@@ -157,7 +157,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               <Label htmlFor="name">{t('accountName', 'Account Name')} *</Label>
               <Input
                 id="name"
-                placeholder="My Checking Account"
+                placeholder={t("ui.account.namePlaceholder")}
                 {...register('name')}
               />
               {errors.name && (
