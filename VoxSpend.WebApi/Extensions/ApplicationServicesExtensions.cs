@@ -6,6 +6,7 @@ using VoxSpend.Core.Services.Ai;
 using VoxSpend.Core.Services.Assistant;
 using VoxSpend.Core.Services.TransactionExtraction;
 using VoxSpend.Core.Services.OAuth;
+using VoxSpend.Core.Services.UserAi;
 
 namespace VoxSpend.WebApi.Extensions;
 
@@ -72,6 +73,8 @@ public static class ApplicationServicesExtensions
                 options.CircuitBreaker.SamplingDuration = aiAttemptTimeout * 2;
             });
         services.AddSingleton<IAiServiceProvider, AiServiceProvider>();
+        services.AddSingleton<IApiKeyProtector, AesGcmApiKeyProtector>();
+        services.AddScoped<IUserAiService, UserAiService>();
 
         // "Ask your data": the AI may only call the fixed read-only tools in AssistantQueryTools
         services.AddSingleton(new AssistantOptions

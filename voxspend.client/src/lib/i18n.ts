@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { assistantStrings } from './assistantStrings';
+import { onboardingStrings } from './onboardingStrings';
 
 // Newer strings live in tables with one row per key, [en, zh-CN, zh-TW], so the three locales cannot drift apart.
 type LocaleIndex = 0 | 1 | 2;
@@ -335,6 +336,7 @@ const uiStrings: LocaleTable = {
     thisMonth: ["This month", "本月", "本月"],
     pickDate: ["Pick a date", "选择日期", "選擇日期"],
     checkingSignIn: ["Checking your sign-in…", "正在验证登录…", "正在驗證登入…"],
+    loadingSettings: ["Loading your settings…", "正在加载设置…", "正在載入設定…"],
     loadingDashboard: ["Loading your dashboard…", "正在加载仪表盘…", "正在載入儀表板…"],
     loadingCalendar: ["Loading calendar…", "正在加载日历…", "正在載入日曆…"],
   },
@@ -646,6 +648,7 @@ const resources = {
       closeMenu: "Close menu",
       ...pickLocale(quickAddStrings, 0),
       assistant: pickLocale(assistantStrings, 0),
+      onboarding: pickLocale(onboardingStrings, 0),
       nav: pickLocale(navStrings, 0),
       pwa: pickLocale(pwaStrings, 0),
       social: pickLocale(socialStrings, 0),
@@ -1270,6 +1273,7 @@ const resources = {
       closeMenu: "关闭菜单",
       ...pickLocale(quickAddStrings, 1),
       assistant: pickLocale(assistantStrings, 1),
+      onboarding: pickLocale(onboardingStrings, 1),
       nav: pickLocale(navStrings, 1),
       pwa: pickLocale(pwaStrings, 1),
       social: pickLocale(socialStrings, 1),
@@ -1892,6 +1896,7 @@ const resources = {
       closeMenu: "關閉選單",
       ...pickLocale(quickAddStrings, 2),
       assistant: pickLocale(assistantStrings, 2),
+      onboarding: pickLocale(onboardingStrings, 2),
       nav: pickLocale(navStrings, 2),
       pwa: pickLocale(pwaStrings, 2),
       social: pickLocale(socialStrings, 2),

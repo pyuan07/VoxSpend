@@ -11,6 +11,8 @@ import { useAsyncOperation } from "../../hooks/useAsyncOperation";
 import { CurrencyCode, CurrencyCodeType } from "@/types";
 import { PageHeader } from "@/components/ui/page-header";
 import { DashboardBudgetAlert } from "@/components/budgets/BudgetAlert";
+import { Link } from "react-router-dom";
+import { Mic } from "lucide-react";
 
 const DashboardPage = () => {
   const { t } = useTranslation();
@@ -42,6 +44,8 @@ const DashboardPage = () => {
   }, [execute, selectedYear, selectedMonth, savedAt]);
 
   const currencyCode = analytics?.currency as CurrencyCodeType || CurrencyCode.USD;
+  const isCurrentMonth = selectedYear === currentDate.getFullYear() && selectedMonth === currentDate.getMonth() + 1;
+  const nothingThisMonth = !!analytics && analytics.totalExpenses === 0 && analytics.totalIncome === 0;
   
   const summaries = analytics ? [
     {
@@ -92,6 +96,20 @@ const DashboardPage = () => {
             />
           </div>
         </div>
+
+        {/* Getting started: nothing recorded yet this month */}
+        {isCurrentMonth && nothingThisMonth && (
+          <div className="mb-6 flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-5 sm:flex-row sm:items-center">
+            <Mic className="h-8 w-8 shrink-0 text-primary" aria-hidden />
+            <div className="flex-1">
+              <h2 className="font-semibold text-foreground">{t('onboarding.dashboardEmpty.title')}</h2>
+              <p className="text-sm text-muted-foreground">{t('onboarding.dashboardEmpty.description')}</p>
+            </div>
+            <Link to="/assistant" className="text-sm font-medium text-primary hover:underline">
+              {t('onboarding.dashboardEmpty.ask')}
+            </Link>
+          </div>
+        )}
 
         {/* Budget alerts (80% / 100% of a monthly limit) */}
         <DashboardBudgetAlert year={selectedYear} month={selectedMonth} />
