@@ -49,7 +49,6 @@ const DashboardPage = () => {
       title: t('totalExpense'),
       amount: analytics.totalExpenses,
       change: analytics.percentageChange,
-      period: "from previous month",
       currency: currencyCode,
     },
     {
@@ -57,15 +56,13 @@ const DashboardPage = () => {
       title: t('totalIncome'), 
       amount: analytics.totalIncome,
       change: analytics.incomePercentageChange,
-      period: "from previous month",
       currency: currencyCode,
     },
     {
       id: 3, 
-      title: t('net') + " " + t('income'), 
+      title: t('dashboardSummary.netIncome'),
       amount: analytics.netIncome,
       change: analytics.netIncomePercentageChange,
-      period: "from previous month",
       currency: currencyCode,
     },
   ] : [];
@@ -81,7 +78,7 @@ const DashboardPage = () => {
         <div className="mb-6">
           <PageHeader
             title={t('dashboard')}
-            description={analytics?.period}
+            description={t('dashboardSummary.subtitle')}
             actions={<ExportTransactions />}
             className="mb-4"
           />
@@ -107,7 +104,6 @@ const DashboardPage = () => {
               title={summary.title}
               amount={summary.amount}
               change={summary.change}
-              period={summary.period}
               currency={summary.currency}
               metricType={summary.id === 1 ? 'expense' : summary.id === 2 ? 'income' : 'net'}
             />

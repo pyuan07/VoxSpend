@@ -231,19 +231,22 @@ const TagManagementPage: React.FC = () => {
 
       <div className="space-y-2">
         <Label>{t('tagColor', 'Tag Color')}</Label>
-        <div className="grid grid-cols-6 gap-2">
+        <div className="grid grid-cols-6 justify-items-center gap-2">
           {colorOptions.map((color) => (
             <button
               key={color}
               type="button"
               onClick={() => setFormData({ ...formData, color })}
-              className={`w-8 h-8 rounded-full border-2 transition-all ${
+              // min-h-0: the touch-device 44px button minimum would stretch the circle into an oval
+              className={`h-10 w-10 min-h-0 rounded-full border-2 transition-all ${
                 formData.color === color 
                   ? 'border-primary scale-110' 
                   : 'border-border hover:scale-105'
               }`}
               style={{ backgroundColor: color }}
               title={color}
+              aria-label={color}
+              aria-pressed={formData.color === color}
             />
           ))}
         </div>

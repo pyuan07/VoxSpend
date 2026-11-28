@@ -1,4 +1,10 @@
-import { CurrencyCode, getCurrencySymbol } from '../types/currency';
+import { CurrencyCode, getCurrencyDecimalPlaces, getCurrencySymbol } from '../types/currency';
+
+/** Absolute amount with thousands separators and the currency's own decimals: 6,500.00, ¥1,200. */
+const groupedAmount = (value: number, currency: string): string => {
+  const decimals = getCurrencyDecimalPlaces(currency as CurrencyCode);
+  return new Intl.NumberFormat('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(Math.abs(value));
+};
 
 export interface CrossCurrencyDisplay {
   primary: string;        // "TWD 300.00"
@@ -48,8 +54,8 @@ export function formatCrossCurrencyDisplay(
   
   // Show either symbol + amount OR amount + currency code, but not both
   const primary = primarySymbol && primarySymbol !== '$' 
-    ? `${primarySymbol}${Math.abs(safeAmount).toFixed(2)}`
-    : `${Math.abs(safeAmount).toFixed(2)} ${currency}`;
+    ? `${primarySymbol}${groupedAmount(safeAmount, currency)}`
+    : `${groupedAmount(safeAmount, currency)} ${currency}`;
 
   // If no cross-currency conversion, just return primary
   if (!safeOriginalAmount || !originalCurrency || !safeExchangeRate) {
@@ -64,16 +70,16 @@ export function formatCrossCurrencyDisplay(
   if (compact) {
     // Compact format for lists: "SGD 10.00" or "10.00 USD" (show symbol OR code, not both)
     secondary = secondarySymbol && secondarySymbol !== '$'
-      ? `${secondarySymbol}${Math.abs(safeOriginalAmount).toFixed(2)}`
-      : `${Math.abs(safeOriginalAmount).toFixed(2)} ${originalCurrency}`;
+      ? `${secondarySymbol}${groupedAmount(safeOriginalAmount, originalCurrency)}`
+      : `${groupedAmount(safeOriginalAmount, originalCurrency)} ${originalCurrency}`;
   } else {
     // Full format: "SGD 10.00 from SGD Account" or "10.00 USD from USD Account"
     const fromText = translations.from || 'from';
     const accountText = translations.account || 'Account';
     const fullAccountText = showAccountInfo ? ` ${fromText} ${originalCurrency} ${accountText}` : '';
     const baseAmount = secondarySymbol && secondarySymbol !== '$'
-      ? `${secondarySymbol}${Math.abs(safeOriginalAmount).toFixed(2)}`
-      : `${Math.abs(safeOriginalAmount).toFixed(2)} ${originalCurrency}`;
+      ? `${secondarySymbol}${groupedAmount(safeOriginalAmount, originalCurrency)}`
+      : `${groupedAmount(safeOriginalAmount, originalCurrency)} ${originalCurrency}`;
     secondary = `${baseAmount}${fullAccountText}`;
   }
 
