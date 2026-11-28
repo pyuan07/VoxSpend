@@ -1,6 +1,7 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Button } from "../ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { DateRangePicker } from "../ui/date-range-picker";
 import { analyticsService, ExportParams } from "../../services/api/analyticsService";
 import { useCategoryStore } from "../../stores/categoryStore";
@@ -42,6 +43,7 @@ export const TransactionExport = ({
 
   const { categories } = useCategoryStore();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const buildExportParams = (): ExportParams => {
     if (useCurrentFilters && currentFilter) {
@@ -72,14 +74,14 @@ export const TransactionExport = ({
       if (format === 'csv') {
         await analyticsService.exportToCsv(params);
         toast({
-          title: "Export Successful",
-          description: `Your transactions have been exported to CSV format.${useCurrentFilters ? ' Using current page filters.' : ''}`,
+          title: t("success"),
+          description: t("ui.exportData.csvDone"),
         });
       } else {
         await analyticsService.exportToExcel(params);
         toast({
-          title: "Export Successful", 
-          description: `Your transactions have been exported to Excel format.${useCurrentFilters ? ' Using current page filters.' : ''}`,
+          title: t("success"),
+          description: t("ui.exportData.excelDone"),
         });
       }
 
@@ -87,8 +89,8 @@ export const TransactionExport = ({
     } catch (error) {
       console.error('Export error:', error);
       toast({
-        title: "Export Failed",
-        description: "There was an error exporting your transactions. Please try again.",
+        title: t("error"),
+        description: t("ui.exportData.failed"),
         variant: "destructive",
       });
     } finally {
@@ -124,7 +126,7 @@ export const TransactionExport = ({
       <DialogTrigger asChild>
         <Button variant={variant} size={getButtonSize()} className="gap-2">
           <DownloadIcon className="h-4 w-4" />
-          Export
+          {t("export")}
           {hasActiveFilters && useCurrentFilters && (
             <FilterIcon className="h-3 w-3 text-primary" />
           )}
@@ -132,7 +134,7 @@ export const TransactionExport = ({
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Export Transactions</DialogTitle>
+          <DialogTitle>{t("ui.exportData.title")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           {/* Option to use current filters or custom */}
@@ -148,19 +150,19 @@ export const TransactionExport = ({
                   className="rounded border-input text-primary focus:ring-ring"
                 />
                 <label htmlFor="use-current-filters" className="text-sm font-medium text-primary">
-                  Use Current Page Filters
+                  {t("ui.exportData.useCurrent")}
                 </label>
               </div>
               {useCurrentFilters && (
                 <div className="text-xs text-primary pl-6">
-                  <div>Export will include the same filters you're currently viewing:</div>
+                  <div>{t("ui.exportData.currentIntro")}</div>
                   <ul className="list-disc list-inside mt-1 space-y-1">
-                    {currentFilter.searchTerm && <li>Search: "{currentFilter.searchTerm}"</li>}
+                    {currentFilter.searchTerm && <li>{t("ui.exportData.currentSearch", { term: currentFilter.searchTerm })}</li>}
                     {currentFilter.categoryIds && currentFilter.categoryIds.length > 0 && (
-                      <li>Categories: {currentFilter.categoryIds.length} selected</li>
+                      <li>{t("ui.exportData.currentCategories", { count: currentFilter.categoryIds.length })}</li>
                     )}
                     {currentFilter.startDate && currentFilter.endDate && (
-                      <li>Date range: {currentFilter.startDate} to {currentFilter.endDate}</li>
+                      <li>{t("ui.exportData.currentDates", { from: currentFilter.startDate, to: currentFilter.endDate })}</li>
                     )}
                   </ul>
                 </div>
@@ -175,7 +177,7 @@ export const TransactionExport = ({
                   className="rounded border-input text-primary focus:ring-ring"
                 />
                 <label htmlFor="use-custom-filters" className="text-sm font-medium text-primary">
-                  Use Custom Export Filters
+                  {t("ui.exportData.useCustom")}
                 </label>
               </div>
             </div>
@@ -186,7 +188,7 @@ export const TransactionExport = ({
             <>
               {/* Date Range */}
               <div>
-                <label className="text-sm font-medium">Date Range (Optional)</label>
+                <label className="text-sm font-medium">{t("ui.exportData.dateRange")}</label>
                 <DateRangePicker
                   dateRange={dateRange}
                   onRangeChange={setDateRange}
@@ -196,10 +198,10 @@ export const TransactionExport = ({
 
               {/* Search Term */}
               <div>
-                <label className="text-sm font-medium">Search Term (Optional)</label>
+                <label className="text-sm font-medium">{t("ui.exportData.search")}</label>
                 <input
                   type="text"
-                  placeholder="Filter by description, notes, etc."
+                  placeholder={t("ui.exportData.searchPlaceholder")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full mt-1 px-3 py-2 border border-input rounded-md focus:outline-none focus:ring-2 focus:ring-ring"
@@ -208,7 +210,7 @@ export const TransactionExport = ({
 
               {/* Categories */}
               <div>
-                <label className="text-sm font-medium">Categories (Optional)</label>
+                <label className="text-sm font-medium">{t("ui.exportData.categories")}</label>
                 <div className="mt-2 max-h-32 overflow-y-auto space-y-1">
                   {categories.map(category => (
                     <label key={category.id} className="flex items-center space-x-2">
@@ -231,25 +233,25 @@ export const TransactionExport = ({
           )}
 
           {/* Export Buttons */}
-          <div className="flex gap-3 pt-4">
+          <DialogFooter>
             <Button
               onClick={() => handleExport('csv')}
               disabled={isExporting}
-              className="flex-1 gap-2"
+              className="gap-2"
               variant="outline"
             >
               <FileTextIcon className="h-4 w-4" />
-              {isExporting ? 'Exporting...' : 'Export CSV'}
+              {isExporting ? t("ui.exportData.exporting") : `${t("export")} CSV`}
             </Button>
             <Button
               onClick={() => handleExport('excel')}
               disabled={isExporting}
-              className="flex-1 gap-2"
+              className="gap-2"
             >
               <TableIcon className="h-4 w-4" />
-              {isExporting ? 'Exporting...' : 'Export Excel'}
+              {isExporting ? t("ui.exportData.exporting") : `${t("export")} Excel`}
             </Button>
-          </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>

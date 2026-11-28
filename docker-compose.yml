@@ -60,9 +60,11 @@ services:
       - DeepgramSettings__Timeout=120
       # External Services (overrides appsettings.json)
       - ExternalServices__FixerIO__ApiKey=${FIXER_IO_API_KEY}
-      # Google OAuth (overrides appsettings.json)
-      - Authentication__Google__ClientId=${GOOGLE_CLIENT_ID}
-      - Authentication__Google__ClientSecret=${GOOGLE_CLIENT_SECRET}
+      # OAuth (overrides appsettings.json)
+      - Authentication__Google__ClientId=${GOOGLE_CLIENT_ID:-}
+      - Authentication__Google__ClientSecret=${GOOGLE_CLIENT_SECRET:-}
+      - Authentication__Microsoft__ClientId=${MICROSOFT_CLIENT_ID:-}
+      - Authentication__Microsoft__ClientSecret=${MICROSOFT_CLIENT_SECRET:-}
       # Feature Flags
       - FeatureFlags__EnableRecurringTransactions=false
     depends_on:

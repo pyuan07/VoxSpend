@@ -41,9 +41,10 @@ namespace VoxSpend.Core.Services
             // Pick the AI first so a bad provider choice fails before we pay for transcription
             var extractor = await CreateExtractorAsync(userId, ai);
 
-            // No language in the request ("auto") → the user's voice language, else the server default
+            // Load the user once for both their voice language fallback and extraction context
+            var user = await _userService.GetUserByIdAsync(userId);
             if (string.IsNullOrWhiteSpace(language))
-                language = (await _userService.GetUserByIdAsync(userId))?.VoiceLanguage;
+                language = user?.VoiceLanguage;
 
             var result = await _voiceService.ConvertSpeechToTextAsync(audio, language);
             Log.Debug("Transcript status: {Status} ({Length} chars)", result.Status, result.Transcript?.Length ?? 0);
@@ -54,7 +55,7 @@ namespace VoxSpend.Core.Services
             if (result.Status == SpeechTranscriptionStatus.NoSpeech || string.IsNullOrWhiteSpace(result.Transcript))
                 throw new InvalidOperationException("Speech not detected");
 
-            var transactions = await ExtractAsync(extractor, result.Transcript, userId, timeZoneId);
+            var transactions = await ExtractAsync(extractor, result.Transcript, userId, timeZoneId, user);
             foreach (var transaction in transactions)
             {
                 transaction.OriginalVoiceText = result.Transcript;
@@ -75,15 +76,15 @@ namespace VoxSpend.Core.Services
             new(await _userAi.GetAsync(userId, ai));
 
         private async Task<IReadOnlyList<CreateTransactionDto>> ExtractAsync(
-            TransactionExtractor extractor, string note, Guid userId, string? timeZoneId)
+            TransactionExtractor extractor, string note, Guid userId, string? timeZoneId, Data.Entities.User? user = null)
         {
-            var context = await BuildContextAsync(userId, timeZoneId);
+            var context = await BuildContextAsync(userId, timeZoneId, user);
             return await extractor.ExtractAsync(note, context);
         }
 
-        private async Task<ExtractionContext> BuildContextAsync(Guid userId, string? timeZoneId)
+        private async Task<ExtractionContext> BuildContextAsync(Guid userId, string? timeZoneId, Data.Entities.User? preloadedUser = null)
         {
-            var user = await _userService.GetUserByIdAsync(userId);
+            var user = preloadedUser ?? await _userService.GetUserByIdAsync(userId);
 
             var accounts = (await _accountService.GetUserAccountsAsync(userId))
                 .Where(a => a.IsActive)

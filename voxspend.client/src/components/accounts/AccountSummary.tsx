@@ -61,13 +61,15 @@ export const AccountSummary: React.FC = () => {
   const summaryByCurrency = allCurrencies.map(currency => {
     const currencyAccounts = accountsByCurrency[currency];
     
+    // Spending lowers every balance, so money owed (card or loan debt, an overdraft) is a negative
+    // balance and an overpaid card is an asset, whatever the account type.
     const assets = currencyAccounts
-      .filter(account => ![AccountType.CreditCard, AccountType.Loan].includes(account.type))
+      .filter(account => account.balance > 0)
       .reduce((total, account) => total + account.balance, 0);
 
     const liabilities = currencyAccounts
-      .filter(account => [AccountType.CreditCard, AccountType.Loan].includes(account.type))
-      .reduce((total, account) => total + Math.abs(account.balance), 0);
+      .filter(account => account.balance < 0)
+      .reduce((total, account) => total - account.balance, 0);
 
     return {
       currency,
@@ -128,7 +130,7 @@ export const AccountSummary: React.FC = () => {
           <CardContent>
             <div className="space-y-1">
               {summarySection.liabilities.map((item) => (
-                <div key={`liabilities-${item.currency}`} className="text-lg font-bold text-destructive">
+                <div key={`liabilities-${item.currency}`} className={`text-lg font-bold ${item.amount > 0 ? 'text-destructive' : 'text-foreground'}`}>
                   {formatCurrency(item.amount, item.currency as CurrencyCode)}
                 </div>
               ))}

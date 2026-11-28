@@ -63,7 +63,7 @@ const AssistantPage = () => {
 
   return (
     <MainLayout>
-      <div className="mx-auto max-w-3xl p-4 sm:p-6">
+      <div className="max-w-3xl">
         <PageHeader title={t("assistant.title")} description={t("assistant.description")} />
 
         <form onSubmit={handleSubmit} className="space-y-2">

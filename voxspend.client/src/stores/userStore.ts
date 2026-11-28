@@ -88,7 +88,14 @@ export const useUserStore = create<UserStore>()(
 
       clearError: () => set({ error: null }),
       
-      resetState: () => set({ profile: null, isLoading: false, error: null, sessionLoaded: false }),
+      resetState: () => {
+        try {
+          localStorage.removeItem("onboarding-step");
+        } catch {
+          // ignore storage errors
+        }
+        set({ profile: null, isLoading: false, error: null, sessionLoaded: false });
+      },
     }),
     {
       name: "user-storage",

@@ -1,7 +1,7 @@
 # VoxSpend Deployment Guide
 
 This guide covers deploying VoxSpend to production using:
-- **Azure Container Instances** (API)
+- **Azure Container Instances** (API) — *or see [AZURE-WEBAPP-SETUP.md](AZURE-WEBAPP-SETUP.md) for deploying to Azure App Service*
 - **Supabase** (PostgreSQL Database) 
 - **Cloudflare Pages** (Frontend)
 
@@ -88,6 +88,8 @@ Frontend (Cloudflare Pages) ← HTTPS → API (Azure Container) ← PostgreSQL �
        DEEPGRAM_API_KEY="your-deepgram-api-key" \
        GOOGLE_CLIENT_ID="your-google-client-id" \
        GOOGLE_CLIENT_SECRET="your-google-client-secret" \
+       MICROSOFT_CLIENT_ID="your-microsoft-client-id" \
+       MICROSOFT_CLIENT_SECRET="your-microsoft-client-secret" \
        FRONTEND_URL="https://voxspend.pages.dev" \
        ASPNETCORE_ENVIRONMENT="Production"
    ```
@@ -158,8 +160,18 @@ Preview deployments (`<hash>.voxspend.pages.dev`) are deliberately **not** allow
 
 3. **Google OAuth** (Optional - for social login):
    - Go to [Google Cloud Console](https://console.cloud.google.com)
-   - Create OAuth 2.0 credentials
-   - Add authorized origins: `https://voxspend.pages.dev` and your API domain
+   - Create a **Web application** OAuth 2.0 Client ID
+   - Add authorized JavaScript origins: `https://<your-frontend-domain>` (e.g. `https://voxspend.pages.dev`)
+   - Add authorized redirect URI: `https://<your-frontend-domain>/login`
+   - Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the API
+
+4. **Microsoft OAuth** (Optional - for social login):
+   - Go to [Microsoft Entra ID → App registrations](https://portal.azure.com/) and create a new registration
+   - Supported account types: **Accounts in any organizational directory (Multitenant) and personal Microsoft accounts**
+   - Platform / Redirect URI: **Web** → `https://<your-frontend-domain>/login`
+   - Create a client secret under **Certificates & secrets** (copy the **Value**)
+   - Ensure Microsoft Graph **Delegated** permissions include `User.Read`, `openid`, `profile`, `email`
+   - Set `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET` on the API
 
 ### 4.2 Update Container Environment Variables
 

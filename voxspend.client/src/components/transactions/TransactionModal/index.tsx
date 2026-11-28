@@ -165,19 +165,11 @@ const TransactionModal = ({
           e.preventDefault();
           if (window.matchMedia("(pointer: fine)").matches) entryRef.current?.focus();
         }}
-        className={cn(
-          "flex flex-col gap-0 overflow-hidden border-border bg-card p-0",
-          // Phone: bottom sheet
-          "bottom-0 left-0 top-auto max-h-[92dvh] w-full max-w-full translate-x-0 translate-y-0 rounded-b-none rounded-t-2xl",
-          "data-[state=open]:slide-in-from-left-0 data-[state=open]:slide-in-from-top-0 data-[state=open]:slide-in-from-bottom-10",
-          "data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0 data-[state=closed]:slide-out-to-bottom-10",
-          // Desktop: centred dialog
-          "sm:bottom-auto sm:left-[50%] sm:top-[50%] sm:max-h-[85dvh] sm:max-w-2xl sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-xl",
-          "sm:data-[state=open]:slide-in-from-left-1/2 sm:data-[state=open]:slide-in-from-top-[48%] sm:data-[state=open]:slide-in-from-bottom-0"
-        )}
+        // The shared DialogContent already makes this a bottom sheet on phones; this layout keeps
+        // the drafts scrolling between a fixed header and a fixed input + save bar.
+        className="flex flex-col gap-0 overflow-hidden border-border bg-card p-0 sm:max-w-2xl"
       >
-        <div className="order-0 mx-auto mt-2 h-1.5 w-10 rounded-full bg-muted sm:hidden" aria-hidden />
-        <DialogHeader className="order-0 space-y-1 px-4 pb-3 pt-3 text-left sm:px-6 sm:pt-5">
+        <DialogHeader className="order-0 space-y-1 px-4 pb-3 pt-6 text-left sm:px-6 sm:pt-5">
           <DialogTitle className="text-lg text-foreground">{title || t("addNewTransaction")}</DialogTitle>
           <DialogDescription className="text-sm">{t("addTransactionIntro")}</DialogDescription>
         </DialogHeader>

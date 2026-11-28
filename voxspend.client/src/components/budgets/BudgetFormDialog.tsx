@@ -89,7 +89,7 @@ export const BudgetFormDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+      <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit} noValidate>
           <DialogHeader>
             <DialogTitle>{budget ? t("budgetForm.editTitle") : t("budgetForm.createTitle")}</DialogTitle>
@@ -152,7 +152,7 @@ export const BudgetFormDialog = ({
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
               {t("cancel")}
             </Button>
