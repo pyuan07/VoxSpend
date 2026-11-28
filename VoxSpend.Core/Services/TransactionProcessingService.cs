@@ -15,20 +15,20 @@ namespace VoxSpend.Core.Services
     {
         private static readonly Logger Log = LogManager.GetCurrentClassLogger();
 
-        private readonly IAiServiceProvider _aiProvider;
+        private readonly IUserAiService _userAi;
         private readonly IVoiceService _voiceService;
         private readonly IUserService _userService;
         private readonly IAccountService _accountService;
         private readonly ICategoryService _categoryService;
 
         public TransactionProcessingService(
-            IAiServiceProvider aiProvider,
+            IUserAiService userAi,
             IVoiceService voiceService,
             IUserService userService,
             IAccountService accountService,
             ICategoryService categoryService)
         {
-            _aiProvider = aiProvider;
+            _userAi = userAi;
             _voiceService = voiceService;
             _userService = userService;
             _accountService = accountService;
@@ -39,7 +39,12 @@ namespace VoxSpend.Core.Services
             Stream audio, Guid userId, string? language = null, string? timeZoneId = null, AiSelection? ai = null)
         {
             // Pick the AI first so a bad provider choice fails before we pay for transcription
-            var extractor = CreateExtractor(ai);
+            var extractor = await CreateExtractorAsync(userId, ai);
+
+            // Load the user once for both their voice language fallback and extraction context
+            var user = await _userService.GetUserByIdAsync(userId);
+            if (string.IsNullOrWhiteSpace(language))
+                language = user?.VoiceLanguage;
 
             var result = await _voiceService.ConvertSpeechToTextAsync(audio, language);
             Log.Debug("Transcript status: {Status} ({Length} chars)", result.Status, result.Transcript?.Length ?? 0);
@@ -50,7 +55,7 @@ namespace VoxSpend.Core.Services
             if (result.Status == SpeechTranscriptionStatus.NoSpeech || string.IsNullOrWhiteSpace(result.Transcript))
                 throw new InvalidOperationException("Speech not detected");
 
-            var transactions = await ExtractAsync(extractor, result.Transcript, userId, timeZoneId);
+            var transactions = await ExtractAsync(extractor, result.Transcript, userId, timeZoneId, user);
             foreach (var transaction in transactions)
             {
                 transaction.OriginalVoiceText = result.Transcript;
@@ -64,22 +69,22 @@ namespace VoxSpend.Core.Services
             if (string.IsNullOrWhiteSpace(note))
                 throw new ArgumentException("Text cannot be empty", nameof(note));
 
-            return await ExtractAsync(CreateExtractor(ai), note, userId, timeZoneId);
+            return await ExtractAsync(await CreateExtractorAsync(userId, ai), note, userId, timeZoneId);
         }
 
-        private TransactionExtractor CreateExtractor(AiSelection? ai) =>
-            new(_aiProvider.Get(ai?.Provider, ai?.Model));
+        private async Task<TransactionExtractor> CreateExtractorAsync(Guid userId, AiSelection? ai) =>
+            new(await _userAi.GetAsync(userId, ai));
 
         private async Task<IReadOnlyList<CreateTransactionDto>> ExtractAsync(
-            TransactionExtractor extractor, string note, Guid userId, string? timeZoneId)
+            TransactionExtractor extractor, string note, Guid userId, string? timeZoneId, Data.Entities.User? user = null)
         {
-            var context = await BuildContextAsync(userId, timeZoneId);
+            var context = await BuildContextAsync(userId, timeZoneId, user);
             return await extractor.ExtractAsync(note, context);
         }
 
-        private async Task<ExtractionContext> BuildContextAsync(Guid userId, string? timeZoneId)
+        private async Task<ExtractionContext> BuildContextAsync(Guid userId, string? timeZoneId, Data.Entities.User? preloadedUser = null)
         {
-            var user = await _userService.GetUserByIdAsync(userId);
+            var user = preloadedUser ?? await _userService.GetUserByIdAsync(userId);
 
             var accounts = (await _accountService.GetUserAccountsAsync(userId))
                 .Where(a => a.IsActive)

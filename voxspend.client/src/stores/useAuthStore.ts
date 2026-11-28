@@ -11,6 +11,7 @@ import {
 } from "../types";
 import { useTokenStore } from "./useTokenStore";
 import { useOAuthStore } from "./useOAuthStore";
+import { useUserStore } from "./userStore";
 
 interface AuthStore {
   // State
@@ -96,6 +97,8 @@ export const useAuthStore = create<AuthStore>()(
         set({ isLoading: true });
         try {
           const response = await authService.login(credentials);
+          // Drop any profile cached for a previous user before the app reads it
+          useUserStore.getState().resetState();
           useTokenStore.getState().updateTokens(response.token, response.user);
           // updateTokens marks the user signed in only after an async import, but callers navigate to a
           // protected page as soon as this resolves, so set it here too or ProtectedRoute bounces to /login.
@@ -153,6 +156,8 @@ export const useAuthStore = create<AuthStore>()(
         authService.logout().catch(() => {
           // Ignore errors on logout
         });
+
+        useUserStore.getState().resetState();
 
         // Reset auth state
         set({

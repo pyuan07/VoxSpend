@@ -90,9 +90,17 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 2. Audio blob posted to `VoiceController`
 3. `TransactionProcessingService.ExtractFromSpeechAsync` transcribes audio via `IVoiceService`, then `TransactionExtractor` (`VoxSpend.Core/Services/TransactionExtraction/`) builds the prompt and calls an `IAiService`
 4. `IVoiceService` is chosen at startup in `Extensions/VoiceServicesExtensions.cs` from `VoiceSettings:DefaultProvider` (`azure` | `deepgram` | anything else → Vosk); `VoiceController` can also take a per-request `provider` via `IVoiceServiceProvider.GetService` (case-insensitive; an unknown name is a 400, not a Vosk fallback)
+   - Languages: `SpeechLanguages` (`Core/Services/Voices`) maps app codes `en` / `cn` (zh-CN) / `tw` (zh-TW) and also accepts locales (`zh-TW`). A request without a language ("auto") or with an unsupported one uses `VoiceSettings:DefaultLanguage` (`cn`) on Azure and Vosk (Vosk has no zh-TW model, so `tw` uses `cn`); Deepgram auto-detects instead. Azure's short-audio REST API takes only WAV or Ogg/Opus, so browser WebM/MP4 needs FFmpeg on the server (`FFMpeg:BinaryFolder`); without it Azure fails with a clear error rather than sending unconverted audio
 5. The `IAiService` comes from `IAiServiceProvider` (`VoxSpend.Core/Services/Ai/AiServiceProvider.cs`, singleton): `AiSettings:DefaultProvider` (`openrouter` | `openai` | `anthropic` | `gemini`), or a per-request `aiProvider` on `voice-to-transaction` / `text-to-transaction`. Only providers whose `AiSettings:<Provider>:ApiKey` is set (not a `PLACEHOLDER_…` / `${…}` value) can be picked; otherwise `AiProviderUnavailableException` → 400. A per-request `aiModel` needs `AiSettings:AllowRequestModelOverride=true`
 6. Providers subclass `BaseAiService` (shared JSON cleanup/parsing; a failed call or invalid JSON returns `null`, which `TransactionExtractor` retries once) and only implement the HTTP call: `OpenRouterService`/`OpenAiService` (`ChatCompletionsAiService`), `AnthropicService`, `GeminiService`. To add one: add it to `AiProviders` and `AiServiceProvider.Create`
 7. Eval suite (`VoxSpend.Tests/AiEval`, explicit, costs money): `AI_EVAL_PROVIDER`, `<PROVIDER>_API_KEY`, `AI_EVAL_MODEL`, then `dotnet test VoxSpend.Tests --filter "Category=AiEval"`. Never use personal dev subscriptions (Claude Code / Codex / Antigravity) to serve app users
+
+### Onboarding and users' own AI keys
+- New users go through `/onboarding` (`pages/Onboarding/OnboardingPage.tsx`): currency, first account (edits the "Default Account" `CreateUserAsync` makes), voice language, AI (built-in or own key), a test extraction. `ProtectedRoute` loads the profile once per page session (`useUserStore.ensureProfile`) and sends users with `onboardingCompleted === false` there; finishing or skipping calls `POST /api/user/onboarding/complete` (`User.OnboardingCompletedAt`). The migration marked existing users as done. Register signs the user in and goes straight to onboarding. Login/logout reset the persisted user store
+- `User.VoiceLanguage` (`cn` / `tw` / `en`, null = server default) is set through `PUT /api/user/preferences` (`voiceLanguage`, `"auto"` clears it); `TransactionProcessingService` uses it when a voice request has no language
+- Users' own keys live in `UserAiCredentials` (one per provider, one `IsDefault`), encrypted by `AesGcmApiKeyProtector` (`ApiKeyEncryption:Key`, base64 32 bytes; empty = feature off; changing it makes saved keys unreadable and users are asked to re-enter them). The ciphertext is bound to user id + provider. Keys are write-only: the API returns only `KeyHint` (last 4). `UserAiService.SaveKeyAsync` checks a key with one tiny request before saving; only key and model come from the user, the endpoint is always the configured one. Never log keys
+- Every user-facing AI call goes through `IUserAiService.GetAsync(userId, selection)` (not `IAiServiceProvider` directly): the user's key for the requested/default provider, else the server key unless `AiSettings:AllowServerKeyForUsers=false`. API: `/api/user/ai` (GET settings, PUT/DELETE `keys/{provider}`, POST `keys/{provider}/default`)
+- Strings: `voxspend.client/src/lib/onboardingStrings.ts` (`onboarding.*`, en / zh-CN / zh-TW)
 
 ### Assistant ("Ask your data")
 - `POST /api/assistant/ask` (`AssistantController`, `ApiPolicy` rate limit) → `AssistantService` (`VoxSpend.Core/Services/Assistant/`). Frontend page: `pages/Assistant/AssistantPage.tsx` (`/assistant`)
@@ -147,7 +155,11 @@ Key `appsettings.json` sections:
 | `AiSettings:DefaultProvider` | AI provider used when a request doesn't pick one (`openrouter` default) |
 | `AiSettings:OpenRouter` / `OpenAI` / `Anthropic` / `Gemini` | Per-provider ApiKey, Endpoint, ModelName (keys via env vars, e.g. `AiSettings__Anthropic__ApiKey`) |
 | `AiSettings:AllowRequestModelOverride` | Boolean — allow a per-request `aiModel` (default `false`) |
+| `AiSettings:AllowServerKeyForUsers` | Boolean — users without their own key use the server's (default `true`) |
+| `ApiKeyEncryption:Key` | Base64 32-byte key encrypting users' own AI keys (env `API_KEY_ENCRYPTION_KEY` in Production; empty = users can't save keys) |
 | `VoiceSettings:DefaultProvider` | `"azure"` (current default), `"deepgram"`, or `"vosk"` |
+| `VoiceSettings:DefaultLanguage` | Language used when a voice request doesn't pick one: `cn` (default), `tw`, `en` |
+| `AzureSpeechSettings` | `SubscriptionKey` (env `AZURE_SPEECH_KEY` in Production), `Region` (`southeastasia`) |
 | `DeepgramSettings` | ApiKey, Endpoint, Model |
 | `Authentication:Google/Microsoft` | OAuth ClientId/ClientSecret |
 | `FeatureFlags:EnableRecurringTransactions` | Boolean gate for recurring transactions (on in `appsettings.json`) |

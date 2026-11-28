@@ -20,5 +20,14 @@ namespace VoxSpend.Core.Interfaces.AI
         /// The provider is unknown or has no API key, or the model override is not allowed.
         /// </exception>
         IAiService Get(string? provider = null, string? model = null);
+
+        /// <summary>
+        /// A service for <paramref name="provider"/> that calls the configured endpoint with a user's own
+        /// <paramref name="apiKey"/>. <paramref name="model"/> null uses the provider's configured model.
+        /// </summary>
+        IAiService GetWithKey(string provider, string apiKey, string? model = null);
+
+        /// <summary>The model <see cref="GetWithKey"/> uses when none is given.</summary>
+        string DefaultModelFor(string provider);
     }
 }
