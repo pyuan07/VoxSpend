@@ -413,6 +413,22 @@ const uiStrings: LocaleTable = {
   },
 };
 
+// Calendar page.
+const calendarStrings: LocaleTable = {
+  previousMonth: ["Previous month", "上个月", "上個月"],
+  nextMonth: ["Next month", "下个月", "下個月"],
+  noTransactions: ["No transactions on this day.", "这一天没有交易。", "這一天沒有交易。"],
+  loadFailed: ["Couldn't load this month.", "无法加载这个月的数据。", "無法載入這個月的資料。"],
+  currencyNote: [
+    "Daily and monthly totals only add up {{currency}} transactions.",
+    "每日和每月合计只计算 {{currency}} 的交易。",
+    "每日和每月合計只計算 {{currency}} 的交易。",
+  ],
+  // Chinese has no plural forms; i18next only uses the _other key for zh.
+  transactionCount_one: ["{{count}} transaction", "{{count}} 笔交易", "{{count}} 筆交易"],
+  transactionCount_other: ["{{count}} transactions", "{{count}} 笔交易", "{{count}} 筆交易"],
+};
+
 // Keys the components already used but that were never defined (they showed up as raw key names).
 const missingStrings: LocaleTable = {
   selectAll: ["Select all", "全选", "全選"],
@@ -634,6 +650,7 @@ const resources = {
       pwa: pickLocale(pwaStrings, 0),
       social: pickLocale(socialStrings, 0),
       ui: pickLocale(uiStrings, 0),
+      calendarPage: pickLocale(calendarStrings, 0),
       ...pickLocale(missingStrings, 0),
       dashboardSummary: pickLocale(dashboardStrings, 0),
       
@@ -1257,6 +1274,7 @@ const resources = {
       pwa: pickLocale(pwaStrings, 1),
       social: pickLocale(socialStrings, 1),
       ui: pickLocale(uiStrings, 1),
+      calendarPage: pickLocale(calendarStrings, 1),
       ...pickLocale(missingStrings, 1),
       dashboardSummary: pickLocale(dashboardStrings, 1),
       
@@ -1878,6 +1896,7 @@ const resources = {
       pwa: pickLocale(pwaStrings, 2),
       social: pickLocale(socialStrings, 2),
       ui: pickLocale(uiStrings, 2),
+      calendarPage: pickLocale(calendarStrings, 2),
       ...pickLocale(missingStrings, 2),
       dashboardSummary: pickLocale(dashboardStrings, 2),
       

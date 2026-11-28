@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useTranslation } from "react-i18next"
-import { format } from "date-fns"
+import { useDateFormat } from "@/lib/dateLocale"
 import { CalendarIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -27,6 +27,7 @@ export function DatePicker({
   onSelect,
 }: DatePickerProps) {
   const [selectedDate, setSelectedDate] = React.useState<Date | undefined>(date)
+  const { formatDate } = useDateFormat()
   const { t } = useTranslation();
 
   // Update internal state when prop changes
@@ -56,7 +57,7 @@ export function DatePicker({
             )}
           >
             <CalendarIcon className="mr-2 h-4 w-4" />
-            {selectedDate ? format(selectedDate, "PPP") : <span>{t("ui.common.pickDate")}</span>}
+            {selectedDate ? formatDate(selectedDate, { dateStyle: "long" }) : <span>{t("ui.common.pickDate")}</span>}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="start">
