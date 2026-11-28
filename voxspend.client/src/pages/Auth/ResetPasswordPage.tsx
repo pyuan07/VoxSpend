@@ -2,7 +2,7 @@ import { LogoMark } from "@/components/brand/Logo";
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { ResetPasswordRequest } from "../../types";
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/contexts/ThemeContext";
 
@@ -20,7 +20,6 @@ const ResetPasswordPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Use authStore instead of useAuth
   const { resetPassword, isLoading } = useAuthStore();
   const [error, setError] = useState<string | null>(null);
 

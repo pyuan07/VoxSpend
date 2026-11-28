@@ -7,7 +7,7 @@ A modern expense tracking application that allows users to record transactions v
 - **Backend**: .NET 10 Web API with PostgreSQL
 - **Frontend**: React + TypeScript with Vite
 - **Voice Processing**: Vosk (offline) + Deepgram (cloud) 
-- **AI Services**: OpenRouter, DeepSeek, GitHub Models
+- **AI Services**: OpenRouter, OpenAI, Anthropic, Gemini (pick with `AI_DEFAULT_PROVIDER`)
 - **Natural Language Processing**: Advanced date parsing with 20+ patterns
 - **Authentication**: JWT with Google & Microsoft OAuth
 
@@ -29,23 +29,19 @@ cd VoxSpend
 
 ### 2. Start PostgreSQL Database
 
-**Option A: Using Docker (Recommended)**
+The `db` service in `docker-compose.yml` matches the development connection string (`localhost:5434`, database and user `voxspend`).
+
 ```bash
-# Start PostgreSQL container
-docker run -d --name voxspend-postgres \
-  -e POSTGRES_USER=voxspend_user \
-  -e POSTGRES_PASSWORD=***REMOVED*** \
-  -e POSTGRES_DB=VoxSpendDb_Dev \
-  -p 5432:5432 \
-  postgres:15
+# Copy the template and set POSTGRES_PASSWORD (keep POSTGRES_DB/POSTGRES_USER as voxspend)
+cp .env.template .env
 
-# Wait a few seconds for PostgreSQL to initialize
-```
+# Start only the database
+docker compose up -d db
 
-**Option B: Using Setup Script (Windows)**
-```cmd
-# Make sure Docker Desktop is running first
-./setup-postgres.cmd
+# Give the API the same password (the dev connection string has none)
+cd VoxSpend.WebApi
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=<POSTGRES_PASSWORD>;Pooling=true;"
+cd ..
 ```
 
 ### 3. Backend Setup

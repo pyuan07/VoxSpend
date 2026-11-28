@@ -2,7 +2,7 @@ import { LayoutDashboard, CreditCard, CalendarDays, CircleUser, LogOut, Mic, Tag
 import { ReactNode, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { ThemeToggle } from "../ui/theme-toggle";
 import { LanguageSwitcher } from "../ui/language-switcher";
 import { Logo } from "@/components/brand/Logo";

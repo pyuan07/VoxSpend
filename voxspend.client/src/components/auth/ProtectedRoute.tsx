@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ReactNode, useEffect } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { useUserStore } from "@/stores/userStore";
 import { LoadingState } from "@/components/ui/loading-state";
 

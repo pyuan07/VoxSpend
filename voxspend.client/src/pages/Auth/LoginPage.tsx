@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link, useSearchParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import AuthHero from "../../components/auth/AuthHero";
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { useToast } from "@/hooks/use-toast";
 import { consumeOAuthState } from "@/lib/oauthState";
 import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";

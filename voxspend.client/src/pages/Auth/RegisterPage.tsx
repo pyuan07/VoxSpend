@@ -1,6 +1,6 @@
 import { LogoMark } from "@/components/brand/Logo";
 import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -23,7 +23,6 @@ const RegisterPage = () => {
   const [passwordError, setPasswordError] = useState("");
   const navigate = useNavigate();
 
-  // Use authStore instead of useAuth
   const { register, login, isLoading, isAuthenticated } = useAuthStore();
   const [error, setError] = useState<string | null>(null);
   const isRegisteringRef = useRef(false);

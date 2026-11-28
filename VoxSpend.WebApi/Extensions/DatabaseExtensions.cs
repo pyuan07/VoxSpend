@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Services;
 using VoxSpend.Data;
-using VoxSpend.WebApi.Services;
 
 namespace VoxSpend.WebApi.Extensions;
 
@@ -38,7 +37,6 @@ public static class DatabaseExtensions
         });
 
         services.AddSingleton<ICacheService, MemoryCacheService>();
-        services.AddSingleton<IRateLimitMonitoringService, RateLimitMonitoringService>();
 
         return services;
     }

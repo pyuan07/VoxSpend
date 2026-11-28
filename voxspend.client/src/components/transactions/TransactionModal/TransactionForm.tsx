@@ -32,6 +32,7 @@ import { AccountSelect } from "../../accounts/AccountSelect";
 import { useAccountStore } from "../../../stores/accountStore";
 import currencyService from "../../../services/api/currencyService";
 import { formatCrossCurrencyDisplay } from "../../../lib/currencyDisplay";
+import { categoryDisplayName } from "@/lib/categoryName";
 
 interface TransactionFormProps {
   transaction?: Transaction | CreateTransactionRequest;
@@ -66,20 +67,6 @@ const TransactionForm = ({
 }: TransactionFormProps) => {
   const { t } = useTranslation();
   
-  // Helper function to translate category names
-  const getCategoryDisplayName = (categoryName: string) => {
-    if (!categoryName) return '';
-    
-    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
-    const key = categoryName.toLowerCase()
-      .replace(/&/g, 'and')
-      .replace(/[^a-z0-9]/g, '');
-    
-    // Try to get translation, with fallback to original name
-    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
-    
-    return translatedName;
-  };
   // Use category store to get categories for display
   const { categories } = useCategoryStore();
   
@@ -404,7 +391,7 @@ const TransactionForm = ({
                     >
                       {renderIcon(selectedCategory.icon, selectedCategory.type, "h-3 w-3 text-white")}
                     </div>
-                    <span className="truncate text-foreground">{getCategoryDisplayName(selectedCategory.name)}</span>
+                    <span className="truncate text-foreground">{categoryDisplayName(t, selectedCategory.name)}</span>
                   </div>
                 ) : (
                   <span className="text-muted-foreground">{t('selectCategory')}</span>
