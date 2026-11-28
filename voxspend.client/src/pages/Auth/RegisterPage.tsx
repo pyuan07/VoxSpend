@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/contexts/ThemeContext";
 import { getCommonCurrencies, getCurrencyInfo } from "@/types/currency";
+import { guessCurrency } from "@/lib/guessCurrency";
 
 const RegisterPage = () => {
   const { t } = useTranslation();
@@ -15,7 +16,8 @@ const RegisterPage = () => {
     email: "",
     password: "",
     confirmPassword: "",
-    defaultCurrency: "USD",
+    // Pre-selected from the time zone / language; the user can still change it below.
+    defaultCurrency: guessCurrency() as string,
   });
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [passwordError, setPasswordError] = useState("");
