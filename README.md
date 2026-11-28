@@ -9,7 +9,7 @@ A modern expense tracking application that allows users to record transactions v
 - **Voice Processing**: Vosk (offline) + Deepgram (cloud) 
 - **AI Services**: OpenRouter, DeepSeek, GitHub Models
 - **Natural Language Processing**: Advanced date parsing with 20+ patterns
-- **Authentication**: JWT with Google OAuth
+- **Authentication**: JWT with Google & Microsoft OAuth
 
 ## 🚀 Quick Start
 
@@ -79,57 +79,92 @@ npm install
 npm run dev
 ```
 
-The frontend will be available at: `http://localhost:5173`
+The frontend will be available at: `https://localhost:5173`
 
 ## 🔧 Configuration
 
 ### Backend Configuration
 
-Update `VoxSpend.WebApi/appsettings.Development.json`:
+Non-secret defaults live in `VoxSpend.WebApi/appsettings.json` and `VoxSpend.WebApi/appsettings.Development.json`. For local development secrets (recommended — avoids committing keys and `dotnet run` does not auto-load `.env` files), use **.NET User Secrets**:
+
+```bash
+dotnet user-secrets --project VoxSpend.WebApi set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=your-db-password;Pooling=true;"
+dotnet user-secrets --project VoxSpend.WebApi set "JwtSettings:Secret" "your-super-secure-256-bit-jwt-secret"
+dotnet user-secrets --project VoxSpend.WebApi set "AiSettings:OpenRouter:ApiKey" "your-openrouter-api-key"
+dotnet user-secrets --project VoxSpend.WebApi set "DeepgramSettings:ApiKey" "your-deepgram-api-key"
+dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Google:ClientId" "your-google-client-id"
+dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Google:ClientSecret" "your-google-client-secret"
+dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Microsoft:ClientId" "your-microsoft-client-id"
+dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Microsoft:ClientSecret" "your-microsoft-client-secret"
+```
+
+If you prefer overriding via `appsettings.Development.json`, the relevant configuration structure is:
 
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Database=VoxSpendDb_Dev;Username=voxspend_user;Password=***REMOVED***;Port=5432"
+    "DefaultConnection": "Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=your-db-password;Pooling=true;"
   },
   "JwtSettings": {
-    "Secret": "your-super-secret-jwt-key-here",
+    "Secret": "your-super-secret-jwt-key-at-least-32-bytes",
     "Issuer": "VoxSpend",
-    "Audience": "VoxSpendUsers",
-    "ExpiryMinutes": 60
+    "Audience": "VoxSpendClient"
   },
   "VoiceSettings": {
     "DefaultProvider": "deepgram"
   },
-  "GoogleAuth": {
-    "ClientId": "your-google-client-id",
-    "ClientSecret": "your-google-client-secret"
+  "Authentication": {
+    "Google": {
+      "ClientId": "your-google-client-id",
+      "ClientSecret": "your-google-client-secret"
+    },
+    "Microsoft": {
+      "ClientId": "your-microsoft-client-id",
+      "ClientSecret": "your-microsoft-client-secret"
+    }
   },
   "DeepgramSettings": {
     "ApiKey": "your-deepgram-api-key"
   },
-  "OpenRouterSettings": {
-    "ApiKey": "your-openrouter-api-key",
-    "BaseUrl": "https://openrouter.ai/api/v1"
+  "AiSettings": {
+    "DefaultProvider": "openrouter",
+    "OpenRouter": {
+      "ApiKey": "your-openrouter-api-key",
+      "Endpoint": "https://openrouter.ai/api/v1/chat/completions"
+    }
   }
 }
 ```
+
+### OAuth Setup (Google & Microsoft)
+
+OAuth token exchange is handled by `VoxSpend.WebApi` (no frontend OAuth env vars are required). Both providers always redirect back to `<frontend-origin>/login`:
+- **Local dev**: `https://localhost:5173/login`
+- **Production**: `https://<your-frontend-domain>/login`
+
+1. **Google (Google Cloud Console)**: Create a **Web application** OAuth 2.0 Client ID with authorized origin `https://localhost:5173` (and your production origin) and redirect URI `<origin>/login`.
+2. **Microsoft (Microsoft Entra ID → App registrations)**: Register an app with supported account types **Accounts in any organizational directory and personal Microsoft accounts**, add a **Web** redirect URI `<origin>/login`, create a client secret, and ensure Microsoft Graph delegated permissions include `User.Read`, `openid`, `profile`, and `email`.
+3. **Production custom domains**: Add your frontend hostname to `OAuth:AllowedRedirectHosts` (or env var `OAuth__AllowedRedirectHosts__0`) and set `FRONTEND_URL=https://<your-frontend-domain>`.
 
 ### Environment Variables (Optional)
 
 ```bash
 # Database
-CONNECTIONSTRINGS__DEFAULTCONNECTION="Host=localhost;Database=VoxSpendDb_Dev;Username=voxspend_user;Password=***REMOVED***;Port=5432"
+ConnectionStrings__DefaultConnection="Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=your-db-password;Pooling=true;"
 
 # JWT
-JWTSETTINGS__SECRET="your-super-secret-jwt-key-here"
+JwtSettings__Secret="your-super-secret-jwt-key-at-least-32-bytes"
 
-# AI Services
-OPENROUTERSETTINGS__APIKEY="your-openrouter-api-key"
-DEEPGRAMSETTINGS__APIKEY="your-deepgram-api-key"
+# AI & Voice Services
+AiSettings__OpenRouter__ApiKey="your-openrouter-api-key"
+DeepgramSettings__ApiKey="your-deepgram-api-key"
+VoiceSettings__DefaultProvider="deepgram"
 
-# Voice Settings
-VOICESETTINGS__DEFAULTPROVIDER="deepgram"
+# OAuth (Google & Microsoft)
+Authentication__Google__ClientId="your-google-client-id"
+Authentication__Google__ClientSecret="your-google-client-secret"
+Authentication__Microsoft__ClientId="your-microsoft-client-id"
+Authentication__Microsoft__ClientSecret="your-microsoft-client-secret"
 ```
 
 ## 🗄️ Database Management
@@ -252,7 +287,7 @@ npm run type-check
 
 ### 1. API Health Check
 
-Visit: `http://localhost:5298/health` or `http://localhost:5298/swagger`
+Visit: `http://localhost:5298/healthcheck` or `http://localhost:5298/swagger`
 
 ### 2. Test Voice Processing
 
