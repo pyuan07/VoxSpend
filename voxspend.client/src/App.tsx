@@ -26,6 +26,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { mobileService } from "./services/mobileService";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
+import { UpdatePrompt } from "./components/common/UpdatePrompt";
 
 function App() {
   useEffect(() => {
@@ -70,6 +71,7 @@ function App() {
           <Route path="*" element={<ProtectedRoute><Navigate to="/dashboard" replace /></ProtectedRoute>} />
         </Routes>
         <Toaster />
+        <UpdatePrompt />
       </Router>
     </ThemeProvider>
   );

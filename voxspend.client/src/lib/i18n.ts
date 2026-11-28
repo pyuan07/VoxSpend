@@ -295,6 +295,13 @@ const dashboardStrings: LocaleTable = {
   lastMonths_other: ["Last {{count}} months", "最近 {{count}} 个月", "最近 {{count}} 個月"],
 };
 
+// Installed-app (PWA) update banner.
+const pwaStrings: LocaleTable = {
+  updateReady: ["A new version of VoxSpend is ready.", "VoxSpend 有新版本可用。", "VoxSpend 有新版本可用。"],
+  reload: ["Reload", "刷新", "重新整理"],
+  dismiss: ["Not now", "稍后", "稍後"],
+};
+
 // Phone bottom navigation and its "More" sheet.
 const navStrings: LocaleTable = {
   label: ["Main navigation", "主导航", "主導覽"],
@@ -516,6 +523,7 @@ const resources = {
       ...pickLocale(quickAddStrings, 0),
       assistant: pickLocale(assistantStrings, 0),
       nav: pickLocale(navStrings, 0),
+      pwa: pickLocale(pwaStrings, 0),
       dashboardSummary: pickLocale(dashboardStrings, 0),
       
       // Additional voice error messages
@@ -1135,6 +1143,7 @@ const resources = {
       ...pickLocale(quickAddStrings, 1),
       assistant: pickLocale(assistantStrings, 1),
       nav: pickLocale(navStrings, 1),
+      pwa: pickLocale(pwaStrings, 1),
       dashboardSummary: pickLocale(dashboardStrings, 1),
       
       // Additional voice error messages
@@ -1752,6 +1761,7 @@ const resources = {
       ...pickLocale(quickAddStrings, 2),
       assistant: pickLocale(assistantStrings, 2),
       nav: pickLocale(navStrings, 2),
+      pwa: pickLocale(pwaStrings, 2),
       dashboardSummary: pickLocale(dashboardStrings, 2),
       
       // Additional voice error messages

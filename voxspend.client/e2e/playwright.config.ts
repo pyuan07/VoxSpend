@@ -28,6 +28,8 @@ export default defineConfig({
     locale: "en-US",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // The production build registers a service worker (PWA); keep it out so page.route sees every request.
+    serviceWorkers: "block",
   },
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
