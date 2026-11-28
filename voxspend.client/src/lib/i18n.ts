@@ -383,7 +383,7 @@ const uiStrings: LocaleTable = {
     signInFailed: ["Sign-in failed. Please try again.", "登录失败，请重试。", "登入失敗，請重試。"],
     oauthLinkInvalid: ["This sign-in link is invalid or has expired. Please start the sign-in again.", "登录链接无效或已过期，请重新登录。", "登入連結無效或已過期，請重新登入。"],
     oauthFailed: ["Couldn't sign you in with {{provider}}. Please try again.", "无法使用 {{provider}} 登录，请重试。", "無法使用 {{provider}} 登入，請重試。"],
-    registered: ["Your account is ready. Please sign in.", "注册成功，请登录。", "註冊成功，請登入。"],
+    registered: ["Registration successful! Please sign in with your new account.", "注册成功，请登录。", "註冊成功，請登入。"],
   },
   forgot: {
     title: ["Reset your password", "重置密码", "重設密碼"],
