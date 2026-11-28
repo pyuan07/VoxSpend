@@ -5,6 +5,10 @@ export interface UserProfile extends User {
   isEmailVerified: boolean;
   defaultCurrency: string;
   defaultLanguage: string;
+  /** Voice recognition language ("cn", "tw", "en"); null = server default */
+  voiceLanguage?: string | null;
+  /** False until the user finishes or skips first-run onboarding */
+  onboardingCompleted?: boolean;
   lastLogin: string;
   createdAt: string;
 }
@@ -12,6 +16,8 @@ export interface UserProfile extends User {
 export interface UpdateUserPreferencesRequest {
   defaultCurrency: string;
   defaultLanguage: string;
+  /** "cn" | "tw" | "en", or "auto" for the server default; omit to leave unchanged */
+  voiceLanguage?: string;
 }
 
 export interface Language {
@@ -35,6 +41,13 @@ const userService = {
     preferences: UpdateUserPreferencesRequest
   ): Promise<void> => {
     await apiClient.put("/user/preferences", preferences);
+  },
+
+  /**
+   * Mark first-run onboarding as done (or skipped)
+   */
+  completeOnboarding: async (): Promise<void> => {
+    await apiClient.post("/user/onboarding/complete");
   },
 
   /**

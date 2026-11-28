@@ -18,7 +18,11 @@ namespace VoxSpend.Core.Interfaces
         /// </summary>
         Task<TResult> ExecuteInTransactionAsync<TResult>(Func<Task<TResult>> operation);
         Task<User> CreateUserAsync(string email, string username, string passwordHash, CurrencyCode? defaultCurrency);
-        Task<bool> UpdateUserProfileAsync(Guid userId, CurrencyCode defaultCurrency, string defaultLanguage);
+        /// <param name="voiceLanguage">Null leaves it unchanged; "auto" clears it (server default); else an app code from SpeechLanguages.</param>
+        Task<bool> UpdateUserProfileAsync(Guid userId, CurrencyCode defaultCurrency, string defaultLanguage, string? voiceLanguage = null);
+
+        /// <summary>Marks the first-run onboarding as done (idempotent: keeps the first completion time).</summary>
+        Task CompleteOnboardingAsync(Guid userId);
         Task<bool> UpdateUser(User user);
     }
 }

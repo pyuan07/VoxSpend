@@ -37,8 +37,8 @@ public class AssistantServiceTests : AssistantTestData
 
     private AssistantService CreateService(AssistantOptions? options = null)
     {
-        var provider = new Mock<IAiServiceProvider>();
-        provider.Setup(p => p.Get(null, null)).Returns(_ai.Object);
+        var provider = new Mock<IUserAiService>();
+        provider.Setup(p => p.GetAsync(Alice, null)).ReturnsAsync(_ai.Object);
 
         var users = new Mock<IUserService>();
         users.Setup(u => u.GetUserByIdAsync(Alice))
