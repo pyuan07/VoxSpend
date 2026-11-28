@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { DateRangePicker } from "../ui/date-range-picker";
 import { analyticsService, ExportParams } from "../../services/api/analyticsService";
 import { useCategoryStore } from "../../stores/categoryStore";
@@ -50,13 +50,13 @@ export const ExportTransactions = () => {
         await analyticsService.exportToCsv(params);
         toast({
           title: t('success'),
-          description: "Your transactions have been exported to CSV format.",
+          description: t("ui.exportData.csvDone"),
         });
       } else {
         await analyticsService.exportToExcel(params);
         toast({
           title: t('success'), 
-          description: "Your transactions have been exported to Excel format.",
+          description: t("ui.exportData.excelDone"),
         });
       }
 
@@ -64,7 +64,7 @@ export const ExportTransactions = () => {
     } catch {
       toast({
         title: t('error'),
-        description: "There was an error exporting your transactions. Please try again.",
+        description: t("ui.exportData.failed"),
         variant: "destructive",
       });
     } finally {
@@ -106,7 +106,7 @@ export const ExportTransactions = () => {
             <label className="text-sm font-medium text-foreground">{t('search')} (Optional)</label>
             <Input
               type="text"
-              placeholder="Filter by description, notes, etc."
+              placeholder={t("ui.exportData.searchPlaceholder")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full mt-1"
@@ -133,11 +133,11 @@ export const ExportTransactions = () => {
               ))}
             </div>
           </div>
-          <div className="flex gap-3 pt-4">
+          <DialogFooter>
             <Button
               onClick={() => handleExport('csv')}
               disabled={isExporting}
-              className="flex-1 gap-2"
+              className="gap-2"
               variant="outline"
             >
               <FileTextIcon className="h-4 w-4" />
@@ -146,12 +146,12 @@ export const ExportTransactions = () => {
             <Button
               onClick={() => handleExport('excel')}
               disabled={isExporting}
-              className="flex-1 gap-2"
+              className="gap-2"
             >
               <TableIcon className="h-4 w-4" />
               {isExporting ? t('processing') : `${t('export')} Excel`}
             </Button>
-          </div>
+          </DialogFooter>
         </div>
       </DialogContent>
     </Dialog>

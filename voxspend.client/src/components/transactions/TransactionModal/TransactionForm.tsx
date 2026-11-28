@@ -21,7 +21,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TagInput } from "@/components/ui/tag-input";
-import { CheckIcon, ShoppingBag } from "lucide-react";
+import { CheckIcon } from "lucide-react";
+import { renderIcon } from "@/lib/iconRenderer";
 import { parseDate, getLocalDateString, toLocalISOString, getTodayInUserTimezone } from "@/lib/dateUtils";
 import CategorySelectModal from "../../categories/CategorySelectModal";
 import { useCategoryStore } from "../../../stores/categoryStore";
@@ -327,7 +328,7 @@ const TransactionForm = ({
 
   return (
     <>
-      <div className={`bg-muted/30 border border-border rounded-md p-4 ${isEditing ? 'border-primary bg-primary/10' : ''}`}>
+      <div>
         {!hideTitle && (
           <h3 className="text-sm font-medium text-muted-foreground mb-3">
             {isEditing ? t('editTransaction') : t('addNewTransaction')}
@@ -356,31 +357,29 @@ const TransactionForm = ({
           <div className="grid grid-cols-2 gap-4">
             {/* Transaction Type */}
             <div className="space-y-2">
-              <Label htmlFor="type" className="text-foreground">{t('type')}</Label>
-              <Select
-                value={watch("type").toString()}
-                onValueChange={(value) => {
-                  setValue("type", parseInt(value) as TransactionType, {
-                    shouldValidate: true,
-                    shouldDirty: true
-                  });
-                }}
-              >
-                <SelectTrigger 
-                  id="type" 
-                  className={`h-10 ${
-                    watch("type") === TransactionType.Expense 
-                      ? 'text-destructive' 
-                      : 'text-success'
-                  }`}
-                >
-                  <SelectValue placeholder={t('selectType')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={TransactionType.Expense.toString()}>{t('expense')}</SelectItem>
-                  <SelectItem value={TransactionType.Income.toString()}>{t('income')}</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label className="text-foreground">{t('type')}</Label>
+              {/* Expense / income as a two-way switch rather than a red/green dropdown */}
+              <div id="type" role="radiogroup" aria-label={t('type')} className="grid h-10 grid-cols-2 gap-1 rounded-md border border-input bg-background p-1">
+                {[TransactionType.Expense, TransactionType.Income].map((type) => {
+                  const checked = watch("type") === type;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      role="radio"
+                      aria-checked={checked}
+                      onClick={() =>
+                        setValue("type", type, { shouldValidate: true, shouldDirty: true })
+                      }
+                      className={`min-h-0 rounded text-sm font-medium transition-colors ${
+                        checked ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {type === TransactionType.Expense ? t('expense') : t('income')}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Category */}
@@ -403,7 +402,7 @@ const TransactionForm = ({
                       className="w-5 h-5 rounded-full flex items-center justify-center mr-2 text-white"
                       style={{ backgroundColor: selectedCategory.color || '#e5e7eb' }}
                     >
-                      <ShoppingBag className="h-4 w-4" />
+                      {renderIcon(selectedCategory.icon, selectedCategory.type, "h-3 w-3 text-white")}
                     </div>
                     <span className="truncate text-foreground">{getCategoryDisplayName(selectedCategory.name)}</span>
                   </div>
@@ -537,7 +536,7 @@ const TransactionForm = ({
                       min="0.0001"
                       value={exchangeRate}
                       onChange={(e) => handleTransactionRateChange(e.target.value)}
-                      placeholder="Rate"
+                      placeholder={t("ui.transaction.rate")}
                       disabled={rateMode === 'amount'}
                       className={rateMode === 'amount' ? 'bg-muted' : ''}
                     />
@@ -558,7 +557,7 @@ const TransactionForm = ({
                       min="0.01"
                       value={accountAmount}
                       onChange={(e) => handleAccountAmountChange(e.target.value)}
-                      placeholder="Amount"
+                      placeholder={t("ui.transaction.amount")}
                       disabled={rateMode === 'rate'}
                       className={rateMode === 'rate' ? 'bg-muted' : ''}
                     />
@@ -663,25 +662,25 @@ const TransactionForm = ({
             <Textarea
               id="notes"
               rows={2}
-              placeholder="Additional notes about this transaction..."
+              placeholder={t("ui.transaction.notesPlaceholder")}
               {...register("notes")}
             />
           </div>
 
           {/* Tags */}
           <div className="space-y-2">
-            <Label className="text-foreground">Tags ({t('optional')})</Label>
+            <Label className="text-foreground">{t("ui.tags.label")} ({t('optional')})</Label>
             <TagInput
               value={selectedTags}
               onChange={setSelectedTags}
-              placeholder="Add tags..."
+              placeholder={t("ui.tags.addPlaceholder")}
               maxTags={5}
               allowCreate={true}
             />
           </div>
 
-          {/* Add/Update Button */}
-          <div className="flex justify-center space-x-2">
+          {/* Add/Update buttons: pinned to the bottom of the sheet on phones (EditTransactionModal scrolls the form) */}
+          <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex gap-2 border-t border-border bg-card px-6 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] [&>*]:flex-1 sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pb-0">
             {isEditing ? (
               <>
                 <Button

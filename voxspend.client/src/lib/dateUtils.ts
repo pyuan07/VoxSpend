@@ -4,6 +4,8 @@
  */
 import { DateRange } from "react-day-picker";
 import { format, isValid } from "date-fns";
+import i18n from "./i18n";
+import { formatDate } from "./dateLocale";
 
 /**
  * Converts UTC ISO string to local Date object for display
@@ -59,12 +61,7 @@ export const formatDisplayDate = (dateString: string): string => {
     const date = parseDate(dateString);
     if (!isValid(date)) return "Invalid Date";
     
-    return date.toLocaleDateString(undefined, {
-      weekday: "long",
-      year: "numeric",
-      month: "long", 
-      day: "numeric",
-    });
+    return formatDate(date, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
   } catch (error) {
     console.error("Date parsing error:", error, "for date:", dateString);
     return "Invalid Date";
@@ -75,13 +72,13 @@ export const formatDisplayDate = (dateString: string): string => {
  * Formats date range for display
  */
 export const formatDateRange = (range: DateRange | undefined): string => {
-  if (!range?.from) return "All dates";
-  
-  const fromStr = format(range.from, "MMM d, yyyy");
-  if (!range.to) return `From ${fromStr}`;
-  
-  const toStr = format(range.to, "MMM d, yyyy");
-  return `${fromStr} - ${toStr}`;
+  if (!range?.from) return i18n.t("ui.common.allDates");
+
+  const fromStr = formatDate(range.from, { dateStyle: "medium" });
+  if (!range.to) return fromStr;
+
+  const toStr = formatDate(range.to, { dateStyle: "medium" });
+  return `${fromStr} – ${toStr}`;
 };
 
 /**

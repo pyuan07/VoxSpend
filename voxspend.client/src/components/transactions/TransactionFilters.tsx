@@ -141,7 +141,7 @@ export const TransactionFilters = ({
         <DialogTrigger asChild>
           <Button variant="outline" className="gap-2">
             <Filter className="h-4 w-4" />
-            {t('filters')}
+            {t('ui.common.filters')}
             {hasActiveFilters && (
               <span className="text-xs bg-primary text-primary-foreground px-1.5 py-0.5 rounded-full ml-1">
                 {t('active')}
@@ -153,7 +153,7 @@ export const TransactionFilters = ({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Filter className="h-5 w-5" />
-              {t('filters')}
+              {t('ui.common.filters')}
             </DialogTitle>
           </DialogHeader>
           <div className="mt-4">
@@ -171,7 +171,7 @@ export const TransactionFilters = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4" />
-            <span className="font-medium">{t('filters')}</span>
+            <span className="font-medium">{t('ui.common.filters')}</span>
             {hasActiveFilters && (
               <span className="text-xs bg-primary text-primary-foreground px-2 py-1 rounded-full">
                 {t('active')}
