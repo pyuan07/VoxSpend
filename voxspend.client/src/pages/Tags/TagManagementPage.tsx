@@ -286,7 +286,7 @@ const TagManagementPage: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="max-w-6xl mx-auto">
+      <div>
         <PageHeader
           title={t('tagManagement', 'Tag Management')}
           description={t('createAndManageTags', 'Create and manage tags to organize your transactions')}
@@ -319,8 +319,8 @@ const TagManagementPage: React.FC = () => {
           </Card>
         )}
 
-        {/* Tags Table */}
-        <div className="rounded-md border">
+        {/* Tags */}
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="text-muted-foreground">{t('loadingTags', 'Loading tags...')}</div>
@@ -345,57 +345,48 @@ const TagManagementPage: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="border-b bg-muted/50">
-                  <tr>
-                    <th className="text-left p-4 font-medium">{t('tag', 'Tag')}</th>
-                    <th className="text-left p-4 font-medium">{t('description', 'Description')}</th>
-                    <th className="text-left p-4 font-medium">{t('created', 'Created')}</th>
-                    <th className="text-right p-4 font-medium">{t('actions', 'Actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredTags.map((tag, index) => (
-                    <tr key={tag.id} className={`border-b hover:bg-muted/25 ${index % 2 === 0 ? 'bg-background' : 'bg-muted/10'}`}>
-                      <td className="p-4">
-                        <TagBadge tag={tag} size="md" />
-                      </td>
-                      <td className="p-4">
-                        <span className="text-sm text-muted-foreground">
-                          {tag.description || t('noDescription', 'No description')}
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        <span className="text-sm text-muted-foreground">
-                          {new Date(tag.createdAt).toLocaleDateString()}
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openEditModal(tag)}
-                            className="h-8 w-8 p-0"
-                          >
-                            <Edit2 className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeleteTag(tag)}
-                            className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            // One row layout for every width: no table to scroll sideways on phones.
+            <ul className="divide-y divide-border">
+              {filteredTags.map((tag) => (
+                <li key={tag.id} className="flex items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-6">
+                    <div className="sm:w-48 sm:shrink-0">
+                      <TagBadge tag={tag} size="md" />
+                    </div>
+                    {tag.description ? (
+                      <p className="mt-1 truncate text-sm text-muted-foreground sm:mt-0 sm:flex-1">{tag.description}</p>
+                    ) : (
+                      <p className="hidden text-sm text-muted-foreground/70 sm:block sm:flex-1">
+                        {t('noDescription', 'No description')}
+                      </p>
+                    )}
+                    <p className="hidden shrink-0 text-sm tabular-nums text-muted-foreground sm:block">
+                      {new Date(tag.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openEditModal(tag)}
+                      className="h-10 w-10 p-0"
+                      aria-label={`${t('edit')} ${tag.name}`}
+                    >
+                      <Edit2 className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDeleteTag(tag)}
+                      className="h-10 w-10 p-0 text-destructive hover:text-destructive"
+                      aria-label={`${t('delete')} ${tag.name}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
 

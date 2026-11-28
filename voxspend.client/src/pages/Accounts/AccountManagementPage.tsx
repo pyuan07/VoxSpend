@@ -117,7 +117,7 @@ const AccountManagementPage: React.FC = () => {
 
   return (
     <PageWrapper>
-      <div className="container mx-auto px-4 py-8">
+      <div>
         <PageHeader
           title={t('accounts', 'Accounts')}
           description={t('manageYourAccounts', 'Manage your financial accounts and track balances')}

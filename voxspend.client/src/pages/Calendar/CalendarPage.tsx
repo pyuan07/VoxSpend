@@ -134,7 +134,7 @@ const CalendarPage: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="p-6 md:p-6 sm:p-4">
+      <div>
         <PageHeader title={t('calendar')} />
 
         <div className="bg-card border border-border rounded-lg shadow-sm">

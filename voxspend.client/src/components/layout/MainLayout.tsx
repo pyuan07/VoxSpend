@@ -152,7 +152,10 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         </div>
 
         {/* Bottom padding keeps the last row clear of the phone's bottom bar */}
-        <main className="flex-1 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 md:px-8 md:pt-8 lg:pb-8">{children}</main>
+        <main className="flex-1 px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-6 md:px-8 md:pt-8 lg:pb-8">
+          {/* Every page shares these gutters and this width; pages add no outer padding of their own. */}
+          <div className="mx-auto w-full max-w-6xl">{children}</div>
+        </main>
       </div>
 
       <MobileNav />
