@@ -4,7 +4,6 @@ import * as React from "react"
 import { useTranslation } from "react-i18next"
 import { 
   addDays, 
-  format,
   startOfDay,
   endOfDay,
   startOfWeek, 
@@ -16,6 +15,7 @@ import { CalendarIcon } from "lucide-react"
 import { DateRange } from "react-day-picker"
 
 import { cn } from "@/lib/utils"
+import { useDateFormat } from "@/lib/dateLocale"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import {
@@ -34,11 +34,28 @@ type PresetRange = {
   range: DateRange;
 }
 
+/** Whether the viewport is at least `px` wide, kept up to date on resize. */
+function useMinWidth(px: number) {
+  const query = `(min-width: ${px}px)`
+  return React.useSyncExternalStore(
+    (onChange) => {
+      const media = window.matchMedia(query)
+      media.addEventListener("change", onChange)
+      return () => media.removeEventListener("change", onChange)
+    },
+    () => window.matchMedia(query).matches,
+    () => true
+  )
+}
+
 export function DateRangePicker({
   className,
   dateRange,
   onRangeChange,
 }: DateRangePickerProps) {
+  const { formatDate } = useDateFormat()
+  // Two months side by side only where they fit; phones get one.
+  const twoMonths = useMinWidth(640)
   const { t } = useTranslation();
   const [date, setDate] = React.useState<DateRange | undefined>(dateRange);
   
@@ -123,18 +140,18 @@ export function DateRangePicker({
             {date?.from ? (
               date.to ? (
                 <>
-                  {format(date.from, "LLL dd, y")} -{" "}
-                  {format(date.to, "LLL dd, y")}
+                  {formatDate(date.from, { dateStyle: "medium" })} -{" "}
+                  {formatDate(date.to, { dateStyle: "medium" })}
                 </>
               ) : (
-                format(date.from, "LLL dd, y")
+                formatDate(date.from, { dateStyle: "medium" })
               )
             ) : (
               <span>{t("ui.common.allDates")}</span>
             )}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent className="w-auto max-w-[calc(100vw-1rem)] p-0" align="start" collisionPadding={8}>
           <div className="border-b border-border p-3">
             <div className="flex flex-wrap gap-2">
               <Button
@@ -166,7 +183,7 @@ export function DateRangePicker({
             defaultMonth={date?.from}
             selected={date}
             onSelect={handleDateChange}
-            numberOfMonths={2}
+            numberOfMonths={twoMonths ? 2 : 1}
           />
         </PopoverContent>
       </Popover>

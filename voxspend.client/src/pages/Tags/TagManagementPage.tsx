@@ -14,6 +14,7 @@ import { useToast } from '../../hooks/use-toast';
 import MainLayout from '../../components/layout/MainLayout';
 import { PageHeader } from "@/components/ui/page-header";
 import { getErrorMessage } from "@/lib/errors";
+import { formatDate } from '@/lib/dateLocale';
 
 const TagManagementPage: React.FC = () => {
   const { t } = useTranslation();
@@ -361,7 +362,7 @@ const TagManagementPage: React.FC = () => {
                       </p>
                     )}
                     <p className="hidden shrink-0 text-sm tabular-nums text-muted-foreground sm:block">
-                      {new Date(tag.createdAt).toLocaleDateString()}
+                      {formatDate(tag.createdAt, { dateStyle: "medium" })}
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-1">

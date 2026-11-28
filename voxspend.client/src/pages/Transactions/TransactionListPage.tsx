@@ -29,6 +29,7 @@ import {
 import TransactionDetail from "../../components/transactions/TransactionDetail";
 import CategorySelectModal from "../../components/categories/CategorySelectModal";
 import { useQuickAddStore } from "../../stores/quickAddStore";
+import { formatDate } from "@/lib/dateLocale";
 import EditTransactionModal from "../../components/transactions/EditTransactionModal";
 import { TransactionFilters } from "../../components/transactions/TransactionFilters";
 import { PageHeader } from "@/components/ui/page-header";
@@ -226,7 +227,7 @@ const TransactionListPage = () => {
       return t('yesterday').toUpperCase();
     } else {
       // Format using user's locale
-      const formattedDate = date.toLocaleDateString(undefined, {
+      const formattedDate = formatDate(date, {
         weekday: "short",
         month: "short",
         day: "numeric",
