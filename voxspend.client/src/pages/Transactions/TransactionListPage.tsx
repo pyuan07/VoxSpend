@@ -520,14 +520,14 @@ const TransactionListPage = () => {
             </div>
 
             {/* Pagination */}
-            <div className="flex justify-between items-center mt-6">
+            <div className="mt-6 flex flex-col-reverse items-center gap-3 sm:flex-row sm:justify-between">
               <div className="text-sm text-muted-foreground">
                 {t('showing')}{" "}
                 <span className="font-medium">{transactions.length}</span> {t('of')}{" "}
                 <span className="font-medium">{pagination.totalCount}</span>{" "}
                 {t('results')}
               </div>
-              <div className="flex space-x-2">
+              <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -536,7 +536,7 @@ const TransactionListPage = () => {
                 >
                   {t('previous')}
                 </Button>
-                <div className="flex items-center px-3 py-1 text-sm bg-card border border-border rounded-md text-foreground">
+                <div className="flex items-center whitespace-nowrap px-3 py-1 text-sm tabular-nums text-foreground">
                   {pagination.pageNumber} / {totalPages}
                 </div>
                 <Button

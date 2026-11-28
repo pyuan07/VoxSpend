@@ -23,6 +23,7 @@ import {
 } from '../ui';
 import accountService from '../../services/api/accountService';
 import { getErrorMessage } from '@/lib/errors';
+import { useAuthStore } from '@/stores/authStore';
 
 const accountFormSchema = z.object({
   name: z.string().min(1, 'Account name is required').max(100, 'Name too long'),
@@ -54,13 +55,15 @@ export const AccountForm: React.FC<AccountFormProps> = ({
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const isEditing = !!account;
+  // New accounts start in the user's own currency, not USD.
+  const userCurrency = useAuthStore((state) => state.user?.defaultCurrency);
 
   const defaultValues: Partial<AccountFormData> = {
     name: account?.name || '',
     description: account?.description || '',
     type: account?.type || AccountType.Checking,
     balance: account?.balance || 0,
-    currency: account?.currency || 'USD',
+    currency: account?.currency || userCurrency || 'USD',
     icon: account?.icon || 'wallet',
     color: account?.color || '#6366f1',
     isDefault: account?.isDefault || false,

@@ -30,10 +30,11 @@ export const formatCurrency = (
     maximumFractionDigits: decimalPlaces,
   });
   
-  const formattedAmount = formatter.format(safeAmount);
-  
-  // Return formatted string with or without symbol
-  return includeSymbol ? `${symbol}${formattedAmount}` : formattedAmount;
+  const formattedAmount = formatter.format(Math.abs(safeAmount));
+  // The sign goes before the symbol: -RM1,830.55, not RM-1,830.55
+  const sign = safeAmount < 0 && Number(formattedAmount.replace(/,/g, '')) !== 0 ? '-' : '';
+
+  return includeSymbol ? `${sign}${symbol}${formattedAmount}` : `${sign}${formattedAmount}`;
 };
 
 /**

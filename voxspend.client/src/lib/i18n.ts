@@ -202,6 +202,8 @@ const budgetStrings: LocaleTable = {
     exceededTitle_one: ["{{count}} budget is over its limit", "{{count}} 项预算已超支", "{{count}} 項預算已超支"],
     exceededTitle_other: ["{{count}} budgets are over their limit", "{{count}} 项预算已超支", "{{count}} 項預算已超支"],
     viewBudgets: ["View budgets", "查看预算", "查看預算"],
+    overList: ["Over: {{names}}", "已超支：{{names}}", "已超支：{{names}}"],
+    nearList: ["Near limit: {{names}}", "接近上限：{{names}}", "接近上限：{{names}}"],
   },
   budgetForm: {
     createTitle: ["Add budget", "添加预算", "新增預算"],
@@ -280,6 +282,14 @@ const quickAddStrings: LocaleTable = {
   saveCount: ["Save ({{count}})", "保存（{{count}}）", "儲存（{{count}}）"],
   fixHighlightedItems: ["Fill in the amount for the highlighted items", "请填写标红交易的金额", "請填寫標紅交易的金額"],
   discardDraftsConfirm: ["Discard the transactions you haven't saved?", "还有未保存的交易，确定要放弃吗？", "還有未儲存的交易，確定要放棄嗎？"],
+};
+
+// Dashboard summary cards.
+const dashboardStrings: LocaleTable = {
+  subtitle: ["Your month at a glance", "本月收支一览", "本月收支一覽"],
+  netIncome: ["Net Income", "净收入", "淨收入"],
+  vsLastMonth: ["vs last month", "较上月", "較上月"],
+  noChange: ["Same as last month", "与上月持平", "與上月持平"],
 };
 
 // Phone bottom navigation and its "More" sheet.
@@ -503,6 +513,7 @@ const resources = {
       ...pickLocale(quickAddStrings, 0),
       assistant: pickLocale(assistantStrings, 0),
       nav: pickLocale(navStrings, 0),
+      dashboardSummary: pickLocale(dashboardStrings, 0),
       
       // Additional voice error messages
       microphoneAccessDenied: "Microphone access denied. Please allow microphone access in your browser settings.",
@@ -1121,6 +1132,7 @@ const resources = {
       ...pickLocale(quickAddStrings, 1),
       assistant: pickLocale(assistantStrings, 1),
       nav: pickLocale(navStrings, 1),
+      dashboardSummary: pickLocale(dashboardStrings, 1),
       
       // Additional voice error messages
       microphoneAccessDenied: "麦克风访问被拒绝。请在浏览器设置中允许麦克风访问。",
@@ -1737,6 +1749,7 @@ const resources = {
       ...pickLocale(quickAddStrings, 2),
       assistant: pickLocale(assistantStrings, 2),
       nav: pickLocale(navStrings, 2),
+      dashboardSummary: pickLocale(dashboardStrings, 2),
       
       // Additional voice error messages
       microphoneAccessDenied: "麥克風訪問被拒絕。請在瀏覽器設定中允許麥克風訪問。",

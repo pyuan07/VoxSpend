@@ -48,12 +48,8 @@ export const AccountCard: React.FC<AccountCardProps> = ({
     return renderAccountIcon(type, "w-5 h-5 text-white");
   };
 
-  const getBalanceColor = (balance: number, type: AccountType) => {
-    if (type === AccountType.CreditCard || type === AccountType.Loan) {
-      return balance > 0 ? 'text-destructive' : 'text-success';
-    }
-    return balance >= 0 ? 'text-success' : 'text-destructive';
-  };
+  // Spending lowers every balance, so a negative balance is money owed (a card or loan in debt, an overdraft).
+  const getBalanceColor = (balance: number) => (balance < 0 ? 'text-destructive' : 'text-foreground');
 
   // Helper functions to handle delayed actions after dropdown closes
   const handleEditClick = () => {
@@ -171,7 +167,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
         <div className="space-y-3">
           <div className="flex justify-between items-center">
             <span className="text-sm text-muted-foreground">{t('accountBalance', 'Balance')}</span>
-            <span className={`text-lg font-bold ${getBalanceColor(account.balance, account.type)}`}>
+            <span className={`text-lg font-bold ${getBalanceColor(account.balance)}`}>
               {formatCurrency(account.balance, account.currency as CurrencyCode)}
             </span>
           </div>
