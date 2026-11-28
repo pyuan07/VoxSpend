@@ -47,12 +47,15 @@ const storeStep = (index: number | null) => {
 
 type MicState = "idle" | "checking" | "ok" | "denied" | "unsupported";
 
+const toBackendLanguage = (lang: string): string =>
+  lang === "zh-CN" ? "cn" : lang === "zh-TW" ? "tw" : "en";
+
 /**
  * First-run setup: currency, first account, voice language, AI (built-in or own key) and a test
  * transaction. Every step saves as soon as the user continues, so leaving halfway loses nothing.
  */
 export default function OnboardingPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { profile, fetchProfile, updatePreferences, completeOnboarding } = useUserStore();
 
@@ -90,7 +93,7 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (profile) {
       setCurrency((profile.defaultCurrency as CurrencyCodeType) || CurrencyCode.USD);
-      setVoiceLanguage(profile.voiceLanguage ?? "cn");
+      setVoiceLanguage((prev) => prev ?? profile.voiceLanguage ?? "cn");
     }
   }, [profile]);
 
@@ -140,7 +143,7 @@ export default function OnboardingPage() {
       if (step === "welcome") {
         await updatePreferences({
           defaultCurrency: currency,
-          defaultLanguage: profile.defaultLanguage || "en",
+          defaultLanguage: toBackendLanguage(i18n.language),
         });
         // A new account still holds the registration default; follow the chosen currency
         if (account && Number(balance) === 0) setAccountCurrency(currency);
@@ -168,7 +171,7 @@ export default function OnboardingPage() {
       } else if (step === "voice") {
         await updatePreferences({
           defaultCurrency: profile.defaultCurrency,
-          defaultLanguage: profile.defaultLanguage || "en",
+          defaultLanguage: profile.defaultLanguage || toBackendLanguage(i18n.language),
           voiceLanguage: voiceLanguage ?? "cn",
         });
       }

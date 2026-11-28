@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { format } from 'date-fns';
+import { useDateFormat } from '@/lib/dateLocale';
 import { Tag, Transaction, TransactionType } from '../../types';
 import { renderIcon } from '../../lib/iconRenderer';
 import { Card, CardContent } from '../ui/card';
@@ -38,6 +38,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   onTagClick
 }) => {
   const { t } = useTranslation();
+  const { formatDate } = useDateFormat();
   
   // Helper function to translate category names
   const getCategoryDisplayName = (categoryName: string) => {
@@ -68,11 +69,11 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
   const formatDateTime = () => {
     const date = new Date(transaction.transactionDate);
     if (showDate && showTime) {
-      return format(date, 'MMM d, yyyy • h:mm a');
+      return formatDate(date, { dateStyle: 'medium', timeStyle: 'short' });
     } else if (showDate) {
-      return format(date, 'MMM d, yyyy');
+      return formatDate(date, { dateStyle: 'medium' });
     } else if (showTime) {
-      return format(date, 'h:mm a');
+      return formatDate(date, { timeStyle: 'short' });
     }
     return '';
   };
@@ -197,7 +198,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
                 )}
                 {transaction.isVoiceGenerated && (
                   <div className="text-xs text-primary mt-1">
-                    Voice Generated
+                    {t("ui.transaction.voiceGenerated")}
                   </div>
                 )}
               </div>
@@ -271,7 +272,7 @@ export const TransactionItem: React.FC<TransactionItemProps> = ({
               </div>
             )}
             {transaction.isVoiceGenerated && (
-              <div className="text-xs text-primary mt-1">Voice Generated</div>
+              <div className="text-xs text-primary mt-1">{t("ui.transaction.voiceGenerated")}</div>
             )}
           </div>
 

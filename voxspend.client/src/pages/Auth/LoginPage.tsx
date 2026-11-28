@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 import AuthHero from "../../components/auth/AuthHero";
 import { useAuthStore } from "@/stores/authStore";
 import { useToast } from "@/hooks/use-toast";
-import { consumeOAuthState, createOAuthState } from "@/lib/oauthState";
+import { consumeOAuthState } from "@/lib/oauthState";
+import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
 import { ThemeToggle } from "../../components/ui/theme-toggle";
 import { LanguageSwitcher } from "../../components/ui/language-switcher";
 
@@ -17,9 +18,7 @@ const LoginPage = () => {
   const { toast } = useToast();
   const { t } = useTranslation();
   const login = useAuthStore((state) => state.login);
-  const getGoogleAuthUrl = useAuthStore((state) => state.getGoogleAuthUrl);
   const handleGoogleCallback = useAuthStore((state) => state.handleGoogleCallback);
-  const getMicrosoftAuthUrl = useAuthStore((state) => state.getMicrosoftAuthUrl);
   const handleMicrosoftCallback = useAuthStore((state) => state.handleMicrosoftCallback);
   const isLoading = useAuthStore((state) => state.isLoading);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +63,7 @@ const LoginPage = () => {
       if (!provider) {
         toast({
           title: t("error"),
-          description: "This sign-in link is invalid or has expired. Please start the sign-in again.",
+          description: t("ui.auth.oauthLinkInvalid"),
           variant: "destructive",
         });
         navigate("/login", { replace: true });
@@ -77,7 +76,7 @@ const LoginPage = () => {
           .then(() => {
             toast({
               title: t("success"),
-              description: "You have successfully logged in with Microsoft.",
+              description: t("ui.auth.signedIn"),
               variant: "success",
             });
             navigate("/dashboard");
@@ -86,7 +85,7 @@ const LoginPage = () => {
             console.error("Microsoft authentication failed:", error);
             toast({
               title: t("error"),
-              description: error?.message || "Failed to authenticate with Microsoft. Please try again.",
+              description: error?.message || t("ui.auth.oauthFailed", { provider: "Microsoft" }),
               variant: "destructive",
             });
             navigate("/login", { replace: true });
@@ -97,7 +96,7 @@ const LoginPage = () => {
           .then(() => {
             toast({
               title: t("success"),
-              description: "You have successfully logged in with Google.",
+              description: t("ui.auth.signedIn"),
               variant: "success",
             });
             navigate("/dashboard");
@@ -106,7 +105,7 @@ const LoginPage = () => {
             console.error("Google authentication failed:", error);
             toast({
               title: t("error"),
-              description: error?.message || "Failed to authenticate with Google. Please try again.",
+              description: error?.message || t("ui.auth.oauthFailed", { provider: "Google" }),
               variant: "destructive",
             });
             navigate("/login", { replace: true });
@@ -150,58 +149,16 @@ const LoginPage = () => {
       await login({ email: formData.email, password: formData.password });
       toast({
         title: t("success"),
-        description: "You have successfully logged in.",
+        description: t("ui.auth.signedIn"),
         variant: "success",
       });
       navigate("/dashboard");
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Login failed. Please try again.";
+      const errorMessage = error instanceof Error ? error.message : t("ui.auth.signInFailed");
       setError(errorMessage);
       toast({
         title: t("error"),
         description: errorMessage,
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    try {
-      const redirectUri = `${window.location.origin}/login`;
-      const url = await getGoogleAuthUrl(redirectUri, createOAuthState("google"));
-      
-      // Validate URL before redirecting
-      if (!url || !url.includes('accounts.google.com')) {
-        throw new Error('Invalid Google authentication URL received');
-      }
-      
-      window.location.href = url;
-    } catch (error) {
-      console.error("Failed to get Google auth URL:", error);
-      toast({
-        title: t("error"),
-        description: error instanceof Error ? error.message : "Failed to initiate Google login. Please try again.",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleMicrosoftLogin = async () => {
-    try {
-      const redirectUri = `${window.location.origin}/login`;
-      const url = await getMicrosoftAuthUrl(redirectUri, createOAuthState("microsoft"));
-      
-      // Validate URL before redirecting
-      if (!url || !url.includes('login.microsoftonline.com')) {
-        throw new Error('Invalid Microsoft authentication URL received');
-      }
-      
-      window.location.href = url;
-    } catch (error) {
-      console.error("Failed to get Microsoft auth URL:", error);
-      toast({
-        title: t("error"),
-        description: error instanceof Error ? error.message : "Failed to initiate Microsoft login. Please try again.",
         variant: "destructive",
       });
     }
@@ -224,7 +181,7 @@ const LoginPage = () => {
           <div className="flex items-center justify-center mb-6">
             <LogoMark className="h-9 w-9 mr-3" />
             <h2 className="text-2xl font-semibold text-foreground">
-              {t('signIn')} to VoxSpend
+              {t('ui.auth.signInTitle')}
             </h2>
           </div>
 
@@ -235,30 +192,7 @@ const LoginPage = () => {
           </div>
 
           {/* Social Login Buttons */}
-          <div className="flex flex-col gap-3 mb-6">
-            <button
-              onClick={handleGoogleLogin}
-              className="flex items-center justify-center bg-background border border-border rounded-md py-2 px-4 text-foreground hover:bg-muted transition-colors"
-            >
-              <img
-                src="/images/google-icon.svg"
-                alt="Google"
-                className="w-5 h-5 mr-2"
-              />
-              {t('signIn')} with Google
-            </button>
-            <button
-              onClick={handleMicrosoftLogin}
-              className="flex items-center justify-center bg-[#0078d4] text-white rounded-md py-2 px-4 hover:bg-[#106ebe] transition-colors"
-            >
-              <img
-                src="/images/microsoft-icon.svg"
-                alt="Microsoft"
-                className="w-5 h-5 mr-2"
-              />
-              {t('signIn')} with Microsoft
-            </button>
-          </div>
+          <SocialSignInButtons />
 
           <div className="relative flex items-center justify-center mb-6">
             <div className="flex-grow border-t border-border"></div>

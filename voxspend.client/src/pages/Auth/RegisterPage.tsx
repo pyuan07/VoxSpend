@@ -1,10 +1,12 @@
 import { LogoMark } from "@/components/brand/Logo";
+import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
 import { useAuthStore } from "@/stores/authStore";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/contexts/ThemeContext";
 import { getCommonCurrencies, getCurrencyInfo } from "@/types/currency";
+import { guessCurrency } from "@/lib/guessCurrency";
 
 const RegisterPage = () => {
   const { t } = useTranslation();
@@ -14,7 +16,8 @@ const RegisterPage = () => {
     email: "",
     password: "",
     confirmPassword: "",
-    defaultCurrency: "USD",
+    // Pre-selected from the time zone / language; the user can still change it below.
+    defaultCurrency: guessCurrency() as string,
   });
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [passwordError, setPasswordError] = useState("");
@@ -23,10 +26,11 @@ const RegisterPage = () => {
   // Use authStore instead of useAuth
   const { register, login, isLoading, isAuthenticated } = useAuthStore();
   const [error, setError] = useState<string | null>(null);
+  const isRegisteringRef = useRef(false);
 
-  // Redirect if already authenticated
+  // Redirect if already authenticated (but not while handleSubmit is signing in a new user for /onboarding)
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !isRegisteringRef.current) {
       navigate("/dashboard");
     }
   }, [isAuthenticated, navigate]);
@@ -78,6 +82,7 @@ const RegisterPage = () => {
       return;
     }
 
+    isRegisteringRef.current = true;
     try {
       await register({
         username: formData.username,
@@ -91,15 +96,17 @@ const RegisterPage = () => {
         await login({ email: formData.email, password: formData.password });
         navigate("/onboarding", { replace: true });
       } catch {
+        isRegisteringRef.current = false;
         navigate("/login", {
           replace: true,
           state: {
-            message: "Registration successful! Please log in with your new account.",
+            message: t("ui.auth.registered"),
             email: formData.email
           }
         });
       }
     } catch (err) {
+      isRegisteringRef.current = false;
       const errorMessage = err instanceof Error ? err.message : t("error");
       setError(errorMessage);
     }
@@ -117,25 +124,8 @@ const RegisterPage = () => {
             </h2>
           </div>
 
-          {/* Social Register Buttons */}
-          <div className="flex flex-col gap-3 mb-6">
-            <button className="flex items-center justify-center bg-card border border-input rounded-md py-2 px-4 text-foreground hover:bg-muted transition-colors">
-              <img
-                src="/images/google-icon.svg"
-                alt="Google"
-                className="w-5 h-5 mr-2"
-              />
-              {t("signInWithGoogle")}
-            </button>
-            <button className="flex items-center justify-center bg-[#1DA1F2] text-white rounded-md py-2 px-4 hover:bg-[#1a8cd8] transition-colors">
-              <img
-                src="/images/twitter-icon.svg"
-                alt="Twitter"
-                className="w-5 h-5 mr-2"
-              />
-              {t("signInWithTwitter")}
-            </button>
-          </div>
+          {/* Social sign-in: a first sign-in creates the account */}
+          <SocialSignInButtons />
 
           <div className="relative flex items-center justify-center mb-6">
             <div className="flex-grow border-t border-input"></div>

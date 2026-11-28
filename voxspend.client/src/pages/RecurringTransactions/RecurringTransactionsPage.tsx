@@ -202,7 +202,7 @@ const RecurringTransactionsPage = () => {
 
   return (
     <MainLayout>
-      <div className="mx-auto max-w-5xl">
+      <div className="max-w-5xl">
         <PageHeader
           title={t('recurring.title')}
           description={t('recurring.description')}
@@ -225,7 +225,7 @@ const RecurringTransactionsPage = () => {
             <DialogTitle>{t('recurring.deleteDialog.title')}</DialogTitle>
             <DialogDescription>{t('recurring.deleteDialog.body', { name: deleting?.name ?? '' })}</DialogDescription>
           </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button variant="outline" onClick={() => setDeleting(null)}>
               {t('recurring.form.cancel')}
             </Button>

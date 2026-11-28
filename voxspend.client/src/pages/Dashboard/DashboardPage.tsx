@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { useQuickAddStore } from "@/stores/quickAddStore";
 import { useTranslation } from "react-i18next";
 import TransactionSummary from "../../components/dashboard/TransactionSummary";
-import TransactionChart from "../../components/dashboard/TransactionChart";
+import { DashboardCharts } from "../../components/dashboard/DashboardCharts";
 import { ExportTransactions } from "../../components/dashboard/ExportTransactions";
 import MonthSelector from "../../components/dashboard/MonthSelector";
 import { PageWrapper } from "../../components/common";
@@ -23,6 +24,7 @@ const DashboardPage = () => {
   const currentDate = new Date();
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1);
+  const savedAt = useQuickAddStore((state) => state.savedAt);
 
   const loadAnalytics = async () => {
     // Get monthly analytics for selected month
@@ -38,7 +40,8 @@ const DashboardPage = () => {
 
   useEffect(() => {
     execute(loadAnalytics);
-  }, [execute, selectedYear, selectedMonth]);
+    // savedAt: refresh after a transaction is added from the bottom bar or header
+  }, [execute, selectedYear, selectedMonth, savedAt]);
 
   const currencyCode = analytics?.currency as CurrencyCodeType || CurrencyCode.USD;
   const isCurrentMonth = selectedYear === currentDate.getFullYear() && selectedMonth === currentDate.getMonth() + 1;
@@ -50,7 +53,6 @@ const DashboardPage = () => {
       title: t('totalExpense'),
       amount: analytics.totalExpenses,
       change: analytics.percentageChange,
-      period: "from previous month",
       currency: currencyCode,
     },
     {
@@ -58,15 +60,13 @@ const DashboardPage = () => {
       title: t('totalIncome'), 
       amount: analytics.totalIncome,
       change: analytics.incomePercentageChange,
-      period: "from previous month",
       currency: currencyCode,
     },
     {
       id: 3, 
-      title: t('net') + " " + t('income'), 
+      title: t('dashboardSummary.netIncome'),
       amount: analytics.netIncome,
       change: analytics.netIncomePercentageChange,
-      period: "from previous month",
       currency: currencyCode,
     },
   ] : [];
@@ -76,13 +76,13 @@ const DashboardPage = () => {
       loading={loading}
       error={error}
       onRetry={handleRetry}
-      loadingMessage={`${t('loading')} dashboard analytics...`}
+      loadingMessage={t('ui.common.loadingDashboard')}
     >
       <div>
         <div className="mb-6">
           <PageHeader
             title={t('dashboard')}
-            description={analytics?.period}
+            description={t('dashboardSummary.subtitle')}
             actions={<ExportTransactions />}
             className="mb-4"
           />
@@ -122,40 +122,22 @@ const DashboardPage = () => {
               title={summary.title}
               amount={summary.amount}
               change={summary.change}
-              period={summary.period}
               currency={summary.currency}
               metricType={summary.id === 1 ? 'expense' : summary.id === 2 ? 'income' : 'net'}
             />
           ))}
         </div>
 
-        {/* Charts */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <TransactionChart 
-            type="line" 
-            title={`${t('trends')} - ${t(`months.${new Date(selectedYear, selectedMonth - 1).toLocaleDateString('en-US', { month: 'long' }).toLowerCase()}`)} ${selectedYear}`}
-            data={analytics?.monthlyTrends}
-            showIncome={true}
+        {analytics && (
+          <DashboardCharts
+            year={selectedYear}
+            month={selectedMonth}
+            categories={analytics.categoryBreakdown}
+            totalExpenses={analytics.totalExpenses}
             currency={currencyCode}
+            refreshKey={savedAt}
           />
-          <TransactionChart 
-            type="doughnut" 
-            title={`${t('expensesByCategory')} - ${t(`months.${new Date(selectedYear, selectedMonth - 1).toLocaleDateString('en-US', { month: 'long' }).toLowerCase()}`)} ${selectedYear}`}
-            data={analytics?.categoryBreakdown}
-            currency={currencyCode}
-          />
-        </div>
-
-        {/* Expenses vs Income Bar Chart */}
-        <div className="grid grid-cols-1 mb-6">
-          <TransactionChart 
-            type="bar" 
-            title={`${t('incomeVsExpenses')} - ${t(`months.${new Date(selectedYear, selectedMonth - 1).toLocaleDateString('en-US', { month: 'long' }).toLowerCase()}`)} ${selectedYear}`}
-            data={analytics?.monthlyTrends}
-            showIncome={true}
-            currency={currencyCode}
-          />
-        </div>
+        )}
       </div>
     </PageWrapper>
   );

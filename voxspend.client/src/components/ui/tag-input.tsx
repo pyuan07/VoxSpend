@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { X, Tag as TagIcon, Plus } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -23,6 +24,7 @@ export const TagInput: React.FC<TagInputProps> = ({
   disabled = false,
   allowCreate = true,
 }) => {
+  const { t } = useTranslation();
   const [inputValue, setInputValue] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<TagSuggestion[]>([]);
@@ -288,7 +290,7 @@ export const TagInput: React.FC<TagInputProps> = ({
         <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-60 overflow-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
           {isLoading ? (
             <div className="px-2 py-1.5 text-sm text-muted-foreground">
-              Loading suggestions...
+              {t("ui.tags.loadingSuggestions")}
             </div>
           ) : suggestions.length > 0 ? (
             suggestions.map((suggestion) => (
@@ -315,11 +317,11 @@ export const TagInput: React.FC<TagInputProps> = ({
               className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
             >
               <Plus className="h-3 w-3" />
-              <span>Create "{inputValue.trim()}"</span>
+              <span>{t("ui.tags.create", { name: inputValue.trim() })}</span>
             </button>
           ) : inputValue.trim() ? (
             <div className="px-2 py-1.5 text-sm text-muted-foreground">
-              No matching tags found
+              {t("ui.tags.noMatch")}
             </div>
           ) : null}
         </div>

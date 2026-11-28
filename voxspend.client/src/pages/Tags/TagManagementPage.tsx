@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit2, Trash2, Save, X, Tag as TagIcon, Search } from 'lucide-react';
+import { Plus, Edit2, Trash2, Save, Tag as TagIcon, Search } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
 import { Card, CardContent } from '../../components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { TagBadge } from '../../components/ui/tag-badge';
 import { useTagStore } from '../../stores/tagStore';
 import { Tag, CreateTagRequest, UpdateTagRequest } from '../../types';
@@ -14,6 +14,7 @@ import { useToast } from '../../hooks/use-toast';
 import MainLayout from '../../components/layout/MainLayout';
 import { PageHeader } from "@/components/ui/page-header";
 import { getErrorMessage } from "@/lib/errors";
+import { formatDate } from '@/lib/dateLocale';
 
 const TagManagementPage: React.FC = () => {
   const { t } = useTranslation();
@@ -231,19 +232,22 @@ const TagManagementPage: React.FC = () => {
 
       <div className="space-y-2">
         <Label>{t('tagColor', 'Tag Color')}</Label>
-        <div className="grid grid-cols-6 gap-2">
+        <div className="grid grid-cols-6 justify-items-center gap-2">
           {colorOptions.map((color) => (
             <button
               key={color}
               type="button"
               onClick={() => setFormData({ ...formData, color })}
-              className={`w-8 h-8 rounded-full border-2 transition-all ${
+              // min-h-0: the touch-device 44px button minimum would stretch the circle into an oval
+              className={`h-10 w-10 min-h-0 rounded-full border-2 transition-all ${
                 formData.color === color 
                   ? 'border-primary scale-110' 
                   : 'border-border hover:scale-105'
               }`}
               style={{ backgroundColor: color }}
               title={color}
+              aria-label={color}
+              aria-pressed={formData.color === color}
             />
           ))}
         </div>
@@ -266,9 +270,8 @@ const TagManagementPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-4 border-t">
+      <DialogFooter>
         <Button variant="outline" onClick={closeModals} disabled={isSubmitting}>
-          <X className="h-4 w-4 mr-2" />
           {t('cancel', 'Cancel')}
         </Button>
         <Button 
@@ -278,13 +281,13 @@ const TagManagementPage: React.FC = () => {
           <Save className="h-4 w-4 mr-2" />
           {isSubmitting ? t('saving', 'Saving...') : (isEdit ? t('updateTag', 'Update Tag') : t('createTag', 'Create Tag'))}
         </Button>
-      </div>
+      </DialogFooter>
     </div>
   );
 
   return (
     <MainLayout>
-      <div className="max-w-6xl mx-auto">
+      <div>
         <PageHeader
           title={t('tagManagement', 'Tag Management')}
           description={t('createAndManageTags', 'Create and manage tags to organize your transactions')}
@@ -317,8 +320,8 @@ const TagManagementPage: React.FC = () => {
           </Card>
         )}
 
-        {/* Tags Table */}
-        <div className="rounded-md border">
+        {/* Tags */}
+        <div className="overflow-hidden rounded-lg border border-border bg-card">
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="text-muted-foreground">{t('loadingTags', 'Loading tags...')}</div>
@@ -343,57 +346,48 @@ const TagManagementPage: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="border-b bg-muted/50">
-                  <tr>
-                    <th className="text-left p-4 font-medium">{t('tag', 'Tag')}</th>
-                    <th className="text-left p-4 font-medium">{t('description', 'Description')}</th>
-                    <th className="text-left p-4 font-medium">{t('created', 'Created')}</th>
-                    <th className="text-right p-4 font-medium">{t('actions', 'Actions')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredTags.map((tag, index) => (
-                    <tr key={tag.id} className={`border-b hover:bg-muted/25 ${index % 2 === 0 ? 'bg-background' : 'bg-muted/10'}`}>
-                      <td className="p-4">
-                        <TagBadge tag={tag} size="md" />
-                      </td>
-                      <td className="p-4">
-                        <span className="text-sm text-muted-foreground">
-                          {tag.description || t('noDescription', 'No description')}
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        <span className="text-sm text-muted-foreground">
-                          {new Date(tag.createdAt).toLocaleDateString()}
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openEditModal(tag)}
-                            className="h-8 w-8 p-0"
-                          >
-                            <Edit2 className="h-3 w-3" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDeleteTag(tag)}
-                            className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            // One row layout for every width: no table to scroll sideways on phones.
+            <ul className="divide-y divide-border">
+              {filteredTags.map((tag) => (
+                <li key={tag.id} className="flex items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-6">
+                    <div className="sm:w-48 sm:shrink-0">
+                      <TagBadge tag={tag} size="md" />
+                    </div>
+                    {tag.description ? (
+                      <p className="mt-1 truncate text-sm text-muted-foreground sm:mt-0 sm:flex-1">{tag.description}</p>
+                    ) : (
+                      <p className="hidden text-sm text-muted-foreground/70 sm:block sm:flex-1">
+                        {t('noDescription', 'No description')}
+                      </p>
+                    )}
+                    <p className="hidden shrink-0 text-sm tabular-nums text-muted-foreground sm:block">
+                      {formatDate(tag.createdAt, { dateStyle: "medium" })}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => openEditModal(tag)}
+                      className="h-10 w-10 p-0"
+                      aria-label={`${t('edit')} ${tag.name}`}
+                    >
+                      <Edit2 className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleDeleteTag(tag)}
+                      className="h-10 w-10 p-0 text-destructive hover:text-destructive"
+                      aria-label={`${t('delete')} ${tag.name}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
 

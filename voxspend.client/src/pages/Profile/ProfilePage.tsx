@@ -148,7 +148,7 @@ const ProfilePage: React.FC = () => {
 
   return (
     <MainLayout>
-      <div className="container mx-auto max-w-4xl">
+      <div className="max-w-4xl">
         <PageHeader title={t('accountSettings')} />
 
         {/* Tabs */}

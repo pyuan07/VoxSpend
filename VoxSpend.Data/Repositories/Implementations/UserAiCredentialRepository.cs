@@ -15,6 +15,7 @@ namespace VoxSpend.Data.Repositories.Implementations
 
         public Task<List<UserAiCredential>> GetForUserAsync(Guid userId) =>
             _dbContext.UserAiCredentials
+                .AsNoTracking()
                 .Where(c => c.UserId == userId)
                 .OrderBy(c => c.Provider)
                 .ToListAsync();

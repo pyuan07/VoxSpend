@@ -60,15 +60,15 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 
 ### Development Environment
 
-For development, use `.env.local` file (already gitignored):
+For local development, .NET does **not** automatically load `.env` / `.env.local` files when running `dotnet run`. Store development secrets using **.NET User Secrets** (outside the repository):
 
 ```bash
-# .env.local (DO NOT COMMIT TO REPOSITORY)
-JWT_SECRET=dev-jwt-secret-change-in-production
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/voxspend_dev
-GOOGLE_CLIENT_ID=your-dev-google-client-id
-GOOGLE_CLIENT_SECRET=your-dev-google-secret
-# ... other development secrets
+dotnet user-secrets --project VoxSpend.WebApi set "JwtSettings:Secret" "dev-jwt-secret-at-least-32-bytes-long"
+dotnet user-secrets --project VoxSpend.WebApi set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=your-dev-password;Pooling=true;"
+dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Google:ClientId" "your-dev-google-client-id"
+dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Google:ClientSecret" "your-dev-google-client-secret"
+dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Microsoft:ClientId" "your-dev-microsoft-client-id"
+dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Microsoft:ClientSecret" "your-dev-microsoft-client-secret"
 ```
 
 ### Production Environment

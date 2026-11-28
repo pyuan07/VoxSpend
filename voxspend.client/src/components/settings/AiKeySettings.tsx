@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { KeyRound, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,8 @@ export function AiKeySettings({ onChange }: AiKeySettingsProps) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   const errorText = useCallback(
     (err: unknown) => (err instanceof Error && err.message ? err.message : t("onboarding.errorFallback")),
@@ -41,11 +43,11 @@ export function AiKeySettings({ onChange }: AiKeySettingsProps) {
       const next = await userAiService.getSettings();
       setSettings(next);
       setLoadError(null);
-      onChange?.(next);
+      onChangeRef.current?.(next);
     } catch (err) {
       setLoadError(errorText(err));
     }
-  }, [onChange, errorText]);
+  }, [errorText]);
 
   useEffect(() => {
     void load();
@@ -79,6 +81,7 @@ export function AiKeySettings({ onChange }: AiKeySettingsProps) {
 
   const makeDefault = async (name: string) => {
     setError(null);
+    setSuccess(null);
     try {
       await userAiService.setDefault(name);
       await load();
@@ -89,6 +92,8 @@ export function AiKeySettings({ onChange }: AiKeySettingsProps) {
 
   const remove = async () => {
     if (!removing) return;
+    setError(null);
+    setSuccess(null);
     try {
       await userAiService.deleteKey(removing);
       await load();

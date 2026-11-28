@@ -22,11 +22,16 @@ az webapp create --name voxspend --resource-group voxspend-rg --plan voxspend-pl
 
 ```bash
 az webapp config appsettings set --name voxspend --resource-group voxspend-rg --settings \
-  "DATABASE_URL=Host=db.***REMOVED***.supabase.co;Database=postgres;Username=postgres;Password=***REMOVED***;SSL Mode=Require;Trust Server Certificate=true" \
-  "JWT_SECRET=***REMOVED***" \
-  "OPENROUTER_API_KEY=***REMOVED***" \
-  "DEEPGRAM_API_KEY=***REMOVED***" \
-  "FRONTEND_URL=https://voxspend.pages.dev" \
+  "DATABASE_URL=Host=<your-db-host>;Port=5432;Database=postgres;Username=postgres;Password=<your-db-password>;SSL Mode=Require;Trust Server Certificate=true" \
+  "JWT_SECRET=<your-256-bit-jwt-secret>" \
+  "OPENROUTER_API_KEY=<your-openrouter-api-key>" \
+  "DEEPGRAM_API_KEY=<your-deepgram-api-key>" \
+  "GOOGLE_CLIENT_ID=<your-google-client-id>" \
+  "GOOGLE_CLIENT_SECRET=<your-google-client-secret>" \
+  "MICROSOFT_CLIENT_ID=<your-microsoft-client-id>" \
+  "MICROSOFT_CLIENT_SECRET=<your-microsoft-client-secret>" \
+  "OAuth__AllowedRedirectHosts__0=<your-frontend-domain>" \
+  "FRONTEND_URL=https://<your-frontend-domain>" \
   "ASPNETCORE_ENVIRONMENT=Production"
 ```
 
@@ -39,7 +44,7 @@ az webapp config appsettings set --name voxspend --resource-group voxspend-rg --
 
 2. **Add GitHub Secret**:
    - Go to GitHub repo → Settings → Secrets and variables → Actions
-   - Add secret named `AZURE_CREDENTIALS`
+   - Add secret named `voxspend_SPN`
    - Paste the JSON output from step 1
 
 3. **Push and Deploy**:

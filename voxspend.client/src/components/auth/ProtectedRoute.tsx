@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ReactNode, useEffect } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
@@ -11,6 +12,7 @@ interface ProtectedRouteProps {
 const ONBOARDING_PATH = "/onboarding";
 
 export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
+  const { t } = useTranslation();
   const { isAuthenticated, isLoading, token } = useAuthStore();
   const { profile, sessionLoaded, ensureProfile } = useUserStore();
   const location = useLocation();
@@ -25,7 +27,7 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
 
   // Show loading state while checking authentication
   if (isLoading) {
-    return <LoadingState message="Checking authentication..." />;
+    return <LoadingState message={t("ui.common.checkingSignIn")} />;
   }
 
   // If not authenticated or no token, redirect to login
@@ -34,7 +36,7 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
   }
 
   if (!sessionLoaded) {
-    return <LoadingState message="Loading your settings..." />;
+    return <LoadingState message={t("ui.common.loadingSettings")} />;
   }
 
   // New users finish (or skip) onboarding first. An older API without the flag sends no value: don't block.
