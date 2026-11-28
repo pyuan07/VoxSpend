@@ -5,7 +5,6 @@ import { useCategoryStore } from "../../stores/categoryStore";
 import { useTransactionModals } from "../../hooks/useTransactionModals";
 import {
   Transaction,
-  CreateTransactionRequest,
   CurrencyCodeType,
   TransactionType,
 } from "../../types";
@@ -29,7 +28,8 @@ import {
 // Import components
 import TransactionDetail from "../../components/transactions/TransactionDetail";
 import CategorySelectModal from "../../components/categories/CategorySelectModal";
-import TransactionModal from "../../components/transactions/TransactionModal";
+import { useQuickAddStore } from "../../stores/quickAddStore";
+import { formatDate } from "@/lib/dateLocale";
 import EditTransactionModal from "../../components/transactions/EditTransactionModal";
 import { TransactionFilters } from "../../components/transactions/TransactionFilters";
 import { PageHeader } from "@/components/ui/page-header";
@@ -162,8 +162,6 @@ const TransactionListPage = () => {
     pagination,
     fetchTransactions,
     setFilter,
-    createTransaction,
-    createTransactionBatch,
     addCategoryFilter,
     removeCategoryFilter,
     clearCategoryFilter,
@@ -187,11 +185,9 @@ const TransactionListPage = () => {
 
   // Local UI state
   const [groupedTransactions, setGroupedTransactions] = useState<DayGroup[]>([]);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const openQuickAdd = useQuickAddStore((state) => state.open);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [isAddSubmitting, setIsAddSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | undefined>();
 
   // Date state for the date picker - used with react-day-picker
   const [dateRange, setDateRange] = useState<DateRange | undefined>(
@@ -231,7 +227,7 @@ const TransactionListPage = () => {
       return t('yesterday').toUpperCase();
     } else {
       // Format using user's locale
-      const formattedDate = date.toLocaleDateString(undefined, {
+      const formattedDate = formatDate(date, {
         weekday: "short",
         month: "short",
         day: "numeric",
@@ -354,37 +350,6 @@ const TransactionListPage = () => {
   }, [totalPages, handleFilterChange]);
 
 
-  // Handle create or update Transaction submission
-  const handleSubmitTransaction = async (data: CreateTransactionRequest | CreateTransactionRequest[]) => {
-    try {
-      setIsAddSubmitting(true);
-      setSubmitError(undefined);
-      
-      // Handle different types of submissions
-      if (Array.isArray(data)) {
-        // Batch creation
-        if (data.length > 0) {
-          await createTransactionBatch(data);
-        }
-      } else {
-        // Single transaction creation
-        await createTransaction(data as CreateTransactionRequest);
-        setIsAddModalOpen(false);
-      }
-    } catch (err) {
-      console.error("Failed to process transaction", err);
-      setSubmitError(t('failedToProcess'));
-      throw err; // lets the modal keep the drafts open
-    } finally {
-      setIsAddSubmitting(false);
-    }
-  };
-
-  // Close add modal and reset states
-  const handleCloseAddModal = useCallback(() => {
-    setIsAddModalOpen(false);
-    setSubmitError(undefined);
-  }, []);
 
 
 
@@ -409,7 +374,7 @@ const TransactionListPage = () => {
 
   return (
     <PageWrapper>
-      <div className="container mx-auto px-4 py-8">
+      <div>
         <PageHeader
           title={t('transactions')}
           actions={
@@ -426,7 +391,7 @@ const TransactionListPage = () => {
               isOpen={isFilterModalOpen}
               onOpenChange={setIsFilterModalOpen}
             />
-            <Button onClick={() => setIsAddModalOpen(true)} className="gap-2">
+            <Button onClick={openQuickAdd} className="gap-2">
               <Plus className="h-4 w-4" />
               {t('addTransaction')}
             </Button>
@@ -486,7 +451,7 @@ const TransactionListPage = () => {
               <p className="text-muted-foreground mb-3">
                 {t('adjustFiltersToFindTransactions', 'Adjust your filters to find transactions')}
               </p>
-              <Button onClick={() => setIsAddModalOpen(true)}>
+              <Button onClick={openQuickAdd}>
                 {t('addTransaction')}
               </Button>
             </CardContent>
@@ -556,14 +521,14 @@ const TransactionListPage = () => {
             </div>
 
             {/* Pagination */}
-            <div className="flex justify-between items-center mt-6">
+            <div className="mt-6 flex flex-col-reverse items-center gap-3 sm:flex-row sm:justify-between">
               <div className="text-sm text-muted-foreground">
                 {t('showing')}{" "}
                 <span className="font-medium">{transactions.length}</span> {t('of')}{" "}
                 <span className="font-medium">{pagination.totalCount}</span>{" "}
                 {t('results')}
               </div>
-              <div className="flex space-x-2">
+              <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -572,7 +537,7 @@ const TransactionListPage = () => {
                 >
                   {t('previous')}
                 </Button>
-                <div className="flex items-center px-3 py-1 text-sm bg-card border border-border rounded-md text-foreground">
+                <div className="flex items-center whitespace-nowrap px-3 py-1 text-sm tabular-nums text-foreground">
                   {pagination.pageNumber} / {totalPages}
                 </div>
                 <Button
@@ -588,15 +553,6 @@ const TransactionListPage = () => {
           </>
         )}
 
-        {/* Add Transaction Modal */}
-        <TransactionModal
-          isOpen={isAddModalOpen}
-          onClose={handleCloseAddModal}
-          onSubmit={handleSubmitTransaction}
-          isSubmitting={isAddSubmitting}
-          submitError={submitError}
-          title={t('addNewTransaction')}
-        />
 
         {/* Edit Transaction Modal */}
         <EditTransactionModal
@@ -605,7 +561,6 @@ const TransactionListPage = () => {
           transaction={selectedTransaction || undefined}
           onSubmit={handleUpdateTransaction}
           isSubmitting={isSubmitting}
-          submitError={submitError}
         />
 
         {/* Transaction Detail Component */}
@@ -617,16 +572,6 @@ const TransactionListPage = () => {
           onDelete={handleDeleteTransaction}
         />
 
-        {/* Floating action button for mobile */}
-        <div className="fixed bottom-6 right-6 md:hidden">
-          <Button
-            onClick={() => setIsAddModalOpen(true)}
-            size="lg"
-            className="h-14 w-14 rounded-full shadow-lg"
-          >
-            <Plus className="h-6 w-6" />
-          </Button>
-        </div>
       </div>
     </PageWrapper>
   );

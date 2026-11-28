@@ -1,87 +1,54 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, Minus } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { formatCurrency } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
 import { CurrencyCodeType, CurrencyCode } from "@/types";
 
 interface TransactionSummaryProps {
   title: string;
   amount: number;
+  /** Percentage change from the previous month. */
   change: number;
-  period: string;
   currency?: CurrencyCodeType;
-  metricType?: 'expense' | 'income' | 'net'; // Add metric type for proper color logic
+  /** For expenses a decrease is good (green); for income and net an increase is. */
+  metricType?: "expense" | "income" | "net";
 }
 
 const TransactionSummary = ({
   title,
   amount,
   change,
-  period,
   currency = CurrencyCode.USD,
-  metricType = 'income', // Default to income behavior (positive = good)
+  metricType = "income",
 }: TransactionSummaryProps) => {
-  // Format percentage to 1 decimal place - handle undefined/null values
-  const formattedChange = Number((change || 0).toFixed(1));
-  
-  // Determine if the change is "good" based on metric type
-  const isGood = metricType === 'expense' 
-    ? change <= 0  // For expenses: decrease = good (green), increase = bad (red)
-    : change >= 0; // For income/net: increase = good (green), decrease = bad (red)
-  
-  const formattedAmount = formatCurrency(amount, currency);
+  const { t } = useTranslation();
+  const rounded = Number((change || 0).toFixed(1));
+  const flat = rounded === 0;
+  const isGood = metricType === "expense" ? rounded < 0 : rounded > 0;
+
+  const Icon = flat ? Minus : rounded > 0 ? ArrowUp : ArrowDown;
+  const tone = flat ? "bg-muted text-muted-foreground" : isGood ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive";
 
   return (
-    <div className="bg-card border border-border overflow-hidden shadow rounded-lg">
-      <div className="p-5">
-        <div className="flex items-center">
-          <div className="flex-shrink-0">
-            <span className="text-xl font-medium text-foreground">{title}</span>
-          </div>
-        </div>
-        <div className="mt-3">
-          <p className="text-3xl font-semibold text-foreground">
-            {formattedAmount}
-          </p>
-          <p className="mt-1 flex items-baseline">
-            <span
-              className={`text-sm font-semibold ${
-                isGood ? "text-success" : "text-destructive"
-              }`}
-            >
-              {change > 0 ? "+" : ""}
-              {formattedChange}%
-            </span>
-            <span className="ml-1 text-sm text-muted-foreground">from {period}</span>
-          </p>
-        </div>
-      </div>
-      <div className={`px-5 py-3 ${
-        isGood 
-          ? "bg-success/10" 
-          : "bg-destructive/10"
-      }`}>
-        <div className="text-sm">
-          <div className="flex items-center">
-            {change > 0 ? (
-              <ArrowUp className={`flex-shrink-0 h-4 w-4 ${
-                isGood ? "text-success" : "text-destructive"
-              }`} />
-            ) : (
-              <ArrowDown className={`flex-shrink-0 h-4 w-4 ${
-                isGood ? "text-success" : "text-destructive"
-              }`} />
-            )}
-            <span
-              className={`ml-1 font-medium ${
-                isGood 
-                  ? "text-success" 
-                  : "text-destructive"
-              }`}
-            >
-              {Math.abs(formattedChange)}% {change > 0 ? "increase" : "decrease"}
-            </span>
-          </div>
-        </div>
-      </div>
+    <div className="rounded-lg border border-border bg-card p-4 shadow-sm sm:p-5">
+      <p className="text-sm font-medium text-muted-foreground">{title}</p>
+      <p
+        className={cn(
+          "mt-1 text-2xl font-semibold tabular-nums sm:text-3xl",
+          metricType === "net" && amount < 0 ? "text-expense" : "text-foreground"
+        )}
+      >
+        {formatCurrency(amount, currency)}
+      </p>
+      <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+        <span className={cn("inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-medium tabular-nums", tone)}>
+          <Icon className="h-3.5 w-3.5" aria-hidden />
+          {flat ? "0%" : `${Math.abs(rounded)}%`}
+        </span>
+        <span className="text-muted-foreground">
+          {flat ? t("dashboardSummary.noChange") : t("dashboardSummary.vsLastMonth")}
+        </span>
+      </p>
     </div>
   );
 };

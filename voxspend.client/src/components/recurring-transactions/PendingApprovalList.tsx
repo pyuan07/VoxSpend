@@ -133,7 +133,7 @@ export const PendingApprovalList = ({ executions, busyId, onApprove, onReject }:
               <Checkbox id="skip-pause" checked={pauseToo} onCheckedChange={(checked) => setPauseToo(checked === true)} />
               <Label htmlFor="skip-pause">{t('recurring.pending.pauseToo')}</Label>
             </div>
-            <DialogFooter className="gap-2 sm:gap-0">
+            <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setSkipping(null)}>
                 {t('recurring.form.cancel')}
               </Button>

@@ -1,106 +1,85 @@
-import { ChevronLeft, ChevronRight, Plus, Minus } from "lucide-react";
-import React, { useState, useEffect } from 'react';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, addMonths, subMonths, isSameDay } from 'date-fns';
-import { useTranslation } from 'react-i18next';
-import MainLayout from '@/components/layout/MainLayout';
-import { transactionService } from '@/services/api';
-import { Transaction, TransactionType } from '@/types';
-import TransactionDetail from '@/components/transactions/TransactionDetail';
-import EditTransactionModal from '@/components/transactions/EditTransactionModal';
-import { useCurrency } from '@/hooks/useCurrency';
+import { ChevronLeft, ChevronRight, Loader2, Mic } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  addMonths,
+  eachDayOfInterval,
+  endOfMonth,
+  endOfWeek,
+  format,
+  isSameDay,
+  isSameMonth,
+  startOfMonth,
+  startOfWeek,
+  subMonths,
+} from "date-fns";
+import { useTranslation } from "react-i18next";
+import MainLayout from "@/components/layout/MainLayout";
+import { transactionService } from "@/services/api";
+import { Transaction, TransactionType } from "@/types";
+import TransactionDetail from "@/components/transactions/TransactionDetail";
+import EditTransactionModal from "@/components/transactions/EditTransactionModal";
 import { CurrencyCode } from "@/types/currency";
-import { useTransactionModals } from '@/hooks/useTransactionModals';
-import { renderIcon } from '@/lib/iconRenderer';
-import { TagList } from '@/components/ui/tag-badge';
+import { useTransactionModals } from "@/hooks/useTransactionModals";
+import { renderIcon } from "@/lib/iconRenderer";
+import { TagList } from "@/components/ui/tag-badge";
 import { PageHeader } from "@/components/ui/page-header";
+import { Button } from "@/components/ui/button";
+import { formatCurrency } from "@/lib/formatters";
+import { useDateFormat } from "@/lib/dateLocale";
+import { useCategoryName } from "@/components/reports/hooks";
+import { useAuthStore } from "@/stores/authStore";
+import { useQuickAddStore } from "@/stores/quickAddStore";
+import { cn } from "@/lib/utils";
 
-interface DayData {
-  date: Date;
+interface DayTotals {
   transactions: Transaction[];
-  totalExpense: number;
-  totalIncome: number;
-  netAmount: number;
+  income: number;
+  expense: number;
 }
 
+const dayKey = (date: Date) => format(date, "yyyy-MM-dd");
+
+/**
+ * A month grid with each day's spending, and the selected day's transactions beside it (desktop)
+ * or below it (phone). Days are grouped in the browser's time zone. Totals count only transactions
+ * in the user's default currency; others are listed but not added up.
+ */
 const CalendarPage: React.FC = () => {
-  const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-  const [dayData, setDayData] = useState<DayData[]>([]);
-  const [loading, setLoading] = useState(true);
   const { t } = useTranslation();
-  
-  // Helper function to translate category names
-  const getCategoryDisplayName = (categoryName: string) => {
-    if (!categoryName) return '';
-    
-    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
-    const key = categoryName.toLowerCase()
-      .replace(/&/g, 'and')
-      .replace(/[^a-z0-9]/g, '');
-    
-    // Try to get translation, with fallback to original name
-    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
-    
-    return translatedName;
-  };
-  
-  const { formatCurrency } = useCurrency();
+  const { locale, formatDate } = useDateFormat();
+  const categoryName = useCategoryName();
+  const currency = (useAuthStore((state) => state.user?.defaultCurrency) || "USD") as CurrencyCode;
+  const openQuickAdd = useQuickAddStore((state) => state.open);
+  const savedAt = useQuickAddStore((state) => state.savedAt);
 
-  const monthStart = startOfMonth(currentDate);
-  const monthEnd = endOfMonth(currentDate);
-  const calendarDays = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  const [month, setMonth] = useState(() => startOfMonth(new Date()));
+  const [selectedDate, setSelectedDate] = useState(() => new Date());
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
-  // Add padding days for proper calendar grid
-  const firstDayOfWeek = getDay(monthStart);
-  const paddingDaysStart = Array(firstDayOfWeek).fill(null);
-  const totalDaysNeeded = 42; // 6 weeks * 7 days
-  const paddingDaysEnd = Array(totalDaysNeeded - calendarDays.length - paddingDaysStart.length).fill(null);
-
-  const loadMonthData = async () => {
+  const loadMonth = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
-      setLoading(true);
-      
       const response = await transactionService.getTransactions({
-        startDate: format(monthStart, 'yyyy-MM-dd'),
-        endDate: format(monthEnd, 'yyyy-MM-dd'),
-        pageSize: 1000 // Get all transactions for the month
+        startDate: dayKey(startOfMonth(month)),
+        endDate: dayKey(endOfMonth(month)),
+        pageSize: 1000,
       });
-
-      const transactions = response.items;
-        
-      // Group transactions by date
-      const dataByDate: DayData[] = calendarDays.map(date => {
-        const dateStr = format(date, 'yyyy-MM-dd');
-        const dayTransactions = transactions.filter((t: Transaction) => 
-          format(new Date(t.transactionDate), 'yyyy-MM-dd') === dateStr
-        );
-
-        const totalExpense = dayTransactions
-          .filter((t: Transaction) => t.type === TransactionType.Expense)
-          .reduce((sum: number, t: Transaction) => sum + t.amount, 0);
-        
-        const totalIncome = dayTransactions
-          .filter((t: Transaction) => t.type === TransactionType.Income)
-          .reduce((sum: number, t: Transaction) => sum + t.amount, 0);
-
-        return {
-          date,
-          transactions: dayTransactions,
-          totalExpense,
-          totalIncome,
-          netAmount: totalIncome - totalExpense
-        };
-      });
-
-      setDayData(dataByDate);
+      setTransactions(response.items);
     } catch (error) {
-      console.error('Failed to load month data:', error);
+      console.error("Failed to load month data:", error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
-  };
+  }, [month]);
 
-  // Use transaction modals hook
+  useEffect(() => {
+    void loadMonth();
+  }, [loadMonth, savedAt]);
+
   const {
     selectedTransaction,
     isViewModalOpen,
@@ -111,259 +90,276 @@ const CalendarPage: React.FC = () => {
     handleEditTransaction,
     handleDeleteTransaction,
     handleUpdateTransaction,
-  } = useTransactionModals({
-    onTransactionChange: loadMonthData
-  });
+  } = useTransactionModals({ onTransactionChange: loadMonth });
 
-  useEffect(() => {
-    loadMonthData();
-  }, [currentDate]);
+  const byDay = useMemo(() => {
+    const map = new Map<string, DayTotals>();
+    for (const tx of transactions) {
+      const key = dayKey(new Date(tx.transactionDate));
+      const day = map.get(key) ?? { transactions: [], income: 0, expense: 0 };
+      day.transactions.push(tx);
+      if (tx.currency === currency) {
+        if (tx.type === TransactionType.Income) day.income += tx.amount;
+        else if (tx.type === TransactionType.Expense) day.expense += tx.amount;
+      }
+      map.set(key, day);
+    }
+    return map;
+  }, [transactions, currency]);
 
-  const navigateMonth = (direction: 'prev' | 'next') => {
-    setCurrentDate(current => 
-      direction === 'prev' ? subMonths(current, 1) : addMonths(current, 1)
-    );
-    setSelectedDate(null); // Clear selection when changing months
+  const monthTotals = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    byDay.forEach((day) => {
+      income += day.income;
+      expense += day.expense;
+    });
+    return { income, expense, net: income - expense };
+  }, [byDay]);
+
+  const hasOtherCurrencies = transactions.some((tx) => tx.currency !== currency);
+
+  // Whole weeks, starting on the locale's first weekday (Sunday in English, Monday in Chinese).
+  const weekStartsOn = locale.options?.weekStartsOn ?? 0;
+  const gridDays = useMemo(
+    () =>
+      eachDayOfInterval({
+        start: startOfWeek(startOfMonth(month), { weekStartsOn }),
+        end: endOfWeek(endOfMonth(month), { weekStartsOn }),
+      }),
+    [month, weekStartsOn]
+  );
+  const weekdays = gridDays.slice(0, 7).map((day) => formatDate(day, { weekday: "short" }));
+
+  const compact = useMemo(
+    // en-US on purpose: "6.3K" fits a phone's day cell; Chinese compact notation only shortens from 万.
+    () => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }),
+    []
+  );
+
+  const changeMonth = (next: Date) => {
+    const start = startOfMonth(next);
+    setMonth(start);
+    // Keep today selected when returning to the current month; otherwise the 1st.
+    setSelectedDate(isSameMonth(new Date(), start) ? new Date() : start);
   };
 
-  const getDayData = (date: Date): DayData | null => {
-    return dayData.find(d => isSameDay(d.date, date)) || null;
-  };
-
-  const selectedDateData = selectedDate ? getDayData(selectedDate) : null;
+  const selected = byDay.get(dayKey(selectedDate));
+  const selectedTransactions = selected?.transactions ?? [];
 
   return (
     <MainLayout>
-      <div className="p-6 md:p-6 sm:p-4">
-        <PageHeader title={t('calendar')} />
+      <PageHeader title={t("calendar")} />
 
-        <div className="bg-card border border-border rounded-lg shadow-sm">
-          {/* Calendar Header */}
-          <div className="p-4 md:p-4 sm:p-3 border-b border-border">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl md:text-xl sm:text-lg font-semibold text-foreground">
-                {format(currentDate, 'MMMM yyyy')}
-              </h2>
-              <div className="flex space-x-2">
-                <button
-                  onClick={() => navigateMonth('prev')}
-                  className="p-2 hover:bg-muted rounded-md transition-colors text-muted-foreground hover:text-foreground"
-                >
-                  <ChevronLeft className="h-5 w-5" />
-                </button>
-                <button
-                  onClick={() => setCurrentDate(new Date())}
-                  className="px-3 py-1 text-sm bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
-                >
-                  {t('today')}
-                </button>
-                <button
-                  onClick={() => navigateMonth('next')}
-                  className="p-2 hover:bg-muted rounded-md transition-colors text-muted-foreground hover:text-foreground"
-                >
-                  <ChevronRight className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-6">
+        {/* Month */}
+        <section className="rounded-lg border border-border bg-card shadow-sm" aria-label={t("calendar")}>
+          <div className="flex items-center gap-2 border-b border-border p-3 sm:p-4">
+            <h2 className="min-w-0 flex-1 truncate text-lg font-semibold text-foreground sm:text-xl">
+              {formatDate(month, { year: "numeric", month: "long" })}
+            </h2>
+            {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0"
+              onClick={() => changeMonth(subMonths(month, 1))}
+              aria-label={t("calendarPage.previousMonth")}
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => changeMonth(new Date())}>
+              {t("today")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0"
+              onClick={() => changeMonth(addMonths(month, 1))}
+              aria-label={t("calendarPage.nextMonth")}
+            >
+              <ChevronRight className="h-5 w-5" />
+            </Button>
           </div>
 
-          {/* Calendar Grid */}
-          <div className="p-4 md:p-4 sm:p-3">
-            {/* Week headers */}
-            <div className="grid grid-cols-7 gap-1 md:gap-1 sm:gap-0 mb-2">
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-                <div key={day} className="p-2 md:p-2 sm:p-1 text-center text-sm md:text-sm sm:text-xs font-medium text-muted-foreground">
+          {/* Month totals */}
+          <dl className="grid grid-cols-3 divide-x divide-border border-b border-border text-center">
+            {[
+              { label: t("reports.income"), value: monthTotals.income, tone: "text-income" },
+              { label: t("reports.expenses"), value: monthTotals.expense, tone: "text-expense" },
+              { label: t("reports.net"), value: monthTotals.net, tone: monthTotals.net < 0 ? "text-expense" : "text-foreground" },
+            ].map((item) => (
+              <div key={item.label} className="px-2 py-2.5">
+                <dt className="text-xs text-muted-foreground">{item.label}</dt>
+                <dd className={cn("truncate text-sm font-semibold tabular-nums sm:text-base", item.tone)}>
+                  {formatCurrency(item.value, currency)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="p-2 sm:p-4">
+            <div className="grid grid-cols-7 pb-1" aria-hidden>
+              {weekdays.map((day) => (
+                <div key={day} className="py-1 text-center text-xs font-medium text-muted-foreground">
                   {day}
                 </div>
               ))}
             </div>
 
-            {/* Calendar days */}
-            <div className="grid grid-cols-7 gap-1 md:gap-1 sm:gap-0">
-              {/* Padding days start */}
-              {paddingDaysStart.map((_, index) => (
-                <div key={`padding-start-${index}`} className="h-24 md:h-24 sm:h-10 p-1 md:p-1 sm:p-0"></div>
-              ))}
-
-              {/* Actual calendar days */}
-              {calendarDays.map(date => {
-                const data = getDayData(date);
-                const isSelected = selectedDate && isSameDay(date, selectedDate);
+            <div className="grid grid-cols-7 gap-1">
+              {gridDays.map((date) => {
+                const key = dayKey(date);
+                const day = byDay.get(key);
+                const inMonth = isSameMonth(date, month);
+                const isSelected = isSameDay(date, selectedDate);
                 const isToday = isSameDay(date, new Date());
-                const hasTransactions = data && data.transactions.length > 0;
+                const count = day?.transactions.length ?? 0;
 
                 return (
-                  <div
-                    key={format(date, 'yyyy-MM-dd')}
-                    onClick={() => setSelectedDate(isSelected ? null : date)}
-                    className={`h-24 md:h-24 sm:h-10 p-1 md:p-1 sm:p-0 border md:border sm:border-0 rounded-md md:rounded-md sm:rounded-none cursor-pointer transition-all ${
-                      isSelected 
-                        ? 'border-primary bg-primary/10 md:border-primary md:bg-primary/10 sm:bg-primary/20' 
-                        : isToday
-                        ? 'border-primary/60 bg-primary/5 md:border-primary/60 md:bg-primary/5 sm:bg-primary/10'
-                        : 'border-border hover:border-border/80 hover:bg-muted/50 md:border-border md:hover:border-border/80 md:hover:bg-muted/50 sm:hover:bg-muted/30'
-                    }`}
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={isSelected}
+                    aria-label={`${formatDate(date, { dateStyle: "full" })}${count ? `, ${t("calendarPage.transactionCount", { count })}` : ""}`}
+                    disabled={!inMonth}
+                    onClick={() => setSelectedDate(date)}
+                    className={cn(
+                      // min-h-0: the touch-device 44px button minimum is applied through the row height instead
+                      "flex h-14 min-h-0 flex-col items-center rounded-lg border p-1 text-left transition-colors sm:h-20 sm:items-stretch md:h-24",
+                      inMonth ? "border-transparent hover:bg-muted/60 sm:border-border/70" : "invisible",
+                      isSelected && "border-primary bg-primary/10 hover:bg-primary/10"
+                    )}
                   >
-                    <div className="h-full flex flex-col">
-                      {/* Desktop view */}
-                      <div className="hidden md:flex md:flex-col md:h-full">
-                        <div className="text-sm font-medium text-foreground mb-1">
-                          {format(date, 'd')}
-                        </div>
-                        {hasTransactions && data && (
-                          <div className="flex-1 space-y-1">
-                            {data.totalIncome > 0 && (
-                              <div className="flex items-center text-xs text-success">
-                                <Plus className="h-3 w-3 mr-1" />
-                                {formatCurrency(data.totalIncome)}
-                              </div>
-                            )}
-                            {data.totalExpense > 0 && (
-                              <div className="flex items-center text-xs text-destructive">
-                                <Minus className="h-3 w-3 mr-1" />
-                                {formatCurrency(data.totalExpense)}
-                              </div>
-                            )}
-                            <div className="text-xs text-muted-foreground">
-                              {data.transactions.length} {data.transactions.length === 1 ? t('transaction') : t('transactions')}
-                            </div>
-                          </div>
+                    <span
+                      className={cn(
+                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm tabular-nums",
+                        isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground"
+                      )}
+                    >
+                      {format(date, "d")}
+                    </span>
+                    {/* Phone: one compact figure, the day's net spending */}
+                    {day && (day.expense > 0 || day.income > 0) && (
+                      <span
+                        className={cn(
+                          "mt-auto max-w-full truncate text-[10px] font-medium leading-tight tabular-nums sm:hidden",
+                          day.income > day.expense ? "text-income" : "text-expense"
                         )}
-                      </div>
-
-                      {/* Mobile view - compact design */}
-                      <div className="md:hidden flex flex-col items-center justify-center h-full relative">
-                        <div className="text-sm font-medium text-foreground">
-                          {format(date, 'd')}
-                        </div>
-                        {hasTransactions && data && (
-                          <div className="absolute bottom-1 flex space-x-0.5">
-                            {data.totalIncome > 0 && (
-                              <div className="w-1.5 h-1.5 bg-success rounded-full"></div>
-                            )}
-                            {data.totalExpense > 0 && (
-                              <div className="w-1.5 h-1.5 bg-destructive rounded-full"></div>
-                            )}
-                          </div>
+                      >
+                        {day.income > day.expense ? "+" : "−"}
+                        {compact.format(Math.abs(day.income - day.expense))}
+                      </span>
+                    )}
+                    {/* Wider screens: income and expense separately */}
+                    {day && (
+                      <span className="mt-auto hidden space-y-0.5 text-xs leading-tight tabular-nums sm:block">
+                        {day.income > 0 && (
+                          <span className="block truncate text-income">+{formatCurrency(day.income, currency)}</span>
                         )}
-                      </div>
-                    </div>
-                  </div>
+                        {day.expense > 0 && (
+                          <span className="block truncate text-expense">−{formatCurrency(day.expense, currency)}</span>
+                        )}
+                      </span>
+                    )}
+                  </button>
                 );
               })}
-
-              {/* Padding days end */}
-              {paddingDaysEnd.map((_, index) => (
-                <div key={`padding-end-${index}`} className="h-24 md:h-24 sm:h-10 p-1 md:p-1 sm:p-0"></div>
-              ))}
             </div>
-          </div>
-        </div>
 
-        {/* Selected Date Details */}
-        {selectedDate && selectedDateData && (
-          <div className="mt-6 bg-card border border-border rounded-lg shadow-sm">
-            <div className="p-4 border-b border-border">
-              <h3 className="text-lg font-semibold text-foreground">
-                {format(selectedDate, 'EEEE, MMMM d, yyyy')}
+            {loadError && (
+              <div className="mt-3 flex items-center justify-between gap-3 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                <span>{t("calendarPage.loadFailed")}</span>
+                <Button size="sm" variant="outline" onClick={() => void loadMonth()}>
+                  {t("ui.common.tryAgain")}
+                </Button>
+              </div>
+            )}
+            {hasOtherCurrencies && (
+              <p className="mt-3 px-1 text-xs text-muted-foreground">{t("calendarPage.currencyNote", { currency })}</p>
+            )}
+          </div>
+        </section>
+
+        {/* Selected day */}
+        <section className="rounded-lg border border-border bg-card shadow-sm lg:sticky lg:top-20" aria-live="polite">
+          <div className="flex items-start justify-between gap-3 border-b border-border p-4">
+            <div className="min-w-0">
+              <h3 className="font-semibold text-foreground">
+                {formatDate(selectedDate, { weekday: "long", month: "long", day: "numeric" })}
               </h3>
-              <div className="mt-2 flex space-x-6">
-                <div className="flex items-center text-success">
-                  <Plus className="h-4 w-4 mr-1" />
-                  <span className="text-sm font-medium">
-                    {t('income')}: {formatCurrency(selectedDateData.totalIncome)}
-                  </span>
-                </div>
-                <div className="flex items-center text-destructive">
-                  <Minus className="h-4 w-4 mr-1" />
-                  <span className="text-sm font-medium">
-                    {t('expense')}: {formatCurrency(selectedDateData.totalExpense)}
-                  </span>
-                </div>
-                <div className={`text-sm font-medium ${
-                  selectedDateData.netAmount >= 0 ? 'text-success' : 'text-destructive'
-                }`}>
-                  {t('net')}: {selectedDateData.netAmount >= 0 ? '+' : ''}{formatCurrency(selectedDateData.netAmount)}
-                </div>
-              </div>
+              {selected && (selected.income > 0 || selected.expense > 0) && (
+                <p className="mt-0.5 text-sm tabular-nums text-muted-foreground">
+                  {selected.income > 0 && <span className="mr-3 text-income">+{formatCurrency(selected.income, currency)}</span>}
+                  {selected.expense > 0 && <span className="text-expense">−{formatCurrency(selected.expense, currency)}</span>}
+                </p>
+              )}
             </div>
+          </div>
 
-            <div className="p-4">
-              <h4 className="text-sm font-medium text-foreground mb-3">
-                {t('transactions')} ({selectedDateData.transactions.length})
-              </h4>
-              <div className="space-y-2 max-h-60 overflow-y-auto">
-                {selectedDateData.transactions.map(transaction => (
-                  <div
-                    key={transaction.id}
-                    onClick={() => handleTransactionClick(transaction)}
-                    className="flex items-center justify-between p-3 bg-muted/50 rounded-lg hover:bg-muted cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center space-x-3">
-                      <div 
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-white"
-                        style={{ backgroundColor: transaction.categoryColor || '#e5e7eb' }}
+          {selectedTransactions.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
+              <p className="text-sm text-muted-foreground">{t("calendarPage.noTransactions")}</p>
+              <Button size="sm" variant="outline" className="gap-2" onClick={openQuickAdd}>
+                <Mic className="h-4 w-4" aria-hidden />
+                {t("nav.record")}
+              </Button>
+            </div>
+          ) : (
+            <ul className="divide-y divide-border">
+              {selectedTransactions.map((tx) => {
+                const isIncome = tx.type === TransactionType.Income;
+                return (
+                  <li key={tx.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleTransactionClick(tx)}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50"
+                    >
+                      <span
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white"
+                        style={{ backgroundColor: tx.categoryColor || "#9ca3af" }}
                       >
-                        {renderIcon(transaction.categoryIcon, transaction.type, "w-4 h-4 text-white")}
-                      </div>
-                      <div>
-                        <div className="text-sm font-medium text-foreground">
-                          {transaction.description}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                          {getCategoryDisplayName(transaction.categoryName)} • {format(new Date(transaction.transactionDate), 'h:mm a')}
-                        </div>
-                        {transaction.tags && transaction.tags.length > 0 && (
-                          <div className="mt-1">
-                            <TagList 
-                              tags={transaction.tags} 
-                              maxVisible={2} 
-                              size="sm" 
-                              showIcon={false}
-                            />
-                          </div>
+                        {renderIcon(tx.categoryIcon, tx.type, "h-4 w-4 text-white")}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-foreground">{tx.description}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {categoryName(tx.categoryName)} · {formatDate(tx.transactionDate, { timeStyle: "short" })}
+                        </span>
+                        {tx.tags && tx.tags.length > 0 && (
+                          <span className="mt-1 block">
+                            <TagList tags={tx.tags} maxVisible={2} size="sm" showIcon={false} />
+                          </span>
                         )}
-                      </div>
-                    </div>
-                    <div className={`text-sm font-medium ${
-                      transaction.type === TransactionType.Income ? 'text-success' : 'text-destructive'
-                    }`}>
-                      {transaction.type === TransactionType.Income ? '+' : '-'}{formatCurrency(transaction.amount, transaction.currency as CurrencyCode)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {loading && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-card border border-border p-6 rounded-lg">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-foreground">{t('loading')} calendar data...</p>
-            </div>
-          </div>
-        )}
-
-        {/* Transaction Detail Modal */}
-        <TransactionDetail
-          transaction={selectedTransaction || undefined}
-          isOpen={isViewModalOpen}
-          onClose={handleCloseModals}
-          onEdit={handleEditTransaction}
-          onDelete={handleDeleteTransaction}
-        />
-
-        {/* Edit Transaction Modal */}
-        <EditTransactionModal
-          isOpen={isEditModalOpen}
-          onClose={handleCloseModals}
-          transaction={selectedTransaction || undefined}
-          onSubmit={handleUpdateTransaction}
-          isSubmitting={isSubmitting}
-        />
+                      </span>
+                      <span className={cn("shrink-0 text-sm font-semibold tabular-nums", isIncome ? "text-income" : "text-expense")}>
+                        {isIncome ? "+" : "−"}
+                        {formatCurrency(tx.amount, tx.currency as CurrencyCode)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
       </div>
+
+      <TransactionDetail
+        transaction={selectedTransaction || undefined}
+        isOpen={isViewModalOpen}
+        onClose={handleCloseModals}
+        onEdit={handleEditTransaction}
+        onDelete={handleDeleteTransaction}
+      />
+      <EditTransactionModal
+        isOpen={isEditModalOpen}
+        onClose={handleCloseModals}
+        transaction={selectedTransaction || undefined}
+        onSubmit={handleUpdateTransaction}
+        isSubmitting={isSubmitting}
+      />
     </MainLayout>
   );
 };

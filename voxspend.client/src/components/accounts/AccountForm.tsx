@@ -6,7 +6,7 @@ import * as z from 'zod';
 import { Account, AccountType, CreateAccountRequest, CurrencyCode, UpdateAccountRequest } from '../../types';
 import { 
   Dialog, 
-  DialogContent, 
+  DialogContent, DialogFooter, 
   DialogHeader, 
   DialogTitle,
   Button,
@@ -23,6 +23,7 @@ import {
 } from '../ui';
 import accountService from '../../services/api/accountService';
 import { getErrorMessage } from '@/lib/errors';
+import { useAuthStore } from '@/stores/authStore';
 
 const accountFormSchema = z.object({
   name: z.string().min(1, 'Account name is required').max(100, 'Name too long'),
@@ -54,13 +55,15 @@ export const AccountForm: React.FC<AccountFormProps> = ({
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const isEditing = !!account;
+  // New accounts start in the user's own currency, not USD.
+  const userCurrency = useAuthStore((state) => state.user?.defaultCurrency);
 
   const defaultValues: Partial<AccountFormData> = {
     name: account?.name || '',
     description: account?.description || '',
     type: account?.type || AccountType.Checking,
     balance: account?.balance || 0,
-    currency: account?.currency || 'USD',
+    currency: account?.currency || userCurrency || 'USD',
     icon: account?.icon || 'wallet',
     color: account?.color || '#6366f1',
     isDefault: account?.isDefault || false,
@@ -141,7 +144,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle>
             {isEditing ? t('editAccount', 'Edit Account') : t('createNewAccount', 'Create New Account')}
@@ -154,7 +157,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               <Label htmlFor="name">{t('accountName', 'Account Name')} *</Label>
               <Input
                 id="name"
-                placeholder="My Checking Account"
+                placeholder={t("ui.account.namePlaceholder")}
                 {...register('name')}
               />
               {errors.name && (
@@ -260,23 +263,21 @@ export const AccountForm: React.FC<AccountFormProps> = ({
             <Label htmlFor="isDefault">{t('setAsDefault', 'Set as default account')}</Label>
           </div>
 
-          <div className="flex gap-3 pt-4 border-t">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
               onClick={handleClose}
-              className="flex-1"
             >
               {t('cancel', 'Cancel')}
             </Button>
             <Button
               type="submit"
               disabled={isLoading}
-              className="flex-1"
             >
               {isLoading ? t('saving', 'Saving...') : (isEditing ? t('updateAccount', 'Update Account') : t('createAccount', 'Create Account'))}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

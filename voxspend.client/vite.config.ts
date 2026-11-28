@@ -2,6 +2,7 @@ import { fileURLToPath, URL } from "node:url";
 
 import { defineConfig } from "vite";
 import plugin from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
 import fs from "fs";
 import path from "path";
 import child_process from "child_process";
@@ -48,8 +49,50 @@ if (!isProduction) {
 const BASE_API_URL = "http://localhost:5298";
 
 // https://vitejs.dev/config/
-export default defineConfig({
-  plugins: [plugin()],
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    plugin(),
+    // Installable web app with an offline-capable app shell. Off for the Capacitor build
+    // (`--mode mobile`), which already ships the files inside the native app.
+    VitePWA({
+      disable: mode === "mobile",
+      // The app asks before reloading into a new version (UpdatePrompt), so unsaved
+      // transaction drafts aren't lost to an automatic reload.
+      registerType: "prompt",
+      injectRegister: false,
+      // The icons are already precached by globPatterns below.
+      includeManifestIcons: false,
+      manifest: {
+        id: "/",
+        name: "VoxSpend - Voice Expense Tracker",
+        short_name: "VoxSpend",
+        description: "Track your spending by voice",
+        start_url: "/dashboard",
+        scope: "/",
+        display: "standalone",
+        orientation: "portrait",
+        theme_color: "#4f46e5",
+        background_color: "#f9fafb",
+        categories: ["finance", "productivity"],
+        lang: "en",
+        icons: [
+          { src: "/icons/pwa-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/icons/pwa-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+      },
+      workbox: {
+        // Precache only the app's own static files. API responses (personal financial data)
+        // are never cached: the API is on another origin and no runtime caching is configured.
+        globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        // Unused 1 MB brand image; not worth downloading on every install.
+        globIgnores: ["images/Logo1.png"],
+        navigateFallback: "/index.html",
+        navigateFallbackDenylist: [/^\/api\//, /^\/swagger/, /^\/healthcheck/],
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -100,4 +143,4 @@ export default defineConfig({
       }
     } : {}),
   },
-});
+}));

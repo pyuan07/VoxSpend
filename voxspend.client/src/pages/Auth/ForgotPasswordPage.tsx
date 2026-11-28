@@ -2,8 +2,10 @@ import { LogoMark } from "@/components/brand/Logo";
 import { useAuthStore } from "@/stores/authStore";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 const ForgotPasswordPage = () => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -17,7 +19,7 @@ const ForgotPasswordPage = () => {
       await forgotPassword({ email });
       setSubmitted(true);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to send reset email";
+      const errorMessage = err instanceof Error ? err.message : t("ui.forgot.failed");
       setError(errorMessage);
     }
   };
@@ -30,7 +32,7 @@ const ForgotPasswordPage = () => {
           <div className="flex items-center justify-center mb-6">
             <LogoMark className="h-9 w-9 mr-3" />
             <h2 className="text-2xl font-semibold text-foreground">
-              Reset your password
+              {t("ui.forgot.title")}
             </h2>
           </div>
 
@@ -50,25 +52,22 @@ const ForgotPasswordPage = () => {
                 />
               </svg>
               <h3 className="text-lg font-medium text-foreground mb-2">
-                Check your email
+                {t("ui.forgot.checkEmail")}
               </h3>
               <p className="text-muted-foreground mb-4">
-                We've sent password reset instructions to{" "}
-                <strong>{email}</strong>. Please check your inbox and follow the
-                link to reset your password.
+                {t("ui.forgot.sentTo", { email })}
               </p>
               <Link
                 to="/login"
                 className="inline-block bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors"
               >
-                Return to login
+                {t("ui.forgot.backToLogin")}
               </Link>
             </div>
           ) : (
             <>
               <p className="text-muted-foreground mb-6">
-                Enter your email address below and we'll send you a link to
-                reset your password.
+                {t("ui.forgot.intro")}
               </p>
 
               {error && (
@@ -92,7 +91,7 @@ const ForgotPasswordPage = () => {
                     autoComplete="email"
                     required
                     className="block w-full border border-input rounded-md px-3 py-2.5 placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary"
-                    placeholder="Email address"
+                    placeholder={t("ui.forgot.emailPlaceholder")}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
@@ -104,15 +103,15 @@ const ForgotPasswordPage = () => {
                     disabled={isLoading}
                     className="w-full bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors"
                   >
-                    {isLoading ? "Sending..." : "Send reset link"}
+                    {isLoading ? t("ui.forgot.sending") : t("ui.forgot.send")}
                   </button>
                 </div>
               </form>
 
               <div className="mt-6 text-center text-sm text-muted-foreground">
-                <span>Remember your password? </span>
+                <span>{t("ui.forgot.remember")} </span>
                 <Link to="/login" className="text-primary hover:text-primary">
-                  Sign in
+                  {t("ui.forgot.signIn")}
                 </Link>
               </div>
             </>
@@ -131,12 +130,11 @@ const ForgotPasswordPage = () => {
         <div className="relative z-10 h-full flex flex-col justify-center p-12">
           <div className="max-w-md mx-auto">
             <h1 className="text-4xl font-bold text-white mb-6">
-              Password Recovery
+              {t("ui.forgot.heroTitle")}
             </h1>
 
             <p className="text-white text-lg mb-6">
-              Forgot your password? No problem. We're here to help you recover
-              access to your VoxSpend account quickly and securely.
+              {t("ui.forgot.heroText")}
             </p>
 
             <ul className="text-white space-y-4">
@@ -154,7 +152,7 @@ const ForgotPasswordPage = () => {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                <span>Quick and secure password reset</span>
+                <span>{t("ui.forgot.heroPoint1")}</span>
               </li>
               <li className="flex items-start">
                 <svg
@@ -170,7 +168,7 @@ const ForgotPasswordPage = () => {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                <span>Email verification for your protection</span>
+                <span>{t("ui.forgot.heroPoint2")}</span>
               </li>
               <li className="flex items-start">
                 <svg
@@ -186,23 +184,7 @@ const ForgotPasswordPage = () => {
                     d="M5 13l4 4L19 7"
                   />
                 </svg>
-                <span>Easy-to-follow instructions</span>
-              </li>
-              <li className="flex items-start">
-                <svg
-                  className="h-6 w-6 text-white opacity-75 mr-2"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                <span>24/7 support if you need assistance</span>
+                <span>{t("ui.forgot.heroPoint3")}</span>
               </li>
             </ul>
           </div>
