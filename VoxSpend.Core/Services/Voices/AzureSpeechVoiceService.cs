@@ -20,15 +20,7 @@ namespace VoxSpend.Core.Services.Voices
         private readonly string _region;
         private readonly string _defaultLanguage;
         private readonly int _timeout;
-
-        private readonly Dictionary<string, string> _languageMap = new(StringComparer.OrdinalIgnoreCase)
-        {
-            { "en", "en-US" },
-            { "cn", "zh-CN" },
-            { "fr", "fr-FR" },
-            { "de", "de-DE" },
-            { "es", "es-ES" }
-        };
+        private readonly bool _isConfigured;
 
         public AzureSpeechVoiceService(
             IConfiguration configuration,
@@ -43,7 +35,14 @@ namespace VoxSpend.Core.Services.Voices
             _region = configuration["AzureSpeechSettings:Region"]
                 ?? throw new InvalidOperationException("AzureSpeechSettings:Region is not configured.");
 
-            _defaultLanguage = configuration["VoiceSettings:DefaultLanguage"] ?? "en";
+            _defaultLanguage = configuration["VoiceSettings:DefaultLanguage"] ?? SpeechLanguages.English;
+
+            // A PLACEHOLDER_… or unresolved ${…} key would only fail with 401 on every request
+            _isConfigured = !string.IsNullOrWhiteSpace(_subscriptionKey)
+                && !_subscriptionKey.StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase)
+                && !_subscriptionKey.Contains("${");
+            if (!_isConfigured)
+                _logger.Error("AzureSpeechSettings:SubscriptionKey is not set (env: AzureSpeechSettings__SubscriptionKey or AZURE_SPEECH_KEY); Azure Speech requests will fail.");
 
             if (!int.TryParse(configuration["AzureSpeechSettings:Timeout"], out _timeout))
                 _timeout = 120;
@@ -63,18 +62,12 @@ namespace VoxSpend.Core.Services.Voices
 
                 _logger.Info($"Processing audio stream with Azure Speech: {audioStream.Length} bytes");
 
-                // Azure short-audio REST API does not support language auto-detection;
-                // fall back to configured default when "auto" is requested.
-                bool autoDetect = string.IsNullOrEmpty(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase);
-                string requestedLanguage = autoDetect ? _defaultLanguage : language;
-                if (autoDetect)
-                    _logger.Info("Azure Speech does not support REST-based auto-detection; using configured default language");
+                if (!_isConfigured)
+                    return SpeechTranscriptionResult.Failed("Azure Speech is not configured on the server.");
 
-                if (!_languageMap.TryGetValue(requestedLanguage, out string locale))
-                {
-                    _logger.Warn($"Language '{requestedLanguage}' not in map, falling back to en-US");
-                    locale = "en-US";
-                }
+                // The short-audio REST API cannot detect the language, so "auto" (null) and unsupported
+                // codes use VoiceSettings:DefaultLanguage.
+                string locale = SpeechLanguages.ToLocale(SpeechLanguages.Resolve(language, _defaultLanguage));
 
                 // Azure short-audio REST API requires 16kHz mono PCM WAV
                 // Random name in the temp folder; CreateNew below fails instead of reusing an existing file
@@ -101,12 +94,22 @@ namespace VoxSpend.Core.Services.Voices
                 }
                 catch (Exception ffmpegEx)
                 {
-                    _logger.Error(ffmpegEx, "FFMpeg transcoding failed, attempting to use original file");
+                    _logger.Error(ffmpegEx, "FFMpeg transcoding failed (is ffmpeg installed, or FFMpeg:BinaryFolder set?)");
                     if (File.Exists(tempOutputFile)) File.Delete(tempOutputFile);
-                    File.Copy(tempInputFile, tempOutputFile);
                 }
 
-                byte[] wavBytes = await File.ReadAllBytesAsync(tempOutputFile);
+                string audioContentType = "audio/wav; codecs=audio/pcm; samplerate=16000";
+                string audioFile = tempOutputFile;
+                if (!File.Exists(tempOutputFile) || new FileInfo(tempOutputFile).Length == 0)
+                {
+                    // Without FFmpeg, only the formats the REST API accepts as-is can be sent
+                    audioContentType = DetectDirectContentType(tempInputFile);
+                    if (audioContentType == null)
+                        return SpeechTranscriptionResult.Failed("Could not convert the recording for Azure Speech (audio converter unavailable).");
+                    audioFile = tempInputFile;
+                }
+
+                byte[] audioBytes = await File.ReadAllBytesAsync(audioFile);
 
                 string endpoint = $"https://{_region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1" +
                                   $"?language={locale}&format=simple";
@@ -115,19 +118,17 @@ namespace VoxSpend.Core.Services.Voices
                 httpClient.Timeout = TimeSpan.FromSeconds(_timeout);
                 httpClient.DefaultRequestHeaders.Add("Ocp-Apim-Subscription-Key", _subscriptionKey);
 
-                var content = new ByteArrayContent(wavBytes);
-                content.Headers.ContentType = new MediaTypeHeaderValue("audio/wav");
-                content.Headers.Add("codecs", "audio/pcm");
+                var content = new ByteArrayContent(audioBytes);
+                content.Headers.TryAddWithoutValidation("Content-Type", audioContentType);
 
-                _logger.Info($"Sending {wavBytes.Length} bytes to Azure Speech ({locale})");
+                _logger.Info($"Sending {audioBytes.Length} bytes to Azure Speech ({locale})");
 
                 var response = await httpClient.PostAsync(endpoint, content);
 
                 if (response.IsSuccessStatusCode)
                 {
                     string json = await response.Content.ReadAsStringAsync();
-                    _logger.Debug($"Azure Speech response: {json}");
-
+    
                     using var doc = JsonDocument.Parse(json);
                     if (doc.RootElement.TryGetProperty("RecognitionStatus", out var status) &&
                         status.GetString() == "Success" &&
@@ -171,6 +172,27 @@ namespace VoxSpend.Core.Services.Voices
                     _logger.Warn(cleanupEx, "Failed to clean up temporary audio files");
                 }
             }
+        }
+
+        /// <summary>
+        /// The Content-Type for a file the short-audio REST API accepts without transcoding
+        /// (WAV, or Ogg/Opus as Firefox records it), or null for anything else (WebM, MP4, ...).
+        /// </summary>
+        internal static string DetectDirectContentType(string path)
+        {
+            var header = new byte[12];
+            int read;
+            using (var fs = File.OpenRead(path))
+                read = fs.Read(header, 0, header.Length);
+
+            if (read >= 4 && header[0] == 'O' && header[1] == 'g' && header[2] == 'g' && header[3] == 'S')
+                return "audio/ogg; codecs=opus";
+
+            if (read >= 12 && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F'
+                && header[8] == 'W' && header[9] == 'A' && header[10] == 'V' && header[11] == 'E')
+                return "audio/wav; codecs=audio/pcm";
+
+            return null;
         }
     }
 }

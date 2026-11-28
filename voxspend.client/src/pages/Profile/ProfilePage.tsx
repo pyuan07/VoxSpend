@@ -7,10 +7,14 @@ import { CurrencyCode, getCurrencySymbol, getCommonCurrencies } from "../../type
 import userService, { UpdateUserPreferencesRequest, Language } from "@/services/api/userService";
 import { TransactionExport } from "../../components/transactions/TransactionExport";
 import { PageHeader } from "@/components/ui/page-header";
+import { AiKeySettings } from "@/components/settings/AiKeySettings";
+import { VOICE_LANGUAGES } from "@/lib/voiceLanguages";
 
 interface PreferencesFormData {
   defaultCurrency: string;
   defaultLanguage: string;
+  /** "auto" = server default */
+  voiceLanguage: string;
 }
 
 interface PasswordFormData {
@@ -72,6 +76,7 @@ const ProfilePage: React.FC = () => {
     defaultValues: {
       defaultCurrency: profile?.defaultCurrency || "USD",
       defaultLanguage: profile?.defaultLanguage || "en",
+      voiceLanguage: profile?.voiceLanguage || "auto",
     },
   });
 
@@ -93,6 +98,7 @@ const ProfilePage: React.FC = () => {
       resetPreferencesForm({
         defaultCurrency: profile.defaultCurrency || "USD",
         defaultLanguage: profile.defaultLanguage || "en",
+        voiceLanguage: profile.voiceLanguage || "auto",
       });
     }
   }, [profile, resetPreferencesForm]);
@@ -108,6 +114,7 @@ const ProfilePage: React.FC = () => {
       const preferences: UpdateUserPreferencesRequest = {
         defaultCurrency: data.defaultCurrency,
         defaultLanguage: data.defaultLanguage,
+        voiceLanguage: data.voiceLanguage,
       };
       
       await updatePreferences(preferences);
@@ -168,6 +175,16 @@ const ProfilePage: React.FC = () => {
               {t('security')}
             </button>
           )}
+          <button
+            className={`mr-4 py-2 px-1 font-medium ${
+              activeTab === "ai"
+                ? "text-primary border-b-2 border-primary"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+            onClick={() => setActiveTab("ai")}
+          >
+            {t('onboarding.ai.settingsTab')}
+          </button>
           <button
             className={`mr-4 py-2 px-1 font-medium ${
               activeTab === "export"
@@ -261,6 +278,27 @@ const ProfilePage: React.FC = () => {
                     {preferencesErrors.defaultLanguage.message}
                   </p>
                 )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="voiceLanguage"
+                  className="block text-sm font-medium text-foreground"
+                >
+                  {t('onboarding.voice.settingsLabel')}
+                </label>
+                <select
+                  id="voiceLanguage"
+                  {...preferencesRegister("voiceLanguage")}
+                  className="mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary text-foreground"
+                >
+                  <option value="auto">{t('onboarding.voice.serverDefault')}</option>
+                  {VOICE_LANGUAGES.map((code) => (
+                    <option key={code} value={code}>
+                      {t(`onboarding.voice.languages.${code}`)}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="pt-2">
@@ -387,6 +425,17 @@ const ProfilePage: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        )}
+
+        {/* AI Tab: the user's own API keys */}
+        {activeTab === "ai" && (
+          <div className="bg-card border border-border p-6 rounded-lg shadow">
+            <h2 className="text-lg font-medium text-foreground mb-2">
+              {t('onboarding.ai.title')}
+            </h2>
+            <p className="text-sm text-muted-foreground mb-4">{t('onboarding.ai.description')}</p>
+            <AiKeySettings />
           </div>
         )}
 

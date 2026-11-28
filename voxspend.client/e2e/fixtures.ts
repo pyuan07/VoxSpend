@@ -42,6 +42,8 @@ async function registerThroughApi(api: APIRequestContext, user: TestUser): Promi
     await api.post("/api/auth/login", { data: { email: user.email, password: user.password } })
   );
   const headers = { Authorization: `Bearer ${token}` };
+  // Shared test users skip first-run onboarding (auth.spec.ts covers it), so signing in lands on the dashboard
+  await apiData(await api.post("/api/user/onboarding/complete", { headers }));
   const categories = await apiData<{ id: number; name: string }[]>(await api.get("/api/categories", { headers }));
   const accounts = await apiData<{ id: number; isDefault: boolean }[]>(await api.get("/api/accounts", { headers }));
 

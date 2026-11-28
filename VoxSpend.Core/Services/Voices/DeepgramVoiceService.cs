@@ -59,6 +59,7 @@ namespace VoxSpend.Core.Services.Voices
             {
                 { "en", "en-US" },
                 { "cn", "zh-CN" },
+                { "tw", "zh-TW" },
                 { "fr", "fr" },
                 { "de", "de" },
                 { "es", "es" }
@@ -116,7 +117,7 @@ namespace VoxSpend.Core.Services.Voices
                 }
                 else
                 {
-                    if (!_languageMap.TryGetValue(language, out string deepgramLanguage))
+                    if (!_languageMap.TryGetValue(SpeechLanguages.Normalize(language) ?? language, out string deepgramLanguage))
                     {
                         _logger.Warn($"Language '{language}' not supported by Deepgram, falling back to English (en-US)");
                         deepgramLanguage = "en-US";

@@ -24,6 +24,7 @@ public class TransactionProcessingServiceTests : TestBase
     private Mock<IAccountService> _accounts = null!;
     private Mock<ICategoryService> _categories = null!;
     private TransactionProcessingService _service = null!;
+    private VoxSpend.Data.Entities.User _user = null!;
 
     [SetUp]
     public override void Setup()
@@ -35,16 +36,16 @@ public class TransactionProcessingServiceTests : TestBase
         _categories = new Mock<ICategoryService>();
 
         var users = TestMockFactory.CreateUserServiceMock();
-        users.Setup(u => u.GetUserByIdAsync(_userId))
-            .ReturnsAsync(DataBuilder.CreateUser(u => { u.Id = _userId; u.DefaultCurrency = CurrencyCode.MYR; }));
+        _user = DataBuilder.CreateUser(u => { u.Id = _userId; u.DefaultCurrency = CurrencyCode.MYR; });
+        users.Setup(u => u.GetUserByIdAsync(_userId)).ReturnsAsync(_user);
 
         _accounts.Setup(a => a.GetUserAccountsAsync(_userId))
             .ReturnsAsync(new[] { Account(7, isDefault: false), Account(42, isDefault: true) });
         _categories.Setup(c => c.GetCategoriesAsync(_userId))
             .ReturnsAsync(new[] { new CategoryDto { Id = 1, Name = "Food", Type = TransactionType.Expense } });
 
-        var aiProvider = new Mock<IAiServiceProvider>();
-        aiProvider.Setup(p => p.Get(It.IsAny<string?>(), It.IsAny<string?>())).Returns(_ai.Object);
+        var aiProvider = new Mock<IUserAiService>();
+        aiProvider.Setup(p => p.GetAsync(It.IsAny<Guid>(), It.IsAny<AiSelection?>())).ReturnsAsync(_ai.Object);
 
         _service = new TransactionProcessingService(
             aiProvider.Object, _voice.Object, users.Object, _accounts.Object, _categories.Object);
@@ -161,5 +162,22 @@ public class TransactionProcessingServiceTests : TestBase
         var result = (await _service.ExtractFromSpeechAsync(audio, _userId)).Single();
 
         result.OriginalVoiceText.Should().Be("lunch 12");
+    }
+
+    [TestCase(null, "tw", "tw")]
+    [TestCase("en", "tw", "en")]
+    [TestCase(null, null, null)]
+    public async Task ExtractFromSpeech_NoRequestedLanguage_UsesTheUsersVoiceLanguage(
+        string? requested, string? userVoiceLanguage, string? expected)
+    {
+        _user.VoiceLanguage = userVoiceLanguage;
+        _voice.Setup(v => v.ConvertSpeechToTextAsync(It.IsAny<Stream>(), It.IsAny<string>()))
+            .ReturnsAsync(SpeechTranscriptionResult.Succeeded("lunch 12"));
+        AiReturns(Lunch());
+
+        using var audio = new MemoryStream(new byte[] { 1, 2, 3 });
+        await _service.ExtractFromSpeechAsync(audio, _userId, requested);
+
+        _voice.Verify(v => v.ConvertSpeechToTextAsync(It.IsAny<Stream>(), expected), Times.Once);
     }
 }

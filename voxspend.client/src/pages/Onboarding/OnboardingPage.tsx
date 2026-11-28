@@ -1,0 +1,476 @@
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { CheckCircle2, Loader2, Mic } from "lucide-react";
+import { LogoMark } from "@/components/brand/Logo";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { CurrencySelect } from "@/components/ui/currency-select";
+import { LanguageSwitcher } from "@/components/ui/language-switcher";
+import { VoiceLanguagePicker } from "@/components/settings/VoiceLanguagePicker";
+import { AiKeySettings } from "@/components/settings/AiKeySettings";
+import { useUserStore } from "@/stores/userStore";
+import accountService from "@/services/api/accountService";
+import voiceService from "@/services/api/voiceService";
+import { UserAiSettings } from "@/services/api/userAiService";
+import { Account, AccountType, CreateTransactionRequest } from "@/types";
+import { CurrencyCode, CurrencyCodeType } from "@/types/currency";
+import { cn } from "@/lib/utils";
+
+const STEPS = ["welcome", "account", "voice", "ai", "tryIt"] as const;
+type Step = (typeof STEPS)[number];
+
+const STEP_STORAGE_KEY = "onboarding-step";
+const ACCOUNT_TYPES = [AccountType.Checking, AccountType.Savings, AccountType.Cash, AccountType.CreditCard, AccountType.Other];
+
+const fieldClass =
+  "mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary text-foreground";
+
+/** Per-viewer convenience: reopen onboarding on the step the user left. Storage may be unavailable. */
+const readStoredStep = (): number => {
+  try {
+    const value = Number(localStorage.getItem(STEP_STORAGE_KEY));
+    return Number.isInteger(value) && value >= 0 && value < STEPS.length ? value : 0;
+  } catch {
+    return 0;
+  }
+};
+const storeStep = (index: number | null) => {
+  try {
+    if (index === null) localStorage.removeItem(STEP_STORAGE_KEY);
+    else localStorage.setItem(STEP_STORAGE_KEY, String(index));
+  } catch {
+    // ignore
+  }
+};
+
+type MicState = "idle" | "checking" | "ok" | "denied" | "unsupported";
+
+const toBackendLanguage = (lang: string): string =>
+  lang === "zh-CN" ? "cn" : lang === "zh-TW" ? "tw" : "en";
+
+/**
+ * First-run setup: currency, first account, voice language, AI (built-in or own key) and a test
+ * transaction. Every step saves as soon as the user continues, so leaving halfway loses nothing.
+ */
+export default function OnboardingPage() {
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { profile, fetchProfile, updatePreferences, completeOnboarding } = useUserStore();
+
+  const [stepIndex, setStepIndex] = useState(readStoredStep);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Step state
+  const [currency, setCurrency] = useState<CurrencyCodeType>(CurrencyCode.USD);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [accountName, setAccountName] = useState("");
+  const [accountType, setAccountType] = useState<AccountType>(AccountType.Checking);
+  const [accountCurrency, setAccountCurrency] = useState<CurrencyCodeType>(CurrencyCode.USD);
+  const [balance, setBalance] = useState("0");
+  const [voiceLanguage, setVoiceLanguage] = useState<string | null>(null);
+  const [mic, setMic] = useState<MicState>("idle");
+  const [aiSettings, setAiSettings] = useState<UserAiSettings | null>(null);
+  const [tryText, setTryText] = useState("");
+  const [tryResult, setTryResult] = useState<CreateTransactionRequest[] | null>(null);
+
+  const step: Step = STEPS[stepIndex];
+
+  const errorText = useCallback(
+    (err: unknown) => (err instanceof Error && err.message ? err.message : t("onboarding.errorFallback")),
+    [t]
+  );
+
+  // Load the profile and the default account to prefill the steps
+  useEffect(() => {
+    if (!profile) {
+      fetchProfile().catch((err) => setError(errorText(err)));
+    }
+  }, [profile, fetchProfile, errorText]);
+
+  useEffect(() => {
+    if (profile) {
+      setCurrency((profile.defaultCurrency as CurrencyCodeType) || CurrencyCode.USD);
+      setVoiceLanguage((prev) => prev ?? profile.voiceLanguage ?? "cn");
+    }
+  }, [profile]);
+
+  useEffect(() => {
+    accountService
+      .getAccounts()
+      .then((accounts) => {
+        const first = accounts.find((a) => a.isDefault) ?? accounts[0] ?? null;
+        setAccount(first);
+        if (first) {
+          setAccountName(first.name === "Default Account" ? "" : first.name);
+          setAccountType(first.type);
+          setAccountCurrency(first.currency as CurrencyCodeType);
+          setBalance(String(first.balance ?? 0));
+        }
+      })
+      .catch((err) => setError(errorText(err)));
+  }, [errorText]);
+
+  const goTo = (index: number) => {
+    setError(null);
+    setStepIndex(index);
+    storeStep(index);
+    window.scrollTo({ top: 0 });
+  };
+
+  const finish = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await completeOnboarding();
+      storeStep(null);
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Saves the current step, then moves on */
+  const saveAndContinue = async () => {
+    if (!profile) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (step === "welcome") {
+        await updatePreferences({
+          defaultCurrency: currency,
+          defaultLanguage: toBackendLanguage(i18n.language),
+        });
+        // A new account still holds the registration default; follow the chosen currency
+        if (account && Number(balance) === 0) setAccountCurrency(currency);
+      } else if (step === "account") {
+        const name = accountName.trim();
+        if (!name) {
+          setError(t("onboarding.account.nameRequired"));
+          return;
+        }
+        const amount = Number(balance);
+        const fields = {
+          name,
+          description: account?.description,
+          type: accountType,
+          balance: Number.isFinite(amount) ? amount : 0,
+          currency: accountCurrency,
+          icon: account?.icon || "wallet",
+          color: account?.color || "#6366f1",
+          isDefault: true,
+        };
+        const saved = account
+          ? await accountService.updateAccount(account.id, { ...fields, isActive: true })
+          : await accountService.createAccount(fields);
+        setAccount(saved);
+      } else if (step === "voice") {
+        await updatePreferences({
+          defaultCurrency: profile.defaultCurrency,
+          defaultLanguage: profile.defaultLanguage || toBackendLanguage(i18n.language),
+          voiceLanguage: voiceLanguage ?? "cn",
+        });
+      }
+
+      if (stepIndex < STEPS.length - 1) goTo(stepIndex + 1);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const checkMicrophone = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setMic("unsupported");
+      return;
+    }
+    setMic("checking");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+      setMic("ok");
+    } catch {
+      setMic("denied");
+    }
+  };
+
+  const runTry = async () => {
+    if (!tryText.trim()) return;
+    setBusy(true);
+    setError(null);
+    setTryResult(null);
+    try {
+      setTryResult(await voiceService.extractFromText(tryText.trim()));
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const aiUsable = !!aiSettings && (aiSettings.serverAiAvailable || aiSettings.keys.length > 0);
+
+  if (!profile) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">
+        {error ?? (
+          <span className="flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin" /> {t("onboarding.loading")}
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background px-4 py-8 sm:py-12">
+      <div className="mx-auto w-full max-w-2xl">
+        <header className="mb-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <LogoMark className="h-8 w-8" />
+            <span className="text-lg font-semibold text-foreground">VoxSpend</span>
+          </div>
+          <Button variant="ghost" size="sm" onClick={finish} disabled={busy}>
+            {t("onboarding.skipAll")}
+          </Button>
+        </header>
+
+        {/* Progress */}
+        <div className="mb-2 text-sm text-muted-foreground">
+          {t("onboarding.stepOf", { current: stepIndex + 1, total: STEPS.length })}
+        </div>
+        <div className="mb-8 flex gap-1.5" aria-hidden>
+          {STEPS.map((s, i) => (
+            <div key={s} className={cn("h-1.5 flex-1 rounded-full", i <= stepIndex ? "bg-primary" : "bg-muted")} />
+          ))}
+        </div>
+
+        <main className="rounded-xl border border-border bg-card p-6 shadow sm:p-8">
+          {step === "welcome" && (
+            <section className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-semibold text-foreground">{t("onboarding.welcome.title")}</h1>
+                <p className="mt-2 text-muted-foreground">{t("onboarding.welcome.description")}</p>
+              </div>
+              <div>
+                <Label>{t("onboarding.welcome.currency")}</Label>
+                <CurrencySelect value={currency} onValueChange={setCurrency} className="mt-1" disabled={busy} />
+                <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.welcome.currencyHint")}</p>
+              </div>
+              <div>
+                <Label>{t("onboarding.welcome.appLanguage")}</Label>
+                <div className="mt-1">
+                  <LanguageSwitcher />
+                </div>
+              </div>
+            </section>
+          )}
+
+          {step === "account" && (
+            <section className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-semibold text-foreground">{t("onboarding.account.title")}</h1>
+                <p className="mt-2 text-muted-foreground">{t("onboarding.account.description")}</p>
+              </div>
+              <div>
+                <Label htmlFor="account-name">{t("onboarding.account.name")}</Label>
+                <Input
+                  id="account-name"
+                  value={accountName}
+                  onChange={(e) => setAccountName(e.target.value)}
+                  placeholder={t("onboarding.account.namePlaceholder")}
+                  maxLength={100}
+                  className="mt-1"
+                  disabled={busy}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="account-type">{t("onboarding.account.type")}</Label>
+                  <select
+                    id="account-type"
+                    value={accountType}
+                    onChange={(e) => setAccountType(Number(e.target.value) as AccountType)}
+                    className={fieldClass}
+                    disabled={busy}
+                  >
+                    {ACCOUNT_TYPES.map((type) => (
+                      <option key={type} value={type}>
+                        {t(`onboarding.account.types.${type}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label>{t("onboarding.account.currency")}</Label>
+                  <CurrencySelect value={accountCurrency} onValueChange={setAccountCurrency} className="mt-1" disabled={busy} />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="account-balance">{t("onboarding.account.balance")}</Label>
+                <Input
+                  id="account-balance"
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  value={balance}
+                  onChange={(e) => setBalance(e.target.value)}
+                  className="mt-1"
+                  disabled={busy}
+                />
+                <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.account.balanceHint")}</p>
+              </div>
+            </section>
+          )}
+
+          {step === "voice" && (
+            <section className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-semibold text-foreground">{t("onboarding.voice.title")}</h1>
+                <p className="mt-2 text-muted-foreground">{t("onboarding.voice.description")}</p>
+              </div>
+              <VoiceLanguagePicker value={voiceLanguage} onChange={setVoiceLanguage} disabled={busy} />
+              <div className="rounded-lg border border-border p-4">
+                <div className="mb-2 font-medium text-foreground">{t("onboarding.voice.micTitle")}</div>
+                {mic === "ok" ? (
+                  <p className="flex items-center gap-2 text-sm text-success">
+                    <CheckCircle2 className="h-4 w-4" /> {t("onboarding.voice.micOk")}
+                  </p>
+                ) : (
+                  <>
+                    <Button type="button" variant="outline" onClick={checkMicrophone} disabled={mic === "checking"}>
+                      {mic === "checking" ? <Loader2 className="animate-spin" /> : <Mic />}
+                      {t("onboarding.voice.micTest")}
+                    </Button>
+                    {mic === "denied" && <p className="mt-2 text-sm text-destructive">{t("onboarding.voice.micDenied")}</p>}
+                    {mic === "unsupported" && (
+                      <p className="mt-2 text-sm text-muted-foreground">{t("onboarding.voice.micUnsupported")}</p>
+                    )}
+                  </>
+                )}
+              </div>
+            </section>
+          )}
+
+          {step === "ai" && (
+            <section className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-semibold text-foreground">{t("onboarding.ai.title")}</h1>
+                <p className="mt-2 text-muted-foreground">{t("onboarding.ai.description")}</p>
+              </div>
+              {aiSettings && (
+                <div
+                  className={cn(
+                    "rounded-lg border p-4",
+                    aiSettings.serverAiAvailable ? "border-border" : "border-destructive/40 bg-destructive/5"
+                  )}
+                >
+                  <div className="font-medium text-foreground">{t("onboarding.ai.builtIn")}</div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {aiSettings.serverAiAvailable ? t("onboarding.ai.builtInHint") : t("onboarding.ai.builtInUnavailable")}
+                  </p>
+                </div>
+              )}
+              <div className="rounded-lg border border-border p-4">
+                <div className="mb-3 font-medium text-foreground">{t("onboarding.ai.ownKey")}</div>
+                <AiKeySettings onChange={setAiSettings} />
+              </div>
+            </section>
+          )}
+
+          {step === "tryIt" && (
+            <section className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-semibold text-foreground">{t("onboarding.tryIt.title")}</h1>
+                <p className="mt-2 text-muted-foreground">{t("onboarding.tryIt.description")}</p>
+              </div>
+              <form
+                className="flex flex-col gap-2 sm:flex-row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void runTry();
+                }}
+              >
+                <Input
+                  value={tryText}
+                  onChange={(e) => setTryText(e.target.value)}
+                  placeholder={t("onboarding.tryIt.placeholder")}
+                  maxLength={500}
+                  disabled={busy}
+                />
+                <Button type="submit" disabled={busy || !tryText.trim()}>
+                  {busy && <Loader2 className="animate-spin" />}
+                  {busy ? t("onboarding.tryIt.running") : t("onboarding.tryIt.run")}
+                </Button>
+              </form>
+              {tryResult && (
+                <div className="rounded-lg border border-border p-4">
+                  {tryResult.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">{t("onboarding.tryIt.noResult")}</p>
+                  ) : (
+                    <>
+                      <div className="mb-2 text-sm font-medium text-foreground">{t("onboarding.tryIt.result")}</div>
+                      <ul className="space-y-1">
+                        {tryResult.map((tx, i) => (
+                          <li key={i} className="flex justify-between gap-4 text-sm">
+                            <span className="text-foreground">{tx.description}</span>
+                            <span className="font-mono text-muted-foreground">
+                              {tx.amount} {tx.currency}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              )}
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Mic className="h-4 w-4" /> {t("onboarding.tryIt.voiceTip")}
+              </p>
+            </section>
+          )}
+
+          {error && (
+            <p role="alert" className="mt-6 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-3">
+            <Button variant="ghost" onClick={() => goTo(stepIndex - 1)} disabled={busy || stepIndex === 0}>
+              {t("onboarding.back")}
+            </Button>
+            <div className="flex flex-wrap gap-2">
+              {step === "ai" && !aiUsable && (
+                <Button variant="outline" onClick={() => goTo(stepIndex + 1)} disabled={busy}>
+                  {t("onboarding.skip")}
+                </Button>
+              )}
+              {step === "tryIt" ? (
+                <Button onClick={finish} disabled={busy}>
+                  {t("onboarding.finish")}
+                </Button>
+              ) : step === "ai" ? (
+                aiUsable && (
+                  <Button onClick={() => goTo(stepIndex + 1)} disabled={busy}>
+                    {t("onboarding.next")}
+                  </Button>
+                )
+              ) : (
+                <Button onClick={saveAndContinue} disabled={busy}>
+                  {busy && <Loader2 className="animate-spin" />}
+                  {busy ? t("onboarding.saving") : t("onboarding.next")}
+                </Button>
+              )}
+            </div>
+          </footer>
+        </main>
+      </div>
+    </div>
+  );
+}

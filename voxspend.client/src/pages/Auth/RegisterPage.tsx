@@ -1,7 +1,7 @@
 import { LogoMark } from "@/components/brand/Logo";
 import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
 import { useAuthStore } from "@/stores/authStore";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -24,12 +24,13 @@ const RegisterPage = () => {
   const navigate = useNavigate();
 
   // Use authStore instead of useAuth
-  const { register, isLoading, isAuthenticated } = useAuthStore();
+  const { register, login, isLoading, isAuthenticated } = useAuthStore();
   const [error, setError] = useState<string | null>(null);
+  const isRegisteringRef = useRef(false);
 
-  // Redirect if already authenticated
+  // Redirect if already authenticated (but not while handleSubmit is signing in a new user for /onboarding)
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !isRegisteringRef.current) {
       navigate("/dashboard");
     }
   }, [isAuthenticated, navigate]);
@@ -81,6 +82,7 @@ const RegisterPage = () => {
       return;
     }
 
+    isRegisteringRef.current = true;
     try {
       await register({
         username: formData.username,
@@ -89,15 +91,22 @@ const RegisterPage = () => {
         confirmPassword: formData.confirmPassword,
         defaultCurrency: formData.defaultCurrency,
       });
-      // Successfully registered, navigate to login page
-      navigate("/login", { 
-        replace: true,
-        state: { 
-          message: t("ui.auth.registered"),
-          email: formData.email 
-        }
-      });
+      // Sign the new user in straight away and start onboarding. If that fails, fall back to the login page.
+      try {
+        await login({ email: formData.email, password: formData.password });
+        navigate("/onboarding", { replace: true });
+      } catch {
+        isRegisteringRef.current = false;
+        navigate("/login", {
+          replace: true,
+          state: {
+            message: t("ui.auth.registered"),
+            email: formData.email
+          }
+        });
+      }
     } catch (err) {
+      isRegisteringRef.current = false;
       const errorMessage = err instanceof Error ? err.message : t("error");
       setError(errorMessage);
     }

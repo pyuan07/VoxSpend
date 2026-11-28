@@ -167,8 +167,8 @@ public class TransactionProcessingServiceTests
         var accounts = new Mock<IAccountService>();
         accounts.Setup(a => a.GetUserAccountsAsync(userId)).ReturnsAsync(Array.Empty<AccountDto>());
         var ai = new Mock<IAiService>();
-        var aiProvider = new Mock<IAiServiceProvider>();
-        aiProvider.Setup(p => p.Get(It.IsAny<string?>(), It.IsAny<string?>())).Returns(ai.Object);
+        var aiProvider = new Mock<IUserAiService>();
+        aiProvider.Setup(p => p.GetAsync(It.IsAny<Guid>(), It.IsAny<AiSelection?>())).ReturnsAsync(ai.Object);
 
         var service = new TransactionProcessingService(
             aiProvider.Object, Mock.Of<IVoiceService>(), users.Object, accounts.Object, Mock.Of<ICategoryService>());
