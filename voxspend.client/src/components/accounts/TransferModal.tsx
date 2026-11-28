@@ -341,7 +341,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                         onChange={() => setRateMode('rate')}
                         className="text-xs"
                       />
-                      Set Rate
+                      {t("ui.transfer.setRate")}
                     </label>
                     <label className="flex items-center gap-1 text-xs">
                       <input
@@ -351,7 +351,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                         onChange={() => setRateMode('amount')}
                         className="text-xs"
                       />
-                      Set Amount
+                      {t("ui.transfer.setAmount")}
                     </label>
                   </div>
                 </div>
@@ -360,7 +360,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                   {/* Exchange Rate Input */}
                   <div className="space-y-2">
                     <Label htmlFor="exchangeRate" className="text-sm">
-                      Exchange Rate
+                      {t("ui.transfer.exchangeRate")}
                       <span className="text-muted-foreground ml-1 text-xs">
                         (1 {sourceAccount.currency} = ? {selectedAccount.currency})
                       </span>
@@ -372,7 +372,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                       min="0.0001"
                       value={exchangeRate}
                       onChange={(e) => handleRateChange(e.target.value)}
-                      placeholder="Rate"
+                      placeholder={t("ui.transaction.rate")}
                       disabled={rateMode === 'amount'}
                       className={rateMode === 'amount' ? 'bg-muted' : ''}
                     />
@@ -381,7 +381,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                   {/* Converted Amount Input */}
                   <div className="space-y-2">
                     <Label htmlFor="convertedAmount" className="text-sm">
-                      Recipient Receives
+                      {t("ui.transfer.recipientReceives")}
                       <span className="text-muted-foreground ml-1 text-xs">
                         ({selectedAccount.currency})
                       </span>
@@ -393,7 +393,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                       min="0.01"
                       value={convertedAmount}
                       onChange={(e) => handleConvertedAmountChange(e.target.value)}
-                      placeholder="Amount"
+                      placeholder={t("ui.transaction.amount")}
                       disabled={rateMode === 'rate'}
                       className={rateMode === 'rate' ? 'bg-muted' : ''}
                     />

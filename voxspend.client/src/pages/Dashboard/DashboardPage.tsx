@@ -72,7 +72,7 @@ const DashboardPage = () => {
       loading={loading}
       error={error}
       onRetry={handleRetry}
-      loadingMessage={`${t('loading')} dashboard analytics...`}
+      loadingMessage={t('ui.common.loadingDashboard')}
     >
       <div>
         <div className="mb-6">

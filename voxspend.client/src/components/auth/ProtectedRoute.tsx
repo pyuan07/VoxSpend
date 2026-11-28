@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
@@ -8,12 +9,13 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
+  const { t } = useTranslation();
   const { isAuthenticated, isLoading, token } = useAuthStore();
   const location = useLocation();
 
   // Show loading state while checking authentication
   if (isLoading) {
-    return <LoadingState message="Checking authentication..." />;
+    return <LoadingState message={t("ui.common.checkingSignIn")} />;
   }
 
   // If not authenticated or no token, redirect to login

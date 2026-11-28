@@ -341,7 +341,7 @@ const CalendarPage: React.FC = () => {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-card border border-border p-6 rounded-lg">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-foreground">{t('loading')} calendar data...</p>
+              <p className="text-foreground">{t('ui.common.loadingCalendar')}</p>
             </div>
           </div>
         )}

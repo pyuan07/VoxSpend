@@ -295,6 +295,11 @@ const dashboardStrings: LocaleTable = {
   lastMonths_other: ["Last {{count}} months", "最近 {{count}} 个月", "最近 {{count}} 個月"],
 };
 
+// Google / Microsoft sign-in buttons (login and register pages).
+const socialStrings: LocaleTable = {
+  startFailed: ["Couldn't start the sign-in. Please try again.", "无法开始登录，请重试。", "無法開始登入，請重試。"],
+};
+
 // Installed-app (PWA) update banner.
 const pwaStrings: LocaleTable = {
   updateReady: ["A new version of VoxSpend is ready.", "VoxSpend 有新版本可用。", "VoxSpend 有新版本可用。"],
@@ -313,6 +318,109 @@ const navStrings: LocaleTable = {
   moreDescription: ["Everything else in VoxSpend", "VoxSpend 的其他功能", "VoxSpend 的其他功能"],
   appearance: ["Dark mode", "深色模式", "深色模式"],
   language: ["Language", "语言", "語言"],
+};
+
+// Strings that used to be hard-coded in English, grouped by where they appear.
+const uiStrings: LocaleTable = {
+  common: {
+    somethingWentWrong: ["Something went wrong", "出错了", "發生錯誤"],
+    unexpectedError: ["An unexpected error occurred. You can try again or reload the page.", "发生了意外错误。你可以重试或刷新页面。", "發生了意外錯誤。你可以重試或重新整理頁面。"],
+    tryAgain: ["Try again", "重试", "重試"],
+    reloadPage: ["Reload page", "刷新页面", "重新整理頁面"],
+    allDates: ["All dates", "全部日期", "全部日期"],
+    filters: ["Filters", "筛选", "篩選"],
+    today: ["Today", "今天", "今天"],
+    yesterday: ["Yesterday", "昨天", "昨天"],
+    thisWeek: ["This week", "本周", "本週"],
+    thisMonth: ["This month", "本月", "本月"],
+    pickDate: ["Pick a date", "选择日期", "選擇日期"],
+    checkingSignIn: ["Checking your sign-in…", "正在验证登录…", "正在驗證登入…"],
+    loadingDashboard: ["Loading your dashboard…", "正在加载仪表盘…", "正在載入儀表板…"],
+    loadingCalendar: ["Loading calendar…", "正在加载日历…", "正在載入日曆…"],
+  },
+  tags: {
+    loadingSuggestions: ["Loading suggestions…", "正在加载建议…", "正在載入建議…"],
+    noMatch: ["No matching tags", "没有匹配的标签", "沒有相符的標籤"],
+    create: ["Create \"{{name}}\"", "创建「{{name}}」", "建立「{{name}}」"],
+    addPlaceholder: ["Add tags…", "添加标签…", "新增標籤…"],
+    label: ["Tags", "标签", "標籤"],
+  },
+  transaction: {
+    voiceGenerated: ["Added by voice", "语音记账", "語音記帳"],
+    notesPlaceholder: ["Anything else about this transaction…", "关于这笔交易的其他备注…", "關於這筆交易的其他備註…"],
+    rate: ["Rate", "汇率", "匯率"],
+    amount: ["Amount", "金额", "金額"],
+  },
+  account: {
+    namePlaceholder: ["e.g. Maybank Savings", "例如：Maybank 储蓄账户", "例如：Maybank 儲蓄帳戶"],
+  },
+  transfer: {
+    setRate: ["Set rate", "按汇率", "按匯率"],
+    setAmount: ["Set amount", "按金额", "按金額"],
+    exchangeRate: ["Exchange rate", "汇率", "匯率"],
+    recipientReceives: ["Recipient receives", "对方到账", "對方入帳"],
+  },
+  exportData: {
+    title: ["Export transactions", "导出交易", "匯出交易"],
+    csvDone: ["Your transactions were exported as CSV.", "交易已导出为 CSV。", "交易已匯出為 CSV。"],
+    excelDone: ["Your transactions were exported as Excel.", "交易已导出为 Excel。", "交易已匯出為 Excel。"],
+    failed: ["Couldn't export your transactions. Please try again.", "导出失败，请重试。", "匯出失敗，請重試。"],
+    exporting: ["Exporting…", "正在导出…", "正在匯出…"],
+    useCurrent: ["Use the filters on this page", "使用当前页面的筛选", "使用目前頁面的篩選"],
+    useCustom: ["Choose filters for the export", "为导出单独选择筛选", "為匯出另外選擇篩選"],
+    currentIntro: ["The export uses the filters you're viewing:", "导出将使用你当前的筛选：", "匯出將使用你目前的篩選："],
+    currentSearch: ["Search: \"{{term}}\"", "搜索：「{{term}}」", "搜尋：「{{term}}」"],
+    currentCategories: ["Categories: {{count}} selected", "分类：已选 {{count}} 个", "分類：已選 {{count}} 個"],
+    currentDates: ["Dates: {{from}} to {{to}}", "日期：{{from}} 至 {{to}}", "日期：{{from}} 至 {{to}}"],
+    dateRange: ["Date range (optional)", "日期范围（可选）", "日期範圍（選填）"],
+    search: ["Search (optional)", "搜索（可选）", "搜尋（選填）"],
+    searchPlaceholder: ["Description, notes…", "描述、备注…", "描述、備註…"],
+    categories: ["Categories (optional)", "分类（可选）", "分類（選填）"],
+  },
+  auth: {
+    signInTitle: ["Sign in to VoxSpend", "登录 VoxSpend", "登入 VoxSpend"],
+    signedIn: ["You're signed in.", "登录成功。", "登入成功。"],
+    signInFailed: ["Sign-in failed. Please try again.", "登录失败，请重试。", "登入失敗，請重試。"],
+    oauthLinkInvalid: ["This sign-in link is invalid or has expired. Please start the sign-in again.", "登录链接无效或已过期，请重新登录。", "登入連結無效或已過期，請重新登入。"],
+    oauthFailed: ["Couldn't sign you in with {{provider}}. Please try again.", "无法使用 {{provider}} 登录，请重试。", "無法使用 {{provider}} 登入，請重試。"],
+    registered: ["Your account is ready. Please sign in.", "注册成功，请登录。", "註冊成功，請登入。"],
+  },
+  forgot: {
+    title: ["Reset your password", "重置密码", "重設密碼"],
+    intro: ["Enter your email and we'll send you a link to reset your password.", "输入你的邮箱，我们会发送重置密码的链接。", "輸入你的電子郵件，我們會寄送重設密碼的連結。"],
+    emailPlaceholder: ["Email address", "邮箱地址", "電子郵件地址"],
+    send: ["Send reset link", "发送重置链接", "寄送重設連結"],
+    sending: ["Sending…", "正在发送…", "正在寄送…"],
+    failed: ["Couldn't send the reset email. Please try again.", "重置邮件发送失败，请重试。", "重設郵件寄送失敗，請重試。"],
+    checkEmail: ["Check your email", "请查收邮件", "請查收郵件"],
+    sentTo: ["If an account exists for {{email}}, we've sent a link to reset your password.", "如果 {{email}} 已注册，我们已发送重置密码的链接。", "如果 {{email}} 已註冊，我們已寄出重設密碼的連結。"],
+    backToLogin: ["Back to sign in", "返回登录", "返回登入"],
+    remember: ["Remember your password?", "想起密码了？", "想起密碼了？"],
+    signIn: ["Sign in", "登录", "登入"],
+    heroTitle: ["Password recovery", "找回密码", "找回密碼"],
+    heroText: ["Forgot your password? We'll help you get back into your VoxSpend account quickly and securely.", "忘记密码了？我们会帮你快速、安全地找回 VoxSpend 账户。", "忘記密碼了？我們會協助你快速、安全地找回 VoxSpend 帳戶。"],
+    heroPoint1: ["Quick and secure password reset", "快速、安全地重置密码", "快速、安全地重設密碼"],
+    heroPoint2: ["The link only goes to your email", "链接只会发送到你的邮箱", "連結只會寄到你的電子郵件"],
+    heroPoint3: ["The link expires after 30 minutes", "链接 30 分钟后失效", "連結 30 分鐘後失效"],
+  },
+  hero: {
+    tagline: ["Smart voice-powered expense tracking", "智能语音记账", "智慧語音記帳"],
+    intro: ["Say what you spent and VoxSpend records it. See where your money goes and stay on budget.", "说出你的花费，VoxSpend 帮你记下来。看清钱花在哪里，守住预算。", "說出你的花費，VoxSpend 幫你記下來。看清錢花在哪裡，守住預算。"],
+    point1: ["Record transactions by voice in seconds", "几秒钟用语音记一笔", "幾秒鐘用語音記一筆"],
+    point2: ["Automatic categories with AI", "AI 自动分类", "AI 自動分類"],
+    point3: ["Clear reports of your spending", "清晰的消费报表", "清楚的消費報表"],
+    point4: ["Monthly budgets with alerts", "每月预算与超支提醒", "每月預算與超支提醒"],
+  },
+};
+
+// Keys the components already used but that were never defined (they showed up as raw key names).
+const missingStrings: LocaleTable = {
+  selectAll: ["Select all", "全选", "全選"],
+  perPage: ["Per page", "每页", "每頁"],
+  signedInWithGoogle: ["You sign in with Google", "你使用 Google 登录", "你使用 Google 登入"],
+  googleAccountInfo: ["Your account has no password yet. Your Google account keeps it secure.", "你的账户还没有设置密码，由 Google 账户保护安全。", "你的帳戶還沒有設定密碼，由 Google 帳戶保護安全。"],
+  newPasswordRequired: ["Enter a new password", "请输入新密码", "請輸入新密碼"],
+  confirmPasswordRequired: ["Confirm your new password", "请确认新密码", "請確認新密碼"],
 };
 
 // Translation resources
@@ -345,7 +453,7 @@ const resources = {
       creatingAccount: "Creating account...",
       createYourAccount: "Create your account",
       signInWithGoogle: "Sign in with Google",
-      signInWithTwitter: "Sign in with Twitter",
+      signInWithMicrosoft: "Sign in with Microsoft",
       or: "Or",
       passwordsDoNotMatch: "Passwords do not match",
       passwordMinLength: "Password must be at least 6 characters",
@@ -524,6 +632,9 @@ const resources = {
       assistant: pickLocale(assistantStrings, 0),
       nav: pickLocale(navStrings, 0),
       pwa: pickLocale(pwaStrings, 0),
+      social: pickLocale(socialStrings, 0),
+      ui: pickLocale(uiStrings, 0),
+      ...pickLocale(missingStrings, 0),
       dashboardSummary: pickLocale(dashboardStrings, 0),
       
       // Additional voice error messages
@@ -965,7 +1076,7 @@ const resources = {
       creatingAccount: "创建账户中...",
       createYourAccount: "创建您的账户",
       signInWithGoogle: "使用Google登录",
-      signInWithTwitter: "使用Twitter登录",
+      signInWithMicrosoft: "使用Microsoft登录",
       or: "或",
       passwordsDoNotMatch: "密码不匹配",
       passwordMinLength: "密码至少需要6个字符",
@@ -1144,6 +1255,9 @@ const resources = {
       assistant: pickLocale(assistantStrings, 1),
       nav: pickLocale(navStrings, 1),
       pwa: pickLocale(pwaStrings, 1),
+      social: pickLocale(socialStrings, 1),
+      ui: pickLocale(uiStrings, 1),
+      ...pickLocale(missingStrings, 1),
       dashboardSummary: pickLocale(dashboardStrings, 1),
       
       // Additional voice error messages
@@ -1583,7 +1697,7 @@ const resources = {
       creatingAccount: "建立帳戶中...",
       createYourAccount: "建立您的帳戶",
       signInWithGoogle: "使用Google登入",
-      signInWithTwitter: "使用Twitter登入",
+      signInWithMicrosoft: "使用Microsoft登入",
       or: "或",
       passwordsDoNotMatch: "密碼不符",
       passwordMinLength: "密碼至少需要6個字元",
@@ -1762,6 +1876,9 @@ const resources = {
       assistant: pickLocale(assistantStrings, 2),
       nav: pickLocale(navStrings, 2),
       pwa: pickLocale(pwaStrings, 2),
+      social: pickLocale(socialStrings, 2),
+      ui: pickLocale(uiStrings, 2),
+      ...pickLocale(missingStrings, 2),
       dashboardSummary: pickLocale(dashboardStrings, 2),
       
       // Additional voice error messages
