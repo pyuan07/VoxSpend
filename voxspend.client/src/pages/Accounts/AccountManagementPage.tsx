@@ -10,6 +10,7 @@ import { DeleteAccountModal } from '../../components/accounts/DeleteAccountModal
 import { TransferModal } from '../../components/accounts/TransferModal';
 import { Button, useToast } from '../../components/ui';
 import { Plus, Wallet } from 'lucide-react';
+import { useQuickAddStore } from '@/stores/quickAddStore';
 import { PageHeader } from "@/components/ui/page-header";
 
 const AccountManagementPage: React.FC = () => {
@@ -30,9 +31,11 @@ const AccountManagementPage: React.FC = () => {
   const [accountToDelete, setAccountToDelete] = useState<Account | null>(null);
   const [accountToTransfer, setAccountToTransfer] = useState<Account | null>(null);
 
+  // Balances change when a transaction is added from the bottom bar or header.
+  const savedAt = useQuickAddStore((state) => state.savedAt);
   useEffect(() => {
     fetchAccounts();
-  }, [fetchAccounts]);
+  }, [fetchAccounts, savedAt]);
 
   const handleEditAccount = (account: Account) => {
     setEditingAccount(account);
@@ -190,16 +193,6 @@ const AccountManagementPage: React.FC = () => {
           onSuccess={handleTransferSuccess}
         />
 
-        {/* Floating action button for mobile */}
-        <div className="fixed bottom-6 right-6 md:hidden">
-          <Button
-            onClick={() => setIsFormOpen(true)}
-            size="lg"
-            className="h-14 w-14 rounded-full shadow-lg"
-          >
-            <Plus className="h-6 w-6" />
-          </Button>
-        </div>
       </div>
     </PageWrapper>
   );

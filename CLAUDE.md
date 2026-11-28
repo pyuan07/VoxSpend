@@ -19,6 +19,8 @@ VoxSpend is a voice-based expense tracking application with a .NET 10 Web API ba
 - React 18 + TypeScript + Vite
 - **Zustand stores** in `stores/` (auth, transactions, categories, users, voice)
 - Radix UI + Tailwind CSS components
+- Phones (below `lg`) navigate with the bottom bar in `components/layout/MobileNav.tsx` (Home, Transactions, Record, Reports, More sheet); desktops keep the sidebar. The add-transaction sheet is mounted once by `MainLayout` (`QuickAddTransaction`): open it with `useQuickAddStore().open()`, never with a page-level `TransactionModal`; pages that show totals refetch on `savedAt`
+- `components/ui/dialog.tsx` is a bottom sheet on phones and a centred dialog from `sm` up, and doesn't auto-focus inputs on touch devices. Put a dialog's actions in `DialogFooter` (pinned to the bottom of the sheet) rather than a custom button row
 - Axios API client with JWT interceptors in `services/api`
 - Capacitor 7 wraps the same build as an Android/iOS app (`npm run build:mobile` uses Vite `--mode mobile`; see MOBILE_SETUP.md)
 - Hosted on Cloudflare Pages (root `voxspend.client`, output `dist`); SPA fallback and headers are in `public/_redirects` / `public/_headers`. New frontend origins must be added to `Cors:AllowedOrigins` and `OAuth:AllowedRedirectHosts` (see DEPLOYMENT.md)

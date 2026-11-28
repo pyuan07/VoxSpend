@@ -55,7 +55,7 @@ const EditTransactionModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-hidden p-0 flex flex-col bg-card border border-border">
+      <DialogContent className="sm:max-w-[550px] overflow-hidden p-0 flex flex-col bg-card border border-border">
         <div className="sticky top-0 z-10 bg-card pt-4 px-6 pb-2 border-b border-border">
           <DialogHeader>
             <DialogTitle className="text-foreground">{t('editTransaction')}</DialogTitle>

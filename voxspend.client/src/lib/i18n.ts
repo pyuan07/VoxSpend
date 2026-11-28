@@ -282,6 +282,19 @@ const quickAddStrings: LocaleTable = {
   discardDraftsConfirm: ["Discard the transactions you haven't saved?", "还有未保存的交易，确定要放弃吗？", "還有未儲存的交易，確定要放棄嗎？"],
 };
 
+// Phone bottom navigation and its "More" sheet.
+const navStrings: LocaleTable = {
+  label: ["Main navigation", "主导航", "主導覽"],
+  home: ["Home", "首页", "首頁"],
+  record: ["Record", "记一笔", "記一筆"],
+  recordHint: ["Add a transaction by voice or text", "用语音或文字记一笔", "用語音或文字記一筆"],
+  more: ["More", "更多", "更多"],
+  moreTitle: ["More", "更多", "更多"],
+  moreDescription: ["Everything else in VoxSpend", "VoxSpend 的其他功能", "VoxSpend 的其他功能"],
+  appearance: ["Dark mode", "深色模式", "深色模式"],
+  language: ["Language", "语言", "語言"],
+};
+
 // Translation resources
 const resources = {
   en: {
@@ -489,6 +502,7 @@ const resources = {
       closeMenu: "Close menu",
       ...pickLocale(quickAddStrings, 0),
       assistant: pickLocale(assistantStrings, 0),
+      nav: pickLocale(navStrings, 0),
       
       // Additional voice error messages
       microphoneAccessDenied: "Microphone access denied. Please allow microphone access in your browser settings.",
@@ -1106,6 +1120,7 @@ const resources = {
       closeMenu: "关闭菜单",
       ...pickLocale(quickAddStrings, 1),
       assistant: pickLocale(assistantStrings, 1),
+      nav: pickLocale(navStrings, 1),
       
       // Additional voice error messages
       microphoneAccessDenied: "麦克风访问被拒绝。请在浏览器设置中允许麦克风访问。",
@@ -1721,6 +1736,7 @@ const resources = {
       closeMenu: "關閉選單",
       ...pickLocale(quickAddStrings, 2),
       assistant: pickLocale(assistantStrings, 2),
+      nav: pickLocale(navStrings, 2),
       
       // Additional voice error messages
       microphoneAccessDenied: "麥克風訪問被拒絕。請在瀏覽器設定中允許麥克風訪問。",
