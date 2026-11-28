@@ -23,7 +23,7 @@ import {
 } from '../ui';
 import accountService from '../../services/api/accountService';
 import { getErrorMessage } from '@/lib/errors';
-import { useAuthStore } from '@/stores/authStore';
+import { useAuthStore } from '@/stores/useAuthStore';
 
 const accountFormSchema = z.object({
   name: z.string().min(1, 'Account name is required').max(100, 'Name too long'),

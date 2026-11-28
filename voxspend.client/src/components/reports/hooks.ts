@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { categoryDisplayName } from "@/lib/categoryName";
 
 export interface ChartColors {
   income: string;
@@ -45,14 +46,7 @@ export const useChartColors = (): ChartColors => {
 /** Translates seeded category names (same key scheme as the transaction list), falling back to the stored name. */
 export const useCategoryName = () => {
   const { t } = useTranslation();
-  return useCallback(
-    (name: string) => {
-      if (!name) return "";
-      const key = name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
-      return t(`categoryNames.${key}`, { defaultValue: name });
-    },
-    [t]
-  );
+  return useCallback((name: string) => categoryDisplayName(t, name), [t]);
 };
 
 export const FALLBACK_CATEGORY_COLOR = "#94a3b8";

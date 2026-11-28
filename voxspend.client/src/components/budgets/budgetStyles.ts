@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { BudgetState } from "@/services/api/budgetService";
+import { categoryDisplayName } from "@/lib/categoryName";
 
 /** Colour tokens per budget state: income (ok), warning (≥80%), expense (≥100%). */
 export const budgetStateStyles: Record<BudgetState, { bar: string; text: string; badge: string }> = {
@@ -23,9 +24,5 @@ export const budgetStateStyles: Record<BudgetState, { bar: string; text: string;
 /** Translated display name for a (system) category, falling back to its stored name. */
 export const useCategoryDisplayName = () => {
   const { t } = useTranslation();
-  return (name?: string | null) => {
-    if (!name) return "";
-    const key = name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
-    return t(`categoryNames.${key}`, { defaultValue: name });
-  };
+  return (name?: string | null) => categoryDisplayName(t, name);
 };

@@ -23,9 +23,9 @@ import { useAccountStore } from '../../stores/accountStore';
 import { useCategoryStore } from '../../stores/categoryStore';
 import { renderIcon } from '../../lib/iconRenderer';
 import { cn } from '../../lib/utils';
+import { categoryDisplayName } from '../../lib/categoryName';
 import {
   browserTimeZone,
-  categoryDisplayName,
   dayInZone,
   formatScheduleDate,
   toLocalMidnightIso,

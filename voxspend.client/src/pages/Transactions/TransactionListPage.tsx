@@ -17,6 +17,7 @@ import { parseDate } from "@/lib/dateUtils";
 import { renderIcon } from "../../lib/iconRenderer";
 import { TagList } from "@/components/ui/tag-badge";
 import { formatCrossCurrencyDisplay } from "../../lib/currencyDisplay";
+import { categoryDisplayName } from "@/lib/categoryName";
 
 // Import Shadcn UI components
 import { Button } from "@/components/ui/button";
@@ -56,20 +57,6 @@ const TransactionListItem = ({
 }: TransactionListItemProps) => {
   const { t } = useTranslation();
   
-  // Helper function to translate category names
-  const getCategoryDisplayName = (categoryName: string) => {
-    if (!categoryName) return '';
-    
-    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
-    const key = categoryName.toLowerCase()
-      .replace(/&/g, 'and')
-      .replace(/[^a-z0-9]/g, '');
-    
-    // Try to get translation, with fallback to original name
-    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
-    
-    return translatedName;
-  };
   
   return (
   <Card
@@ -91,7 +78,7 @@ const TransactionListItem = ({
         <div className="flex-1 min-w-0">
           <div className="font-medium text-foreground truncate">{transaction.description}</div>
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="text-sm text-muted-foreground">{getCategoryDisplayName(transaction.categoryName)}</div>
+            <div className="text-sm text-muted-foreground">{categoryDisplayName(t, transaction.categoryName)}</div>
             {transaction.tags && transaction.tags.length > 0 && (
               <TagList 
                 tags={transaction.tags} 

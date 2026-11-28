@@ -27,7 +27,7 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/formatters";
 import { useDateFormat } from "@/lib/dateLocale";
 import { useCategoryName } from "@/components/reports/hooks";
-import { useAuthStore } from "@/stores/authStore";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { useQuickAddStore } from "@/stores/quickAddStore";
 import { cn } from "@/lib/utils";
 

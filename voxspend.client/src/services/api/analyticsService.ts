@@ -116,7 +116,7 @@ export const analyticsService = {
     }
 
     // Create a separate axios instance for file downloads to bypass JSON processing
-    const { useAuthStore } = await import("@/stores/authStore");
+    const { useAuthStore } = await import("@/stores/useAuthStore");
     const token = useAuthStore.getState().token;
     
     const response = await fetch(`${apiClient.defaults.baseURL}/transactions/export/csv?${urlParams.toString()}`, {
@@ -155,7 +155,7 @@ export const analyticsService = {
     }
 
     // Create a separate fetch request for file downloads to bypass JSON processing
-    const { useAuthStore } = await import("@/stores/authStore");
+    const { useAuthStore } = await import("@/stores/useAuthStore");
     const token = useAuthStore.getState().token;
     
     const response = await fetch(`${apiClient.defaults.baseURL}/transactions/export/excel?${urlParams.toString()}`, {

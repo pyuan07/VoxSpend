@@ -21,6 +21,7 @@ import { renderAccountIcon } from "@/lib/accountSymbolMapping";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { formatCrossCurrencyDisplay } from "../../lib/currencyDisplay";
+import { categoryDisplayName } from "@/lib/categoryName";
 
 interface TransactionDetailProps {
   transaction: Transaction | undefined;
@@ -79,20 +80,6 @@ const TransactionDetail = ({
 }: TransactionDetailProps) => {
   const { t } = useTranslation();
   
-  // Helper function to translate category names
-  const getCategoryDisplayName = (categoryName: string) => {
-    if (!categoryName) return '';
-    
-    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
-    const key = categoryName.toLowerCase()
-      .replace(/&/g, 'and')
-      .replace(/[^a-z0-9]/g, '');
-    
-    // Try to get translation, with fallback to original name
-    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
-    
-    return translatedName;
-  };
   
   if (!transaction) return null;
 
@@ -114,7 +101,7 @@ const TransactionDetail = ({
               </h2>
               <div className="flex items-center gap-2 mb-4">
                 <Badge variant="outline" className="text-sm font-medium">
-                  {getCategoryDisplayName(transaction.categoryName)}
+                  {categoryDisplayName(t, transaction.categoryName)}
                 </Badge>
                 <span className="text-sm text-muted-foreground">
                   {getTransactionTypeText(transaction, t)}

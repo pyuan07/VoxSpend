@@ -371,6 +371,11 @@ backups/*.sql
 .env
 .env.local
 .env.production
+voxspend.client/.env.mobile
+
+# Local dev certificates
+voxspend.client/localhost.key
+voxspend.client/localhost.pem
 
 # Local development overrides
 docker-compose.override.yml

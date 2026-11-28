@@ -2,6 +2,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertTriangleIcon, MinusIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { categoryDisplayName } from "@/lib/categoryName";
 import { Account, Category, CurrencyCode, TransactionType } from "@/types";
 import { TransactionDraft, datePart, fallbackCategoryId, isValidDraft, needsReview, withDate } from "./drafts";
 
@@ -19,8 +20,6 @@ const CURRENCIES = Object.values(CurrencyCode);
 const fieldClass =
   "h-10 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm text-foreground " +
   "focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent";
-
-const categoryKey = (name: string) => name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
 
 /** One editable transaction. Every field can be changed in place, so there is no separate edit screen. */
 const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove }: DraftCardProps) => {
@@ -119,7 +118,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
         >
           {categoriesOfType.map((c) => (
             <option key={c.id} value={c.id}>
-              {t(`categoryNames.${categoryKey(c.name)}`, { defaultValue: c.name })}
+              {categoryDisplayName(t, c.name)}
             </option>
           ))}
         </select>
