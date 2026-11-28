@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuickAddStore } from "@/stores/quickAddStore";
 import { useTranslation } from "react-i18next";
 import TransactionSummary from "../../components/dashboard/TransactionSummary";
-import TransactionChart from "../../components/dashboard/TransactionChart";
+import { DashboardCharts } from "../../components/dashboard/DashboardCharts";
 import { ExportTransactions } from "../../components/dashboard/ExportTransactions";
 import MonthSelector from "../../components/dashboard/MonthSelector";
 import { PageWrapper } from "../../components/common";
@@ -110,33 +110,16 @@ const DashboardPage = () => {
           ))}
         </div>
 
-        {/* Charts */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <TransactionChart 
-            type="line" 
-            title={`${t('trends')} - ${t(`months.${new Date(selectedYear, selectedMonth - 1).toLocaleDateString('en-US', { month: 'long' }).toLowerCase()}`)} ${selectedYear}`}
-            data={analytics?.monthlyTrends}
-            showIncome={true}
+        {analytics && (
+          <DashboardCharts
+            year={selectedYear}
+            month={selectedMonth}
+            categories={analytics.categoryBreakdown}
+            totalExpenses={analytics.totalExpenses}
             currency={currencyCode}
+            refreshKey={savedAt}
           />
-          <TransactionChart 
-            type="doughnut" 
-            title={`${t('expensesByCategory')} - ${t(`months.${new Date(selectedYear, selectedMonth - 1).toLocaleDateString('en-US', { month: 'long' }).toLowerCase()}`)} ${selectedYear}`}
-            data={analytics?.categoryBreakdown}
-            currency={currencyCode}
-          />
-        </div>
-
-        {/* Expenses vs Income Bar Chart */}
-        <div className="grid grid-cols-1 mb-6">
-          <TransactionChart 
-            type="bar" 
-            title={`${t('incomeVsExpenses')} - ${t(`months.${new Date(selectedYear, selectedMonth - 1).toLocaleDateString('en-US', { month: 'long' }).toLowerCase()}`)} ${selectedYear}`}
-            data={analytics?.monthlyTrends}
-            showIncome={true}
-            currency={currencyCode}
-          />
-        </div>
+        )}
       </div>
     </PageWrapper>
   );

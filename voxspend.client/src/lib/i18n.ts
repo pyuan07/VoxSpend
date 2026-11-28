@@ -290,6 +290,9 @@ const dashboardStrings: LocaleTable = {
   netIncome: ["Net Income", "净收入", "淨收入"],
   vsLastMonth: ["vs last month", "较上月", "較上月"],
   noChange: ["Same as last month", "与上月持平", "與上月持平"],
+  // Chinese has no plural forms; i18next only uses the _other key for zh.
+  lastMonths_one: ["Last month", "最近 {{count}} 个月", "最近 {{count}} 個月"],
+  lastMonths_other: ["Last {{count}} months", "最近 {{count}} 个月", "最近 {{count}} 個月"],
 };
 
 // Phone bottom navigation and its "More" sheet.
