@@ -50,7 +50,7 @@ apiClient.interceptors.request.use(
   async (config) => {
     try {
       // Import dynamically to avoid circular dependency
-      const { useAuthStore } = await import("@/stores/authStore");
+      const { useAuthStore } = await import("@/stores/useAuthStore");
       const token = useAuthStore.getState().token;
       
       if (token) {
@@ -146,7 +146,7 @@ async function handleTokenRefresh(
   errorMessage?: string
 ): Promise<AxiosResponse> {
   // Import dynamically to avoid circular dependency
-  const { useAuthStore } = await import("@/stores/authStore");
+  const { useAuthStore } = await import("@/stores/useAuthStore");
 
   originalRequest._retry = true;
 

@@ -10,6 +10,7 @@ import { useToast } from "../../hooks/use-toast";
 import { DateRange } from "react-day-picker";
 import { TransactionFilter } from "../../types";
 import { dateRangeToFilterParams, parseDate } from "../../lib/dateUtils";
+import { categoryDisplayName } from "../../lib/categoryName";
 
 interface TransactionExportProps {
   currentFilter?: TransactionFilter;
@@ -224,7 +225,7 @@ export const TransactionExport = ({
                         className="w-3 h-3 rounded-full"
                         style={{ backgroundColor: category.color }}
                       />
-                      <span className="text-sm">{category.name}</span>
+                      <span className="text-sm">{categoryDisplayName(t, category.name)}</span>
                     </label>
                   ))}
                 </div>

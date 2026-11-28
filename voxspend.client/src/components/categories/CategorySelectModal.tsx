@@ -16,6 +16,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Category, TransactionType } from "@/types";
 import { useCategoryStore } from "@/stores/categoryStore";
 import { useTranslation } from "react-i18next";
+import { categoryDisplayName } from "@/lib/categoryName";
 
 interface CategorySelectModalProps {
   isOpen: boolean;
@@ -41,20 +42,6 @@ const CategorySelectModal = ({
   // Get categories from store
   const { categories, fetchCategories, isLoading } = useCategoryStore();
   
-  // Helper function to translate category names
-  const getCategoryDisplayName = (categoryName: string) => {
-    if (!categoryName) return '';
-    
-    // Convert to lowercase, replace & with 'and', then remove spaces/special characters for translation key
-    const key = categoryName.toLowerCase()
-      .replace(/&/g, 'and')
-      .replace(/[^a-z0-9]/g, '');
-    
-    // Try to get translation, with fallback to original name
-    const translatedName = t(`categoryNames.${key}`, { defaultValue: categoryName });
-    
-    return translatedName;
-  };
   
   // Local state for selected categories
   const [selected, setSelected] = useState<number[]>([]);
@@ -258,7 +245,7 @@ const CategorySelectModal = ({
                       htmlFor={`category-${category.id}`}
                       className="text-sm font-medium leading-none cursor-pointer select-none flex-1"
                     >
-                      {getCategoryDisplayName(category.name)}
+                      {categoryDisplayName(t, category.name)}
                     </label>
                     <span 
                       className={`text-xs ml-auto px-2 py-1 rounded-full ${
