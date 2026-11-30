@@ -285,7 +285,7 @@ const quickAddStrings: LocaleTable = {
   discardDraftsTitle: ["Discard unsaved transactions?", "放弃未保存的交易？", "放棄未儲存的交易？"],
   discard: ["Discard", "放弃", "放棄"],
   keepEditing: ["Keep editing", "继续编辑", "繼續編輯"],
-  discardDraftsConfirm: ["Discard the transactions you haven't saved?", "还有未保存的交易，确定要放弃吗？", "還有未儲存的交易，確定要放棄嗎？"],
+  discardDraftsConfirm: ["The transactions you added here haven't been saved and will be lost.", "这里添加的交易尚未保存，放弃后将会丢失。", "這裡新增的交易尚未儲存，放棄後將會遺失。"],
 };
 
 // Dashboard summary cards.

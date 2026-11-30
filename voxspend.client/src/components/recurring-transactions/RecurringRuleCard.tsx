@@ -80,7 +80,7 @@ export const RecurringRuleCard = ({ rule, busy, onEdit, onPause, onResume, onDel
           </div>
         </div>
 
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="-mr-2 shrink-0" disabled={busy} aria-label={t('recurring.actions.more')}>
               <MoreVertical className="h-4 w-4" />
