@@ -2,8 +2,6 @@ import { Transaction, AccountType, TransactionType } from "../../types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useState } from "react";
 import { TagList } from "@/components/ui/tag-badge";
 import {
   Edit,
@@ -30,8 +28,8 @@ interface TransactionDetailProps {
   isOpen: boolean;
   onClose: () => void;
   onEdit: () => void;
-  /** Runs after the user confirms; should throw on failure so the confirmation stays open. */
-  onDelete: () => Promise<void> | void;
+  /** Deletes right away with an Undo toast (see useTransactionModals). */
+  onDelete: () => void;
 }
 
 const isTransferType = (type: TransactionType) =>
@@ -90,7 +88,6 @@ const TransactionDetail = ({
   onDelete,
 }: TransactionDetailProps) => {
   const { t } = useTranslation();
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   if (!transaction) return null;
 
@@ -289,7 +286,7 @@ const TransactionDetail = ({
                   <Edit className="h-4 w-4 mr-1" />
                   {t('edit')}
                 </Button>
-                <Button variant="destructive" size="sm" onClick={() => setConfirmingDelete(true)}>
+                <Button variant="destructive" size="sm" onClick={onDelete}>
                   <Trash2 className="h-4 w-4 mr-1" />
                   {t('delete')}
                 </Button>
@@ -299,13 +296,6 @@ const TransactionDetail = ({
         </div>
       </DialogContent>
     </Dialog>
-    <ConfirmDialog
-      open={confirmingDelete}
-      onOpenChange={setConfirmingDelete}
-      title={t('deleteTransactionTitle')}
-      description={t('deleteConfirm')}
-      onConfirm={onDelete}
-    />
     </>
   );
 };

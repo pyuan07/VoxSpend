@@ -2,15 +2,20 @@
  * Custom hook for managing transaction modal states and actions
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Transaction, UpdateTransactionRequest, TransactionType } from '../types';
 import { useTransactionStore } from '../stores/transactionStore';
 import { useToast } from '@/hooks/use-toast';
 import { getErrorMessage } from '@/lib/errors';
+import { ToastAction } from '@/components/ui/toast';
+import { useQuickAddStore } from '@/stores/quickAddStore';
+import { UNDO_WINDOW_MS, cancelDelete, scheduleDelete } from '@/lib/undoableDelete';
 
 interface UseTransactionModalsOptions {
   onTransactionChange?: () => Promise<void> | void;
+  /** Called as soon as a delete starts (before the undo window ends), so a page with its own list can hide the row. */
+  onRemoved?: (id: number) => void;
 }
 
 export const useTransactionModals = (options: UseTransactionModalsOptions = {}) => {
@@ -21,7 +26,17 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const { updateTransaction, deleteTransaction, setSelectedTransaction: setStoreSelectedTransaction } = useTransactionStore();
+  const {
+    updateTransaction,
+    deleteTransaction,
+    hideTransaction,
+    fetchTransactions,
+    setSelectedTransaction: setStoreSelectedTransaction,
+  } = useTransactionStore();
+  const markSaved = useQuickAddStore((state) => state.markSaved);
+  // Latest callbacks, read when a delayed delete finally runs
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
 
   // Close all modals and reset state
   const handleCloseModals = useCallback(() => {
@@ -52,27 +67,54 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
     setIsEditModalOpen(true);
   }, [selectedTransaction]);
 
-  // Delete the selected transaction. The detail sheet asks for confirmation first (ConfirmDialog);
-  // on failure this toasts and rethrows so the confirmation stays open for another try.
-  const handleDeleteTransaction = useCallback(async () => {
+  // Delete with Undo: the row disappears at once and a toast offers Undo; the API call only happens
+  // when the undo window ends (lib/undoableDelete). Undo just cancels the timer and reloads.
+  const handleDeleteTransaction = useCallback(() => {
     if (!selectedTransaction) return;
+    const transaction = selectedTransaction;
+    const key = `transaction-${transaction.id}`;
+    const { onTransactionChange, onRemoved } = optionsRef.current;
 
-    try {
-      setIsSubmitting(true);
-      await deleteTransaction(selectedTransaction.id);
-      handleCloseModals();
-      toast({ variant: 'success', title: t('transactionDeleted') });
+    handleCloseModals();
+    hideTransaction(transaction.id);
+    onRemoved?.(transaction.id);
 
-      if (options.onTransactionChange) {
-        await options.onTransactionChange();
+    const reload = () => {
+      void fetchTransactions();
+      void onTransactionChange?.();
+    };
+
+    scheduleDelete(key, async () => {
+      try {
+        await deleteTransaction(transaction.id);
+        // Balances and totals on other pages changed
+        markSaved();
+        await optionsRef.current.onTransactionChange?.();
+      } catch (err) {
+        toast({ variant: 'destructive', title: t('failedToDelete'), description: getErrorMessage(err, '') || undefined });
+        reload();
       }
-    } catch (err) {
-      toast({ variant: 'destructive', title: t('failedToDelete'), description: getErrorMessage(err, '') || undefined });
-      throw err;
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [selectedTransaction, deleteTransaction, handleCloseModals, options, t, toast]);
+    });
+
+    toast({
+      title: t('transactionDeleted'),
+      description: transaction.description,
+      duration: UNDO_WINDOW_MS,
+      action: (
+        <ToastAction
+          altText={t('ux.undo')}
+          onClick={() => {
+            if (cancelDelete(key)) {
+              reload();
+              toast({ variant: 'success', title: t('ux.deletedRestored') });
+            }
+          }}
+        >
+          {t('ux.undo')}
+        </ToastAction>
+      ),
+    });
+  }, [selectedTransaction, handleCloseModals, hideTransaction, fetchTransactions, deleteTransaction, markSaved, t, toast]);
 
   // Handle transaction update
   const handleUpdateTransaction = useCallback(async (id: number, data: UpdateTransactionRequest) => {

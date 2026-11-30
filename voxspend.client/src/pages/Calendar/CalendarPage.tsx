@@ -90,7 +90,10 @@ const CalendarPage: React.FC = () => {
     handleEditTransaction,
     handleDeleteTransaction,
     handleUpdateTransaction,
-  } = useTransactionModals({ onTransactionChange: loadMonth });
+  } = useTransactionModals({
+    onTransactionChange: loadMonth,
+    onRemoved: (id) => setTransactions((current) => current.filter((tx) => tx.id !== id)),
+  });
 
   const byDay = useMemo(() => {
     const map = new Map<string, DayTotals>();
