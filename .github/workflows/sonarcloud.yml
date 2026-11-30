@@ -28,6 +28,23 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: npm
+          cache-dependency-path: voxspend.client/package-lock.json
+
+      # Front-end unit tests produce the coverage report SonarCloud reads (UI components are covered
+      # by the Playwright e2e suite instead, so they are excluded from the coverage condition below).
+      - name: Front-end unit tests with coverage
+        working-directory: voxspend.client
+        run: |
+          npm ci --ignore-scripts
+          npm run test:coverage
+          # lcov paths are relative to voxspend.client; SonarCloud resolves them from the repository root
+          sed -i 's|^SF:|SF:voxspend.client/|' coverage/lcov.info
+
       - name: Install dotnet-sonarscanner
         run: dotnet tool install --global dotnet-sonarscanner
 
@@ -40,7 +57,10 @@ jobs:
           dotnet sonarscanner begin \
             /k:"${{ steps.auth.outputs.project-key }}" \
             /o:"${{ steps.auth.outputs.organization }}" \
-            /d:sonar.host.url="https://sonarcloud.io"
+            /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.javascript.lcov.reportPaths="voxspend.client/coverage/lcov.info" \
+            /d:sonar.test.inclusions="voxspend.client/src/**/*.test.ts,voxspend.client/e2e/**" \
+            /d:sonar.coverage.exclusions="voxspend.client/src/**/*.tsx,voxspend.client/src/**/index.ts,voxspend.client/src/**/*.test.ts,voxspend.client/e2e/**,voxspend.client/*.config.ts,voxspend.client/worker/**"
 
       - name: Build
         run: dotnet build VoxSpend.sln --configuration Release

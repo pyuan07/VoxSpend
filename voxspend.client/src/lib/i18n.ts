@@ -1424,6 +1424,7 @@ const resources = {
       deleteAccount: "删除账户",
       accountName: "账户名称",
       accountType: "账户类型",
+      accountCurrency: "账户货币",
       accountBalance: "账户余额",
       accountColor: "账户颜色",
       accountDescription: "账户描述",

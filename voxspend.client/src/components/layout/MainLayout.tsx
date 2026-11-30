@@ -77,7 +77,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
           {/* Main navigation, in three short groups so it scans quickly */}
           <nav aria-label={t("nav.label")} className="flex-1 space-y-5 overflow-y-auto px-2 py-4">
             {groups.map((group) => (
-              <div key={group.id} role="group" aria-labelledby={sidebarCollapsed ? undefined : `nav-${group.id}`}>
+              <div key={group.id}>
                 {sidebarCollapsed ? (
                   <div className="mx-2 mb-2 border-t border-border first:hidden" aria-hidden />
                 ) : (
@@ -88,16 +88,18 @@ const MainLayout = ({ children }: MainLayoutProps) => {
                     {group.label}
                   </p>
                 )}
-                <div className="space-y-0.5">
+                {/* Each group is a list named by its heading */}
+                <ul className="space-y-0.5" aria-labelledby={sidebarCollapsed ? undefined : `nav-${group.id}`}>
                   {group.items.map((item) => (
-                    <SidebarLink
-                      key={item.href}
-                      item={item}
-                      active={isNavActive(location.pathname, item.href)}
-                      collapsed={sidebarCollapsed}
-                    />
+                    <li key={item.href}>
+                      <SidebarLink
+                        item={item}
+                        active={isNavActive(location.pathname, item.href)}
+                        collapsed={sidebarCollapsed}
+                      />
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             ))}
           </nav>
