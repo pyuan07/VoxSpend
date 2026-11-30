@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, Loader2, Mic } from "lucide-react";
-import { LogoMark } from "@/components/brand/Logo";
+import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -231,10 +231,7 @@ export default function OnboardingPage() {
     <div className="min-h-screen bg-background px-4 py-8 sm:py-12">
       <div className="mx-auto w-full max-w-2xl">
         <header className="mb-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <LogoMark className="h-8 w-8" />
-            <span className="text-lg font-semibold text-foreground">VoxSpend</span>
-          </div>
+          <Logo markClassName="h-8 w-8" />
           <Button variant="ghost" size="sm" onClick={finish} disabled={busy}>
             {t("onboarding.skipAll")}
           </Button>
@@ -263,9 +260,9 @@ export default function OnboardingPage() {
                 <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.welcome.currencyHint")}</p>
               </div>
               <div>
-                <Label>{t("onboarding.welcome.appLanguage")}</Label>
+                <Label htmlFor="onboarding-language">{t("onboarding.welcome.appLanguage")}</Label>
                 <div className="mt-1">
-                  <LanguageSwitcher />
+                  <LanguageSwitcher variant="select" id="onboarding-language" />
                 </div>
               </div>
             </section>
@@ -446,9 +443,14 @@ export default function OnboardingPage() {
           )}
 
           <footer className="mt-8 flex flex-wrap items-center justify-between gap-3">
-            <Button variant="ghost" onClick={() => goTo(stepIndex - 1)} disabled={busy || stepIndex === 0}>
-              {t("onboarding.back")}
-            </Button>
+            {/* Nothing to go back to on the first step; keep the space so "Continue" stays put */}
+            {stepIndex > 0 ? (
+              <Button variant="ghost" onClick={() => goTo(stepIndex - 1)} disabled={busy}>
+                {t("onboarding.back")}
+              </Button>
+            ) : (
+              <span aria-hidden />
+            )}
             <div className="flex flex-wrap gap-2">
               {step === "ai" && !aiUsable && (
                 <Button variant="outline" onClick={() => goTo(stepIndex + 1)} disabled={busy}>

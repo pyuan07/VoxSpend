@@ -384,6 +384,8 @@ const uiStrings: LocaleTable = {
   },
   auth: {
     signInTitle: ["Sign in to VoxSpend", "登录 VoxSpend", "登入 VoxSpend"],
+    signInSubtitle: ["Welcome back. Pick up where you left off.", "欢迎回来，继续记录你的收支。", "歡迎回來，繼續記錄你的收支。"],
+    registerSubtitle: ["Track your spending by just saying it.", "开口说一句，就能记账。", "開口說一句，就能記帳。"],
     signedIn: ["You're signed in.", "登录成功。", "登入成功。"],
     signInFailed: ["Sign-in failed. Please try again.", "登录失败，请重试。", "登入失敗，請重試。"],
     oauthLinkInvalid: ["This sign-in link is invalid or has expired. Please start the sign-in again.", "登录链接无效或已过期，请重新登录。", "登入連結無效或已過期，請重新登入。"],
@@ -398,6 +400,7 @@ const uiStrings: LocaleTable = {
     sending: ["Sending…", "正在发送…", "正在寄送…"],
     failed: ["Couldn't send the reset email. Please try again.", "重置邮件发送失败，请重试。", "重設郵件寄送失敗，請重試。"],
     checkEmail: ["Check your email", "请查收邮件", "請查收郵件"],
+    tryAnotherEmail: ["Use a different email", "换一个邮箱", "換一個電子郵件"],
     sentTo: ["If an account exists for {{email}}, we've sent a link to reset your password.", "如果 {{email}} 已注册，我们已发送重置密码的链接。", "如果 {{email}} 已註冊，我們已寄出重設密碼的連結。"],
     backToLogin: ["Back to sign in", "返回登录", "返回登入"],
     remember: ["Remember your password?", "想起密码了？", "想起密碼了？"],
@@ -415,6 +418,9 @@ const uiStrings: LocaleTable = {
     point2: ["Automatic categories with AI", "AI 自动分类", "AI 自動分類"],
     point3: ["Clear reports of your spending", "清晰的消费报表", "清楚的消費報表"],
     point4: ["Monthly budgets with alerts", "每月预算与超支提醒", "每月預算與超支提醒"],
+    example: ["Lunch 12.50 and a coffee 4", "午餐 12.5，咖啡 4 块", "午餐 12.5，咖啡 4 塊"],
+    exampleLunch: ["Lunch", "午餐", "午餐"],
+    exampleCoffee: ["Coffee", "咖啡", "咖啡"],
   },
 };
 
@@ -465,6 +471,10 @@ const uxStrings: LocaleTable = {
   ],
   clearFilters: ["Clear filters", "清除筛选", "清除篩選"],
   done: ["Done", "完成", "完成"],
+  continueWithGoogle: ["Continue with Google", "使用 Google 继续", "使用 Google 繼續"],
+  continueWithMicrosoft: ["Continue with Microsoft", "使用 Microsoft 继续", "使用 Microsoft 繼續"],
+  orWithEmail: ["or with email", "或使用邮箱", "或使用電子郵件"],
+  mustAgreeTerms: ["Please accept the terms to create your account.", "请先同意条款再创建账户。", "請先同意條款再建立帳戶。"],
   month: ["Month", "月份", "月份"],
   year: ["Year", "年份", "年份"],
   activeFilterCount: ["{{count}} active", "{{count}} 项已启用", "{{count}} 項已啟用"],

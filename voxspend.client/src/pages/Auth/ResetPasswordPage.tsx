@@ -1,11 +1,10 @@
-import { LogoMark } from "@/components/brand/Logo";
+import { AuthAlert, AuthLayout } from "@/components/auth/AuthLayout";
 import { useState, useEffect } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ResetPasswordRequest } from "../../types";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useTranslation } from "react-i18next";
-import { useTheme } from "@/contexts/ThemeContext";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/form-field";
@@ -14,7 +13,6 @@ import { passwordMeetsRules } from "@/lib/passwordRules";
 
 const ResetPasswordPage = () => {
   const { t } = useTranslation();
-  useTheme();
   const [formData, setFormData] = useState<ResetPasswordRequest>({
     email: "",
     token: "",
@@ -23,7 +21,6 @@ const ResetPasswordPage = () => {
   });
   const [passwordError, setPasswordError] = useState<{ field: "password" | "confirm"; message: string } | null>(null);
   const [resetSuccess, setResetSuccess] = useState(false);
-  const navigate = useNavigate();
   const location = useLocation();
 
   const { resetPassword, isLoading } = useAuthStore();
@@ -42,11 +39,6 @@ const ResetPasswordPage = () => {
     try {
       await resetPassword(formData);
       setResetSuccess(true);
-
-      // Redirect to login page after 3 seconds
-      setTimeout(() => {
-        navigate("/login");
-      }, 3000);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : t("failedToResetPassword");
       setError(errorMessage);
@@ -89,224 +81,85 @@ const ResetPasswordPage = () => {
     }
   };
 
+  const backToSignIn = (
+    <>
+      {t("rememberPassword")}{" "}
+      <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline">
+        {t("signIn")}
+      </Link>
+    </>
+  );
+
   if (!formData.token) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted p-4">
-        <div className="w-full max-w-md rounded-lg bg-card p-8 shadow-md">
-          <div className="text-center">
-            <LogoMark className="block h-12 w-12 mx-auto mb-4" />
-            <h2 className="text-2xl font-semibold text-destructive mb-4">
-              {t("invalidResetLink")}
-            </h2>
-            <p className="text-muted-foreground mb-6">
-              {t("resetLinkExpired")}
-            </p>
-            <Link
-              to="/forgot-password"
-              className="inline-block bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors"
-            >
-              {t("requestNewLink")}
-            </Link>
+      <AuthLayout title={t("invalidResetLink")} description={t("resetLinkExpired")} footer={backToSignIn}>
+        <Button asChild className="h-11 w-full">
+          <Link to="/forgot-password">{t("requestNewLink")}</Link>
+        </Button>
+      </AuthLayout>
+    );
+  }
+
+  if (resetSuccess) {
+    return (
+      <AuthLayout title={t("passwordResetSuccessful")}>
+        <div role="status" className="space-y-6">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success">
+            <CheckCircle2 className="h-6 w-6" aria-hidden />
           </div>
+          <p className="text-muted-foreground">{t("passwordResetSuccessMessage")}</p>
+          <Button asChild className="h-11 w-full">
+            <Link to="/login">{t("signInNow")}</Link>
+          </Button>
         </div>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen">
-      {/* Left side - Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center bg-card p-8 md:p-12">
-        <div className="w-full max-w-md">
-          <div className="flex items-center justify-center mb-6">
-            <LogoMark className="h-9 w-9 mr-3" />
-            <h2 className="text-2xl font-semibold text-foreground">
-              {t("resetYourPassword")}
-            </h2>
-          </div>
+    <AuthLayout title={t("resetYourPassword")} description={t("resetPasswordInstructions")} footer={backToSignIn}>
+      {error && <AuthAlert variant="error">{error}</AuthAlert>}
 
-          {resetSuccess ? (
-            <div role="status" className="bg-success/10 border border-success/30 rounded-md p-6 text-center">
-              <svg
-                className="h-12 w-12 text-success mx-auto mb-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M5 13l4 4L19 7"
-                />
-              </svg>
-              <h3 className="text-lg font-medium text-foreground mb-2">
-                {t("passwordResetSuccessful")}
-              </h3>
-              <p className="text-muted-foreground mb-4">
-                {t("passwordResetSuccessMessage")}
-              </p>
-              <Link
-                to="/login"
-                className="inline-block bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors"
-              >
-                {t("signInNow")}
-              </Link>
-            </div>
-          ) : (
-            <>
-              <p className="text-muted-foreground mb-6">
-                {t("resetPasswordInstructions")}
-              </p>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormField
+          id="newPassword"
+          label={t("newPassword")}
+          hint={<PasswordRequirements password={formData.newPassword} />}
+          error={passwordError?.field === "password" ? passwordError.message : undefined}
+        >
+          <Input
+            name="newPassword"
+            type="password"
+            autoComplete="new-password"
+            required
+            className="h-11"
+            value={formData.newPassword}
+            onChange={handleChange}
+          />
+        </FormField>
 
-              {error && (
-                <div role="alert" className="mb-4 flex gap-2 rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm font-medium text-destructive">
-                  <AlertCircle className="h-5 w-5 shrink-0" aria-hidden />
-                  {error}
-                </div>
-              )}
+        <FormField
+          id="confirmPassword"
+          label={t("confirmNewPassword")}
+          error={passwordError?.field === "confirm" ? passwordError.message : undefined}
+        >
+          <Input
+            name="confirmPassword"
+            type="password"
+            autoComplete="new-password"
+            required
+            className="h-11"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+          />
+        </FormField>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <FormField
-                  id="newPassword"
-                  label={t("newPassword")}
-                  hint={<PasswordRequirements password={formData.newPassword} />}
-                  error={passwordError?.field === "password" ? passwordError.message : undefined}
-                  required
-                >
-                  <Input
-                    name="newPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    className="h-11"
-                    value={formData.newPassword}
-                    onChange={handleChange}
-                  />
-                </FormField>
-
-                <FormField
-                  id="confirmPassword"
-                  label={t("confirmNewPassword")}
-                  error={passwordError?.field === "confirm" ? passwordError.message : undefined}
-                  required
-                >
-                  <Input
-                    name="confirmPassword"
-                    type="password"
-                    autoComplete="new-password"
-                    required
-                    className="h-11"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                  />
-                </FormField>
-
-                <Button type="submit" disabled={isLoading} className="h-11 w-full">
-                  {isLoading && <Loader2 className="animate-spin" aria-hidden />}
-                  {isLoading ? t("resetting") : t("resetPassword")}
-                </Button>
-              </form>
-
-              <div className="mt-6 text-center text-sm text-muted-foreground">
-                <span>{t("rememberPassword")} </span>
-                <Link to="/login" className="text-primary hover:text-primary">
-                  {t("signIn")}
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Right side - VoxSpend Description */}
-      <div className="hidden md:block md:w-1/2 bg-brand-gradient relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-[15%] left-[10%] w-[70%] h-[70%] bg-white rounded-full opacity-30"></div>
-          <div className="absolute bottom-[10%] right-[10%] w-[50%] h-[60%] bg-success/70 rounded-full opacity-30"></div>
-          <div className="absolute top-[40%] right-[20%] w-[30%] h-[30%] bg-primary/70 rounded-full opacity-30"></div>
-        </div>
-
-        <div className="relative z-10 h-full flex flex-col justify-center p-12">
-          <div className="max-w-md mx-auto">
-            <h1 className="text-4xl font-bold text-white mb-6">
-              {t("createNewPassword")}
-            </h1>
-
-            <p className="text-white text-lg mb-6">
-              {t("oneStepAway")}
-            </p>
-
-            <ul className="text-white space-y-4">
-              <li className="flex items-start">
-                <svg
-                  className="h-6 w-6 text-white opacity-75 mr-2"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                <span>{t("useStrongPassword")}</span>
-              </li>
-              <li className="flex items-start">
-                <svg
-                  className="h-6 w-6 text-white opacity-75 mr-2"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                <span>{t("combineCharacters")}</span>
-              </li>
-              <li className="flex items-start">
-                <svg
-                  className="h-6 w-6 text-white opacity-75 mr-2"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                <span>{t("avoidGuessableInfo")}</span>
-              </li>
-              <li className="flex items-start">
-                <svg
-                  className="h-6 w-6 text-white opacity-75 mr-2"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                <span>{t("storeSecurely")}</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
+        <Button type="submit" disabled={isLoading} className="h-11 w-full">
+          {isLoading && <Loader2 className="animate-spin" aria-hidden />}
+          {isLoading ? t("resetting") : t("resetPassword")}
+        </Button>
+      </form>
+    </AuthLayout>
   );
 };
 

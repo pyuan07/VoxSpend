@@ -1,88 +1,67 @@
-import { useTranslation } from "react-i18next";
-import { DollarSign, BarChart3, Mic } from "lucide-react";
 import React from "react";
-import { LogoMark } from "@/components/brand/Logo";
+import { useTranslation } from "react-i18next";
+import { Mic, PiggyBank, PieChart, Sparkles } from "lucide-react";
+
+const POINTS = [
+  { icon: Mic, key: "ui.hero.point1" },
+  { icon: Sparkles, key: "ui.hero.point2" },
+  { icon: PieChart, key: "ui.hero.point3" },
+  { icon: PiggyBank, key: "ui.hero.point4" },
+] as const;
 
 /**
- * Hero component for authentication pages displaying VoxSpend product features
+ * Brand panel beside every sign-in page (wide screens only): what VoxSpend does, plus a small
+ * illustration of a spoken note turning into transactions. Decoration stays behind the text.
  */
 const AuthHero: React.FC = () => {
   const { t } = useTranslation();
 
   return (
-    <div className="hidden md:block md:w-1/2 bg-brand-gradient relative overflow-hidden">
-      {/* Floating financial elements */}
-      <div className="absolute top-0 left-0 w-full h-full">
-        {/* Currency symbols and financial icons */}
-        <div className="absolute top-[10%] left-[15%] text-white opacity-40 text-6xl font-bold">$</div>
-        <div className="absolute top-[30%] right-[10%] text-white opacity-35 text-4xl font-bold">€</div>
-        <div className="absolute bottom-[25%] left-[20%] text-white opacity-40 text-5xl font-bold">£</div>
-        
-        {/* Floating geometric shapes */}
-        <div className="absolute top-[20%] right-[25%] w-16 h-16 border-2 border-white/40 rounded-lg rotate-12"></div>
-        <div className="absolute bottom-[15%] right-[15%] w-12 h-12 bg-white/25 rounded-full"></div>
-        <div className="absolute top-[60%] left-[10%] w-20 h-20 border-2 border-white/30 rounded-full"></div>
-        
-        {/* Chart-like elements */}
-        <div className="absolute top-[45%] right-[35%] flex space-x-1">
-          <div className="w-2 h-8 bg-white/40 rounded"></div>
-          <div className="w-2 h-12 bg-white/45 rounded"></div>
-          <div className="w-2 h-6 bg-white/40 rounded"></div>
-          <div className="w-2 h-16 bg-white/50 rounded"></div>
-        </div>
-      </div>
+    <aside className="relative hidden overflow-hidden bg-brand-gradient lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-center">
+      {/* Soft light, kept away from the text column */}
+      <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-white/10 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-20 h-[28rem] w-[28rem] rounded-full bg-fuchsia-300/10 blur-3xl" />
 
-      {/* Dark overlay for better text contrast */}
-      <div className="absolute inset-0 bg-black/15"></div>
+      <div className="relative mx-auto w-full max-w-md px-10 py-16 text-white">
+        <h2 className="text-3xl font-semibold leading-tight tracking-tight xl:text-4xl">{t("ui.hero.tagline")}</h2>
+        <p className="mt-4 text-base leading-relaxed text-white/85">{t("ui.hero.intro")}</p>
 
-      <div className="relative z-10 h-full flex flex-col justify-center p-12">
-        <div className="max-w-md mx-auto">
-          {/* Icon and branding */}
-          <div className="flex items-center mb-8">
-            <LogoMark className="w-12 h-12 mr-4 ring-1 ring-white/30 rounded-2xl shadow-lg" />
-            <h1 className="text-4xl font-bold text-white drop-shadow-lg">
-              VoxSpend
-            </h1>
+        {/* Illustration: one sentence in, two transactions out */}
+        <figure aria-hidden className="mt-10 rounded-2xl bg-white/10 p-4 shadow-xl ring-1 ring-white/15 backdrop-blur-sm">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-indigo-700">
+              <Mic className="h-4 w-4" />
+            </span>
+            <p className="rounded-2xl rounded-tl-sm bg-white/15 px-3 py-2 text-sm">“{t("ui.hero.example")}”</p>
           </div>
-
-          <h2 className="text-2xl font-semibold text-white drop-shadow-md mb-4">
-            {t("ui.hero.tagline")}
-          </h2>
-
-          <p className="text-white/95 text-lg mb-8 leading-relaxed drop-shadow-sm">
-            {t("ui.hero.intro")}
-          </p>
-
-          <ul className="text-white space-y-5">
-            <li className="flex items-start group">
-              <div className="w-8 h-8 bg-white/15 rounded-lg flex items-center justify-center mr-4 mt-0.5">
-                <Mic className="h-4 w-4 text-white" />
+          <div className="mt-3 space-y-1.5 rounded-xl bg-white p-2 text-sm text-slate-900">
+            {[
+              { label: t("ui.hero.exampleLunch"), amount: "−12.50", tint: "bg-rose-100 text-rose-700" },
+              { label: t("ui.hero.exampleCoffee"), amount: "−4.00", tint: "bg-amber-100 text-amber-800" },
+            ].map((row) => (
+              <div key={row.label} className="flex items-center gap-3 rounded-lg px-2 py-1.5">
+                <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${row.tint}`}>
+                  {row.label.slice(0, 1)}
+                </span>
+                <span className="flex-1 font-medium">{row.label}</span>
+                <span className="tabular-nums text-rose-700">{row.amount}</span>
               </div>
-              <span className="text-white drop-shadow-sm">{t("ui.hero.point1")}</span>
-            </li>
-            <li className="flex items-start group">
-              <div className="w-8 h-8 bg-white/15 rounded-lg flex items-center justify-center mr-4 mt-0.5">
-                <BarChart3 className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-white drop-shadow-sm">{t("ui.hero.point2")}</span>
-            </li>
-            <li className="flex items-start group">
-              <div className="w-8 h-8 bg-white/15 rounded-lg flex items-center justify-center mr-4 mt-0.5">
-                <BarChart3 className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-white drop-shadow-sm">{t("ui.hero.point3")}</span>
-            </li>
-            <li className="flex items-start group">
-              <div className="w-8 h-8 bg-white/15 rounded-lg flex items-center justify-center mr-4 mt-0.5">
-                <DollarSign className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-white drop-shadow-sm">{t("ui.hero.point4")}</span>
-            </li>
-          </ul>
+            ))}
+          </div>
+        </figure>
 
-        </div>
+        <ul className="mt-10 space-y-4">
+          {POINTS.map(({ icon: Icon, key }) => (
+            <li key={key} className="flex items-center gap-3">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15">
+                <Icon className="h-4 w-4" aria-hidden />
+              </span>
+              <span className="text-white/95">{t(key)}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-    </div>
+    </aside>
   );
 };
 
