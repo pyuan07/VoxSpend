@@ -42,14 +42,18 @@ export const FormField = ({
 
   return (
     <div className={cn("space-y-1.5", className)}>
-      <Label htmlFor={id} className={cn("text-foreground", hideLabel && "sr-only")}>
-        {label}
-        {required && !hideLabel && (
-          <span className="ml-1 text-destructive" aria-hidden>
+      {/* The asterisk sits outside <label>, so the label text is exactly the field's name;
+          aria-required on the control tells assistive technology instead. */}
+      <div className={cn("flex items-baseline gap-1", hideLabel && "sr-only")}>
+        <Label htmlFor={id} className="text-foreground">
+          {label}
+        </Label>
+        {required && (
+          <span className="text-sm text-destructive" aria-hidden>
             *
           </span>
         )}
-      </Label>
+      </div>
       {control}
       {hint && (
         <div id={hintId} className="text-sm text-muted-foreground">

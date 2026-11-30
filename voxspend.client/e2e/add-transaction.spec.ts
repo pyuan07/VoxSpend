@@ -143,24 +143,23 @@ test.describe("add-transaction modal", () => {
     await openAddModal(page, account);
     await typeNote(page, "unsaved 12.50");
 
-    const dialog = modal(page);
     const cards = draftCards(page);
     await expect(cards).toHaveCount(1);
 
-    // Cancel: the modal and its draft stay.
-    page.once("dialog", (confirm) => {
-      expect(confirm.type()).toBe("confirm");
-      expect(confirm.message()).toBe("Discard the transactions you haven't saved?");
-      void confirm.dismiss();
-    });
-    await dialog.getByRole("button", { name: "Close" }).click();
-    await expect(dialog).toBeVisible();
+    // Closing asks first (ConfirmDialog). "Keep editing": the sheet and its draft stay.
+    const sheet = page.getByRole("dialog", { name: "Add New Transaction" });
+    const confirm = page.getByRole("dialog", { name: "Discard unsaved transactions?" });
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Keep editing" }).click();
+    await expect(confirm).toBeHidden();
+    await expect(sheet).toBeVisible();
     await expect(cards).toHaveCount(1);
 
-    // Confirm: the modal closes and nothing was saved.
-    page.once("dialog", (confirm) => void confirm.accept());
-    await dialog.getByRole("button", { name: "Close" }).click();
-    await expect(dialog).toBeHidden();
+    // "Discard": the sheet closes and nothing was saved.
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await confirm.getByRole("button", { name: "Discard" }).click();
+    await expect(sheet).toBeHidden();
     await expect(page.getByText(description, { exact: true })).toHaveCount(0);
   });
 
