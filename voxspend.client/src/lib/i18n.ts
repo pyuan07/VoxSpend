@@ -282,6 +282,9 @@ const quickAddStrings: LocaleTable = {
   addManually: ["Add manually", "手动添加", "手動新增"],
   saveCount: ["Save ({{count}})", "保存（{{count}}）", "儲存（{{count}}）"],
   fixHighlightedItems: ["Fill in the amount for the highlighted items", "请填写标红交易的金额", "請填寫標紅交易的金額"],
+  discardDraftsTitle: ["Discard unsaved transactions?", "放弃未保存的交易？", "放棄未儲存的交易？"],
+  discard: ["Discard", "放弃", "放棄"],
+  keepEditing: ["Keep editing", "继续编辑", "繼續編輯"],
   discardDraftsConfirm: ["Discard the transactions you haven't saved?", "还有未保存的交易，确定要放弃吗？", "還有未儲存的交易，確定要放棄嗎？"],
 };
 
@@ -816,6 +819,7 @@ const resources = {
       failedToDeleteTag: "Failed to delete tag",
       createNewTag: "Create New Tag",
       editTag: "Edit Tag",
+      deleteTag: "Delete Tag",
       deleteTagConfirm: "Are you sure you want to delete the tag \"{{tagName}}\"? This action cannot be undone.",
       noTagsYet: "No tags yet",
       noMatchingTagsFound: "No matching tags found",
@@ -1439,6 +1443,7 @@ const resources = {
       failedToDeleteTag: "删除标签失败",
       createNewTag: "创建新标签",
       editTag: "编辑标签",
+      deleteTag: "删除标签",
       deleteTagConfirm: "您确定要删除标签\"{{tagName}}\"吗？此操作无法撤销。",
       noTagsYet: "暂无标签",
       noMatchingTagsFound: "未找到匹配的标签",
@@ -2064,6 +2069,7 @@ const resources = {
       failedToDeleteTag: "刪除標籤失敗",
       createNewTag: "建立新標籤",
       editTag: "編輯標籤",
+      deleteTag: "刪除標籤",
       deleteTagConfirm: "您確定要刪除標籤\"{{tagName}}\"嗎？此操作無法撤銷。",
       noTagsYet: "暫無標籤",
       noMatchingTagsFound: "未找到匹配的標籤",
