@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { Transaction, TransactionType } from "@/types";
+import { Transaction } from "@/types";
+import { amountSign, amountTextClass, isTransferType } from "@/lib/transactionTone";
 import { renderIcon } from "@/lib/iconRenderer";
 import { categoryDisplayName } from "@/lib/categoryName";
 import { formatCrossCurrencyDisplay } from "@/lib/currencyDisplay";
@@ -20,9 +21,7 @@ interface TransactionRowProps {
  */
 export const TransactionRow = ({ transaction, onClick, showDate = false }: TransactionRowProps) => {
   const { t } = useTranslation();
-  const isTransfer =
-    transaction.type === TransactionType.TransferOut || transaction.type === TransactionType.TransferIn;
-  const isOutflow = transaction.type === TransactionType.Expense || transaction.type === TransactionType.TransferOut;
+  const isTransfer = isTransferType(transaction.type);
 
   const display = formatCrossCurrencyDisplay(
     transaction.amount,
@@ -70,12 +69,9 @@ export const TransactionRow = ({ transaction, onClick, showDate = false }: Trans
 
         <span className="shrink-0 text-right">
           <span
-            className={cn(
-              "block whitespace-nowrap text-sm font-semibold tabular-nums",
-              isTransfer ? "text-transfer" : isOutflow ? "text-expense" : "text-income"
-            )}
+            className={cn("block whitespace-nowrap text-sm font-semibold tabular-nums", amountTextClass(transaction.type))}
           >
-            {isOutflow ? "−" : "+"}
+            {amountSign(transaction.type)}
             {display.primary}
           </span>
           {display.secondary && (

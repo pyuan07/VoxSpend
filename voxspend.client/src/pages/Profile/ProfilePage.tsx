@@ -172,12 +172,23 @@ const ProfilePage: React.FC = () => {
       // The server revokes every session on a password change, so sign in again with the new password.
       // Sign out only once the login page is showing: signing out here would let ProtectedRoute
       // redirect to /login itself, without the message.
-      navigate("/login", { replace: true, state: { message: t("passwordUpdatedSignIn") } });
+      navigate("/login", { replace: true, state: { message: t("signInAgainAfterChange") } });
       setTimeout(() => useAuthStore.getState().logout(false), 0);
     } catch (err) {
       setErrorMessage(err instanceof Error && err.message ? err.message : t("failedToUpdatePassword"));
     }
   };
+
+  const renderLanguageOptions = () => {
+    if (isLanguagesLoading) return <option value="">{t("loadingLanguages")}</option>;
+    if (languages.length === 0) return <option value="">{t("noLanguagesAvailable")}</option>;
+    return languages.map((language) => (
+      <option key={language.code} value={language.code}>
+        {language.name}
+      </option>
+    ));
+  };
+  const languageOptions = renderLanguageOptions();
 
   const tabTriggerClass =
     "shrink-0 rounded-none border-b-2 border-transparent px-1 pb-2.5 pt-2 text-sm text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none sm:text-base";
@@ -229,17 +240,7 @@ const ProfilePage: React.FC = () => {
                     {...preferencesRegister("defaultLanguage", { required: t("languageRequired") })}
                     disabled={isLanguagesLoading}
                   >
-                    {isLanguagesLoading ? (
-                      <option value="">{t("loadingLanguages")}</option>
-                    ) : languages.length > 0 ? (
-                      languages.map((language) => (
-                        <option key={language.code} value={language.code}>
-                          {language.name}
-                        </option>
-                      ))
-                    ) : (
-                      <option value="">{t("noLanguagesAvailable")}</option>
-                    )}
+                    {languageOptions}
                   </NativeSelect>
                 </FormField>
 

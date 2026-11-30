@@ -21,7 +21,7 @@ export function CurrencySelect({
   showCommonOnly = true,
   className,
   id,
-}: CurrencySelectProps) {
+}: Readonly<CurrencySelectProps>) {
   const currencies = useMemo(() => {
     if (showCommonOnly) {
       return getCommonCurrencies().map(code => getCurrencyInfo(code));

@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { formatCrossCurrencyDisplay } from "../../lib/currencyDisplay";
 import { categoryDisplayName } from "@/lib/categoryName";
+import { amountBackgroundClass, amountSign, amountTextClass, isOutflowType, isTransferType } from "@/lib/transactionTone";
 
 interface TransactionDetailProps {
   transaction: Transaction | undefined;
@@ -32,14 +33,11 @@ interface TransactionDetailProps {
   onDelete: () => void;
 }
 
-const isTransferType = (type: TransactionType) =>
-  type === TransactionType.TransferOut || type === TransactionType.TransferIn;
+/** The type that decides colour and sign; old records stored some expenses as negative income. */
+const effectiveType = (transaction: Transaction): TransactionType =>
+  !isTransferType(transaction.type) && transaction.amount < 0 ? TransactionType.Expense : transaction.type;
 
-/** Money leaving the account: expenses and the outgoing leg of a transfer. */
-const isOutflow = (transaction: Transaction) =>
-  transaction.type === TransactionType.Expense ||
-  transaction.type === TransactionType.TransferOut ||
-  (!isTransferType(transaction.type) && transaction.amount < 0);
+const isOutflow = (transaction: Transaction) => isOutflowType(effectiveType(transaction));
 
 
 const getTransactionTypeText = (transaction: Transaction, t: TFunction) => {
@@ -92,10 +90,9 @@ const TransactionDetail = ({
   if (!transaction) return null;
 
   const isTransfer = isTransferType(transaction.type);
-  const bgColor = isTransfer ? "bg-transfer/10" : isOutflow(transaction) ? "bg-destructive/10" : "bg-success/10";
+  const bgColor = amountBackgroundClass(effectiveType(transaction));
 
   return (
-    <>
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[650px] p-0 overflow-hidden bg-card border border-border">
         <DialogHeader className="sr-only">
@@ -134,9 +131,8 @@ const TransactionDetail = ({
                     }
                   );
                   
-                  const outflow = isOutflow(transaction);
-                  const amountPrefix = outflow ? "-" : "+";
-                  const amountColor = isTransfer ? "text-transfer" : outflow ? "text-expense" : "text-income";
+                  const amountPrefix = amountSign(effectiveType(transaction));
+                  const amountColor = amountTextClass(effectiveType(transaction));
                   
                   return (
                     <>
@@ -296,7 +292,6 @@ const TransactionDetail = ({
         </div>
       </DialogContent>
     </Dialog>
-    </>
   );
 };
 

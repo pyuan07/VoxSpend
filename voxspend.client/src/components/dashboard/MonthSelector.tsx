@@ -60,7 +60,7 @@ const MonthSelector = ({ selectedYear, selectedMonth, onMonthChange }: MonthSele
       </Button>
       <NativeSelect
         value={selectedMonth}
-        onChange={(e) => handleMonthChange(parseInt(e.target.value))}
+        onChange={(e) => handleMonthChange(Number.parseInt(e.target.value, 10))}
         aria-label={t('ux.month')}
         className="w-36"
       >
@@ -70,7 +70,7 @@ const MonthSelector = ({ selectedYear, selectedMonth, onMonthChange }: MonthSele
       </NativeSelect>
       <NativeSelect
         value={selectedYear}
-        onChange={(e) => handleYearChange(parseInt(e.target.value))}
+        onChange={(e) => handleYearChange(Number.parseInt(e.target.value, 10))}
         aria-label={t('ux.year')}
         className="w-24"
       >

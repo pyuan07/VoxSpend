@@ -30,6 +30,7 @@ import { useCategoryName } from "@/components/reports/hooks";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useQuickAddStore } from "@/stores/quickAddStore";
 import { cn } from "@/lib/utils";
+import { amountSign, amountTextClass } from "@/lib/transactionTone";
 
 interface DayTotals {
   transactions: Transaction[];
@@ -323,8 +324,6 @@ const CalendarPage: React.FC = () => {
           ) : (
             <ul className="divide-y divide-border">
               {selectedTransactions.map((tx) => {
-                // Money in: income and the incoming leg of a transfer
-                const isIncome = tx.type === TransactionType.Income || tx.type === TransactionType.TransferIn;
                 return (
                   <li key={tx.id}>
                     <button
@@ -349,17 +348,8 @@ const CalendarPage: React.FC = () => {
                           </span>
                         )}
                       </span>
-                      <span
-                        className={cn(
-                          "shrink-0 text-sm font-semibold tabular-nums",
-                          tx.type === TransactionType.TransferIn || tx.type === TransactionType.TransferOut
-                            ? "text-transfer"
-                            : isIncome
-                              ? "text-income"
-                              : "text-expense"
-                        )}
-                      >
-                        {isIncome ? "+" : "−"}
+                      <span className={cn("shrink-0 text-sm font-semibold tabular-nums", amountTextClass(tx.type))}>
+                        {amountSign(tx.type)}
                         {formatCurrency(tx.amount, tx.currency as CurrencyCode)}
                       </span>
                     </button>

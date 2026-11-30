@@ -48,7 +48,8 @@ const saveButton = (page: Page, count: number) =>
 async function openAddModal(page: Page, account: TestAccount) {
   await signIn(page, account.user);
   await page.goto("/transactions");
-  await page.getByRole("button", { name: "Add Transaction", exact: true }).first().click();
+  // The Transactions page's own "Record" button (the desktop header's is named "Record N")
+  await page.getByRole("button", { name: "Record", exact: true }).first().click();
   await expect(page.getByRole("dialog", { name: "Add New Transaction" })).toBeVisible();
 }
 

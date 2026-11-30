@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { DateRange } from "react-day-picker";
-import { Loader2, Plus, Receipt } from "lucide-react";
+import { Loader2, Mic, Receipt } from "lucide-react";
 import { useTransactionStore } from "../../stores/transactionStore";
 import { useCategoryStore } from "../../stores/categoryStore";
 import { useQuickAddStore } from "../../stores/quickAddStore";
@@ -196,8 +196,8 @@ const TransactionListPage = () => {
               </Button>
             ) : (
               <Button onClick={openQuickAdd} className="gap-2">
-                <Plus className="h-4 w-4" aria-hidden />
-                {t("addTransaction")}
+                <Mic className="h-4 w-4" aria-hidden />
+                {t("nav.record")}
               </Button>
             )}
           </div>
@@ -267,9 +267,9 @@ const TransactionListPage = () => {
               onOpenChange={setIsFilterModalOpen}
               onClearFilters={clearFilters}
             />
-            <Button onClick={openQuickAdd} className="gap-2">
-              <Plus className="h-4 w-4" aria-hidden />
-              {t("addTransaction")}
+            <Button onClick={openQuickAdd} className="gap-2" title={t("ux.recordShortcut")}>
+              <Mic className="h-4 w-4" aria-hidden />
+              {t("nav.record")}
             </Button>
           </>
         }

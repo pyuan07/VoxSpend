@@ -7,7 +7,6 @@ interface TagBadgeProps {
   tag: Tag;
   size?: 'sm' | 'md' | 'lg';
   showIcon?: boolean;
-  onClick?: (tag: Tag) => void;
   className?: string;
 }
 
@@ -15,7 +14,6 @@ export const TagBadge: React.FC<TagBadgeProps> = ({
   tag,
   size = 'sm',
   showIcon = true,
-  onClick,
   className,
 }) => {
   const sizeClasses = {
@@ -35,11 +33,9 @@ export const TagBadge: React.FC<TagBadgeProps> = ({
       className={cn(
         "inline-flex items-center rounded-full font-medium transition-colors",
         sizeClasses[size],
-        onClick && "cursor-pointer hover:opacity-80",
         className
       )}
       style={{ backgroundColor: tag.color, color: readableTextColor(tag.color) }}
-      onClick={() => onClick?.(tag)}
       title={tag.description || tag.name}
     >
       {showIcon && <TagIcon className={iconSizes[size]} />}
@@ -53,7 +49,6 @@ interface TagListProps {
   maxVisible?: number;
   size?: 'sm' | 'md' | 'lg';
   showIcon?: boolean;
-  onTagClick?: (tag: Tag) => void;
   className?: string;
 }
 
@@ -62,7 +57,6 @@ export const TagList: React.FC<TagListProps> = ({
   maxVisible = 3,
   size = 'sm',
   showIcon = true,
-  onTagClick,
   className,
 }) => {
   if (!tags || tags.length === 0) {
@@ -80,7 +74,6 @@ export const TagList: React.FC<TagListProps> = ({
           tag={tag}
           size={size}
           showIcon={showIcon}
-          onClick={onTagClick}
         />
       ))}
       {hiddenCount > 0 && (

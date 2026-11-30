@@ -12,7 +12,7 @@ export const PASSWORD_RULES: Record<PasswordRule, (password: string) => boolean>
   length: (p) => p.length >= PASSWORD_MIN_LENGTH,
   upper: (p) => /[A-Z]/.test(p),
   lower: (p) => /[a-z]/.test(p),
-  number: (p) => /[0-9]/.test(p),
+  number: (p) => /\d/.test(p),
   special: (p) => SPECIAL.test(p),
 };
 
