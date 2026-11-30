@@ -2,6 +2,7 @@
 export { Button } from "./button";
 export { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
 export { Input } from "./input";
+export { NativeSelect } from "./native-select";
 export { Label } from "./label";
 export { Textarea } from "./textarea";
 export { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";

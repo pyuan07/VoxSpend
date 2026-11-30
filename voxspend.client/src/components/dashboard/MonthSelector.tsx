@@ -1,4 +1,6 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useTranslation } from "react-i18next";
 
 interface MonthSelectorProps {
@@ -36,39 +38,55 @@ const MonthSelector = ({ selectedYear, selectedMonth, onMonthChange }: MonthSele
     onMonthChange(selectedYear, month);
   };
 
-  return (
-    <div className="flex gap-4 items-center">
-      <div className="flex gap-2">
-        {/* Year Selector */}
-        <div className="relative">
-          <select
-            value={selectedYear}
-            onChange={(e) => handleYearChange(parseInt(e.target.value))}
-            className="appearance-none bg-background border border-border rounded-md px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            style={{ backgroundImage: 'none' }}
-          >
-            {years.map(year => (
-              <option key={year} value={year}>{year}</option>
-            ))}
-          </select>
-          <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-        </div>
+  // Step one month at a time; the selects are for jumping further.
+  const step = (delta: number) => {
+    const date = new Date(selectedYear, selectedMonth - 1 + delta, 1);
+    onMonthChange(date.getFullYear(), date.getMonth() + 1);
+  };
 
-        {/* Month Selector */}
-        <div className="relative">
-          <select
-            value={selectedMonth}
-            onChange={(e) => handleMonthChange(parseInt(e.target.value))}
-            className="appearance-none bg-background border border-border rounded-md px-3 py-2 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            style={{ backgroundImage: 'none' }}
-          >
-            {months.map(month => (
-              <option key={month.value} value={month.value}>{month.label}</option>
-            ))}
-          </select>
-          <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-        </div>
-      </div>
+  // Keep the selected year listed even when it's outside the default five-year window.
+  const yearOptions = years.includes(selectedYear) ? years : [...years, selectedYear].sort((a, b) => a - b);
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        onClick={() => step(-1)}
+        aria-label={t('calendarPage.previousMonth')}
+      >
+        <ChevronLeft className="h-4 w-4" aria-hidden />
+      </Button>
+      <NativeSelect
+        value={selectedMonth}
+        onChange={(e) => handleMonthChange(parseInt(e.target.value))}
+        aria-label={t('ux.month')}
+        className="w-36"
+      >
+        {months.map(month => (
+          <option key={month.value} value={month.value}>{month.label}</option>
+        ))}
+      </NativeSelect>
+      <NativeSelect
+        value={selectedYear}
+        onChange={(e) => handleYearChange(parseInt(e.target.value))}
+        aria-label={t('ux.year')}
+        className="w-24"
+      >
+        {yearOptions.map(year => (
+          <option key={year} value={year}>{year}</option>
+        ))}
+      </NativeSelect>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        onClick={() => step(1)}
+        aria-label={t('calendarPage.nextMonth')}
+      >
+        <ChevronRight className="h-4 w-4" aria-hidden />
+      </Button>
     </div>
   );
 };

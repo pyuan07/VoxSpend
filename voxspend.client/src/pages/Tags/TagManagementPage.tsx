@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit2, Trash2, Save, Tag as TagIcon, Search } from 'lucide-react';
+import { Plus, Edit2, Trash2, Save, Tag as TagIcon, Search, Check } from 'lucide-react';
+import { readableTextColor } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
-import { Card, CardContent } from '../../components/ui/card';
+import { LoadingState } from '../../components/ui/loading-state';
+import { ErrorState } from '../../components/ui/error-state';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
 import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 import { TagBadge } from '../../components/ui/tag-badge';
@@ -239,16 +241,19 @@ const TagManagementPage: React.FC = () => {
               type="button"
               onClick={() => setFormData({ ...formData, color })}
               // min-h-0: the touch-device 44px button minimum would stretch the circle into an oval
-              className={`h-10 w-10 min-h-0 rounded-full border-2 transition-all ${
-                formData.color === color 
-                  ? 'border-primary scale-110' 
-                  : 'border-border hover:scale-105'
+              className={`flex h-11 w-11 min-h-0 items-center justify-center rounded-full border-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                formData.color === color
+                  ? 'border-foreground scale-110'
+                  : 'border-transparent hover:scale-105'
               }`}
-              style={{ backgroundColor: color }}
-              title={color}
-              aria-label={color}
+              style={{ backgroundColor: color, color: readableTextColor(color) }}
+              title={t(`ux.colors.${color}`, color)}
+              aria-label={t(`ux.colors.${color}`, color)}
               aria-pressed={formData.color === color}
-            />
+            >
+              {/* Selected is shown by a tick too, not only by the ring */}
+              {formData.color === color && <Check className="h-5 w-5" aria-hidden />}
+            </button>
           ))}
         </div>
         
@@ -296,8 +301,10 @@ const TagManagementPage: React.FC = () => {
         {/* Actions Bar */}
         <div className="flex flex-col sm:flex-row gap-4 mb-6">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden />
             <Input
+              type="search"
+              aria-label={t('searchTags', 'Search tags...')}
               placeholder={t('searchTags', 'Search tags...')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -311,21 +318,14 @@ const TagManagementPage: React.FC = () => {
           </Button>
         </div>
 
-        {/* Error Display */}
-        {error && (
-          <Card className="mb-6 border-destructive">
-            <CardContent className="p-4">
-              <div className="text-destructive text-sm">{error}</div>
-            </CardContent>
-          </Card>
-        )}
+        {/* Load errors replace the list (with a retry); other errors are toasted where they happen */}
 
         {/* Tags */}
         <div className="overflow-hidden rounded-lg border border-border bg-card">
-          {isLoading ? (
-            <div className="p-8 text-center">
-              <div className="text-muted-foreground">{t('loadingTags', 'Loading tags...')}</div>
-            </div>
+          {isLoading && tags.length === 0 ? (
+            <LoadingState message={t('loadingTags', 'Loading tags...')} />
+          ) : error && tags.length === 0 ? (
+            <ErrorState message={error} onRetry={() => getTags()} />
           ) : filteredTags.length === 0 ? (
             <div className="p-8 text-center">
               <TagIcon className="h-12 w-12 mx-auto text-muted-foreground mb-4" />

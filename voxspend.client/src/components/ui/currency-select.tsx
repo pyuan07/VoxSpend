@@ -9,6 +9,8 @@ interface CurrencySelectProps {
   disabled?: boolean;
   showCommonOnly?: boolean;
   className?: string;
+  /** Id for the trigger, so a <Label htmlFor> names it. */
+  id?: string;
 }
 
 export function CurrencySelect({
@@ -18,6 +20,7 @@ export function CurrencySelect({
   disabled = false,
   showCommonOnly = true,
   className,
+  id,
 }: CurrencySelectProps) {
   const currencies = useMemo(() => {
     if (showCommonOnly) {
@@ -32,7 +35,7 @@ export function CurrencySelect({
 
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
-      <SelectTrigger className={className}>
+      <SelectTrigger id={id} className={className}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

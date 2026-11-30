@@ -6,14 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import userAiService, { UserAiSettings, aiProviderName } from "@/services/api/userAiService";
+import { NativeSelect } from "@/components/ui/native-select";
 
 interface AiKeySettingsProps {
   /** Called after the settings load or change, e.g. so onboarding knows whether AI is usable */
   onChange?: (settings: UserAiSettings) => void;
 }
 
-const fieldClass =
-  "mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary text-foreground";
 
 /**
  * Lists the user's own AI keys and adds new ones. Keys are write-only: after saving, only the
@@ -153,11 +152,11 @@ export function AiKeySettings({ onChange }: AiKeySettingsProps) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="ai-provider">{t("onboarding.ai.provider")}</Label>
-              <select
+              <NativeSelect
                 id="ai-provider"
                 value={provider}
                 onChange={(e) => setProvider(e.target.value)}
-                className={fieldClass}
+                className="mt-1"
                 disabled={saving}
               >
                 {settings.providers.map(({ name }) => (
@@ -165,7 +164,7 @@ export function AiKeySettings({ onChange }: AiKeySettingsProps) {
                     {aiProviderName(name)}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
             <div>
               <Label htmlFor="ai-model">{t("onboarding.ai.model")}</Label>

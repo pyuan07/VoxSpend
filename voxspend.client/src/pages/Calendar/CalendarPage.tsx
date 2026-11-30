@@ -49,7 +49,7 @@ const CalendarPage: React.FC = () => {
   const { locale, formatDate } = useDateFormat();
   const categoryName = useCategoryName();
   const currency = (useAuthStore((state) => state.user?.defaultCurrency) || "USD") as CurrencyCode;
-  const openQuickAdd = useQuickAddStore((state) => state.open);
+  const openQuickAddForDate = useQuickAddStore((state) => state.openForDate);
   const savedAt = useQuickAddStore((state) => state.savedAt);
 
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
@@ -226,7 +226,7 @@ const CalendarPage: React.FC = () => {
                     onClick={() => setSelectedDate(date)}
                     className={cn(
                       // min-h-0: the touch-device 44px button minimum is applied through the row height instead
-                      "flex h-14 min-h-0 flex-col items-center rounded-lg border p-1 text-left transition-colors sm:h-20 sm:items-stretch md:h-24",
+                      "flex h-14 min-h-0 min-w-0 flex-col items-center rounded-lg border p-1 text-left transition-colors sm:h-20 sm:items-stretch md:h-24",
                       inMonth ? "border-transparent hover:bg-muted/60 sm:border-border/70" : "invisible",
                       isSelected && "border-primary bg-primary/10 hover:bg-primary/10"
                     )}
@@ -295,12 +295,24 @@ const CalendarPage: React.FC = () => {
                 </p>
               )}
             </div>
+            {selectedTransactions.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0 gap-1.5"
+                onClick={() => openQuickAddForDate(dayKey(selectedDate))}
+                aria-label={t("ux.recordForDay", { date: formatDate(selectedDate, { dateStyle: "medium" }) })}
+              >
+                <Mic className="h-4 w-4" aria-hidden />
+                {t("nav.record")}
+              </Button>
+            )}
           </div>
 
           {selectedTransactions.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
               <p className="text-sm text-muted-foreground">{t("calendarPage.noTransactions")}</p>
-              <Button size="sm" variant="outline" className="gap-2" onClick={openQuickAdd}>
+              <Button size="sm" variant="outline" className="gap-2" onClick={() => openQuickAddForDate(dayKey(selectedDate))}>
                 <Mic className="h-4 w-4" aria-hidden />
                 {t("nav.record")}
               </Button>

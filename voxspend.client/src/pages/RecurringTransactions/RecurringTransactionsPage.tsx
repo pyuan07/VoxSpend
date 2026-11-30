@@ -200,7 +200,7 @@ const RecurringTransactionsPage = () => {
 
   return (
     <MainLayout>
-      <div className="max-w-5xl">
+      <div>
         <PageHeader
           title={t('recurring.title')}
           description={t('recurring.description')}
