@@ -96,12 +96,12 @@ const TransactionListPage = () => {
   );
 
   useEffect(() => {
-    fetchCategories();
+    void fetchCategories();
   }, [fetchCategories]);
 
   // Load on arrival, and again after something is recorded from the bottom bar or header.
   useEffect(() => {
-    fetchTransactions();
+    void fetchTransactions();
   }, [fetchTransactions, savedAt]);
 
   useEffect(() => {

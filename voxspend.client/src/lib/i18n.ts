@@ -2418,7 +2418,8 @@ const resources = {
   }
 };
 
-i18n
+// Resources are bundled, so init settles synchronously; nothing to wait for.
+void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
