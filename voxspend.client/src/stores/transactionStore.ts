@@ -22,13 +22,20 @@ interface TransactionStore {
     totalPages: number;
   };
   summary: TransactionSummary | null;
+  /** Pages shown in the list ("Load more" adds one); a refresh reloads all of them. */
+  loadedPages: number;
+  isLoadingMore: boolean;
 
   fetchTransactions: () => Promise<void>;
+  /** Append the next page to the list. */
+  loadMoreTransactions: () => Promise<void>;
   fetchTransaction: (id: number) => Promise<void>;
   createTransaction: (data: CreateTransactionRequest) => Promise<Transaction>;
   createTransactionBatch: (data: CreateTransactionRequest[]) => Promise<Transaction[]>;
   updateTransaction: (id: number, data: UpdateTransactionRequest) => Promise<Transaction>;
   deleteTransaction: (id: number) => Promise<void>;
+  /** Take a row out of the list right away (pending delete with Undo); a refetch brings it back. */
+  hideTransaction: (id: number) => void;
   setFilter: (filter: Partial<TransactionFilter>) => void;
   resetFilter: () => void;
   setSelectedTransaction: (transaction: Transaction | null) => void;
@@ -65,36 +72,69 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     totalPages: 0,
   },
   summary: null,
+  loadedPages: 1,
+  isLoadingMore: false,
 
   fetchTransactions: async () => {
     set({ isLoading: true, error: null });
     try {
-      const response = await TransactionService.getTransactions(get().filter);
+      // Reload everything currently shown in one request, so a refresh (after an edit, delete or
+      // undo) doesn't drop the pages the user loaded with "Load more".
+      const { filter, loadedPages } = get();
+      const basePageSize = filter.pageSize || 20;
+      const response = await TransactionService.getTransactions({
+        ...filter,
+        pageNumber: 1,
+        pageSize: basePageSize * loadedPages,
+      });
       // Handle backend response pagination data (camelCase)
-      const paginationData = response.pagination;
-      const totalCount = paginationData.totalCount || 0;
-      const pageSize = paginationData.pageSize || 20;
-      // Use pageNumber from filter state as backend may not provide it
-      const backendTotalPages = paginationData.totalPages || 0;
-      
-      // Calculate total pages to ensure correct pagination
-      const calculatedTotalPages = Math.ceil(totalCount / pageSize);
-      
-      set((state) => ({
+      const totalCount = response.pagination?.totalCount || 0;
+
+      set({
         transactions: response.items,
         pagination: {
-          totalCount: totalCount,
-          pageNumber: state.filter.pageNumber || 1, // Use filter's pageNumber instead of backend response
-          pageSize: pageSize,
-          totalPages: Math.max(backendTotalPages, calculatedTotalPages),
+          totalCount,
+          pageNumber: loadedPages,
+          pageSize: basePageSize,
+          totalPages: Math.ceil(totalCount / basePageSize),
         },
         isLoading: false,
-      }));
+      });
     } catch (error: unknown) {
       set({
         isLoading: false,
         error: getErrorMessage(error, "Failed to load transactions"),
       });
+    }
+  },
+
+  loadMoreTransactions: async () => {
+    const { filter, loadedPages, transactions, pagination, isLoadingMore } = get();
+    if (isLoadingMore || transactions.length >= pagination.totalCount) return;
+    set({ isLoadingMore: true, error: null });
+    try {
+      const basePageSize = filter.pageSize || 20;
+      const response = await TransactionService.getTransactions({
+        ...filter,
+        pageNumber: loadedPages + 1,
+        pageSize: basePageSize,
+      });
+      set((state) => {
+        // A row can shift pages if something was added meanwhile; don't show it twice.
+        const seen = new Set(state.transactions.map((t) => t.id));
+        return {
+          transactions: [...state.transactions, ...response.items.filter((t) => !seen.has(t.id))],
+          loadedPages: loadedPages + 1,
+          pagination: {
+            ...state.pagination,
+            totalCount: response.pagination?.totalCount ?? state.pagination.totalCount,
+            pageNumber: loadedPages + 1,
+          },
+          isLoadingMore: false,
+        };
+      });
+    } catch (error: unknown) {
+      set({ isLoadingMore: false, error: getErrorMessage(error, "Failed to load transactions") });
     }
   },
 
@@ -188,6 +228,8 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
         ...newFilter,
         ...(resetPage ? { pageNumber: 1 } : {}),
       },
+      // A new filter starts from the first page again
+      ...(resetPage ? { loadedPages: 1 } : {}),
     }));
 
     // Automatically fetch with new filter
@@ -195,8 +237,15 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
   },
 
   resetFilter: () => {
-    set({ filter: { ...defaultFilter } });
+    set({ filter: { ...defaultFilter }, loadedPages: 1 });
     get().fetchTransactions();
+  },
+
+  hideTransaction: (id: number) => {
+    set((state) => ({
+      transactions: state.transactions.filter((t) => t.id !== id),
+      pagination: { ...state.pagination, totalCount: Math.max(0, state.pagination.totalCount - 1) },
+    }));
   },
 
   setSelectedTransaction: (transaction: Transaction | null) => {

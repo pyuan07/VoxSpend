@@ -68,6 +68,7 @@ export const DashboardCharts = ({ year, month, categories, totalExpenses, curren
           endDate: monthEnd,
           pageNumber: 1,
         },
+        loadedPages: 1,
       }));
       navigate("/transactions");
     },

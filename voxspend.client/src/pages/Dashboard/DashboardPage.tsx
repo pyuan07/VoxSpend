@@ -3,7 +3,7 @@ import { useQuickAddStore } from "@/stores/quickAddStore";
 import { useTranslation } from "react-i18next";
 import TransactionSummary from "../../components/dashboard/TransactionSummary";
 import { DashboardCharts } from "../../components/dashboard/DashboardCharts";
-import { TransactionExport } from "../../components/transactions/TransactionExport";
+import { RecentTransactions } from "../../components/dashboard/RecentTransactions";
 import MonthSelector from "../../components/dashboard/MonthSelector";
 import { PageWrapper } from "../../components/common";
 import { analyticsService, DashboardAnalytics } from "../../services/api/analyticsService";
@@ -84,7 +84,6 @@ const DashboardPage = () => {
           <PageHeader
             title={t('dashboard')}
             description={t('dashboardSummary.subtitle')}
-            actions={<TransactionExport />}
             className="mb-4"
           />
           
@@ -141,6 +140,9 @@ const DashboardPage = () => {
             />
           ))}
         </div>
+
+        {/* What was just recorded, right under the month's totals */}
+        <RecentTransactions refreshKey={savedAt} onChanged={() => execute(loadAnalytics).catch(() => undefined)} />
 
         {analytics && (
           <DashboardCharts
