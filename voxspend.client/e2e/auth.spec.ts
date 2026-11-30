@@ -5,11 +5,11 @@ test.describe("authentication", () => {
     const user = newTestUser();
 
     await page.goto("/register");
-    await page.getByPlaceholder("Username", { exact: true }).fill(user.username);
-    await page.getByPlaceholder("Email", { exact: true }).fill(user.email);
-    await page.getByPlaceholder("Password", { exact: true }).fill(user.password);
-    await page.getByPlaceholder("Confirm Password", { exact: true }).fill(user.password);
-    await page.getByRole("checkbox").check();
+    await page.getByLabel("Username", { exact: true }).fill(user.username);
+    await page.getByLabel("Email", { exact: true }).fill(user.email);
+    await page.getByLabel("Password", { exact: true }).fill(user.password);
+    await page.getByLabel("Confirm Password", { exact: true }).fill(user.password);
+    await page.getByRole("checkbox", { name: /I agree/ }).check();
     await page.getByRole("button", { name: "Create Account" }).click();
 
     // Registration signs the user in and starts first-run onboarding.
@@ -91,11 +91,11 @@ test.describe("authentication", () => {
       password: `${account.user.password}-wrong`,
     });
 
-    // The login form shows the failure as a level-3 heading. Its wording comes from the API, so it is not pinned here.
-    const error = page.getByRole("heading", { level: 3 });
+    // The login form shows the failure in an alert above the form. Its wording comes from the API, so it is not pinned here.
+    const error = page.getByRole("alert").filter({ hasNotText: /^$/ }).first();
     await expect(error).toBeVisible();
     await expect(error).not.toBeEmpty();
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByPlaceholder("Password", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
   });
 });
