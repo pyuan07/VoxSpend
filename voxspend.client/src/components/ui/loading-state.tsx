@@ -21,9 +21,9 @@ export const LoadingState = ({
 }: LoadingStateProps) => {
   const { t } = useTranslation();
   return (
-    <div role="status" className={cn("flex flex-col items-center justify-center p-8", className)}>
+    <output className={cn("flex flex-col items-center justify-center p-8", className)}>
       <Loader2Icon className={cn("animate-spin text-muted-foreground", sizeVariants[size])} aria-hidden />
       <p className="text-muted-foreground mt-2 text-sm">{message ?? t("loading")}</p>
-    </div>
+    </output>
   );
 };

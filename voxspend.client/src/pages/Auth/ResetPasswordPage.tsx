@@ -103,7 +103,7 @@ const ResetPasswordPage = () => {
   if (resetSuccess) {
     return (
       <AuthLayout title={t("passwordResetSuccessful")}>
-        <div role="status" className="space-y-6">
+        <output className="block space-y-6">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success">
             <CheckCircle2 className="h-6 w-6" aria-hidden />
           </div>
@@ -111,7 +111,7 @@ const ResetPasswordPage = () => {
           <Button asChild className="h-11 w-full">
             <Link to="/login">{t("signInNow")}</Link>
           </Button>
-        </div>
+        </output>
       </AuthLayout>
     );
   }

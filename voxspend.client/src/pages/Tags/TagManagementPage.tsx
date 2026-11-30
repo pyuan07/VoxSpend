@@ -19,6 +19,76 @@ import { PageHeader } from "@/components/ui/page-header";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDate } from '@/lib/dateLocale';
 
+const TagsEmptyState = ({ searching, onCreate }: Readonly<{ searching: boolean; onCreate: () => void }>) => {
+  const { t } = useTranslation();
+  return (
+    <div className="p-8 text-center">
+      <TagIcon className="mx-auto mb-4 h-12 w-12 text-muted-foreground" aria-hidden />
+      <h3 className="mb-2 text-lg font-medium text-foreground">
+        {searching ? t('noMatchingTagsFound', 'No matching tags found') : t('noTagsYet', 'No tags yet')}
+      </h3>
+      <p className="mb-4 text-muted-foreground">
+        {searching
+          ? t('tryAdjustingSearchTerm', 'Try adjusting your search term')
+          : t('createFirstTagToOrganize', 'Create your first tag to start organizing transactions')}
+      </p>
+      {!searching && (
+        <Button onClick={onCreate}>
+          <Plus className="mr-2 h-4 w-4" aria-hidden />
+          {t('createYourFirstTag', 'Create Your First Tag')}
+        </Button>
+      )}
+    </div>
+  );
+};
+
+interface TagRowProps {
+  tag: Tag;
+  onEdit: (tag: Tag) => void;
+  onDelete: (tag: Tag) => void;
+}
+
+const TagRow = ({ tag, onEdit, onDelete }: Readonly<TagRowProps>) => {
+  const { t } = useTranslation();
+  return (
+    <li className="flex items-center gap-3 px-4 py-3">
+      <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-6">
+        <div className="sm:w-48 sm:shrink-0">
+          <TagBadge tag={tag} size="md" />
+        </div>
+        {tag.description ? (
+          <p className="mt-1 truncate text-sm text-muted-foreground sm:mt-0 sm:flex-1">{tag.description}</p>
+        ) : (
+          <p className="hidden text-sm text-muted-foreground/70 sm:block sm:flex-1">{t('noDescription', 'No description')}</p>
+        )}
+        <p className="hidden shrink-0 text-sm tabular-nums text-muted-foreground sm:block">
+          {formatDate(tag.createdAt, { dateStyle: "medium" })}
+        </p>
+      </div>
+      <div className="flex shrink-0 gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onEdit(tag)}
+          className="h-10 w-10 p-0"
+          aria-label={`${t('edit')} ${tag.name}`}
+        >
+          <Edit2 className="h-4 w-4" aria-hidden />
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onDelete(tag)}
+          className="h-10 w-10 p-0 text-destructive hover:text-destructive"
+          aria-label={`${t('delete')} ${tag.name}`}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden />
+        </Button>
+      </div>
+    </li>
+  );
+};
+
 const TagManagementPage: React.FC = () => {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -290,6 +360,20 @@ const TagManagementPage: React.FC = () => {
     </div>
   );
 
+  const renderTags = () => {
+    if (isLoading && tags.length === 0) return <LoadingState message={t('loadingTags', 'Loading tags...')} />;
+    if (error && tags.length === 0) return <ErrorState message={error} onRetry={() => getTags()} />;
+    if (filteredTags.length === 0) return <TagsEmptyState searching={!!searchTerm} onCreate={openCreateModal} />;
+    return (
+      // One row layout for every width: no table to scroll sideways on phones.
+      <ul className="divide-y divide-border">
+        {filteredTags.map((tag) => (
+          <TagRow key={tag.id} tag={tag} onEdit={openEditModal} onDelete={setDeletingTag} />
+        ))}
+      </ul>
+    );
+  };
+
   return (
     <MainLayout>
       <div>
@@ -321,75 +405,7 @@ const TagManagementPage: React.FC = () => {
         {/* Load errors replace the list (with a retry); other errors are toasted where they happen */}
 
         {/* Tags */}
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
-          {isLoading && tags.length === 0 ? (
-            <LoadingState message={t('loadingTags', 'Loading tags...')} />
-          ) : error && tags.length === 0 ? (
-            <ErrorState message={error} onRetry={() => getTags()} />
-          ) : filteredTags.length === 0 ? (
-            <div className="p-8 text-center">
-              <TagIcon className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">
-                {searchTerm ? t('noMatchingTagsFound', 'No matching tags found') : t('noTagsYet', 'No tags yet')}
-              </h3>
-              <p className="text-muted-foreground mb-4">
-                {searchTerm 
-                  ? t('tryAdjustingSearchTerm', 'Try adjusting your search term')
-                  : t('createFirstTagToOrganize', 'Create your first tag to start organizing transactions')
-                }
-              </p>
-              {!searchTerm && (
-                <Button onClick={openCreateModal}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  {t('createYourFirstTag', 'Create Your First Tag')}
-                </Button>
-              )}
-            </div>
-          ) : (
-            // One row layout for every width: no table to scroll sideways on phones.
-            <ul className="divide-y divide-border">
-              {filteredTags.map((tag) => (
-                <li key={tag.id} className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-6">
-                    <div className="sm:w-48 sm:shrink-0">
-                      <TagBadge tag={tag} size="md" />
-                    </div>
-                    {tag.description ? (
-                      <p className="mt-1 truncate text-sm text-muted-foreground sm:mt-0 sm:flex-1">{tag.description}</p>
-                    ) : (
-                      <p className="hidden text-sm text-muted-foreground/70 sm:block sm:flex-1">
-                        {t('noDescription', 'No description')}
-                      </p>
-                    )}
-                    <p className="hidden shrink-0 text-sm tabular-nums text-muted-foreground sm:block">
-                      {formatDate(tag.createdAt, { dateStyle: "medium" })}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openEditModal(tag)}
-                      className="h-10 w-10 p-0"
-                      aria-label={`${t('edit')} ${tag.name}`}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setDeletingTag(tag)}
-                      className="h-10 w-10 p-0 text-destructive hover:text-destructive"
-                      aria-label={`${t('delete')} ${tag.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <div className="overflow-hidden rounded-lg border border-border bg-card">{renderTags()}</div>
 
         {/* Create Tag Modal */}
         <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>

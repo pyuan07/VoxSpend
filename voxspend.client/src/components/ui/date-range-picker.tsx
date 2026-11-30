@@ -58,7 +58,7 @@ export function DateRangePicker({
   onRangeChange,
   triggerId = "date",
   labelId,
-}: DateRangePickerProps) {
+}: Readonly<DateRangePickerProps>) {
   const { formatDate } = useDateFormat()
   // Two months side by side only where they fit; phones get one.
   const twoMonths = useMinWidth(640)

@@ -443,14 +443,15 @@ export default function OnboardingPage() {
           )}
 
           <footer className="mt-8 flex flex-wrap items-center justify-between gap-3">
-            {/* Nothing to go back to on the first step; keep the space so "Continue" stays put */}
-            {stepIndex > 0 ? (
-              <Button variant="ghost" onClick={() => goTo(stepIndex - 1)} disabled={busy}>
-                {t("onboarding.back")}
-              </Button>
-            ) : (
-              <span aria-hidden />
-            )}
+            {/* Nothing to go back to on the first step: hidden (also from screen readers) but keeps its space */}
+            <Button
+              variant="ghost"
+              onClick={() => goTo(stepIndex - 1)}
+              disabled={busy || stepIndex === 0}
+              className={cn(stepIndex === 0 && "invisible")}
+            >
+              {t("onboarding.back")}
+            </Button>
             <div className="flex flex-wrap gap-2">
               {step === "ai" && !aiUsable && (
                 <Button variant="outline" onClick={() => goTo(stepIndex + 1)} disabled={busy}>

@@ -227,13 +227,9 @@ const RegisterPage = () => {
           />
           <label htmlFor="agree-terms" className="block cursor-pointer text-sm text-foreground">
             {t("agreeToTerms")}{" "}
-            <a href="#" className="text-primary underline-offset-4 hover:underline">
-              {t("termsOfService")}
-            </a>{" "}
-            {t("and")}{" "}
-            <a href="#" className="text-primary underline-offset-4 hover:underline">
-              {t("privacyPolicy")}
-            </a>
+            {/* Plain text until the Terms and Privacy pages exist; links to "#" went nowhere */}
+            <span className="font-medium">{t("termsOfService")}</span> {t("and")}{" "}
+            <span className="font-medium">{t("privacyPolicy")}</span>
           </label>
         </div>
         {termsError && (

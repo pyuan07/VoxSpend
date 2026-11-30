@@ -4,12 +4,8 @@ import { Check, ChevronDown, Globe } from "lucide-react";
 import { Button } from "./button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./dropdown-menu";
 import { NativeSelect } from "./native-select";
+import { APP_LANGUAGES, setAppLanguage } from "@/lib/appLanguage";
 
-const languages = [
-  { code: "en", name: "English", nativeName: "English", short: "EN" },
-  { code: "zh-CN", name: "Chinese (Simplified)", nativeName: "简体中文", short: "简" },
-  { code: "zh-TW", name: "Chinese (Traditional)", nativeName: "繁體中文", short: "繁" },
-];
 
 interface LanguageSwitcherProps {
   /**
@@ -20,24 +16,17 @@ interface LanguageSwitcherProps {
   id?: string;
 }
 
-export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = "menu", id }) => {
+export const LanguageSwitcher: React.FC<Readonly<LanguageSwitcherProps>> = ({ variant = "menu", id }) => {
   const { i18n, t } = useTranslation();
 
-  const changeLanguage = (code: string) => {
-    void i18n.changeLanguage(code);
-    try {
-      localStorage.setItem("language", code);
-    } catch {
-      // Storage can be blocked; the language still changes for this visit.
-    }
-  };
+  const changeLanguage = (code: string) => setAppLanguage(i18n, code);
 
-  const current = languages.find((lang) => lang.code === i18n.language) ?? languages[0];
+  const current = APP_LANGUAGES.find((lang) => lang.code === i18n.language) ?? APP_LANGUAGES[0];
 
   if (variant === "select") {
     return (
       <NativeSelect id={id} value={current.code} onChange={(e) => changeLanguage(e.target.value)}>
-        {languages.map((lang) => (
+        {APP_LANGUAGES.map((lang) => (
           <option key={lang.code} value={lang.code}>
             {lang.nativeName}
           </option>
@@ -56,7 +45,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = "m
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[11rem]">
-        {languages.map((lang) => {
+        {APP_LANGUAGES.map((lang) => {
           const selected = lang.code === current.code;
           return (
             <DropdownMenuItem

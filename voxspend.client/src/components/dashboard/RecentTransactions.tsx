@@ -66,6 +66,46 @@ export const RecentTransactions = ({ refreshKey, onChanged }: RecentTransactions
     onRemoved: (id) => setItems((current) => current?.filter((tx) => tx.id !== id) ?? null),
   });
 
+  const renderContent = () => {
+    if (failed) {
+      return (
+        <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+          <span className="text-muted-foreground">{t("ux.recentFailed")}</span>
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {t("ui.common.tryAgain")}
+          </Button>
+        </div>
+      );
+    }
+    if (items === null) {
+      // Placeholder rows, so the card doesn't jump when the list arrives
+      return (
+        <ul aria-hidden className="divide-y divide-border">
+          {[0, 1, 2].map((row) => (
+            <li key={row} className="flex items-center gap-3 px-4 py-3">
+              <span className="h-9 w-9 animate-pulse rounded-full bg-muted" />
+              <span className="flex-1 space-y-1.5">
+                <span className="block h-3.5 w-2/5 animate-pulse rounded bg-muted" />
+                <span className="block h-3 w-1/4 animate-pulse rounded bg-muted" />
+              </span>
+              <span className="h-3.5 w-16 animate-pulse rounded bg-muted" />
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    if (items.length === 0) {
+      return <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t("ux.recentEmpty")}</p>;
+    }
+    return (
+      <ul className="divide-y divide-border">
+        {items.map((tx) => (
+          <TransactionRow key={tx.id} transaction={tx} onClick={handleTransactionClick} showDate />
+        ))}
+      </ul>
+    );
+  };
+
   return (
     <Card className="mb-6">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
@@ -77,38 +117,7 @@ export const RecentTransactions = ({ refreshKey, onChanged }: RecentTransactions
           </Link>
         </Button>
       </CardHeader>
-      <CardContent className="p-0 pb-2">
-        {items === null && !failed ? (
-          // Placeholder rows, so the card doesn't jump when the list arrives
-          <ul aria-hidden className="divide-y divide-border">
-            {Array.from({ length: 3 }, (_, i) => (
-              <li key={i} className="flex items-center gap-3 px-4 py-3">
-                <span className="h-9 w-9 animate-pulse rounded-full bg-muted" />
-                <span className="flex-1 space-y-1.5">
-                  <span className="block h-3.5 w-2/5 animate-pulse rounded bg-muted" />
-                  <span className="block h-3 w-1/4 animate-pulse rounded bg-muted" />
-                </span>
-                <span className="h-3.5 w-16 animate-pulse rounded bg-muted" />
-              </li>
-            ))}
-          </ul>
-        ) : failed ? (
-          <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-            <span className="text-muted-foreground">{t("ux.recentFailed")}</span>
-            <Button size="sm" variant="outline" onClick={() => void load()}>
-              {t("ui.common.tryAgain")}
-            </Button>
-          </div>
-        ) : items && items.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t("ux.recentEmpty")}</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {items?.map((tx) => (
-              <TransactionRow key={tx.id} transaction={tx} onClick={handleTransactionClick} showDate />
-            ))}
-          </ul>
-        )}
-      </CardContent>
+      <CardContent className="p-0 pb-2">{renderContent()}</CardContent>
 
       <TransactionDetail
         transaction={selectedTransaction || undefined}

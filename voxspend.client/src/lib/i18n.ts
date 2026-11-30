@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { assistantStrings } from './assistantStrings';
 import { onboardingStrings } from './onboardingStrings';
+import { readSavedLanguage } from './appLanguage';
 
 // Newer strings live in tables with one row per key, [en, zh-CN, zh-TW], so the three locales cannot drift apart.
 type LocaleIndex = 0 | 1 | 2;
@@ -475,6 +476,14 @@ const uxStrings: LocaleTable = {
   showingCount: ["Showing {{shown}} of {{total}}", "已显示 {{shown}} / {{total}} 条", "已顯示 {{shown}} / {{total}} 筆"],
   loadMore: ["Load more", "加载更多", "載入更多"],
   clearSearch: ["Clear search", "清除搜索", "清除搜尋"],
+  capturePrompt: ["Say or type what you spent…", "说出或打出你的花费…", "說出或打出你的花費…"],
+  captureHint: ["Opens the recorder. Shortcut:", "打开记账面板。快捷键：", "開啟記帳面板。快捷鍵："],
+  recordShortcut: ["Record (shortcut: N)", "记一笔（快捷键：N）", "記一筆（快捷鍵：N）"],
+  navGroups: {
+    track: ["Track", "记录", "記錄"],
+    plan: ["Plan", "规划", "規劃"],
+    organise: ["Organise", "整理", "整理"],
+  },
   dayNet: ["Net for the day", "当日净额", "當日淨額"],
   recentTitle: ["Recent transactions", "最近的交易", "最近的交易"],
   recentFailed: ["Couldn't load recent transactions.", "无法加载最近的交易。", "無法載入最近的交易。"],
@@ -653,7 +662,7 @@ const resources = {
       transactionDeleted: "Transaction deleted",
       noTransactionsYet: "No transactions yet",
       noTransactionsYetHint: "Say or type what you spent, for example \"Lunch 12.50\".",
-      passwordUpdatedSignIn: "Password changed. Please sign in again with your new password.",
+      signInAgainAfterChange: "Password changed. Please sign in again with your new password.",
       accountActions: "Actions for {{name}}",
       closeDialog: "Close",
       failedToProcess: "Failed to process transaction. Please try again.",
@@ -1286,7 +1295,7 @@ const resources = {
       transactionDeleted: "交易已删除",
       noTransactionsYet: "还没有交易",
       noTransactionsYetHint: "说出或打出你的花费，例如「午餐 12.5」。",
-      passwordUpdatedSignIn: "密码已更改，请使用新密码重新登录。",
+      signInAgainAfterChange: "密码已更改，请使用新密码重新登录。",
       accountActions: "{{name}} 的操作",
       closeDialog: "关闭",
       failedToProcess: "处理交易失败，请重试。",
@@ -1917,7 +1926,7 @@ const resources = {
       transactionDeleted: "交易已刪除",
       noTransactionsYet: "還沒有交易",
       noTransactionsYetHint: "說出或打出你的花費，例如「午餐 12.5」。",
-      passwordUpdatedSignIn: "密碼已變更，請使用新密碼重新登入。",
+      signInAgainAfterChange: "密碼已變更，請使用新密碼重新登入。",
       accountActions: "{{name}} 的操作",
       closeDialog: "關閉",
       failedToProcess: "處理交易失敗，請重試。",
@@ -2414,7 +2423,7 @@ i18n
   .init({
     resources,
     fallbackLng: 'en',
-    lng: localStorage.getItem('language') || 'en',
+    lng: readSavedLanguage() ?? 'en',
     
     interpolation: {
       escapeValue: false,
