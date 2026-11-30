@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import i18n from "./i18n";
+
+const LOCALES = ["en", "zh-CN", "zh-TW"] as const;
+
+/** Every key path in a nested resource object, e.g. "ux.password.title". */
+const keysOf = (value: unknown, prefix = ""): string[] =>
+  value && typeof value === "object"
+    ? Object.entries(value as Record<string, unknown>).flatMap(([key, child]) =>
+        keysOf(child, prefix ? `${prefix}.${key}` : key)
+      )
+    : [prefix];
+
+const bundle = (lng: string) => i18n.getResourceBundle(lng, "translation") as Record<string, unknown>;
+
+describe("translations", () => {
+  it("every language has the same keys (nothing shows up as a raw key in one language)", () => {
+    const english = new Set(keysOf(bundle("en")));
+    for (const lng of LOCALES.slice(1)) {
+      const other = new Set(keysOf(bundle(lng)));
+      expect([...english].filter((k) => !other.has(k)), `missing in ${lng}`).toEqual([]);
+      expect([...other].filter((k) => !english.has(k)), `only in ${lng}`).toEqual([]);
+    }
+  });
+
+  it.each(LOCALES)("has the strings added for this PR in %s", (lng) => {
+    const t = i18n.getFixedT(lng);
+    for (const key of [
+      "ux.password.title",
+      "ux.undo",
+      "ux.loadMore",
+      "ux.capturePrompt",
+      "ux.navGroups.organise",
+      "ux.colors.#F59E0B",
+      "signInAgainAfterChange",
+      "transactionDeleted",
+      "ui.hero.example",
+    ]) {
+      expect(t(key), `${lng}: ${key}`).not.toBe(key);
+    }
+    expect(t("ux.showingCount", { shown: 20, total: 47 })).toMatch(/20.*47/);
+  });
+});

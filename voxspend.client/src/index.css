@@ -38,7 +38,7 @@
     --success: 152 69% 31%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 32 95% 44%;
+    --warning: 32 95% 34%; /* 4.9:1 on white, so it can be used for text (WCAG AA) */
     --warning-foreground: 0 0% 100%;
 
     --info: 211 90% 46%;
@@ -50,7 +50,8 @@
     --transfer: var(--info);
 
     --border: 220 14% 89%;
-    --input: 220 14% 85%;
+    /* Form-control borders: at least 3:1 against card and page (WCAG 1.4.11) */
+    --input: 220 12% 56%;
     --ring: 243 75% 59%;
 
     --chart-1: 243 75% 59%;
@@ -97,7 +98,7 @@
     --info-foreground: 211 60% 10%;
 
     --border: 228 14% 20%;
-    --input: 228 14% 24%;
+    --input: 228 12% 44%;
     --ring: 239 84% 70%;
 
     --chart-1: 239 84% 70%;
@@ -131,11 +132,25 @@
     }
   }
 
-  /* Comfortable touch targets on touch devices only. */
+  /*
+   * Comfortable 44×44px touch targets on touch devices only. :where() keeps the specificity at zero so
+   * any size utility on the element still wins. Opt out with `min-h-0` (the element gets its size another
+   * way). Small controls (checkbox, radio dot) keep their look and get a larger invisible hit area instead.
+   */
   @media (pointer: coarse) {
-    button,
-    [role="button"] {
+    :where(button, [role="button"]):where(:not(.min-h-0, [data-touch-hitarea])) {
       min-height: 44px;
+      min-width: 44px;
+    }
+
+    [data-touch-hitarea] {
+      position: relative;
+    }
+
+    [data-touch-hitarea]::after {
+      content: "";
+      position: absolute;
+      inset: -14px;
     }
   }
 }

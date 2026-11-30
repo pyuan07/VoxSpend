@@ -12,6 +12,7 @@ import { Button, useToast } from '../../components/ui';
 import { Plus, Wallet } from 'lucide-react';
 import { useQuickAddStore } from '@/stores/quickAddStore';
 import { PageHeader } from "@/components/ui/page-header";
+import { getErrorMessage } from "@/lib/errors";
 
 const AccountManagementPage: React.FC = () => {
   const { t } = useTranslation();
@@ -47,7 +48,11 @@ const AccountManagementPage: React.FC = () => {
       await setDefaultAccount(account.id);
       await fetchAccounts(); // Refresh to show updated default status
     } catch (error) {
-      console.error('Failed to set default account:', error);
+      toast({
+        title: t('error', 'Error'),
+        description: getErrorMessage(error, t('failedToSetDefaultAccount', 'Failed to set the default account')),
+        variant: "destructive",
+      });
     }
   };
 

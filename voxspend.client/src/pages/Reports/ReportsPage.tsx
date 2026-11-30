@@ -85,6 +85,7 @@ const ReportsPage = () => {
           endDate: range.endDate,
           pageNumber: 1,
         },
+        loadedPages: 1,
       }));
       navigate("/transactions");
     },

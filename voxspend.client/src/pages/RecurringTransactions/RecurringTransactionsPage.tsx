@@ -12,7 +12,7 @@ import { RecurringRuleCard } from '../../components/recurring-transactions/Recur
 import { RecurringRuleDialog, type RecurringRuleSubmit } from '../../components/recurring-transactions/RecurringRuleDialog';
 import { PendingApprovalList } from '../../components/recurring-transactions/PendingApprovalList';
 import { errorMessage } from '../../components/recurring-transactions/recurringFormat';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 import { useRecurringTransactionStore } from '../../stores/recurringTransactionStore';
 import { useToast } from '../../hooks/use-toast';
 import { RecurringTransaction, RecurringTransactionExecution, RejectExecutionRequest } from '../../types';
@@ -82,12 +82,10 @@ const RecurringTransactionsPage = () => {
     }
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!deleting) return;
     const rule = deleting;
-    runOnRule(rule.id, () => remove(rule.id), 'recurring.toast.deleted')
-      .then(() => setDeleting(null))
-      .catch(ignore);
+    await runOnRule(rule.id, () => remove(rule.id), 'recurring.toast.deleted').catch(ignore);
   };
 
   const handleApprove = async (execution: RecurringTransactionExecution) => {
@@ -202,7 +200,7 @@ const RecurringTransactionsPage = () => {
 
   return (
     <MainLayout>
-      <div className="max-w-5xl">
+      <div>
         <PageHeader
           title={t('recurring.title')}
           description={t('recurring.description')}
@@ -219,26 +217,15 @@ const RecurringTransactionsPage = () => {
 
       <RecurringRuleDialog open={editorOpen} rule={editing} onOpenChange={setEditorOpen} onSubmit={handleSubmit} />
 
-      <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t('recurring.deleteDialog.title')}</DialogTitle>
-            <DialogDescription>{t('recurring.deleteDialog.body', { name: deleting?.name ?? '' })}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleting(null)}>
-              {t('recurring.form.cancel')}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={deleting !== null && busyRuleId === deleting.id}
-              onClick={confirmDelete}
-            >
-              {t('recurring.deleteDialog.confirm')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title={t('recurring.deleteDialog.title')}
+        description={t('recurring.deleteDialog.body', { name: deleting?.name ?? '' })}
+        confirmLabel={t('recurring.deleteDialog.confirm')}
+        cancelLabel={t('recurring.form.cancel')}
+        onConfirm={confirmDelete}
+      />
     </MainLayout>
   );
 };

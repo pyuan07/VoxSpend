@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 
 interface UseAsyncOperationOptions {
   initialLoading?: boolean;
@@ -8,20 +8,25 @@ export function useAsyncOperation<T>(options: UseAsyncOperationOptions = {}) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(options.initialLoading ?? false);
   const [error, setError] = useState<string | null>(null);
+  // Only the latest call may update state, so a slow earlier response (e.g. after quickly
+  // stepping through months) can't overwrite a newer one.
+  const latestCall = useRef(0);
 
   const execute = useCallback(async (asyncFn: () => Promise<T>) => {
+    const call = ++latestCall.current;
     try {
       setLoading(true);
       setError(null);
       const result = await asyncFn();
-      setData(result);
+      if (call === latestCall.current) setData(result);
       return result;
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'An error occurred';
-      setError(errorMessage);
+      if (call === latestCall.current) {
+        setError(err instanceof Error ? err.message : 'An error occurred');
+      }
       throw err;
     } finally {
-      setLoading(false);
+      if (call === latestCall.current) setLoading(false);
     }
   }, []);
 

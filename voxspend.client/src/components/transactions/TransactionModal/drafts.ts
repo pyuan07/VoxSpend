@@ -28,7 +28,9 @@ export const fromExtracted = (transactions: CreateTransactionRequest[]): Transac
 export function blankDraft(
   categories: Category[],
   accounts: Account[],
-  currency: CurrencyCodeType
+  currency: CurrencyCodeType,
+  /** "YYYY-MM-DD"; defaults to today */
+  date?: string
 ): TransactionDraft {
   const account = accounts.find((a) => a.isDefault) ?? accounts[0];
   return {
@@ -37,7 +39,7 @@ export function blankDraft(
     amount: 0,
     currency,
     type: TransactionType.Expense,
-    transactionDate: `${todayLocal()}T12:00:00${localOffset()}`,
+    transactionDate: `${date ?? todayLocal()}T12:00:00${localOffset()}`,
     categoryId: fallbackCategoryId(categories, TransactionType.Expense),
     accountId: account?.id ?? 0,
   };
@@ -66,7 +68,7 @@ export const datePart = (isoWithOffset: string) => isoWithOffset.slice(0, 10);
 export const withDate = (isoWithOffset: string, date: string) =>
   isoWithOffset.length > 10 ? date + isoWithOffset.slice(10) : `${date}T12:00:00${localOffset()}`;
 
-function todayLocal() {
+export function todayLocal() {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
