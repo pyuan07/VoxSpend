@@ -51,6 +51,30 @@ const toBackendLanguage = (lang: string): string =>
   lang === "zh-CN" ? "cn" : lang === "zh-TW" ? "tw" : "en";
 
 /**
+ * Saves the onboarding account: updates the "Default Account" registration created, or creates one.
+ * It becomes the default account either way.
+ */
+async function saveFirstAccount(
+  existing: Account | null,
+  input: { name: string; type: AccountType; balance: string; currency: CurrencyCodeType }
+): Promise<Account> {
+  const amount = Number(input.balance);
+  const fields = {
+    name: input.name,
+    description: existing?.description,
+    type: input.type,
+    balance: Number.isFinite(amount) ? amount : 0,
+    currency: input.currency,
+    icon: existing?.icon || "wallet",
+    color: existing?.color || "#6366f1",
+    isDefault: true,
+  };
+  return existing
+    ? accountService.updateAccount(existing.id, { ...fields, isActive: true })
+    : accountService.createAccount(fields);
+}
+
+/**
  * First-run setup: currency, first account, voice language, AI (built-in or own key) and a test
  * transaction. Every step saves as soon as the user continues, so leaving halfway loses nothing.
  */
@@ -153,21 +177,7 @@ export default function OnboardingPage() {
           setError(t("onboarding.account.nameRequired"));
           return;
         }
-        const amount = Number(balance);
-        const fields = {
-          name,
-          description: account?.description,
-          type: accountType,
-          balance: Number.isFinite(amount) ? amount : 0,
-          currency: accountCurrency,
-          icon: account?.icon || "wallet",
-          color: account?.color || "#6366f1",
-          isDefault: true,
-        };
-        const saved = account
-          ? await accountService.updateAccount(account.id, { ...fields, isActive: true })
-          : await accountService.createAccount(fields);
-        setAccount(saved);
+        setAccount(await saveFirstAccount(account, { name, type: accountType, balance, currency: accountCurrency }));
       } else if (step === "voice") {
         await updatePreferences({
           defaultCurrency: profile.defaultCurrency,
