@@ -1,5 +1,4 @@
-import { LogoMark } from "@/components/brand/Logo";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -7,13 +6,11 @@ import { FormField } from "@/components/ui/form-field";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link, useSearchParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import AuthHero from "../../components/auth/AuthHero";
+import { AuthAlert, AuthLayout } from "../../components/auth/AuthLayout";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useToast } from "@/hooks/use-toast";
 import { consumeOAuthState } from "@/lib/oauthState";
 import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
-import { ThemeToggle } from "../../components/ui/theme-toggle";
-import { LanguageSwitcher } from "../../components/ui/language-switcher";
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -161,116 +158,62 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen bg-background">
-      {/* Left side - Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center bg-card p-8 md:p-12">
-        <div className="w-full max-w-md">
-          {/* Theme and Language Controls - Mobile */}
-          <div className="flex justify-between items-center mb-6 md:hidden">
-            <div></div>
-            <div className="flex items-center space-x-2">
-              <ThemeToggle />
-              <LanguageSwitcher />
-            </div>
-          </div>
+    <AuthLayout
+      title={t('ui.auth.signInTitle')}
+      description={t('ui.auth.signInSubtitle')}
+      footer={
+        <>
+          {t('dontHaveAccount')}{' '}
+          <Link to="/register" className="font-medium text-primary underline-offset-4 hover:underline">
+            {t('signUp')}
+          </Link>
+        </>
+      }
+    >
+      {successMessage && <AuthAlert variant="success">{successMessage}</AuthAlert>}
+      {error && <AuthAlert variant="error">{error}</AuthAlert>}
 
-          <div className="flex items-center justify-center mb-6">
-            <LogoMark className="h-9 w-9 mr-3" />
-            <h2 className="text-2xl font-semibold text-foreground">
-              {t('ui.auth.signInTitle')}
-            </h2>
-          </div>
+      <SocialSignInButtons />
 
-          {/* Theme and Language Controls - Desktop */}
-          <div className="hidden md:flex justify-end items-center mb-6 space-x-2">
-            <ThemeToggle />
-            <LanguageSwitcher />
-          </div>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormField id="email-address" label={t('email')}>
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            required
+            className="h-11"
+            value={formData.email}
+            onChange={handleChange}
+          />
+        </FormField>
 
-          {/* Social Login Buttons */}
-          <SocialSignInButtons />
-
-          <div className="relative flex items-center justify-center mb-6">
-            <div className="flex-grow border-t border-border"></div>
-            <span className="flex-shrink mx-4 text-muted-foreground text-sm">{t('or')}</span>
-            <div className="flex-grow border-t border-border"></div>
-          </div>
-
-          {successMessage && (
-            <div role="status" className="rounded-md bg-success/10 border border-success/30 p-4 mb-4">
-              <div className="flex">
-                <svg className="h-5 w-5 text-success mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                <div className="ml-1">
-                  <h3 className="text-sm font-medium text-success">{successMessage}</h3>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <div role="alert" className="rounded-md bg-destructive/10 border border-destructive/20 p-4 mb-4">
-              <div className="flex">
-                <AlertCircle className="h-5 w-5 text-destructive mr-2" />
-                <div>
-                  <h3 className="text-sm font-medium text-destructive">{error}</h3>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <FormField id="email-address" label={t('email')} required>
-              <Input
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                className="h-11"
-                value={formData.email}
-                onChange={handleChange}
-              />
-            </FormField>
-
-            <div className="space-y-1.5">
-              <div className="flex items-baseline justify-between gap-3">
-                <Label htmlFor="password" className="text-foreground">{t('password')}</Label>
-                <Link to="/forgot-password" className="text-sm text-primary underline-offset-4 hover:underline">
-                  {t('forgotPassword')}
-                </Link>
-              </div>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                aria-required
-                className="h-11"
-                value={formData.password}
-                onChange={handleChange}
-              />
-            </div>
-
-            <Button type="submit" disabled={isLoading} className="h-11 w-full">
-              {isLoading && <Loader2 className="animate-spin" aria-hidden />}
-              {isLoading ? t('loading') : t('signIn')}
-            </Button>
-          </form>
-
-          <div className="mt-6 text-center text-sm text-muted-foreground">
-            <span>{t('dontHaveAccount')} </span>
-            <Link to="/register" className="text-primary hover:text-primary/80">
-              {t('signUp')}
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between gap-3">
+            <Label htmlFor="password" className="text-foreground">{t('password')}</Label>
+            <Link to="/forgot-password" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+              {t('forgotPassword')}
             </Link>
           </div>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            className="h-11"
+            value={formData.password}
+            onChange={handleChange}
+          />
         </div>
-      </div>
 
-      {/* Right side - VoxSpend Description */}
-      <AuthHero />
-    </div>
+        <Button type="submit" disabled={isLoading} className="h-11 w-full">
+          {isLoading && <Loader2 className="animate-spin" aria-hidden />}
+          {isLoading ? t('loading') : t('signIn')}
+        </Button>
+      </form>
+    </AuthLayout>
   );
 };
 

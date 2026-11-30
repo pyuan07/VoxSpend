@@ -24,15 +24,18 @@ export const BudgetAlertBanner = ({ status, showLink = false, className }: Budge
   const flagged = status.items.filter((item) => item.state !== "ok");
   if (flagged.length === 0) return null;
 
-  const exceeded = status.exceededCount > 0;
-  // Name the over-limit and near-limit budgets separately, so the list matches the title.
+  // Count from the same items the lists below name, so the title and the names always agree.
+  const inState = (state: "exceeded" | "warning") => flagged.filter((item) => item.state === state);
+  const exceededCount = inState("exceeded").length;
+  const warningCount = inState("warning").length;
+  const exceeded = exceededCount > 0;
   const namesIn = (state: "exceeded" | "warning") =>
-    flagged.filter((item) => item.state === state).map((item) => categoryName(item.categoryName)).join(", ");
+    inState(state).map((item) => categoryName(item.categoryName)).join(", ");
   const over = namesIn("exceeded");
   const near = namesIn("warning");
   const title = exceeded
-    ? t("budgetAlert.exceededTitle", { count: status.exceededCount })
-    : t("budgetAlert.warningTitle", { count: status.warningCount });
+    ? t("budgetAlert.exceededTitle", { count: exceededCount })
+    : t("budgetAlert.warningTitle", { count: warningCount });
 
   return (
     <div

@@ -141,8 +141,8 @@ const MainLayout = ({ children }: MainLayoutProps) => {
 
         {/* Desktop header */}
         <div className="hidden lg:flex items-center justify-end h-16 px-4 bg-card border-b border-border">
-          <div className="flex items-center space-x-2">
-            <Button onClick={openQuickAdd} size="sm" className="gap-2">
+          <div className="flex items-center gap-1">
+            <Button onClick={openQuickAdd} className="mr-2 gap-2">
               <Mic className="h-4 w-4" aria-hidden />
               {t('nav.record')}
             </Button>
