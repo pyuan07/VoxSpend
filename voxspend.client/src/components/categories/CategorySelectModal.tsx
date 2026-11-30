@@ -227,7 +227,12 @@ const CategorySelectModal = ({
                   className={`flex items-center space-x-2 p-2 rounded-md hover:bg-muted/50 cursor-pointer transition-colors ${
                     selected.includes(category.id) ? "bg-accent text-accent-foreground" : ""
                   }`}
-                  onClick={() => handleCheckboxChange(category.id)}
+                  onClick={(e) => {
+                    // The checkbox and its <label> handle their own clicks; toggling here as well would
+                    // flip the selection twice and leave it unchanged.
+                    if ((e.target as HTMLElement).closest("button, label")) return;
+                    handleCheckboxChange(category.id);
+                  }}
                 >
                   <Checkbox
                     id={`category-${category.id}`}

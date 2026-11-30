@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
@@ -38,6 +39,12 @@ const isCoarsePointer = () =>
  * footer pinned above the home indicator) and a centred dialog from `sm` up.
  * On touch devices nothing is auto-focused, so the keyboard doesn't cover the sheet as it opens.
  */
+/** Translated name for the close button (a component so DialogContent can stay a plain forwardRef). */
+const CloseLabel = () => {
+  const { t } = useTranslation();
+  return <>{t("closeDialog")}</>;
+};
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
@@ -72,7 +79,7 @@ const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close className="absolute right-2 top-2 z-20 rounded-md p-2 opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none sm:right-3 sm:top-3 sm:p-1.5">
         <X className="h-5 w-5 sm:h-4 sm:w-4" />
-        <span className="sr-only">Close</span>
+        <span className="sr-only"><CloseLabel /></span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
   </DialogPortal>

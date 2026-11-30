@@ -1,4 +1,5 @@
 import { Loader2Icon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
 interface LoadingStateProps {
@@ -14,16 +15,15 @@ const sizeVariants = {
 };
 
 export const LoadingState = ({ 
-  message = "Loading...", 
+  message, 
   className,
   size = "md" 
 }: LoadingStateProps) => {
+  const { t } = useTranslation();
   return (
-    <div className={cn("flex flex-col items-center justify-center p-8", className)}>
-      <Loader2Icon className={cn("animate-spin", sizeVariants[size])} />
-      {message && (
-        <p className="text-muted-foreground mt-2 text-sm">{message}</p>
-      )}
+    <div role="status" className={cn("flex flex-col items-center justify-center p-8", className)}>
+      <Loader2Icon className={cn("animate-spin text-muted-foreground", sizeVariants[size])} aria-hidden />
+      <p className="text-muted-foreground mt-2 text-sm">{message ?? t("loading")}</p>
     </div>
   );
 };

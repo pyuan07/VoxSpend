@@ -196,12 +196,12 @@ const LoginPage = () => {
 
           <div className="relative flex items-center justify-center mb-6">
             <div className="flex-grow border-t border-border"></div>
-            <span className="flex-shrink mx-4 text-muted-foreground text-sm">Or</span>
+            <span className="flex-shrink mx-4 text-muted-foreground text-sm">{t('or')}</span>
             <div className="flex-grow border-t border-border"></div>
           </div>
 
           {successMessage && (
-            <div className="rounded-md bg-success/10 border border-success/30 p-4 mb-4">
+            <div role="status" className="rounded-md bg-success/10 border border-success/30 p-4 mb-4">
               <div className="flex">
                 <svg className="h-5 w-5 text-success mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -214,7 +214,7 @@ const LoginPage = () => {
           )}
 
           {error && (
-            <div className="rounded-md bg-destructive/10 border border-destructive/20 p-4 mb-4">
+            <div role="alert" className="rounded-md bg-destructive/10 border border-destructive/20 p-4 mb-4">
               <div className="flex">
                 <AlertCircle className="h-5 w-5 text-destructive mr-2" />
                 <div>
@@ -226,6 +226,7 @@ const LoginPage = () => {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
+              <label htmlFor="email-address" className="sr-only">{t('email')}</label>
               <input
                 id="email-address"
                 name="email"
@@ -240,6 +241,7 @@ const LoginPage = () => {
             </div>
 
             <div>
+              <label htmlFor="password" className="sr-only">{t('password')}</label>
               <input
                 id="password"
                 name="password"

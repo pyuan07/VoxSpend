@@ -185,6 +185,18 @@ const authService = {
   },
 
   /**
+   * Change the signed-in user's password. The server signs the account out everywhere
+   * (all refresh tokens revoked), so the caller should send the user back to sign in.
+   */
+  changePassword: async (data: {
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+  }): Promise<void> => {
+    await apiClient.post("/auth/change-password", data);
+  },
+
+  /**
    * Refresh authentication token (now uses HTTP-only cookies)
    */
   refreshToken: async (): Promise<AuthResponse> => {

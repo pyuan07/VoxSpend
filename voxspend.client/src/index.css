@@ -38,7 +38,7 @@
     --success: 152 69% 31%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 32 95% 44%;
+    --warning: 32 95% 34%; /* 4.9:1 on white, so it can be used for text (WCAG AA) */
     --warning-foreground: 0 0% 100%;
 
     --info: 211 90% 46%;

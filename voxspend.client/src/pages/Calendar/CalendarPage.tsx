@@ -308,7 +308,8 @@ const CalendarPage: React.FC = () => {
           ) : (
             <ul className="divide-y divide-border">
               {selectedTransactions.map((tx) => {
-                const isIncome = tx.type === TransactionType.Income;
+                // Money in: income and the incoming leg of a transfer
+                const isIncome = tx.type === TransactionType.Income || tx.type === TransactionType.TransferIn;
                 return (
                   <li key={tx.id}>
                     <button
@@ -333,7 +334,16 @@ const CalendarPage: React.FC = () => {
                           </span>
                         )}
                       </span>
-                      <span className={cn("shrink-0 text-sm font-semibold tabular-nums", isIncome ? "text-income" : "text-expense")}>
+                      <span
+                        className={cn(
+                          "shrink-0 text-sm font-semibold tabular-nums",
+                          tx.type === TransactionType.TransferIn || tx.type === TransactionType.TransferOut
+                            ? "text-transfer"
+                            : isIncome
+                              ? "text-income"
+                              : "text-expense"
+                        )}
+                      >
                         {isIncome ? "+" : "−"}
                         {formatCurrency(tx.amount, tx.currency as CurrencyCode)}
                       </span>
