@@ -34,6 +34,8 @@ import { formatDate } from "@/lib/dateLocale";
 import EditTransactionModal from "../../components/transactions/EditTransactionModal";
 import { TransactionFilters } from "../../components/transactions/TransactionFilters";
 import { PageHeader } from "@/components/ui/page-header";
+import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
 
 // Interface for grouped transactions
 interface DayGroup {
@@ -363,6 +365,21 @@ const TransactionListPage = () => {
     filter.maxAmount !== undefined
   );
 
+  const clearFilters = useCallback(() => {
+    setDateRange(undefined);
+    setFilter({
+      searchTerm: "",
+      startDate: "",
+      endDate: "",
+      categoryId: undefined,
+      categoryIds: [],
+      type: undefined,
+      currency: undefined,
+      minAmount: undefined,
+      maxAmount: undefined,
+    });
+  }, [setFilter]);
+
   // Handle category selection from modal
   const handleCategoriesSelected = useCallback((categoryIds: number[]) => {
     // First clear existing categories if any
@@ -392,6 +409,7 @@ const TransactionListPage = () => {
               asButton={true}
               isOpen={isFilterModalOpen}
               onOpenChange={setIsFilterModalOpen}
+              onClearFilters={clearFilters}
             />
             <Button onClick={openQuickAdd} className="gap-2">
               <Plus className="h-4 w-4" />
@@ -414,24 +432,9 @@ const TransactionListPage = () => {
         {/* Transaction List */}
         {/* Spinner only on the first load; later reloads (paging, filters) keep the list visible */}
         {isLoading && transactions.length === 0 ? (
-          <div className="text-center py-6">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="mt-2 text-muted-foreground">{t('loadingTransactions')}</p>
-          </div>
+          <LoadingState message={t('loadingTransactions')} />
         ) : error ? (
-          <Card className="bg-destructive/10 border border-destructive/20" role="alert">
-            <CardContent className="py-4">
-              <p className="text-destructive">{error}</p>
-              <Button
-                variant="outline"
-                onClick={fetchTransactions}
-                className="mt-2"
-                size="sm"
-              >
-                {t('tryAgain')}
-              </Button>
-            </CardContent>
-          </Card>
+          <ErrorState message={error} onRetry={fetchTransactions} />
         ) : transactions.length === 0 ? (
           <Card>
             <CardContent className="py-10 text-center">
@@ -456,9 +459,15 @@ const TransactionListPage = () => {
                   ? t('adjustFiltersToFindTransactions', 'Adjust your filters to find transactions')
                   : t('noTransactionsYetHint')}
               </p>
-              <Button onClick={openQuickAdd}>
-                {t('addTransaction')}
-              </Button>
+              {hasActiveFilters ? (
+                <Button variant="outline" onClick={clearFilters}>
+                  {t('ux.clearFilters')}
+                </Button>
+              ) : (
+                <Button onClick={openQuickAdd}>
+                  {t('addTransaction')}
+                </Button>
+              )}
             </CardContent>
           </Card>
         ) : (

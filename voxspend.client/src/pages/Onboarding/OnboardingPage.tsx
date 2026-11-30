@@ -17,6 +17,8 @@ import { UserAiSettings } from "@/services/api/userAiService";
 import { Account, AccountType, CreateTransactionRequest } from "@/types";
 import { CurrencyCode, CurrencyCodeType } from "@/types/currency";
 import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/formatters";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const STEPS = ["welcome", "account", "voice", "ai", "tryIt"] as const;
 type Step = (typeof STEPS)[number];
@@ -24,8 +26,6 @@ type Step = (typeof STEPS)[number];
 const STEP_STORAGE_KEY = "onboarding-step";
 const ACCOUNT_TYPES = [AccountType.Checking, AccountType.Savings, AccountType.Cash, AccountType.CreditCard, AccountType.Other];
 
-const fieldClass =
-  "mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary text-foreground";
 
 /** Per-viewer convenience: reopen onboarding on the step the user left. Storage may be unavailable. */
 const readStoredStep = (): number => {
@@ -258,8 +258,8 @@ export default function OnboardingPage() {
                 <p className="mt-2 text-muted-foreground">{t("onboarding.welcome.description")}</p>
               </div>
               <div>
-                <Label>{t("onboarding.welcome.currency")}</Label>
-                <CurrencySelect value={currency} onValueChange={setCurrency} className="mt-1" disabled={busy} />
+                <Label htmlFor="onboarding-currency">{t("onboarding.welcome.currency")}</Label>
+                <CurrencySelect id="onboarding-currency" value={currency} onValueChange={setCurrency} className="mt-1" disabled={busy} />
                 <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.welcome.currencyHint")}</p>
               </div>
               <div>
@@ -292,11 +292,11 @@ export default function OnboardingPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="account-type">{t("onboarding.account.type")}</Label>
-                  <select
+                  <NativeSelect
                     id="account-type"
                     value={accountType}
                     onChange={(e) => setAccountType(Number(e.target.value) as AccountType)}
-                    className={fieldClass}
+                    className="mt-1"
                     disabled={busy}
                   >
                     {ACCOUNT_TYPES.map((type) => (
@@ -304,11 +304,11 @@ export default function OnboardingPage() {
                         {t(`onboarding.account.types.${type}`)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
                 <div>
-                  <Label>{t("onboarding.account.currency")}</Label>
-                  <CurrencySelect value={accountCurrency} onValueChange={setAccountCurrency} className="mt-1" disabled={busy} />
+                  <Label htmlFor="account-currency">{t("onboarding.account.currency")}</Label>
+                  <CurrencySelect id="account-currency" value={accountCurrency} onValueChange={setAccountCurrency} className="mt-1" disabled={busy} />
                 </div>
               </div>
               <div>
@@ -396,7 +396,11 @@ export default function OnboardingPage() {
                   void runTry();
                 }}
               >
+                <Label htmlFor="try-text" className="sr-only">
+                  {t("onboarding.tryIt.title")}
+                </Label>
                 <Input
+                  id="try-text"
                   value={tryText}
                   onChange={(e) => setTryText(e.target.value)}
                   placeholder={t("onboarding.tryIt.placeholder")}
@@ -419,8 +423,8 @@ export default function OnboardingPage() {
                         {tryResult.map((tx, i) => (
                           <li key={i} className="flex justify-between gap-4 text-sm">
                             <span className="text-foreground">{tx.description}</span>
-                            <span className="font-mono text-muted-foreground">
-                              {tx.amount} {tx.currency}
+                            <span className="tabular-nums text-muted-foreground">
+                              {formatCurrency(tx.amount, (tx.currency || currency) as CurrencyCodeType)}
                             </span>
                           </li>
                         ))}

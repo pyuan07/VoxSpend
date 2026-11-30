@@ -1,5 +1,9 @@
 import { LogoMark } from "@/components/brand/Logo";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/form-field";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, Link, useSearchParams, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -126,11 +130,6 @@ const LoginPage = () => {
           email: location.state.email
         }));
       }
-      // Clear the success message after 5 seconds
-      const timer = setTimeout(() => {
-        setSuccessMessage(null);
-      }, 5000);
-      return () => clearTimeout(timer);
     }
   }, [location.state]);
 
@@ -145,6 +144,7 @@ const LoginPage = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMessage(null);
     try {
       await login({ email: formData.email, password: formData.password });
       toast({
@@ -155,12 +155,8 @@ const LoginPage = () => {
       navigate("/dashboard");
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : t("ui.auth.signInFailed");
+      // Shown inline above the form (role="alert"); a toast as well would announce it twice.
       setError(errorMessage);
-      toast({
-        title: t("error"),
-        description: errorMessage,
-        variant: "destructive",
-      });
     }
   };
 
@@ -224,57 +220,43 @@ const LoginPage = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label htmlFor="email-address" className="sr-only">{t('email')}</label>
-              <input
-                id="email-address"
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <FormField id="email-address" label={t('email')} required>
+              <Input
                 name="email"
                 type="email"
                 autoComplete="email"
                 required
-                className="block w-full border border-border rounded-md px-3 py-2.5 bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-                placeholder={t('email')}
+                className="h-11"
                 value={formData.email}
                 onChange={handleChange}
               />
-            </div>
+            </FormField>
 
-            <div>
-              <label htmlFor="password" className="sr-only">{t('password')}</label>
-              <input
+            <div className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <Label htmlFor="password" className="text-foreground">{t('password')}</Label>
+                <Link to="/forgot-password" className="text-sm text-primary underline-offset-4 hover:underline">
+                  {t('forgotPassword')}
+                </Link>
+              </div>
+              <Input
                 id="password"
                 name="password"
                 type="password"
                 autoComplete="current-password"
                 required
-                className="block w-full border border-border rounded-md px-3 py-2.5 bg-background text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-                placeholder={t('password')}
+                aria-required
+                className="h-11"
                 value={formData.password}
                 onChange={handleChange}
               />
             </div>
 
-            <div className="flex items-center justify-end">
-              <div className="text-sm">
-                <Link
-                  to="/forgot-password"
-                  className="text-primary hover:text-primary/80 transition-colors"
-                >
-                  {t('forgotPassword')}
-                </Link>
-              </div>
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors disabled:opacity-50"
-              >
-                {isLoading ? t('loading') : t('signIn')}
-              </button>
-            </div>
+            <Button type="submit" disabled={isLoading} className="h-11 w-full">
+              {isLoading && <Loader2 className="animate-spin" aria-hidden />}
+              {isLoading ? t('loading') : t('signIn')}
+            </Button>
           </form>
 
           <div className="mt-6 text-center text-sm text-muted-foreground">

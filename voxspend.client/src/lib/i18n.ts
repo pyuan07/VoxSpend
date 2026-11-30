@@ -444,6 +444,49 @@ const missingStrings: LocaleTable = {
   confirmPasswordRequired: ["Confirm your new password", "请确认新密码", "請確認新密碼"],
 };
 
+// Strings added in the UX optimisation pass (password rules, filters, colour names, edge cases).
+const uxStrings: LocaleTable = {
+  password: {
+    title: ["Your password needs:", "密码需要包含：", "密碼需要包含："],
+    length: ["At least 8 characters", "至少 8 个字符", "至少 8 個字元"],
+    upper: ["An uppercase letter (A–Z)", "一个大写字母（A–Z）", "一個大寫字母（A–Z）"],
+    lower: ["A lowercase letter (a–z)", "一个小写字母（a–z）", "一個小寫字母（a–z）"],
+    number: ["A number (0–9)", "一个数字（0–9）", "一個數字（0–9）"],
+    special: ["A symbol, such as ! @ # $", "一个符号，例如 ! @ # $", "一個符號，例如 ! @ # $"],
+    met: ["done", "已满足", "已符合"],
+    notMet: ["not yet", "未满足", "未符合"],
+    invalid: ["Your password doesn't meet all the requirements yet.", "密码还未满足全部要求。", "密碼還未符合全部要求。"],
+  },
+  signedInWithProvider: ["You sign in with {{provider}}", "你使用 {{provider}} 登录", "你使用 {{provider}} 登入"],
+  providerAccountInfo: [
+    "Your account has no password. Your {{provider}} account keeps it secure.",
+    "你的账户没有设置密码，由 {{provider}} 账户保护安全。",
+    "你的帳戶沒有設定密碼，由 {{provider}} 帳戶保護安全。",
+  ],
+  clearFilters: ["Clear filters", "清除筛选", "清除篩選"],
+  done: ["Done", "完成", "完成"],
+  month: ["Month", "月份", "月份"],
+  year: ["Year", "年份", "年份"],
+  activeFilterCount: ["{{count}} active", "{{count}} 项已启用", "{{count}} 項已啟用"],
+  noAccountsForManual: ["Add an account before entering transactions by hand.", "请先添加一个账户，再手动输入交易。", "請先新增一個帳戶，再手動輸入交易。"],
+  addAccount: ["Add account", "添加账户", "新增帳戶"],
+  recordForDay: ["Record for {{date}}", "记录到 {{date}}", "記錄到 {{date}}"],
+  colors: {
+    "#3B82F6": ["Blue", "蓝色", "藍色"],
+    "#10B981": ["Green", "绿色", "綠色"],
+    "#F59E0B": ["Amber", "琥珀色", "琥珀色"],
+    "#8B5CF6": ["Purple", "紫色", "紫色"],
+    "#EF4444": ["Red", "红色", "紅色"],
+    "#6366F1": ["Indigo", "靛蓝色", "靛藍色"],
+    "#EC4899": ["Pink", "粉色", "粉色"],
+    "#14B8A6": ["Teal", "青绿色", "青綠色"],
+    "#F97316": ["Orange", "橙色", "橙色"],
+    "#84CC16": ["Lime", "黄绿色", "黃綠色"],
+    "#6B7280": ["Gray", "灰色", "灰色"],
+    "#0EA5E9": ["Sky blue", "天蓝色", "天藍色"],
+  },
+};
+
 // Translation resources
 const resources = {
   en: {
@@ -477,7 +520,7 @@ const resources = {
       signInWithMicrosoft: "Sign in with Microsoft",
       or: "Or",
       passwordsDoNotMatch: "Passwords do not match",
-      passwordMinLength: "Password must be at least 6 characters",
+      passwordMinLength: "Password must be at least 8 characters",
       agreeToTerms: "I agree to the",
       termsOfService: "Terms of Service",
       and: "and",
@@ -664,6 +707,7 @@ const resources = {
       social: pickLocale(socialStrings, 0),
       ui: pickLocale(uiStrings, 0),
       calendarPage: pickLocale(calendarStrings, 0),
+      ux: pickLocale(uxStrings, 0),
       ...pickLocale(missingStrings, 0),
       dashboardSummary: pickLocale(dashboardStrings, 0),
       
@@ -1110,7 +1154,7 @@ const resources = {
       signInWithMicrosoft: "使用Microsoft登录",
       or: "或",
       passwordsDoNotMatch: "密码不匹配",
-      passwordMinLength: "密码至少需要6个字符",
+      passwordMinLength: "密码至少需要 8 个字符",
       agreeToTerms: "我同意",
       termsOfService: "服务条款",
       and: "和",
@@ -1297,6 +1341,7 @@ const resources = {
       social: pickLocale(socialStrings, 1),
       ui: pickLocale(uiStrings, 1),
       calendarPage: pickLocale(calendarStrings, 1),
+      ux: pickLocale(uxStrings, 1),
       ...pickLocale(missingStrings, 1),
       dashboardSummary: pickLocale(dashboardStrings, 1),
       
@@ -1741,7 +1786,7 @@ const resources = {
       signInWithMicrosoft: "使用Microsoft登入",
       or: "或",
       passwordsDoNotMatch: "密碼不符",
-      passwordMinLength: "密碼至少需要6個字元",
+      passwordMinLength: "密碼至少需要 8 個字元",
       agreeToTerms: "我同意",
       termsOfService: "服務條款",
       and: "和",
@@ -1928,6 +1973,7 @@ const resources = {
       social: pickLocale(socialStrings, 2),
       ui: pickLocale(uiStrings, 2),
       calendarPage: pickLocale(calendarStrings, 2),
+      ux: pickLocale(uxStrings, 2),
       ...pickLocale(missingStrings, 2),
       dashboardSummary: pickLocale(dashboardStrings, 2),
       

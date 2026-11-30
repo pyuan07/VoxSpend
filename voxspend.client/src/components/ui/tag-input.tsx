@@ -262,8 +262,9 @@ export const TagInput: React.FC<TagInputProps> = ({
                 type="button"
                 onClick={() => handleRemoveTag(tag)}
                 aria-label={`${t('remove', 'Remove')} ${tag.name}`}
-                // min-h-0: the touch-device 44px button minimum would stretch the chip
-                className="-my-1 -mr-1 ml-0.5 min-h-0 rounded-sm p-1 opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                // Small icon inside the chip; on touch screens it gets a larger invisible hit area
+                data-touch-hitarea=""
+                className="-my-1 -mr-1 ml-0.5 rounded-sm p-1 opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <X className="h-3 w-3" aria-hidden />
               </button>

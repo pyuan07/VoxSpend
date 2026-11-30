@@ -3,6 +3,10 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/form-field";
 
 const ForgotPasswordPage = () => {
   const { t } = useTranslation();
@@ -37,7 +41,7 @@ const ForgotPasswordPage = () => {
           </div>
 
           {submitted ? (
-            <div className="bg-success/10 border border-success/30 rounded-md p-6 text-center">
+            <div role="status" className="bg-success/10 border border-success/30 rounded-md p-6 text-center">
               <svg
                 className="h-12 w-12 text-success mx-auto mb-4"
                 fill="none"
@@ -71,41 +75,30 @@ const ForgotPasswordPage = () => {
               </p>
 
               {error && (
-                <div className="rounded-md bg-destructive/10 p-4 mb-4">
-                  <div className="flex">
-                    <div className="ml-3">
-                      <h3 className="text-sm font-medium text-destructive">
-                        {error}
-                      </h3>
-                    </div>
-                  </div>
+                <div role="alert" className="mb-4 flex gap-2 rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm font-medium text-destructive">
+                  <AlertCircle className="h-5 w-5 shrink-0" aria-hidden />
+                  {error}
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <div>
-                  <input
-                    id="email"
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <FormField id="email" label={t("email")} required>
+                  <Input
                     name="email"
                     type="email"
                     autoComplete="email"
                     required
-                    className="block w-full border border-input rounded-md px-3 py-2.5 placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary"
+                    className="h-11"
                     placeholder={t("ui.forgot.emailPlaceholder")}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="w-full bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors"
-                  >
-                    {isLoading ? t("ui.forgot.sending") : t("ui.forgot.send")}
-                  </button>
-                </div>
+                <Button type="submit" disabled={isLoading} className="h-11 w-full">
+                  {isLoading && <Loader2 className="animate-spin" aria-hidden />}
+                  {isLoading ? t("ui.forgot.sending") : t("ui.forgot.send")}
+                </Button>
               </form>
 
               <div className="mt-6 text-center text-sm text-muted-foreground">

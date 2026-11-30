@@ -5,6 +5,12 @@ import { ResetPasswordRequest } from "../../types";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/contexts/ThemeContext";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/form-field";
+import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
+import { passwordMeetsRules } from "@/lib/passwordRules";
 
 const ResetPasswordPage = () => {
   const { t } = useTranslation();
@@ -15,7 +21,7 @@ const ResetPasswordPage = () => {
     newPassword: "",
     confirmPassword: "",
   });
-  const [passwordError, setPasswordError] = useState("");
+  const [passwordError, setPasswordError] = useState<{ field: "password" | "confirm"; message: string } | null>(null);
   const [resetSuccess, setResetSuccess] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -27,7 +33,7 @@ const ResetPasswordPage = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setPasswordError("");
+    setPasswordError(null);
 
     if (!validateForm()) {
       return;
@@ -58,13 +64,13 @@ const ResetPasswordPage = () => {
   }, [location]);
 
   const validateForm = () => {
-    if (formData.newPassword !== formData.confirmPassword) {
-      setPasswordError(t("passwordsDoNotMatch"));
+    if (!passwordMeetsRules(formData.newPassword)) {
+      setPasswordError({ field: "password", message: t("ux.password.invalid") });
       return false;
     }
 
-    if (formData.newPassword.length < 6) {
-      setPasswordError(t("passwordMinLength"));
+    if (formData.newPassword !== formData.confirmPassword) {
+      setPasswordError({ field: "confirm", message: t("passwordsDoNotMatch") });
       return false;
     }
 
@@ -79,7 +85,7 @@ const ResetPasswordPage = () => {
     }));
 
     if (name === "newPassword" || name === "confirmPassword") {
-      setPasswordError("");
+      setPasswordError(null);
     }
   };
 
@@ -120,7 +126,7 @@ const ResetPasswordPage = () => {
           </div>
 
           {resetSuccess ? (
-            <div className="bg-success/10 border border-success/30 rounded-md p-6 text-center">
+            <div role="status" className="bg-success/10 border border-success/30 rounded-md p-6 text-center">
               <svg
                 className="h-12 w-12 text-success mx-auto mb-4"
                 fill="none"
@@ -154,62 +160,52 @@ const ResetPasswordPage = () => {
               </p>
 
               {error && (
-                <div className="rounded-md bg-destructive/10 p-4 mb-4">
-                  <div className="flex">
-                    <div className="ml-3">
-                      <h3 className="text-sm font-medium text-destructive">
-                        {error}
-                      </h3>
-                    </div>
-                  </div>
+                <div role="alert" className="mb-4 flex gap-2 rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm font-medium text-destructive">
+                  <AlertCircle className="h-5 w-5 shrink-0" aria-hidden />
+                  {error}
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-5">
-                <div>
-                  <input
-                    id="newPassword"
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <FormField
+                  id="newPassword"
+                  label={t("newPassword")}
+                  hint={<PasswordRequirements password={formData.newPassword} />}
+                  error={passwordError?.field === "password" ? passwordError.message : undefined}
+                  required
+                >
+                  <Input
                     name="newPassword"
                     type="password"
                     autoComplete="new-password"
                     required
-                    className={`block w-full border ${
-                      passwordError ? "border-destructive" : "border-input"
-                    } rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary`}
-                    placeholder={t("newPassword")}
+                    className="h-11"
                     value={formData.newPassword}
                     onChange={handleChange}
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <input
-                    id="confirmPassword"
+                <FormField
+                  id="confirmPassword"
+                  label={t("confirmNewPassword")}
+                  error={passwordError?.field === "confirm" ? passwordError.message : undefined}
+                  required
+                >
+                  <Input
                     name="confirmPassword"
                     type="password"
                     autoComplete="new-password"
                     required
-                    className={`block w-full border ${
-                      passwordError ? "border-destructive" : "border-input"
-                    } rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary`}
-                    placeholder={t("confirmNewPassword")}
+                    className="h-11"
                     value={formData.confirmPassword}
                     onChange={handleChange}
                   />
-                  {passwordError && (
-                    <p className="mt-1 text-sm text-destructive">{passwordError}</p>
-                  )}
-                </div>
+                </FormField>
 
-                <div>
-                  <button
-                    type="submit"
-                    disabled={isLoading}
-                    className="w-full bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors"
-                  >
-                    {isLoading ? t("resetting") : t("resetPassword")}
-                  </button>
-                </div>
+                <Button type="submit" disabled={isLoading} className="h-11 w-full">
+                  {isLoading && <Loader2 className="animate-spin" aria-hidden />}
+                  {isLoading ? t("resetting") : t("resetPassword")}
+                </Button>
               </form>
 
               <div className="mt-6 text-center text-sm text-muted-foreground">

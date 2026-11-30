@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Filter, ChevronDown, ChevronUp, ArrowDown, ArrowUp } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 interface TransactionFiltersProps {
   filter: TransactionFilter;
@@ -21,6 +21,8 @@ interface TransactionFiltersProps {
   isOpen?: boolean;
   onOpenChange?: (_open: boolean) => void;
   asButton?: boolean;
+  /** Resets search, categories, dates and type; shown as "Clear filters" when any are set. */
+  onClearFilters?: () => void;
 }
 
 export const TransactionFilters = ({ 
@@ -32,6 +34,7 @@ export const TransactionFilters = ({
   isOpen,
   onOpenChange,
   asButton = false,
+  onClearFilters,
 }: TransactionFiltersProps) => {
   const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -51,12 +54,9 @@ export const TransactionFilters = ({
   const hasCategoryFilters = filter.categoryIds && filter.categoryIds.length > 0;
   
   // Check if any filters are active
-  const hasActiveFilters = !!(
-    filter.searchTerm ||
-    hasCategoryFilters ||
-    dateRange?.from ||
-    dateRange?.to
-  );
+  const activeFilterCount =
+    (filter.searchTerm ? 1 : 0) + (hasCategoryFilters ? 1 : 0) + (dateRange?.from || dateRange?.to ? 1 : 0);
+  const hasActiveFilters = activeFilterCount > 0;
 
   // Filter form content
   const filterContent = (
@@ -78,10 +78,13 @@ export const TransactionFilters = ({
 
       {/* Category Button */}
       <div className="w-full">
-        <label className="block text-sm font-medium text-foreground mb-2">
+        {/* Buttons: named "<label> <current value>" via aria-labelledby, since <label for> would hide the value */}
+        <span id="transaction-category-label" className="block text-sm font-medium text-foreground mb-2">
           {t('category')}
-        </label>
-        <Button 
+        </span>
+        <Button
+          id="transaction-category-filter"
+          aria-labelledby="transaction-category-label transaction-category-filter"
           variant="outline" 
           className="w-full justify-between"
           onClick={onOpenCategoryModal}
@@ -98,10 +101,12 @@ export const TransactionFilters = ({
 
       {/* Date Range */}
       <div className="w-full">
-        <label className="block text-sm font-medium text-foreground mb-2">
+        <span id="transaction-date-label" className="block text-sm font-medium text-foreground mb-2">
           {t('dateRange')}
-        </label>
+        </span>
         <DateRangePicker
+          triggerId="transaction-date-filter"
+          labelId="transaction-date-label"
           dateRange={dateRange}
           onRangeChange={onDateRangeChange}
           className="w-full"
@@ -111,10 +116,12 @@ export const TransactionFilters = ({
       {/* Sort Direction and Page Size in a row */}
       <div className="flex gap-4">
         <div className="flex-1">
-          <label className="block text-sm font-medium text-foreground mb-2">
+          <span id="transaction-sort-label" className="block text-sm font-medium text-foreground mb-2">
             {t('orderByDate')}
-          </label>
+          </span>
           <Button
+            id="transaction-sort"
+            aria-labelledby="transaction-sort-label transaction-sort"
             variant="outline"
             onClick={() =>
               onFilterChange("sortDescending", !filter.sortDescending)
@@ -127,14 +134,14 @@ export const TransactionFilters = ({
         </div>
 
         <div className="flex-1">
-          <label className="block text-sm font-medium text-foreground mb-2">
+          <label htmlFor="transaction-page-size" className="block text-sm font-medium text-foreground mb-2">
             {t('perPage', 'Per Page')}
           </label>
           <Select
             value={filter.pageSize?.toString() || "20"}
             onValueChange={(value) => onFilterChange("pageSize", parseInt(value))}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger id="transaction-page-size" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -159,7 +166,7 @@ export const TransactionFilters = ({
             {t('ui.common.filters')}
             {hasActiveFilters && (
               <span className="text-xs bg-primary text-primary-foreground px-1.5 py-0.5 rounded-full ml-1">
-                {t('active')}
+                {t('ux.activeFilterCount', { count: activeFilterCount })}
               </span>
             )}
           </Button>
@@ -174,6 +181,24 @@ export const TransactionFilters = ({
           <div className="mt-4">
             {filterContent}
           </div>
+          <DialogFooter>
+            {onClearFilters && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSearchText("");
+                  onClearFilters();
+                }}
+                disabled={!hasActiveFilters}
+              >
+                {t('ux.clearFilters')}
+              </Button>
+            )}
+            <Button type="button" onClick={() => onOpenChange?.(false)}>
+              {t('ux.done')}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     );

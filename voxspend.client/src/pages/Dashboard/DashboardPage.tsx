@@ -13,6 +13,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { DashboardBudgetAlert } from "@/components/budgets/BudgetAlert";
 import { Link } from "react-router-dom";
 import { Mic } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { LoadingState } from "@/components/ui/loading-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { cn } from "@/lib/utils";
 
 const DashboardPage = () => {
   const { t } = useTranslation();
@@ -25,13 +29,14 @@ const DashboardPage = () => {
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth() + 1);
   const savedAt = useQuickAddStore((state) => state.savedAt);
+  const openQuickAdd = useQuickAddStore((state) => state.open);
 
   const loadAnalytics = async () => {
     // Get monthly analytics for selected month
     return analyticsService.getMonthlyAnalytics(selectedYear, selectedMonth);
   };
 
-  const handleRetry = () => retry(loadAnalytics);
+  const handleRetry = () => retry(loadAnalytics).catch(() => undefined);
 
   const handleMonthChange = (year: number, month: number) => {
     setSelectedYear(year);
@@ -39,7 +44,8 @@ const DashboardPage = () => {
   };
 
   useEffect(() => {
-    execute(loadAnalytics);
+    // The error is shown from `error`; don't leave the rejection unhandled
+    execute(loadAnalytics).catch(() => undefined);
     // savedAt: refresh after a transaction is added from the bottom bar or header
   }, [execute, selectedYear, selectedMonth, savedAt]);
 
@@ -72,12 +78,7 @@ const DashboardPage = () => {
   ] : [];
 
   return (
-    <PageWrapper 
-      loading={loading}
-      error={error}
-      onRetry={handleRetry}
-      loadingMessage={t('ui.common.loadingDashboard')}
-    >
+    <PageWrapper>
       <div>
         <div className="mb-6">
           <PageHeader
@@ -97,6 +98,13 @@ const DashboardPage = () => {
           </div>
         </div>
 
+        {/* The header and month picker stay put; only the figures below reload. */}
+        {!analytics && loading ? (
+          <LoadingState message={t('ui.common.loadingDashboard')} />
+        ) : error ? (
+          <ErrorState message={error} onRetry={handleRetry} />
+        ) : (
+        <div className={cn("transition-opacity", loading && "pointer-events-none opacity-60")} aria-busy={loading}>
         {/* Getting started: nothing recorded yet this month */}
         {isCurrentMonth && nothingThisMonth && (
           <div className="mb-6 flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-5 sm:flex-row sm:items-center">
@@ -105,9 +113,15 @@ const DashboardPage = () => {
               <h2 className="font-semibold text-foreground">{t('onboarding.dashboardEmpty.title')}</h2>
               <p className="text-sm text-muted-foreground">{t('onboarding.dashboardEmpty.description')}</p>
             </div>
-            <Link to="/assistant" className="text-sm font-medium text-primary hover:underline">
-              {t('onboarding.dashboardEmpty.ask')}
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button onClick={openQuickAdd} className="gap-2">
+                <Mic className="h-4 w-4" aria-hidden />
+                {t('nav.record')}
+              </Button>
+              <Link to="/assistant" className="text-sm font-medium text-primary hover:underline">
+                {t('onboarding.dashboardEmpty.ask')}
+              </Link>
+            </div>
           </div>
         )}
 
@@ -137,6 +151,8 @@ const DashboardPage = () => {
             currency={currencyCode}
             refreshKey={savedAt}
           />
+        )}
+        </div>
         )}
       </div>
     </PageWrapper>
