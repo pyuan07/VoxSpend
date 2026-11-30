@@ -181,21 +181,24 @@ export const AccountSummary: React.FC = () => {
 
       {/* Account Type Breakdown by Currency */}
       <Card>
-        <CardHeader 
-          className="cursor-pointer hover:bg-muted/50 transition-colors" 
-          onClick={() => setIsBreakdownExpanded(!isBreakdownExpanded)}
-        >
-          <div className="flex items-center justify-between">
+        <CardHeader className="p-0">
+          <button
+            type="button"
+            onClick={() => setIsBreakdownExpanded(!isBreakdownExpanded)}
+            aria-expanded={isBreakdownExpanded}
+            aria-controls="account-breakdown"
+            className="flex w-full items-center justify-between rounded-xl p-6 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <CardTitle>{t('accountBreakdown', 'Account Breakdown')}</CardTitle>
             {isBreakdownExpanded ? (
-              <ChevronDown className="w-5 h-5 text-muted-foreground" />
+              <ChevronDown className="w-5 h-5 text-muted-foreground" aria-hidden />
             ) : (
-              <ChevronRight className="w-5 h-5 text-muted-foreground" />
+              <ChevronRight className="w-5 h-5 text-muted-foreground" aria-hidden />
             )}
-          </div>
+          </button>
         </CardHeader>
         {isBreakdownExpanded && (
-          <CardContent>
+          <CardContent id="account-breakdown">
             <div className="space-y-6">
               {Object.entries(accountsByCurrency).map(([currency, currencyAccounts]) => (
                 <div key={currency} className="space-y-3">

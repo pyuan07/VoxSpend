@@ -8,7 +8,7 @@ import TransactionModal from "./TransactionModal";
 /** The single add-transaction sheet, mounted once by MainLayout and opened through useQuickAddStore. */
 const QuickAddTransaction = () => {
   const { t } = useTranslation();
-  const { isOpen, close, markSaved } = useQuickAddStore();
+  const { isOpen, close, markSaved, defaultDate } = useQuickAddStore();
   const { createTransaction, createTransactionBatch } = useTransactionStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>();
@@ -44,6 +44,7 @@ const QuickAddTransaction = () => {
       isSubmitting={isSubmitting}
       submitError={submitError}
       title={t("addNewTransaction")}
+      defaultDate={defaultDate}
     />
   );
 };

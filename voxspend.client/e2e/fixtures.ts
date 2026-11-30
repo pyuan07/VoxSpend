@@ -99,8 +99,8 @@ export { expect };
 
 export async function submitLogin(page: Page, user: Pick<TestUser, "email" | "password">) {
   await page.goto("/login");
-  await page.getByPlaceholder("Email", { exact: true }).fill(user.email);
-  await page.getByPlaceholder("Password", { exact: true }).fill(user.password);
+  await page.getByLabel("Email", { exact: true }).fill(user.email);
+  await page.getByLabel("Password", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
 }
 

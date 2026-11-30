@@ -24,7 +24,8 @@ interface ConfirmDialogProps {
 
 /**
  * Standard confirmation modal replacing browser-native `window.confirm`.
- * Locks dismissal while `onConfirm` is running and closes on success.
+ * Locks dismissal while `onConfirm` is running and closes on success; if `onConfirm` throws
+ * it stays open (the caller shows the error).
  */
 export const ConfirmDialog = ({
   open,
@@ -44,6 +45,8 @@ export const ConfirmDialog = ({
     try {
       await onConfirm();
       onOpenChange(false);
+    } catch {
+      // The caller reports the error (toast); stay open so the user can retry or cancel.
     } finally {
       setSubmitting(false);
     }

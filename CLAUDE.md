@@ -60,7 +60,9 @@ Tests tagged `Category=AiEval` call a paid LLM API; exclude them with `--filter 
 
 Tests in `VoxSpend.Tests/Integration` run against real PostgreSQL (atomic balance SQL, migrations, FK errors) and are skipped unless `VOXSPEND_TEST_POSTGRES` holds a connection string to a throwaway database: they drop and re-create it.
 
-The CI workflow (`.github/workflows/voxspend.yml`) runs on pushes to `master` and on pull requests. It builds `VoxSpend.sln`, runs `VoxSpend.Tests` (excluding `AiEval`), and runs `npm ci --ignore-scripts`, `npm run lint` and `npm run build` in `voxspend.client`. Only a push to `master` deploys `VoxSpend.WebApi` to Azure Web App, and only after both the backend and frontend jobs pass.
+Front-end unit tests: Vitest (`voxspend.client/vitest.config.ts`, files `src/**/*.test.ts`, jsdom). `npm test` runs them; `npm run test:coverage` writes `coverage/lcov.info`. They cover logic in `.ts` files (stores, hooks, `lib/`); UI components (`.tsx`) are covered by the Playwright e2e suite (`npm run test:e2e`) instead. SonarCloud (`.github/workflows/sonarcloud.yml`) uploads that coverage and excludes `.tsx`, barrel `index.ts`, tests and config from the coverage condition (≥ 80% on new code), so new logic in `.ts` files needs unit tests.
+
+The CI workflow (`.github/workflows/voxspend.yml`) runs on pushes to `master` and on pull requests. It builds `VoxSpend.sln`, runs `VoxSpend.Tests` (excluding `AiEval`), and runs `npm ci --ignore-scripts`, `npm run lint`, `npm test` and `npm run build` in `voxspend.client`. Only a push to `master` deploys `VoxSpend.WebApi` to Azure Web App, and only after both the backend and frontend jobs pass.
 
 For manual end-to-end testing see [TESTING.md](TESTING.md) for detailed instructions on environment setup, running services, and executing test cases (Registration, Login, etc.).
 

@@ -1,12 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Edit2, Trash2, Save, Tag as TagIcon, Search } from 'lucide-react';
+import { Plus, Edit2, Trash2, Save, Tag as TagIcon, Search, Check } from 'lucide-react';
+import { readableTextColor } from '../../lib/utils';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
-import { Card, CardContent } from '../../components/ui/card';
+import { LoadingState } from '../../components/ui/loading-state';
+import { ErrorState } from '../../components/ui/error-state';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 import { TagBadge } from '../../components/ui/tag-badge';
 import { useTagStore } from '../../stores/tagStore';
 import { Tag, CreateTagRequest, UpdateTagRequest } from '../../types';
@@ -15,6 +18,76 @@ import MainLayout from '../../components/layout/MainLayout';
 import { PageHeader } from "@/components/ui/page-header";
 import { getErrorMessage } from "@/lib/errors";
 import { formatDate } from '@/lib/dateLocale';
+
+const TagsEmptyState = ({ searching, onCreate }: Readonly<{ searching: boolean; onCreate: () => void }>) => {
+  const { t } = useTranslation();
+  return (
+    <div className="p-8 text-center">
+      <TagIcon className="mx-auto mb-4 h-12 w-12 text-muted-foreground" aria-hidden />
+      <h3 className="mb-2 text-lg font-medium text-foreground">
+        {searching ? t('noMatchingTagsFound', 'No matching tags found') : t('noTagsYet', 'No tags yet')}
+      </h3>
+      <p className="mb-4 text-muted-foreground">
+        {searching
+          ? t('tryAdjustingSearchTerm', 'Try adjusting your search term')
+          : t('createFirstTagToOrganize', 'Create your first tag to start organizing transactions')}
+      </p>
+      {!searching && (
+        <Button onClick={onCreate}>
+          <Plus className="mr-2 h-4 w-4" aria-hidden />
+          {t('createYourFirstTag', 'Create Your First Tag')}
+        </Button>
+      )}
+    </div>
+  );
+};
+
+interface TagRowProps {
+  tag: Tag;
+  onEdit: (tag: Tag) => void;
+  onDelete: (tag: Tag) => void;
+}
+
+const TagRow = ({ tag, onEdit, onDelete }: Readonly<TagRowProps>) => {
+  const { t } = useTranslation();
+  return (
+    <li className="flex items-center gap-3 px-4 py-3">
+      <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-6">
+        <div className="sm:w-48 sm:shrink-0">
+          <TagBadge tag={tag} size="md" />
+        </div>
+        {tag.description ? (
+          <p className="mt-1 truncate text-sm text-muted-foreground sm:mt-0 sm:flex-1">{tag.description}</p>
+        ) : (
+          <p className="hidden text-sm text-muted-foreground/70 sm:block sm:flex-1">{t('noDescription', 'No description')}</p>
+        )}
+        <p className="hidden shrink-0 text-sm tabular-nums text-muted-foreground sm:block">
+          {formatDate(tag.createdAt, { dateStyle: "medium" })}
+        </p>
+      </div>
+      <div className="flex shrink-0 gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onEdit(tag)}
+          className="h-10 w-10 p-0"
+          aria-label={`${t('edit')} ${tag.name}`}
+        >
+          <Edit2 className="h-4 w-4" aria-hidden />
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => onDelete(tag)}
+          className="h-10 w-10 p-0 text-destructive hover:text-destructive"
+          aria-label={`${t('delete')} ${tag.name}`}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden />
+        </Button>
+      </div>
+    </li>
+  );
+};
 
 const TagManagementPage: React.FC = () => {
   const { t } = useTranslation();
@@ -37,6 +110,7 @@ const TagManagementPage: React.FC = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedTag, setSelectedTag] = useState<Tag | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingTag, setDeletingTag] = useState<Tag | null>(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -158,10 +232,6 @@ const TagManagementPage: React.FC = () => {
   };
 
   const handleDeleteTag = async (tag: Tag) => {
-    if (!confirm(t('deleteTagConfirm', 'Are you sure you want to delete the tag "{{tagName}}"? This action cannot be undone.', { tagName: tag.name }))) {
-      return;
-    }
-
     try {
       await deleteTag(tag.id);
       toast({
@@ -199,7 +269,9 @@ const TagManagementPage: React.FC = () => {
     resetForm();
   };
 
-  const TagForm = ({ isEdit = false }: { isEdit?: boolean }) => (
+  // A render function, not a nested component: a component declared here would be a new type on
+  // every render, so React would remount the form and the input would lose focus on each keystroke.
+  const renderTagForm = (isEdit: boolean) => (
     <div className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="tagName">{t('tagName', 'Tag Name')} *</Label>
@@ -239,16 +311,19 @@ const TagManagementPage: React.FC = () => {
               type="button"
               onClick={() => setFormData({ ...formData, color })}
               // min-h-0: the touch-device 44px button minimum would stretch the circle into an oval
-              className={`h-10 w-10 min-h-0 rounded-full border-2 transition-all ${
-                formData.color === color 
-                  ? 'border-primary scale-110' 
-                  : 'border-border hover:scale-105'
+              className={`flex h-11 w-11 min-h-0 items-center justify-center rounded-full border-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                formData.color === color
+                  ? 'border-foreground scale-110'
+                  : 'border-transparent hover:scale-105'
               }`}
-              style={{ backgroundColor: color }}
-              title={color}
-              aria-label={color}
+              style={{ backgroundColor: color, color: readableTextColor(color) }}
+              title={t(`ux.colors.${color}`, color)}
+              aria-label={t(`ux.colors.${color}`, color)}
               aria-pressed={formData.color === color}
-            />
+            >
+              {/* Selected is shown by a tick too, not only by the ring */}
+              {formData.color === color && <Check className="h-5 w-5" aria-hidden />}
+            </button>
           ))}
         </div>
         
@@ -285,6 +360,20 @@ const TagManagementPage: React.FC = () => {
     </div>
   );
 
+  const renderTags = () => {
+    if (isLoading && tags.length === 0) return <LoadingState message={t('loadingTags', 'Loading tags...')} />;
+    if (error && tags.length === 0) return <ErrorState message={error} onRetry={() => getTags()} />;
+    if (filteredTags.length === 0) return <TagsEmptyState searching={!!searchTerm} onCreate={openCreateModal} />;
+    return (
+      // One row layout for every width: no table to scroll sideways on phones.
+      <ul className="divide-y divide-border">
+        {filteredTags.map((tag) => (
+          <TagRow key={tag.id} tag={tag} onEdit={openEditModal} onDelete={setDeletingTag} />
+        ))}
+      </ul>
+    );
+  };
+
   return (
     <MainLayout>
       <div>
@@ -296,8 +385,10 @@ const TagManagementPage: React.FC = () => {
         {/* Actions Bar */}
         <div className="flex flex-col sm:flex-row gap-4 mb-6">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden />
             <Input
+              type="search"
+              aria-label={t('searchTags', 'Search tags...')}
               placeholder={t('searchTags', 'Search tags...')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -311,85 +402,10 @@ const TagManagementPage: React.FC = () => {
           </Button>
         </div>
 
-        {/* Error Display */}
-        {error && (
-          <Card className="mb-6 border-destructive">
-            <CardContent className="p-4">
-              <div className="text-destructive text-sm">{error}</div>
-            </CardContent>
-          </Card>
-        )}
+        {/* Load errors replace the list (with a retry); other errors are toasted where they happen */}
 
         {/* Tags */}
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
-          {isLoading ? (
-            <div className="p-8 text-center">
-              <div className="text-muted-foreground">{t('loadingTags', 'Loading tags...')}</div>
-            </div>
-          ) : filteredTags.length === 0 ? (
-            <div className="p-8 text-center">
-              <TagIcon className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-medium text-foreground mb-2">
-                {searchTerm ? t('noMatchingTagsFound', 'No matching tags found') : t('noTagsYet', 'No tags yet')}
-              </h3>
-              <p className="text-muted-foreground mb-4">
-                {searchTerm 
-                  ? t('tryAdjustingSearchTerm', 'Try adjusting your search term')
-                  : t('createFirstTagToOrganize', 'Create your first tag to start organizing transactions')
-                }
-              </p>
-              {!searchTerm && (
-                <Button onClick={openCreateModal}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  {t('createYourFirstTag', 'Create Your First Tag')}
-                </Button>
-              )}
-            </div>
-          ) : (
-            // One row layout for every width: no table to scroll sideways on phones.
-            <ul className="divide-y divide-border">
-              {filteredTags.map((tag) => (
-                <li key={tag.id} className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-6">
-                    <div className="sm:w-48 sm:shrink-0">
-                      <TagBadge tag={tag} size="md" />
-                    </div>
-                    {tag.description ? (
-                      <p className="mt-1 truncate text-sm text-muted-foreground sm:mt-0 sm:flex-1">{tag.description}</p>
-                    ) : (
-                      <p className="hidden text-sm text-muted-foreground/70 sm:block sm:flex-1">
-                        {t('noDescription', 'No description')}
-                      </p>
-                    )}
-                    <p className="hidden shrink-0 text-sm tabular-nums text-muted-foreground sm:block">
-                      {formatDate(tag.createdAt, { dateStyle: "medium" })}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openEditModal(tag)}
-                      className="h-10 w-10 p-0"
-                      aria-label={`${t('edit')} ${tag.name}`}
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteTag(tag)}
-                      className="h-10 w-10 p-0 text-destructive hover:text-destructive"
-                      aria-label={`${t('delete')} ${tag.name}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <div className="overflow-hidden rounded-lg border border-border bg-card">{renderTags()}</div>
 
         {/* Create Tag Modal */}
         <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
@@ -397,9 +413,17 @@ const TagManagementPage: React.FC = () => {
             <DialogHeader>
               <DialogTitle>{t('createNewTag', 'Create New Tag')}</DialogTitle>
             </DialogHeader>
-            <TagForm />
+            {renderTagForm(false)}
           </DialogContent>
         </Dialog>
+
+        <ConfirmDialog
+          open={deletingTag !== null}
+          onOpenChange={(open) => !open && setDeletingTag(null)}
+          title={t('deleteTag', 'Delete Tag')}
+          description={t('deleteTagConfirm', 'Are you sure you want to delete the tag "{{tagName}}"? This action cannot be undone.', { tagName: deletingTag?.name ?? '' })}
+          onConfirm={() => deletingTag ? handleDeleteTag(deletingTag) : undefined}
+        />
 
         {/* Edit Tag Modal */}
         <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
@@ -407,7 +431,7 @@ const TagManagementPage: React.FC = () => {
             <DialogHeader>
               <DialogTitle>{t('editTag', 'Edit Tag')}</DialogTitle>
             </DialogHeader>
-            <TagForm isEdit />
+            {renderTagForm(true)}
           </DialogContent>
         </Dialog>
       </div>

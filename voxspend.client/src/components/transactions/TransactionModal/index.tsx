@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
+import { CalendarDaysIcon, Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import { formatDate } from "@/lib/dateLocale";
 import { CreateTransactionRequest, CurrencyCode, CurrencyCodeType, TransactionType } from "@/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -13,7 +16,17 @@ import { useCategoryStore } from "@/stores/categoryStore";
 import { useAccountStore } from "@/stores/accountStore";
 import QuickEntry from "./QuickEntry";
 import DraftCard from "./DraftCard";
-import { TransactionDraft, blankDraft, fromExtracted, isValidDraft, needsReview, toRequest } from "./drafts";
+import {
+  TransactionDraft,
+  blankDraft,
+  datePart,
+  fromExtracted,
+  isValidDraft,
+  needsReview,
+  toRequest,
+  todayLocal,
+  withDate,
+} from "./drafts";
 
 interface TransactionModalProps {
   isOpen: boolean;
@@ -25,6 +38,8 @@ interface TransactionModalProps {
   title?: string;
   defaultCurrency?: CurrencyCodeType;
   pendingTransactions?: CreateTransactionRequest[];
+  /** "YYYY-MM-DD" new drafts default to (e.g. the day picked on the calendar); undefined = today. */
+  defaultDate?: string;
 }
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -43,17 +58,21 @@ const TransactionModal = ({
   title,
   defaultCurrency = CurrencyCode.USD,
   pendingTransactions = [],
+  defaultDate,
 }: TransactionModalProps) => {
   const { t } = useTranslation();
   const { toast } = useToast();
   const { profile, fetchProfile } = useUserStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { accounts, fetchAccounts } = useAccountStore();
+  // Tell "no accounts yet" apart from "still loading"
+  const [accountsLoaded, setAccountsLoaded] = useState(false);
   const { error: voiceError, resetState: resetVoice, clearError: clearVoiceError } = useVoiceStore();
 
   const [drafts, setDrafts] = useState<TransactionDraft[]>([]);
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const entryRef = useRef<HTMLTextAreaElement>(null);
 
   const currency = (profile?.defaultCurrency as CurrencyCodeType) || defaultCurrency;
@@ -65,7 +84,14 @@ const TransactionModal = ({
     setDrafts(fromExtracted(pendingTransactions));
     if (!profile) fetchProfile().catch(() => undefined);
     if (categories.length === 0) fetchCategories();
-    if (accounts.length === 0) fetchAccounts();
+    if (accounts.length === 0) {
+      setAccountsLoaded(false);
+      Promise.resolve(fetchAccounts())
+        .catch(() => undefined)
+        .finally(() => setAccountsLoaded(true));
+    } else {
+      setAccountsLoaded(true);
+    }
     // Only when the modal opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -89,9 +115,18 @@ const TransactionModal = ({
         toast({ variant: "destructive", title: t("noTransactionsFound"), description: t("noTransactionsDetected") });
         return;
       }
-      setDrafts((current) => [...current, ...fromExtracted(transactions)]);
+      // Recording for a past day (calendar): the AI dates undated items "today", so move those to that day.
+      const dated =
+        defaultDate && defaultDate !== todayLocal()
+          ? transactions.map((tx) =>
+              datePart(tx.transactionDate) === todayLocal()
+                ? { ...tx, transactionDate: withDate(tx.transactionDate, defaultDate) }
+                : tx
+            )
+          : transactions;
+      setDrafts((current) => [...current, ...fromExtracted(dated)]);
     },
-    [toast, t]
+    [toast, t, defaultDate]
   );
 
   const showError = useCallback(
@@ -109,11 +144,16 @@ const TransactionModal = ({
     []
   );
 
-  const addBlank = () => setDrafts((current) => [...current, blankDraft(categories, activeAccounts, currency)]);
+  const addBlank = () =>
+    setDrafts((current) => [...current, blankDraft(categories, activeAccounts, currency, defaultDate)]);
+  const forPastDay = !!defaultDate && defaultDate !== todayLocal();
 
   const requestClose = () => {
     if (isBusy) return;
-    if (drafts.length > 0 && !window.confirm(t("discardDraftsConfirm"))) return;
+    if (drafts.length > 0) {
+      setConfirmDiscard(true);
+      return;
+    }
     onClose();
   };
 
@@ -157,6 +197,7 @@ const TransactionModal = ({
   const reviewCount = drafts.filter(needsReview).length;
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={(open) => !open && requestClose()}>
       <DialogContent
         onKeyDown={onKeyDown}
@@ -172,6 +213,12 @@ const TransactionModal = ({
         <DialogHeader className="order-0 space-y-1 px-4 pb-3 pt-6 text-left sm:px-6 sm:pt-5">
           <DialogTitle className="text-lg text-foreground">{title || t("addNewTransaction")}</DialogTitle>
           <DialogDescription className="text-sm">{t("addTransactionIntro")}</DialogDescription>
+          {forPastDay && (
+            <p className="flex items-center gap-1.5 text-sm font-medium text-primary">
+              <CalendarDaysIcon className="h-4 w-4" aria-hidden />
+              {t("ux.recordForDay", { date: formatDate(`${defaultDate}T12:00:00`, { dateStyle: "medium" }) })}
+            </p>
+          )}
         </DialogHeader>
 
         <div className="order-3 border-t border-border px-4 pb-2 pt-3 sm:order-1 sm:border-b sm:border-t-0 sm:px-6 sm:pb-4 sm:pt-0">
@@ -208,17 +255,27 @@ const TransactionModal = ({
             </div>
           )}
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={addBlank}
-            disabled={activeAccounts.length === 0}
-            className="mt-2 w-full justify-center text-muted-foreground"
-          >
-            <PlusIcon className="mr-1.5 h-4 w-4" />
-            {t("addManually")}
-          </Button>
+          {accountsLoaded && activeAccounts.length === 0 ? (
+            // Transactions need an account; say so instead of showing a greyed-out button.
+            <p className="mt-3 text-center text-sm text-muted-foreground">
+              {t("ux.noAccountsForManual")}{" "}
+              <Link to="/accounts" onClick={onClose} className="font-medium text-primary underline-offset-4 hover:underline">
+                {t("ux.addAccount")}
+              </Link>
+            </p>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={addBlank}
+              disabled={activeAccounts.length === 0}
+              className="mt-2 w-full justify-center text-muted-foreground"
+            >
+              <PlusIcon className="mr-1.5 h-4 w-4" />
+              {t("addManually")}
+            </Button>
+          )}
         </div>
 
         <div className="safe-area-bottom order-4 flex items-center gap-3 border-t border-border bg-card px-4 pt-3 sm:px-6 sm:pb-4">
@@ -249,6 +306,19 @@ const TransactionModal = ({
         </div>
       </DialogContent>
     </Dialog>
+    <ConfirmDialog
+      open={confirmDiscard}
+      onOpenChange={setConfirmDiscard}
+      title={t("discardDraftsTitle")}
+      description={t("discardDraftsConfirm")}
+      confirmLabel={t("discard")}
+      cancelLabel={t("keepEditing")}
+      onConfirm={() => {
+        setDrafts([]);
+        onClose();
+      }}
+    />
+    </>
   );
 };
 

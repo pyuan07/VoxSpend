@@ -1,16 +1,21 @@
-import { LogoMark } from "@/components/brand/Logo";
+import { AuthAlert, AuthLayout } from "@/components/auth/AuthLayout";
 import { SocialSignInButtons } from "@/components/auth/SocialSignInButtons";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useTheme } from "@/contexts/ThemeContext";
 import { getCommonCurrencies, getCurrencyInfo } from "@/types/currency";
 import { guessCurrency } from "@/lib/guessCurrency";
+import { Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { FormField } from "@/components/ui/form-field";
+import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
+import { passwordMeetsRules } from "@/lib/passwordRules";
 
 const RegisterPage = () => {
   const { t } = useTranslation();
-  useTheme();
   const [formData, setFormData] = useState({
     username: "",
     email: "",
@@ -20,7 +25,9 @@ const RegisterPage = () => {
     defaultCurrency: guessCurrency() as string,
   });
   const [agreeTerms, setAgreeTerms] = useState(false);
-  const [passwordError, setPasswordError] = useState("");
+  const [termsError, setTermsError] = useState(false);
+  // Which field the password problem belongs to, so the message sits under that field.
+  const [passwordError, setPasswordError] = useState<{ field: "password" | "confirm"; message: string } | null>(null);
   const navigate = useNavigate();
 
   const { register, login, isLoading, isAuthenticated } = useAuthStore();
@@ -43,7 +50,7 @@ const RegisterPage = () => {
 
     // Clear password error when user types in password fields
     if (name === "password" || name === "confirmPassword") {
-      setPasswordError("");
+      setPasswordError(null);
     }
   };
 
@@ -56,17 +63,18 @@ const RegisterPage = () => {
   };
 
   const validateForm = () => {
-    if (formData.password !== formData.confirmPassword) {
-      setPasswordError(t("passwordsDoNotMatch"));
+    if (!passwordMeetsRules(formData.password)) {
+      setPasswordError({ field: "password", message: t("ux.password.invalid") });
       return false;
     }
 
-    if (formData.password.length < 6) {
-      setPasswordError(t("passwordMinLength"));
+    if (formData.password !== formData.confirmPassword) {
+      setPasswordError({ field: "confirm", message: t("passwordsDoNotMatch") });
       return false;
     }
 
     if (!agreeTerms) {
+      setTermsError(true);
       return false;
     }
 
@@ -112,258 +120,130 @@ const RegisterPage = () => {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen">
-      {/* Left side - Form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center bg-card p-8 md:p-12">
-        <div className="w-full max-w-md">
-          <div className="flex items-center justify-center mb-6">
-            <LogoMark className="h-9 w-9 mr-3" />
-            <h2 className="text-2xl font-semibold text-foreground">
-              {t("createYourAccount")}
-            </h2>
-          </div>
+    <AuthLayout
+      title={t("createYourAccount")}
+      description={t("ui.auth.registerSubtitle")}
+      footer={
+        <>
+          {t("alreadyHaveAccount")}{" "}
+          <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline">
+            {t("signIn")}
+          </Link>
+        </>
+      }
+    >
+      {error && <AuthAlert variant="error">{error}</AuthAlert>}
 
-          {/* Social sign-in: a first sign-in creates the account */}
-          <SocialSignInButtons />
+      {/* Social sign-in: a first sign-in creates the account */}
+      <SocialSignInButtons />
 
-          <div className="relative flex items-center justify-center mb-6">
-            <div className="flex-grow border-t border-input"></div>
-            <span className="flex-shrink mx-4 text-muted-foreground text-sm">{t("or")}</span>
-            <div className="flex-grow border-t border-input"></div>
-          </div>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormField id="username" label={t("username")} required>
+          <Input
+            name="username"
+            type="text"
+            autoComplete="username"
+            required
+            className="h-11"
+            value={formData.username}
+            onChange={handleChange}
+          />
+        </FormField>
 
-          {error && (
-            <div className="rounded-md bg-destructive/10 p-4 mb-4">
-              <div className="flex">
-                <div className="ml-3">
-                  <h3 className="text-sm font-medium text-destructive">{error}</h3>
-                </div>
-              </div>
-            </div>
-          )}
+        <FormField id="email" label={t("email")} required>
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            className="h-11"
+            value={formData.email}
+            onChange={handleChange}
+          />
+        </FormField>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <input
-                id="username"
-                name="username"
-                type="text"
-                required
-                className="block w-full border border-input rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary"
-                placeholder={t("username")}
-                value={formData.username}
-                onChange={handleChange}
-              />
-            </div>
+        <FormField
+          id="password"
+          label={t("password")}
+          hint={<PasswordRequirements password={formData.password} />}
+          error={passwordError?.field === "password" ? passwordError.message : undefined}
+          required
+        >
+          <Input
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            required
+            className="h-11"
+            value={formData.password}
+            onChange={handleChange}
+          />
+        </FormField>
 
-            <div>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                className="block w-full border border-input rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary"
-                placeholder={t("email")}
-                value={formData.email}
-                onChange={handleChange}
-              />
-            </div>
+        <FormField id="confirmPassword" label={t("confirmPassword")} error={passwordError?.field === "confirm" ? passwordError.message : undefined} required>
+          <Input
+            name="confirmPassword"
+            type="password"
+            autoComplete="new-password"
+            required
+            className="h-11"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+          />
+        </FormField>
 
-            <div>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                required
-                className={`block w-full border ${
-                  passwordError ? "border-destructive" : "border-input"
-                } rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary`}
-                placeholder={t("password")}
-                value={formData.password}
-                onChange={handleChange}
-              />
-            </div>
+        <FormField id="defaultCurrency" label={t("defaultCurrency")}>
+          <NativeSelect
+            name="defaultCurrency"
+            required
+            className="[&>select]:h-11"
+            value={formData.defaultCurrency}
+            onChange={handleSelectChange}
+          >
+            {getCommonCurrencies().map((currency) => {
+              const currencyInfo = getCurrencyInfo(currency);
+              return (
+                <option key={currency} value={currency}>
+                  {currency} - {currencyInfo.name}
+                </option>
+              );
+            })}
+          </NativeSelect>
+        </FormField>
 
-            <div>
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                required
-                className={`block w-full border ${
-                  passwordError ? "border-destructive" : "border-input"
-                } rounded-md px-3 py-2.5 placeholder-muted-foreground bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary`}
-                placeholder={t("confirmPassword")}
-                value={formData.confirmPassword}
-                onChange={handleChange}
-              />
-              {passwordError && (
-                <p className="mt-1 text-sm text-destructive">{passwordError}</p>
-              )}
-            </div>
-
-            <div>
-              <select
-                id="defaultCurrency"
-                name="defaultCurrency"
-                required
-                className="block w-full border border-input rounded-md px-3 py-2.5 bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary"
-                value={formData.defaultCurrency}
-                onChange={handleSelectChange}
-              >
-                {getCommonCurrencies().map((currency) => {
-                  const currencyInfo = getCurrencyInfo(currency);
-                  return (
-                    <option key={currency} value={currency}>
-                      {currency} - {currencyInfo.name}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-
-            <div className="flex items-center">
-              <input
-                id="agree-terms"
-                name="agree-terms"
-                type="checkbox"
-                required
-                className="h-4 w-4 text-primary focus:ring-ring border-input rounded cursor-pointer"
-                checked={agreeTerms}
-                onChange={(e) => setAgreeTerms(e.target.checked)}
-              />
-              <label
-                htmlFor="agree-terms"
-                className="ml-2 block text-sm text-foreground cursor-pointer"
-              >
-                {t("agreeToTerms")}{" "}
-                <a
-                  href="#"
-                  className="text-primary hover:text-primary transition-colors"
-                >
-                  {t("termsOfService")}
-                </a>{" "}
-                {t("and")}{" "}
-                <a
-                  href="#"
-                  className="text-primary hover:text-primary transition-colors"
-                >
-                  {t("privacyPolicy")}
-                </a>
-              </label>
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                disabled={isLoading || !agreeTerms}
-                className="w-full bg-primary text-primary-foreground py-2.5 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring transition-colors disabled:bg-primary/70"
-              >
-                {isLoading ? t("creatingAccount") : t("createAccount")}
-              </button>
-            </div>
-          </form>
-
-          <div className="mt-6 text-center text-sm text-muted-foreground">
-            <span>{t("alreadyHaveAccount")} </span>
-            <Link to="/login" className="text-primary hover:text-primary">
-              {t("signIn")}
-            </Link>
-          </div>
+        <div className="flex items-start gap-2">
+          <input
+            aria-invalid={termsError || undefined}
+            aria-describedby={termsError ? "agree-terms-error" : undefined}
+            id="agree-terms"
+            name="agree-terms"
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 cursor-pointer rounded border-input text-primary focus:ring-ring"
+            checked={agreeTerms}
+            onChange={(e) => {
+              setAgreeTerms(e.target.checked);
+              setTermsError(false);
+            }}
+          />
+          <label htmlFor="agree-terms" className="block cursor-pointer text-sm text-foreground">
+            {t("agreeToTerms")}{" "}
+            {/* Plain text until the Terms and Privacy pages exist; links to "#" went nowhere */}
+            <span className="font-medium">{t("termsOfService")}</span> {t("and")}{" "}
+            <span className="font-medium">{t("privacyPolicy")}</span>
+          </label>
         </div>
-      </div>
+        {termsError && (
+          <p id="agree-terms-error" role="alert" className="-mt-2 text-sm text-destructive">
+            {t("ux.mustAgreeTerms")}
+          </p>
+        )}
 
-      {/* Right side - VoxSpend Description */}
-      <div className="hidden md:block md:w-1/2 bg-brand-gradient relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-full">
-          <div className="absolute top-[15%] left-[10%] w-[70%] h-[70%] bg-white rounded-full opacity-30"></div>
-          <div className="absolute bottom-[10%] right-[10%] w-[50%] h-[60%] bg-success/70 rounded-full opacity-30"></div>
-          <div className="absolute top-[40%] right-[20%] w-[30%] h-[30%] bg-primary/70 rounded-full opacity-30"></div>
-        </div>
-
-        <div className="relative z-10 h-full flex flex-col justify-center p-12">
-          <div className="max-w-md mx-auto">
-            <h1 className="text-4xl font-bold text-white mb-6">
-              {t("joinVoxSpendToday")}
-            </h1>
-
-            <p className="text-white text-lg mb-6">
-              {t("joinThousandsOfUsers")}
-            </p>
-
-            <ul className="text-white space-y-4">
-              <li className="flex items-start">
-                <svg
-                  className="h-6 w-6 text-white opacity-75 mr-2"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                <span>{t("free14DayTrial")}</span>
-              </li>
-              <li className="flex items-start">
-                <svg
-                  className="h-6 w-6 text-white opacity-75 mr-2"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                <span>{t("easyOnboarding")}</span>
-              </li>
-              <li className="flex items-start">
-                <svg
-                  className="h-6 w-6 text-white opacity-75 mr-2"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                <span>{t("dedicatedSupport")}</span>
-              </li>
-              <li className="flex items-start">
-                <svg
-                  className="h-6 w-6 text-white opacity-75 mr-2"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-                <span>{t("cancelAnytime")}</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
+        <Button type="submit" disabled={isLoading} className="h-11 w-full">
+          {isLoading && <Loader2 className="animate-spin" aria-hidden />}
+          {isLoading ? t("creatingAccount") : t("createAccount")}
+        </Button>
+      </form>
+    </AuthLayout>
   );
 };
 

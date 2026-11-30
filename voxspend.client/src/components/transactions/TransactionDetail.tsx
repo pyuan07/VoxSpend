@@ -22,20 +22,27 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { formatCrossCurrencyDisplay } from "../../lib/currencyDisplay";
 import { categoryDisplayName } from "@/lib/categoryName";
+import { amountBackgroundClass, amountSign, amountTextClass, isOutflowType, isTransferType } from "@/lib/transactionTone";
 
 interface TransactionDetailProps {
   transaction: Transaction | undefined;
   isOpen: boolean;
   onClose: () => void;
   onEdit: () => void;
+  /** Deletes right away with an Undo toast (see useTransactionModals). */
   onDelete: () => void;
 }
 
+/** The type that decides colour and sign; old records stored some expenses as negative income. */
+const effectiveType = (transaction: Transaction): TransactionType =>
+  !isTransferType(transaction.type) && transaction.amount < 0 ? TransactionType.Expense : transaction.type;
+
+const isOutflow = (transaction: Transaction) => isOutflowType(effectiveType(transaction));
+
 
 const getTransactionTypeText = (transaction: Transaction, t: TFunction) => {
-  return transaction.type === 0 || transaction.amount < 0
-    ? t('expense')
-    : t('income');
+  if (isTransferType(transaction.type)) return t('transfer');
+  return isOutflow(transaction) ? t('expense') : t('income');
 };
 
 // Information field component for consistent styling
@@ -79,13 +86,11 @@ const TransactionDetail = ({
   onDelete,
 }: TransactionDetailProps) => {
   const { t } = useTranslation();
-  
-  
+
   if (!transaction) return null;
 
-  const isExpense = transaction.type === 0 || transaction.amount < 0;
-  const isTransfer = transaction.type === TransactionType.TransferOut || transaction.type === TransactionType.TransferIn; // TransferOut or TransferIn
-  const bgColor = isExpense ? "bg-destructive/10" : "bg-success/10";
+  const isTransfer = isTransferType(transaction.type);
+  const bgColor = amountBackgroundClass(effectiveType(transaction));
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -126,9 +131,8 @@ const TransactionDetail = ({
                     }
                   );
                   
-                  const isExpense = transaction.type === 0 || transaction.amount < 0;
-                  const amountPrefix = isExpense ? "-" : "+";
-                  const amountColor = isExpense ? "text-expense" : "text-income";
+                  const amountPrefix = amountSign(effectiveType(transaction));
+                  const amountColor = amountTextClass(effectiveType(transaction));
                   
                   return (
                     <>

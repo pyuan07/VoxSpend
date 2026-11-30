@@ -27,6 +27,10 @@ import {
 interface DateRangePickerProps extends React.HTMLAttributes<HTMLDivElement> {
   dateRange?: DateRange;
   onRangeChange?: (range: DateRange | undefined) => void;
+  /** Id of the trigger button. */
+  triggerId?: string;
+  /** Id of a visible label; the trigger is then named "<label> <current range>". */
+  labelId?: string;
 }
 
 type PresetRange = {
@@ -52,7 +56,9 @@ export function DateRangePicker({
   className,
   dateRange,
   onRangeChange,
-}: DateRangePickerProps) {
+  triggerId = "date",
+  labelId,
+}: Readonly<DateRangePickerProps>) {
   const { formatDate } = useDateFormat()
   // Two months side by side only where they fit; phones get one.
   const twoMonths = useMinWidth(640)
@@ -129,7 +135,8 @@ export function DateRangePicker({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
-            id="date"
+            id={triggerId}
+            aria-labelledby={labelId ? `${labelId} ${triggerId}` : undefined}
             variant={"outline"}
             className={cn(
               "w-full justify-start text-left font-normal",

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, Loader2, Mic } from "lucide-react";
-import { LogoMark } from "@/components/brand/Logo";
+import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +17,8 @@ import { UserAiSettings } from "@/services/api/userAiService";
 import { Account, AccountType, CreateTransactionRequest } from "@/types";
 import { CurrencyCode, CurrencyCodeType } from "@/types/currency";
 import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/formatters";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const STEPS = ["welcome", "account", "voice", "ai", "tryIt"] as const;
 type Step = (typeof STEPS)[number];
@@ -24,8 +26,6 @@ type Step = (typeof STEPS)[number];
 const STEP_STORAGE_KEY = "onboarding-step";
 const ACCOUNT_TYPES = [AccountType.Checking, AccountType.Savings, AccountType.Cash, AccountType.CreditCard, AccountType.Other];
 
-const fieldClass =
-  "mt-1 block w-full bg-background border border-border rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-2 focus:ring-primary text-foreground";
 
 /** Per-viewer convenience: reopen onboarding on the step the user left. Storage may be unavailable. */
 const readStoredStep = (): number => {
@@ -49,6 +49,30 @@ type MicState = "idle" | "checking" | "ok" | "denied" | "unsupported";
 
 const toBackendLanguage = (lang: string): string =>
   lang === "zh-CN" ? "cn" : lang === "zh-TW" ? "tw" : "en";
+
+/**
+ * Saves the onboarding account: updates the "Default Account" registration created, or creates one.
+ * It becomes the default account either way.
+ */
+async function saveFirstAccount(
+  existing: Account | null,
+  input: { name: string; type: AccountType; balance: string; currency: CurrencyCodeType }
+): Promise<Account> {
+  const amount = Number(input.balance);
+  const fields = {
+    name: input.name,
+    description: existing?.description,
+    type: input.type,
+    balance: Number.isFinite(amount) ? amount : 0,
+    currency: input.currency,
+    icon: existing?.icon || "wallet",
+    color: existing?.color || "#6366f1",
+    isDefault: true,
+  };
+  return existing
+    ? accountService.updateAccount(existing.id, { ...fields, isActive: true })
+    : accountService.createAccount(fields);
+}
 
 /**
  * First-run setup: currency, first account, voice language, AI (built-in or own key) and a test
@@ -153,21 +177,7 @@ export default function OnboardingPage() {
           setError(t("onboarding.account.nameRequired"));
           return;
         }
-        const amount = Number(balance);
-        const fields = {
-          name,
-          description: account?.description,
-          type: accountType,
-          balance: Number.isFinite(amount) ? amount : 0,
-          currency: accountCurrency,
-          icon: account?.icon || "wallet",
-          color: account?.color || "#6366f1",
-          isDefault: true,
-        };
-        const saved = account
-          ? await accountService.updateAccount(account.id, { ...fields, isActive: true })
-          : await accountService.createAccount(fields);
-        setAccount(saved);
+        setAccount(await saveFirstAccount(account, { name, type: accountType, balance, currency: accountCurrency }));
       } else if (step === "voice") {
         await updatePreferences({
           defaultCurrency: profile.defaultCurrency,
@@ -231,10 +241,7 @@ export default function OnboardingPage() {
     <div className="min-h-screen bg-background px-4 py-8 sm:py-12">
       <div className="mx-auto w-full max-w-2xl">
         <header className="mb-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <LogoMark className="h-8 w-8" />
-            <span className="text-lg font-semibold text-foreground">VoxSpend</span>
-          </div>
+          <Logo markClassName="h-8 w-8" />
           <Button variant="ghost" size="sm" onClick={finish} disabled={busy}>
             {t("onboarding.skipAll")}
           </Button>
@@ -258,14 +265,14 @@ export default function OnboardingPage() {
                 <p className="mt-2 text-muted-foreground">{t("onboarding.welcome.description")}</p>
               </div>
               <div>
-                <Label>{t("onboarding.welcome.currency")}</Label>
-                <CurrencySelect value={currency} onValueChange={setCurrency} className="mt-1" disabled={busy} />
+                <Label htmlFor="onboarding-currency">{t("onboarding.welcome.currency")}</Label>
+                <CurrencySelect id="onboarding-currency" value={currency} onValueChange={setCurrency} className="mt-1" disabled={busy} />
                 <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.welcome.currencyHint")}</p>
               </div>
               <div>
-                <Label>{t("onboarding.welcome.appLanguage")}</Label>
+                <Label htmlFor="onboarding-language">{t("onboarding.welcome.appLanguage")}</Label>
                 <div className="mt-1">
-                  <LanguageSwitcher />
+                  <LanguageSwitcher variant="select" id="onboarding-language" />
                 </div>
               </div>
             </section>
@@ -292,11 +299,11 @@ export default function OnboardingPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="account-type">{t("onboarding.account.type")}</Label>
-                  <select
+                  <NativeSelect
                     id="account-type"
                     value={accountType}
                     onChange={(e) => setAccountType(Number(e.target.value) as AccountType)}
-                    className={fieldClass}
+                    className="mt-1"
                     disabled={busy}
                   >
                     {ACCOUNT_TYPES.map((type) => (
@@ -304,11 +311,11 @@ export default function OnboardingPage() {
                         {t(`onboarding.account.types.${type}`)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
                 <div>
-                  <Label>{t("onboarding.account.currency")}</Label>
-                  <CurrencySelect value={accountCurrency} onValueChange={setAccountCurrency} className="mt-1" disabled={busy} />
+                  <Label htmlFor="account-currency">{t("onboarding.account.currency")}</Label>
+                  <CurrencySelect id="account-currency" value={accountCurrency} onValueChange={setAccountCurrency} className="mt-1" disabled={busy} />
                 </div>
               </div>
               <div>
@@ -396,7 +403,11 @@ export default function OnboardingPage() {
                   void runTry();
                 }}
               >
+                <Label htmlFor="try-text" className="sr-only">
+                  {t("onboarding.tryIt.title")}
+                </Label>
                 <Input
+                  id="try-text"
                   value={tryText}
                   onChange={(e) => setTryText(e.target.value)}
                   placeholder={t("onboarding.tryIt.placeholder")}
@@ -419,8 +430,8 @@ export default function OnboardingPage() {
                         {tryResult.map((tx, i) => (
                           <li key={i} className="flex justify-between gap-4 text-sm">
                             <span className="text-foreground">{tx.description}</span>
-                            <span className="font-mono text-muted-foreground">
-                              {tx.amount} {tx.currency}
+                            <span className="tabular-nums text-muted-foreground">
+                              {formatCurrency(tx.amount, (tx.currency || currency) as CurrencyCodeType)}
                             </span>
                           </li>
                         ))}
@@ -442,7 +453,13 @@ export default function OnboardingPage() {
           )}
 
           <footer className="mt-8 flex flex-wrap items-center justify-between gap-3">
-            <Button variant="ghost" onClick={() => goTo(stepIndex - 1)} disabled={busy || stepIndex === 0}>
+            {/* Nothing to go back to on the first step: hidden (also from screen readers) but keeps its space */}
+            <Button
+              variant="ghost"
+              onClick={() => goTo(stepIndex - 1)}
+              disabled={busy || stepIndex === 0}
+              className={cn(stepIndex === 0 && "invisible")}
+            >
               {t("onboarding.back")}
             </Button>
             <div className="flex flex-wrap gap-2">

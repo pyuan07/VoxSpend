@@ -222,12 +222,13 @@ const CategorySelectModal = ({
               </div>
             ) : (
               filteredCategories.map((category) => (
-                <div
+                // The whole row is the checkbox's label: a click anywhere toggles it once, natively.
+                <label
                   key={category.id}
+                  htmlFor={`category-${category.id}`}
                   className={`flex items-center space-x-2 p-2 rounded-md hover:bg-muted/50 cursor-pointer transition-colors ${
                     selected.includes(category.id) ? "bg-accent text-accent-foreground" : ""
                   }`}
-                  onClick={() => handleCheckboxChange(category.id)}
                 >
                   <Checkbox
                     id={`category-${category.id}`}
@@ -241,12 +242,9 @@ const CategorySelectModal = ({
                     >
                       {getCategoryIcon(category)}
                     </div>
-                    <label
-                      htmlFor={`category-${category.id}`}
-                      className="text-sm font-medium leading-none cursor-pointer select-none flex-1"
-                    >
+                    <span className="text-sm font-medium leading-none select-none flex-1">
                       {categoryDisplayName(t, category.name)}
-                    </label>
+                    </span>
                     <span 
                       className={`text-xs ml-auto px-2 py-1 rounded-full ${
                         category.type === 0 
@@ -257,7 +255,7 @@ const CategorySelectModal = ({
                       {category.type === 0 ? t('expense') : t('income')}
                     </span>
                   </div>
-                </div>
+                </label>
               ))
             )}
           </div>

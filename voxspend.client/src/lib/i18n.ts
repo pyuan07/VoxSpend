@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { assistantStrings } from './assistantStrings';
 import { onboardingStrings } from './onboardingStrings';
+import { readSavedLanguage } from './appLanguage';
 
 // Newer strings live in tables with one row per key, [en, zh-CN, zh-TW], so the three locales cannot drift apart.
 type LocaleIndex = 0 | 1 | 2;
@@ -282,7 +283,10 @@ const quickAddStrings: LocaleTable = {
   addManually: ["Add manually", "手动添加", "手動新增"],
   saveCount: ["Save ({{count}})", "保存（{{count}}）", "儲存（{{count}}）"],
   fixHighlightedItems: ["Fill in the amount for the highlighted items", "请填写标红交易的金额", "請填寫標紅交易的金額"],
-  discardDraftsConfirm: ["Discard the transactions you haven't saved?", "还有未保存的交易，确定要放弃吗？", "還有未儲存的交易，確定要放棄嗎？"],
+  discardDraftsTitle: ["Discard unsaved transactions?", "放弃未保存的交易？", "放棄未儲存的交易？"],
+  discard: ["Discard", "放弃", "放棄"],
+  keepEditing: ["Keep editing", "继续编辑", "繼續編輯"],
+  discardDraftsConfirm: ["The transactions you added here haven't been saved and will be lost.", "这里添加的交易尚未保存，放弃后将会丢失。", "這裡新增的交易尚未儲存，放棄後將會遺失。"],
 };
 
 // Dashboard summary cards.
@@ -381,6 +385,8 @@ const uiStrings: LocaleTable = {
   },
   auth: {
     signInTitle: ["Sign in to VoxSpend", "登录 VoxSpend", "登入 VoxSpend"],
+    signInSubtitle: ["Welcome back. Pick up where you left off.", "欢迎回来，继续记录你的收支。", "歡迎回來，繼續記錄你的收支。"],
+    registerSubtitle: ["Track your spending by just saying it.", "开口说一句，就能记账。", "開口說一句，就能記帳。"],
     signedIn: ["You're signed in.", "登录成功。", "登入成功。"],
     signInFailed: ["Sign-in failed. Please try again.", "登录失败，请重试。", "登入失敗，請重試。"],
     oauthLinkInvalid: ["This sign-in link is invalid or has expired. Please start the sign-in again.", "登录链接无效或已过期，请重新登录。", "登入連結無效或已過期，請重新登入。"],
@@ -395,6 +401,7 @@ const uiStrings: LocaleTable = {
     sending: ["Sending…", "正在发送…", "正在寄送…"],
     failed: ["Couldn't send the reset email. Please try again.", "重置邮件发送失败，请重试。", "重設郵件寄送失敗，請重試。"],
     checkEmail: ["Check your email", "请查收邮件", "請查收郵件"],
+    tryAnotherEmail: ["Use a different email", "换一个邮箱", "換一個電子郵件"],
     sentTo: ["If an account exists for {{email}}, we've sent a link to reset your password.", "如果 {{email}} 已注册，我们已发送重置密码的链接。", "如果 {{email}} 已註冊，我們已寄出重設密碼的連結。"],
     backToLogin: ["Back to sign in", "返回登录", "返回登入"],
     remember: ["Remember your password?", "想起密码了？", "想起密碼了？"],
@@ -412,6 +419,9 @@ const uiStrings: LocaleTable = {
     point2: ["Automatic categories with AI", "AI 自动分类", "AI 自動分類"],
     point3: ["Clear reports of your spending", "清晰的消费报表", "清楚的消費報表"],
     point4: ["Monthly budgets with alerts", "每月预算与超支提醒", "每月預算與超支提醒"],
+    example: ["Lunch 12.50 and a coffee 4", "午餐 12.5，咖啡 4 块", "午餐 12.5，咖啡 4 塊"],
+    exampleLunch: ["Lunch", "午餐", "午餐"],
+    exampleCoffee: ["Coffee", "咖啡", "咖啡"],
   },
 };
 
@@ -439,6 +449,71 @@ const missingStrings: LocaleTable = {
   googleAccountInfo: ["Your account has no password yet. Your Google account keeps it secure.", "你的账户还没有设置密码，由 Google 账户保护安全。", "你的帳戶還沒有設定密碼，由 Google 帳戶保護安全。"],
   newPasswordRequired: ["Enter a new password", "请输入新密码", "請輸入新密碼"],
   confirmPasswordRequired: ["Confirm your new password", "请确认新密码", "請確認新密碼"],
+};
+
+// Strings added in the UX optimisation pass (password rules, filters, colour names, edge cases).
+const uxStrings: LocaleTable = {
+  password: {
+    title: ["Your password needs:", "密码需要包含：", "密碼需要包含："],
+    length: ["At least 8 characters", "至少 8 个字符", "至少 8 個字元"],
+    upper: ["An uppercase letter (A–Z)", "一个大写字母（A–Z）", "一個大寫字母（A–Z）"],
+    lower: ["A lowercase letter (a–z)", "一个小写字母（a–z）", "一個小寫字母（a–z）"],
+    number: ["A number (0–9)", "一个数字（0–9）", "一個數字（0–9）"],
+    special: ["A symbol, such as ! @ # $", "一个符号，例如 ! @ # $", "一個符號，例如 ! @ # $"],
+    met: ["done", "已满足", "已符合"],
+    notMet: ["not yet", "未满足", "未符合"],
+    invalid: ["Your password doesn't meet all the requirements yet.", "密码还未满足全部要求。", "密碼還未符合全部要求。"],
+  },
+  signedInWithProvider: ["You sign in with {{provider}}", "你使用 {{provider}} 登录", "你使用 {{provider}} 登入"],
+  providerAccountInfo: [
+    "Your account has no password. Your {{provider}} account keeps it secure.",
+    "你的账户没有设置密码，由 {{provider}} 账户保护安全。",
+    "你的帳戶沒有設定密碼，由 {{provider}} 帳戶保護安全。",
+  ],
+  clearFilters: ["Clear filters", "清除筛选", "清除篩選"],
+  done: ["Done", "完成", "完成"],
+  undo: ["Undo", "撤销", "復原"],
+  showingCount: ["Showing {{shown}} of {{total}}", "已显示 {{shown}} / {{total}} 条", "已顯示 {{shown}} / {{total}} 筆"],
+  loadMore: ["Load more", "加载更多", "載入更多"],
+  clearSearch: ["Clear search", "清除搜索", "清除搜尋"],
+  capturePrompt: ["Say or type what you spent…", "说出或打出你的花费…", "說出或打出你的花費…"],
+  captureHint: ["Opens the recorder. Shortcut:", "打开记账面板。快捷键：", "開啟記帳面板。快捷鍵："],
+  recordShortcut: ["Record (shortcut: N)", "记一笔（快捷键：N）", "記一筆（快捷鍵：N）"],
+  navGroups: {
+    track: ["Track", "记录", "記錄"],
+    plan: ["Plan", "规划", "規劃"],
+    organise: ["Organise", "整理", "整理"],
+  },
+  dayNet: ["Net for the day", "当日净额", "當日淨額"],
+  recentTitle: ["Recent transactions", "最近的交易", "最近的交易"],
+  recentFailed: ["Couldn't load recent transactions.", "无法加载最近的交易。", "無法載入最近的交易。"],
+  viewAll: ["View all", "查看全部", "查看全部"],
+  recentEmpty: ["Nothing recorded yet. What you record shows up here.", "还没有记录，记下的交易会显示在这里。", "還沒有記錄，記下的交易會顯示在這裡。"],
+  deletedRestored: ["Transaction restored", "交易已恢复", "交易已復原"],
+  continueWithGoogle: ["Continue with Google", "使用 Google 继续", "使用 Google 繼續"],
+  continueWithMicrosoft: ["Continue with Microsoft", "使用 Microsoft 继续", "使用 Microsoft 繼續"],
+  orWithEmail: ["or with email", "或使用邮箱", "或使用電子郵件"],
+  mustAgreeTerms: ["Please accept the terms to create your account.", "请先同意条款再创建账户。", "請先同意條款再建立帳戶。"],
+  month: ["Month", "月份", "月份"],
+  year: ["Year", "年份", "年份"],
+  activeFilterCount: ["{{count}} active", "{{count}} 项已启用", "{{count}} 項已啟用"],
+  noAccountsForManual: ["Add an account before entering transactions by hand.", "请先添加一个账户，再手动输入交易。", "請先新增一個帳戶，再手動輸入交易。"],
+  addAccount: ["Add account", "添加账户", "新增帳戶"],
+  recordForDay: ["Record for {{date}}", "记录到 {{date}}", "記錄到 {{date}}"],
+  colors: {
+    "#3B82F6": ["Blue", "蓝色", "藍色"],
+    "#10B981": ["Green", "绿色", "綠色"],
+    "#F59E0B": ["Amber", "琥珀色", "琥珀色"],
+    "#8B5CF6": ["Purple", "紫色", "紫色"],
+    "#EF4444": ["Red", "红色", "紅色"],
+    "#6366F1": ["Indigo", "靛蓝色", "靛藍色"],
+    "#EC4899": ["Pink", "粉色", "粉色"],
+    "#14B8A6": ["Teal", "青绿色", "青綠色"],
+    "#F97316": ["Orange", "橙色", "橙色"],
+    "#84CC16": ["Lime", "黄绿色", "黃綠色"],
+    "#6B7280": ["Gray", "灰色", "灰色"],
+    "#0EA5E9": ["Sky blue", "天蓝色", "天藍色"],
+  },
 };
 
 // Translation resources
@@ -474,7 +549,7 @@ const resources = {
       signInWithMicrosoft: "Sign in with Microsoft",
       or: "Or",
       passwordsDoNotMatch: "Passwords do not match",
-      passwordMinLength: "Password must be at least 6 characters",
+      passwordMinLength: "Password must be at least 8 characters",
       agreeToTerms: "I agree to the",
       termsOfService: "Terms of Service",
       and: "and",
@@ -584,6 +659,12 @@ const resources = {
       addNewTransaction: "Add New Transaction",
       deleteConfirm: "Are you sure you want to delete this transaction?",
       failedToDelete: "Failed to delete transaction",
+      transactionDeleted: "Transaction deleted",
+      noTransactionsYet: "No transactions yet",
+      noTransactionsYetHint: "Say or type what you spent, for example \"Lunch 12.50\".",
+      signInAgainAfterChange: "Password changed. Please sign in again with your new password.",
+      accountActions: "Actions for {{name}}",
+      closeDialog: "Close",
       failedToProcess: "Failed to process transaction. Please try again.",
       monthlyIncomeVsExpenses: "Monthly Income vs Expenses",
       retry: "Retry",
@@ -654,6 +735,7 @@ const resources = {
       social: pickLocale(socialStrings, 0),
       ui: pickLocale(uiStrings, 0),
       calendarPage: pickLocale(calendarStrings, 0),
+      ux: pickLocale(uxStrings, 0),
       ...pickLocale(missingStrings, 0),
       dashboardSummary: pickLocale(dashboardStrings, 0),
       
@@ -816,6 +898,7 @@ const resources = {
       failedToDeleteTag: "Failed to delete tag",
       createNewTag: "Create New Tag",
       editTag: "Edit Tag",
+      deleteTag: "Delete Tag",
       deleteTagConfirm: "Are you sure you want to delete the tag \"{{tagName}}\"? This action cannot be undone.",
       noTagsYet: "No tags yet",
       noMatchingTagsFound: "No matching tags found",
@@ -1099,7 +1182,7 @@ const resources = {
       signInWithMicrosoft: "使用Microsoft登录",
       or: "或",
       passwordsDoNotMatch: "密码不匹配",
-      passwordMinLength: "密码至少需要6个字符",
+      passwordMinLength: "密码至少需要 8 个字符",
       agreeToTerms: "我同意",
       termsOfService: "服务条款",
       and: "和",
@@ -1209,6 +1292,12 @@ const resources = {
       addNewTransaction: "添加新交易",
       deleteConfirm: "确定要删除这笔交易吗？",
       failedToDelete: "删除交易失败",
+      transactionDeleted: "交易已删除",
+      noTransactionsYet: "还没有交易",
+      noTransactionsYetHint: "说出或打出你的花费，例如「午餐 12.5」。",
+      signInAgainAfterChange: "密码已更改，请使用新密码重新登录。",
+      accountActions: "{{name}} 的操作",
+      closeDialog: "关闭",
       failedToProcess: "处理交易失败，请重试。",
       monthlyIncomeVsExpenses: "月度收支对比",
       retry: "重试",
@@ -1279,6 +1368,7 @@ const resources = {
       social: pickLocale(socialStrings, 1),
       ui: pickLocale(uiStrings, 1),
       calendarPage: pickLocale(calendarStrings, 1),
+      ux: pickLocale(uxStrings, 1),
       ...pickLocale(missingStrings, 1),
       dashboardSummary: pickLocale(dashboardStrings, 1),
       
@@ -1334,6 +1424,7 @@ const resources = {
       deleteAccount: "删除账户",
       accountName: "账户名称",
       accountType: "账户类型",
+      accountCurrency: "账户货币",
       accountBalance: "账户余额",
       accountColor: "账户颜色",
       accountDescription: "账户描述",
@@ -1439,6 +1530,7 @@ const resources = {
       failedToDeleteTag: "删除标签失败",
       createNewTag: "创建新标签",
       editTag: "编辑标签",
+      deleteTag: "删除标签",
       deleteTagConfirm: "您确定要删除标签\"{{tagName}}\"吗？此操作无法撤销。",
       noTagsYet: "暂无标签",
       noMatchingTagsFound: "未找到匹配的标签",
@@ -1722,7 +1814,7 @@ const resources = {
       signInWithMicrosoft: "使用Microsoft登入",
       or: "或",
       passwordsDoNotMatch: "密碼不符",
-      passwordMinLength: "密碼至少需要6個字元",
+      passwordMinLength: "密碼至少需要 8 個字元",
       agreeToTerms: "我同意",
       termsOfService: "服務條款",
       and: "和",
@@ -1832,6 +1924,12 @@ const resources = {
       addNewTransaction: "新增交易",
       deleteConfirm: "確定要刪除這筆交易嗎？",
       failedToDelete: "刪除交易失敗",
+      transactionDeleted: "交易已刪除",
+      noTransactionsYet: "還沒有交易",
+      noTransactionsYetHint: "說出或打出你的花費，例如「午餐 12.5」。",
+      signInAgainAfterChange: "密碼已變更，請使用新密碼重新登入。",
+      accountActions: "{{name}} 的操作",
+      closeDialog: "關閉",
       failedToProcess: "處理交易失敗，請重試。",
       monthlyIncomeVsExpenses: "月度收支對比",
       retry: "重試",
@@ -1902,6 +2000,7 @@ const resources = {
       social: pickLocale(socialStrings, 2),
       ui: pickLocale(uiStrings, 2),
       calendarPage: pickLocale(calendarStrings, 2),
+      ux: pickLocale(uxStrings, 2),
       ...pickLocale(missingStrings, 2),
       dashboardSummary: pickLocale(dashboardStrings, 2),
       
@@ -2064,6 +2163,7 @@ const resources = {
       failedToDeleteTag: "刪除標籤失敗",
       createNewTag: "建立新標籤",
       editTag: "編輯標籤",
+      deleteTag: "刪除標籤",
       deleteTagConfirm: "您確定要刪除標籤\"{{tagName}}\"嗎？此操作無法撤銷。",
       noTagsYet: "暫無標籤",
       noMatchingTagsFound: "未找到匹配的標籤",
@@ -2318,13 +2418,14 @@ const resources = {
   }
 };
 
-i18n
+// Resources are bundled, so init settles synchronously; nothing to wait for.
+void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources,
     fallbackLng: 'en',
-    lng: localStorage.getItem('language') || 'en',
+    lng: readSavedLanguage() ?? 'en',
     
     interpolation: {
       escapeValue: false,
