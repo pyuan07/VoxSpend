@@ -4,6 +4,7 @@ import { Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
 import { CreateTransactionRequest, CurrencyCode, CurrencyCodeType, TransactionType } from "@/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,7 @@ const TransactionModal = ({
   const [drafts, setDrafts] = useState<TransactionDraft[]>([]);
   const [showErrors, setShowErrors] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const entryRef = useRef<HTMLTextAreaElement>(null);
 
   const currency = (profile?.defaultCurrency as CurrencyCodeType) || defaultCurrency;
@@ -113,7 +115,10 @@ const TransactionModal = ({
 
   const requestClose = () => {
     if (isBusy) return;
-    if (drafts.length > 0 && !window.confirm(t("discardDraftsConfirm"))) return;
+    if (drafts.length > 0) {
+      setConfirmDiscard(true);
+      return;
+    }
     onClose();
   };
 
@@ -157,6 +162,7 @@ const TransactionModal = ({
   const reviewCount = drafts.filter(needsReview).length;
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={(open) => !open && requestClose()}>
       <DialogContent
         onKeyDown={onKeyDown}
@@ -249,6 +255,19 @@ const TransactionModal = ({
         </div>
       </DialogContent>
     </Dialog>
+    <ConfirmDialog
+      open={confirmDiscard}
+      onOpenChange={setConfirmDiscard}
+      title={t("discardDraftsTitle")}
+      description={t("discardDraftsConfirm")}
+      confirmLabel={t("discard")}
+      cancelLabel={t("keepEditing")}
+      onConfirm={() => {
+        setDrafts([]);
+        onClose();
+      }}
+    />
+    </>
   );
 };
 

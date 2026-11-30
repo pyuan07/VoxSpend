@@ -7,6 +7,7 @@ import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
 import { Card, CardContent } from '../../components/ui/card';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../../components/ui/dialog';
+import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 import { TagBadge } from '../../components/ui/tag-badge';
 import { useTagStore } from '../../stores/tagStore';
 import { Tag, CreateTagRequest, UpdateTagRequest } from '../../types';
@@ -37,6 +38,7 @@ const TagManagementPage: React.FC = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedTag, setSelectedTag] = useState<Tag | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingTag, setDeletingTag] = useState<Tag | null>(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -158,10 +160,6 @@ const TagManagementPage: React.FC = () => {
   };
 
   const handleDeleteTag = async (tag: Tag) => {
-    if (!confirm(t('deleteTagConfirm', 'Are you sure you want to delete the tag "{{tagName}}"? This action cannot be undone.', { tagName: tag.name }))) {
-      return;
-    }
-
     try {
       await deleteTag(tag.id);
       toast({
@@ -378,7 +376,7 @@ const TagManagementPage: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => handleDeleteTag(tag)}
+                      onClick={() => setDeletingTag(tag)}
                       className="h-10 w-10 p-0 text-destructive hover:text-destructive"
                       aria-label={`${t('delete')} ${tag.name}`}
                     >
@@ -400,6 +398,14 @@ const TagManagementPage: React.FC = () => {
             <TagForm />
           </DialogContent>
         </Dialog>
+
+        <ConfirmDialog
+          open={deletingTag !== null}
+          onOpenChange={(open) => !open && setDeletingTag(null)}
+          title={t('deleteTag', 'Delete Tag')}
+          description={t('deleteTagConfirm', 'Are you sure you want to delete the tag "{{tagName}}"? This action cannot be undone.', { tagName: deletingTag?.name ?? '' })}
+          onConfirm={() => deletingTag ? handleDeleteTag(deletingTag) : undefined}
+        />
 
         {/* Edit Tag Modal */}
         <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
