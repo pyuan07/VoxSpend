@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { X, Tag as TagIcon, Plus } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, readableTextColor } from '../../lib/utils';
 import { Tag, TagSuggestion } from '../../types';
 import { useTagStore } from '../../stores/tagStore';
 
@@ -252,8 +252,8 @@ export const TagInput: React.FC<TagInputProps> = ({
         {value.map((tag) => (
           <span
             key={tag.id}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-white"
-            style={{ backgroundColor: tag.color }}
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium"
+            style={{ backgroundColor: tag.color, color: readableTextColor(tag.color) }}
           >
             <TagIcon className="h-3 w-3" />
             {tag.name}
@@ -261,9 +261,11 @@ export const TagInput: React.FC<TagInputProps> = ({
               <button
                 type="button"
                 onClick={() => handleRemoveTag(tag)}
-                className="ml-1 rounded-sm opacity-70 hover:opacity-100"
+                aria-label={`${t('remove', 'Remove')} ${tag.name}`}
+                // min-h-0: the touch-device 44px button minimum would stretch the chip
+                className="-my-1 -mr-1 ml-0.5 min-h-0 rounded-sm p-1 opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3 w-3" aria-hidden />
               </button>
             )}
           </span>

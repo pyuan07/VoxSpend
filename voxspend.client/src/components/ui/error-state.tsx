@@ -18,8 +18,8 @@ export const ErrorState = ({
 }: ErrorStateProps) => {
   const { t } = useTranslation();
   return (
-    <div className={cn("flex flex-col items-center justify-center p-8 text-center", className)}>
-      <AlertCircle className="h-12 w-12 text-destructive mb-4" />
+    <div role="alert" className={cn("flex flex-col items-center justify-center p-8 text-center", className)}>
+      <AlertCircle className="h-12 w-12 text-destructive mb-4" aria-hidden />
       <h3 className="text-lg font-semibold mb-2">{title ?? t("ui.common.somethingWentWrong")}</h3>
       <p className="text-muted-foreground mb-4 max-w-md">{message}</p>
       {onRetry && (

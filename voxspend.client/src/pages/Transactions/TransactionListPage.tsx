@@ -59,11 +59,13 @@ const TransactionListItem = ({
   
   
   return (
-  <Card
-    key={transaction.id}
-    className="cursor-pointer hover:bg-muted/50 transition-colors"
-    onClick={() => onClick(transaction)}
-  >
+  <Card className="transition-colors hover:bg-muted/50">
+    {/* A real button so the row works with the keyboard and screen readers, not only a mouse */}
+    <button
+      type="button"
+      onClick={() => onClick(transaction)}
+      className="block w-full rounded-[inherit] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
     <CardContent className="p-4">
       <div className="flex items-center gap-4">
         {/* Category icon with circular background */}
@@ -106,7 +108,8 @@ const TransactionListItem = ({
             );
             
             const isExpense = transaction.type === TransactionType.Expense || transaction.type === TransactionType.TransferOut;
-            const amountColor = isExpense ? "text-expense" : "text-income";
+            const isTransfer = transaction.type === TransactionType.TransferOut || transaction.type === TransactionType.TransferIn;
+            const amountColor = isTransfer ? "text-transfer" : isExpense ? "text-expense" : "text-income";
             const amountPrefix = isExpense ? "-" : "+";
             
             return (
@@ -133,6 +136,7 @@ const TransactionListItem = ({
         </div>
       </div>
     </CardContent>
+    </button>
   </Card>
   );
 };
@@ -348,6 +352,17 @@ const TransactionListPage = () => {
     }
   }, [filter.sortBy, setFilter]);
 
+  const hasActiveFilters = !!(
+    filter.searchTerm ||
+    filter.startDate ||
+    filter.endDate ||
+    filter.categoryIds?.length ||
+    filter.type !== undefined ||
+    filter.currency ||
+    filter.minAmount !== undefined ||
+    filter.maxAmount !== undefined
+  );
+
   // Handle category selection from modal
   const handleCategoriesSelected = useCallback((categoryIds: number[]) => {
     // First clear existing categories if any
@@ -397,13 +412,14 @@ const TransactionListPage = () => {
         />
 
         {/* Transaction List */}
-        {isLoading ? (
+        {/* Spinner only on the first load; later reloads (paging, filters) keep the list visible */}
+        {isLoading && transactions.length === 0 ? (
           <div className="text-center py-6">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
             <p className="mt-2 text-muted-foreground">{t('loadingTransactions')}</p>
           </div>
         ) : error ? (
-          <Card className="bg-destructive/10 border border-destructive/20">
+          <Card className="bg-destructive/10 border border-destructive/20" role="alert">
             <CardContent className="py-4">
               <p className="text-destructive">{error}</p>
               <Button
@@ -433,10 +449,12 @@ const TransactionListPage = () => {
                 />
               </svg>
               <h3 className="text-lg font-medium text-foreground mb-1">
-                {t('noTransactionsFound')}
+                {hasActiveFilters ? t('noTransactionsFound') : t('noTransactionsYet')}
               </h3>
               <p className="text-muted-foreground mb-3">
-                {t('adjustFiltersToFindTransactions', 'Adjust your filters to find transactions')}
+                {hasActiveFilters
+                  ? t('adjustFiltersToFindTransactions', 'Adjust your filters to find transactions')
+                  : t('noTransactionsYetHint')}
               </p>
               <Button onClick={openQuickAdd}>
                 {t('addTransaction')}
@@ -444,7 +462,10 @@ const TransactionListPage = () => {
             </CardContent>
           </Card>
         ) : (
-          <>
+          <div
+            className={isLoading ? "pointer-events-none opacity-60 transition-opacity" : "transition-opacity"}
+            aria-busy={isLoading}
+          >
             <div className="space-y-6">
               {/* Sort the groups by date for display if sorting by date,
                   otherwise use the order returned by the API */}
@@ -537,7 +558,7 @@ const TransactionListPage = () => {
                 </Button>
               </div>
             </div>
-          </>
+          </div>
         )}
 
 

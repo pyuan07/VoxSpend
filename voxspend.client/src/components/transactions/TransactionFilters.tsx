@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DateRange } from "react-day-picker";
 import { TransactionFilter } from "../../types";
@@ -35,6 +35,19 @@ export const TransactionFilters = ({
 }: TransactionFiltersProps) => {
   const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
+
+  // Every filter change refetches, so wait until typing pauses instead of searching on each keystroke.
+  const [searchText, setSearchText] = useState(filter.searchTerm || "");
+  const latestOnFilterChange = useRef(onFilterChange);
+  latestOnFilterChange.current = onFilterChange;
+  useEffect(() => {
+    setSearchText(filter.searchTerm || "");
+  }, [filter.searchTerm]);
+  useEffect(() => {
+    if (searchText === (filter.searchTerm || "")) return;
+    const timer = setTimeout(() => latestOnFilterChange.current("searchTerm", searchText), 350);
+    return () => clearTimeout(timer);
+  }, [searchText, filter.searchTerm]);
   const hasCategoryFilters = filter.categoryIds && filter.categoryIds.length > 0;
   
   // Check if any filters are active
@@ -50,13 +63,15 @@ export const TransactionFilters = ({
     <div className="flex flex-col gap-4">
       {/* Search */}
       <div className="w-full">
-        <label className="block text-sm font-medium text-foreground mb-2">
+        <label htmlFor="transaction-search" className="block text-sm font-medium text-foreground mb-2">
           {t('search')}
         </label>
         <Input
+          id="transaction-search"
+          type="search"
           placeholder={t('searchTransactions', 'Search transactions...')}
-          value={filter.searchTerm || ""}
-          onChange={(e) => onFilterChange("searchTerm", e.target.value)}
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
           className="w-full"
         />
       </div>

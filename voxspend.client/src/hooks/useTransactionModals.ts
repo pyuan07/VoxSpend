@@ -6,6 +6,8 @@ import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Transaction, UpdateTransactionRequest, TransactionType } from '../types';
 import { useTransactionStore } from '../stores/transactionStore';
+import { useToast } from '@/hooks/use-toast';
+import { getErrorMessage } from '@/lib/errors';
 
 interface UseTransactionModalsOptions {
   onTransactionChange?: () => Promise<void> | void;
@@ -13,6 +15,7 @@ interface UseTransactionModalsOptions {
 
 export const useTransactionModals = (options: UseTransactionModalsOptions = {}) => {
   const { t } = useTranslation();
+  const { toast } = useToast();
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -49,28 +52,27 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
     setIsEditModalOpen(true);
   }, [selectedTransaction]);
 
-  // Handle transaction deletion
+  // Delete the selected transaction. The detail sheet asks for confirmation first (ConfirmDialog);
+  // on failure this toasts and rethrows so the confirmation stays open for another try.
   const handleDeleteTransaction = useCallback(async () => {
     if (!selectedTransaction) return;
 
-    if (window.confirm(t('deleteConfirm'))) {
-      try {
-        setIsSubmitting(true);
-        await deleteTransaction(selectedTransaction.id);
-        handleCloseModals();
-        
-        // Call refresh callback if provided
-        if (options.onTransactionChange) {
-          await options.onTransactionChange();
-        }
-      } catch (err) {
-        alert(t('failedToDelete'));
-        console.error(err);
-      } finally {
-        setIsSubmitting(false);
+    try {
+      setIsSubmitting(true);
+      await deleteTransaction(selectedTransaction.id);
+      handleCloseModals();
+      toast({ variant: 'success', title: t('transactionDeleted') });
+
+      if (options.onTransactionChange) {
+        await options.onTransactionChange();
       }
+    } catch (err) {
+      toast({ variant: 'destructive', title: t('failedToDelete'), description: getErrorMessage(err, '') || undefined });
+      throw err;
+    } finally {
+      setIsSubmitting(false);
     }
-  }, [selectedTransaction, deleteTransaction, handleCloseModals, options, t]);
+  }, [selectedTransaction, deleteTransaction, handleCloseModals, options, t, toast]);
 
   // Handle transaction update
   const handleUpdateTransaction = useCallback(async (id: number, data: UpdateTransactionRequest) => {

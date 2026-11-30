@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tag as TagIcon } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, readableTextColor } from '../../lib/utils';
 import { Tag } from '../../types';
 
 interface TagBadgeProps {
@@ -33,12 +33,12 @@ export const TagBadge: React.FC<TagBadgeProps> = ({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full font-medium text-white transition-colors",
+        "inline-flex items-center rounded-full font-medium transition-colors",
         sizeClasses[size],
         onClick && "cursor-pointer hover:opacity-80",
         className
       )}
-      style={{ backgroundColor: tag.color }}
+      style={{ backgroundColor: tag.color, color: readableTextColor(tag.color) }}
       onClick={() => onClick?.(tag)}
       title={tag.description || tag.name}
     >

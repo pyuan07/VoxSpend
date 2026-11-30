@@ -197,7 +197,9 @@ const TagManagementPage: React.FC = () => {
     resetForm();
   };
 
-  const TagForm = ({ isEdit = false }: { isEdit?: boolean }) => (
+  // A render function, not a nested component: a component declared here would be a new type on
+  // every render, so React would remount the form and the input would lose focus on each keystroke.
+  const renderTagForm = (isEdit: boolean) => (
     <div className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="tagName">{t('tagName', 'Tag Name')} *</Label>
@@ -395,7 +397,7 @@ const TagManagementPage: React.FC = () => {
             <DialogHeader>
               <DialogTitle>{t('createNewTag', 'Create New Tag')}</DialogTitle>
             </DialogHeader>
-            <TagForm />
+            {renderTagForm(false)}
           </DialogContent>
         </Dialog>
 
@@ -413,7 +415,7 @@ const TagManagementPage: React.FC = () => {
             <DialogHeader>
               <DialogTitle>{t('editTag', 'Edit Tag')}</DialogTitle>
             </DialogHeader>
-            <TagForm isEdit />
+            {renderTagForm(true)}
           </DialogContent>
         </Dialog>
       </div>

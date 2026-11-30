@@ -9,6 +9,9 @@ import { TransactionExport } from "../../components/transactions/TransactionExpo
 import { PageHeader } from "@/components/ui/page-header";
 import { AiKeySettings } from "@/components/settings/AiKeySettings";
 import { VOICE_LANGUAGES } from "@/lib/voiceLanguages";
+import { useNavigate } from "react-router-dom";
+import authService from "@/services/api/authService";
+import { useAuthStore } from "@/stores/useAuthStore";
 
 interface PreferencesFormData {
   defaultCurrency: string;
@@ -26,11 +29,20 @@ interface PasswordFormData {
 const ProfilePage: React.FC = () => {
   const { t } = useTranslation();
   const { profile, isLoading, error: userError, fetchProfile, updatePreferences } = useUserStore();
-  const [activeTab, setActiveTab] = useState("preferences");
+  const navigate = useNavigate();
+  const [activeTab, setActiveTabState] = useState("preferences");
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [languages, setLanguages] = useState<Language[]>([]);
   const [isLanguagesLoading, setIsLanguagesLoading] = useState(false);
+
+  // A message belongs to the tab it came from; don't carry it over to another tab.
+  const setActiveTab = (tab: string) => {
+    setActiveTabState(tab);
+    setSuccessMessage("");
+    setErrorMessage("");
+  };
   
   // Password change needs a current password, which OAuth-only accounts don't have.
   // Default to showing it while the profile loads (hasPassword undefined).
@@ -134,15 +146,21 @@ const ProfilePage: React.FC = () => {
         return;
       }
 
-      // Password change functionality would be implemented here
-      
-      setSuccessMessage(t('passwordUpdated'));
+      setIsChangingPassword(true);
       setErrorMessage("");
+      await authService.changePassword(data);
       resetPasswordForm();
+      // The server revokes every session on a password change, so sign in again with the new password.
+      // Sign out only once the login page is showing: signing out here would let ProtectedRoute
+      // redirect to /login itself, without the message.
+      navigate("/login", { replace: true, state: { message: t('passwordUpdatedSignIn') } });
+      setTimeout(() => useAuthStore.getState().logout(false), 0);
     } catch (err) {
-      const message = err instanceof Error ? err.message : t('failedToUpdatePassword');
+      const message = err instanceof Error && err.message ? err.message : t('failedToUpdatePassword');
       setErrorMessage(message);
       setSuccessMessage("");
+    } finally {
+      setIsChangingPassword(false);
     }
   };
 
@@ -152,45 +170,57 @@ const ProfilePage: React.FC = () => {
         <PageHeader title={t('accountSettings')} />
 
         {/* Tabs */}
-        <div className="flex border-b border-border mb-6">
+        <div role="tablist" aria-label={t('accountSettings')} className="-mx-4 mb-6 flex overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">
           <button
-            className={`mr-4 py-2 px-1 font-medium ${
+            className={`mr-4 shrink-0 whitespace-nowrap py-2 px-1 font-medium ${
               activeTab === "preferences"
                 ? "text-primary border-b-2 border-primary"
                 : "text-muted-foreground hover:text-foreground"
             }`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "preferences"}
             onClick={() => setActiveTab("preferences")}
           >
             {t('preferences')}
           </button>
           {canChangePassword && (
             <button
-              className={`mr-4 py-2 px-1 font-medium ${
+              className={`mr-4 shrink-0 whitespace-nowrap py-2 px-1 font-medium ${
                 activeTab === "security"
                   ? "text-primary border-b-2 border-primary"
                   : "text-muted-foreground hover:text-foreground"
               }`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "security"}
               onClick={() => setActiveTab("security")}
             >
               {t('security')}
             </button>
           )}
           <button
-            className={`mr-4 py-2 px-1 font-medium ${
+            className={`mr-4 shrink-0 whitespace-nowrap py-2 px-1 font-medium ${
               activeTab === "ai"
                 ? "text-primary border-b-2 border-primary"
                 : "text-muted-foreground hover:text-foreground"
             }`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "ai"}
             onClick={() => setActiveTab("ai")}
           >
             {t('onboarding.ai.settingsTab')}
           </button>
           <button
-            className={`mr-4 py-2 px-1 font-medium ${
+            className={`mr-4 shrink-0 whitespace-nowrap py-2 px-1 font-medium ${
               activeTab === "export"
                 ? "text-primary border-b-2 border-primary"
                 : "text-muted-foreground hover:text-foreground"
             }`}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "export"}
             onClick={() => setActiveTab("export")}
           >
             {t('dataExport')}
@@ -199,12 +229,12 @@ const ProfilePage: React.FC = () => {
 
         {/* Messages */}
         {successMessage && (
-          <div className="mb-4 p-3 bg-success/10 text-success border border-success/30 rounded">
+          <div role="status" className="mb-4 p-3 bg-success/10 text-success border border-success/30 rounded">
             {successMessage}
           </div>
         )}
         {errorMessage && (
-          <div className="mb-4 p-3 bg-destructive/10 text-destructive border border-destructive/30 rounded">
+          <div role="alert" className="mb-4 p-3 bg-destructive/10 text-destructive border border-destructive/30 rounded">
             {errorMessage}
           </div>
         )}
@@ -305,7 +335,7 @@ const ProfilePage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isLoading || isLanguagesLoading}
-                  className="bg-primary text-primary-foreground py-2 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors"
+                  className="bg-primary text-primary-foreground py-2 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors disabled:opacity-50"
                 >
                   {isLoading ? t('saving') : t('saveChanges')}
                 </button>
@@ -418,10 +448,10 @@ const ProfilePage: React.FC = () => {
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={isLoading}
-                  className="bg-primary text-primary-foreground py-2 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors"
+                  disabled={isChangingPassword}
+                  className="bg-primary text-primary-foreground py-2 px-4 rounded-md hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors disabled:opacity-50"
                 >
-                  {isLoading ? t('updating') : t('updatePassword')}
+                  {isChangingPassword ? t('updating') : t('updatePassword')}
                 </button>
               </div>
             </form>
