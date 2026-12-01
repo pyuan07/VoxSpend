@@ -4,7 +4,7 @@ import { AlertTriangleIcon, MinusIcon, PlusIcon, Trash2Icon } from "lucide-react
 import { cn } from "@/lib/utils";
 import { categoryDisplayName } from "@/lib/categoryName";
 import { Account, Category, CurrencyCode, TransactionType } from "@/types";
-import { TransactionDraft, datePart, fallbackCategoryId, isValidDraft, needsReview, withDate } from "./drafts";
+import { TransactionDraft, datePart, draftIssues, fallbackCategoryId, needsReview, withDate } from "./drafts";
 
 interface DraftCardProps {
   draft: TransactionDraft;
@@ -26,7 +26,11 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
   const { t } = useTranslation();
   const isIncome = draft.type === TransactionType.Income;
   const unsure = needsReview(draft);
-  const invalid = showErrors && !isValidDraft(draft);
+  // Only flag missing fields after the user tried to save
+  const issues = showErrors ? draftIssues(draft) : [];
+  const invalid = issues.length > 0;
+  const bad = (field: "amount" | "category" | "account") =>
+    issues.includes(field) ? "border-destructive ring-1 ring-destructive focus:ring-destructive" : "";
   const categoriesOfType = categories.filter((c) => c.type === draft.type);
 
   let stateClass = "border-border";
@@ -45,8 +49,21 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
   return (
     <div
       data-testid="draft-card"
+      data-key={draft.key}
+      data-invalid={invalid || undefined}
       className={cn("space-y-2 rounded-xl border bg-card p-3 shadow-sm transition-colors", stateClass)}
     >
+      {/* The AI wasn't sure: say so first, with what it heard, so the user knows what to check */}
+      {unsure && (
+        <div className="flex items-start gap-1.5 rounded-md bg-warning/10 px-2 py-1.5 text-xs">
+          <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
+          <span className="min-w-0">
+            <span className="font-medium text-warning">{t("pleaseCheck")} </span>
+            {draft.processedText && <span className="italic text-muted-foreground">“{draft.processedText}”</span>}
+          </span>
+        </div>
+      )}
+
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -86,8 +103,9 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
               fieldClass,
               "text-right font-semibold tabular-nums",
               isIncome ? "text-income" : "text-expense",
-              invalid && draft.amount <= 0 && "border-destructive"
+              bad("amount")
             )}
+            aria-invalid={issues.includes("amount") || undefined}
             type="number"
             inputMode="decimal"
             min="0"
@@ -111,7 +129,8 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
           </select>
         </div>
         <select
-          className={fieldClass}
+          className={cn(fieldClass, bad("category"))}
+          aria-invalid={issues.includes("category") || undefined}
           value={draft.categoryId || ""}
           aria-label={t("category")}
           onChange={(e) => update({ categoryId: Number(e.target.value) })}
@@ -123,7 +142,8 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
           ))}
         </select>
         <select
-          className={fieldClass}
+          className={cn(fieldClass, bad("account"))}
+          aria-invalid={issues.includes("account") || undefined}
           value={draft.accountId || ""}
           aria-label={t("account")}
           onChange={(e) => update({ accountId: Number(e.target.value) })}
@@ -143,14 +163,13 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
         />
       </div>
 
-      {(unsure || draft.processedText) && (
-        <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
-          {unsure && <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />}
-          <span className="min-w-0">
-            {unsure && <span className="font-medium text-warning">{t("pleaseCheck")} </span>}
-            {draft.processedText && <span className="italic">“{draft.processedText}”</span>}
-          </span>
-        </div>
+      {draft.processedText && !unsure && (
+        <p className="truncate text-xs italic text-muted-foreground">“{draft.processedText}”</p>
+      )}
+      {invalid && (
+        <p className="text-xs font-medium text-destructive" role="alert">
+          {issues.map((field) => t(`ux.draftMissing.${field}`)).join(" · ")}
+        </p>
       )}
     </div>
   );

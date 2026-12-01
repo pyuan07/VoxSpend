@@ -1,7 +1,8 @@
-import { Transaction, AccountType, TransactionType } from "../../types";
+import { Transaction, AccountType, TransactionType, UpdateTransactionRequest } from "../../types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EditTransactionBody } from "./EditTransactionModal";
 import { TagList } from "@/components/ui/tag-badge";
 import {
   Edit,
@@ -31,6 +32,14 @@ interface TransactionDetailProps {
   onEdit: () => void;
   /** Deletes right away with an Undo toast (see useTransactionModals). */
   onDelete: () => void;
+  /** Show the edit form in this same sheet (instead of closing it and opening another). */
+  editing?: boolean;
+  onSubmitEdit?: (transactionId: number, data: UpdateTransactionRequest) => Promise<void>;
+  /** Leave the edit form: back to the details, or close when the editor was opened directly. */
+  onCancelEdit?: () => void;
+  /** Whether the editor was reached from the details (shows a back arrow). */
+  editFromDetails?: boolean;
+  isSubmitting?: boolean;
 }
 
 /** The type that decides colour and sign; old records stored some expenses as negative income. */
@@ -84,21 +93,45 @@ const TransactionDetail = ({
   onClose,
   onEdit,
   onDelete,
+  editing = false,
+  onSubmitEdit,
+  onCancelEdit,
+  editFromDetails = true,
+  isSubmitting = false,
 }: TransactionDetailProps) => {
   const { t } = useTranslation();
 
   if (!transaction) return null;
+
+  if (editing && onSubmitEdit) {
+    return (
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="flex flex-col overflow-hidden border border-border bg-card p-0 sm:max-w-[600px]">
+          <EditTransactionBody
+            transaction={transaction}
+            onSubmit={onSubmitEdit}
+            onDone={onClose}
+            onCancel={onCancelEdit ?? onClose}
+            showBack={editFromDetails}
+            isSubmitting={isSubmitting}
+          />
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   const isTransfer = isTransferType(transaction.type);
   const bgColor = amountBackgroundClass(effectiveType(transaction));
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[650px] p-0 overflow-hidden bg-card border border-border">
+      <DialogContent className="flex flex-col overflow-hidden border border-border bg-card p-0 sm:max-w-[600px]">
         <DialogHeader className="sr-only">
           <DialogTitle>{t('transactionDetails', 'Transaction Details')}</DialogTitle>
         </DialogHeader>
-        <div className={`w-full p-8 ${bgColor}`}>
+        {/* Details scroll; the actions below stay put */}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className={`w-full px-6 pb-6 pt-8 sm:p-8 ${bgColor}`}>
           <div className="flex justify-between items-start">
             <div>
               <h2 className="text-2xl font-bold mb-1 text-foreground">
@@ -270,26 +303,29 @@ const TransactionDetail = ({
             )}
           </div>
 
-          <div className="flex justify-end gap-2 pt-4 border-t border-border mt-6">
-            {isTransfer ? (
-              <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                <Info className="h-4 w-4" />
-                <span>{t('transferTransaction')} - {t('cannotModify')}</span>
-              </div>
-            ) : (
-              <>
-                <Button variant="outline" size="sm" onClick={onEdit}>
-                  <Edit className="h-4 w-4 mr-1" />
-                  {t('edit')}
-                </Button>
-                <Button variant="destructive" size="sm" onClick={onDelete}>
-                  <Trash2 className="h-4 w-4 mr-1" />
-                  {t('delete')}
-                </Button>
-              </>
-            )}
-          </div>
         </div>
+        </div>
+
+        {/* Actions pinned to the bottom of the sheet, reachable without scrolling */}
+        <DialogFooter className="static m-0 border-t border-border bg-card px-4 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:justify-end sm:border-t sm:bg-card sm:px-6 sm:py-4">
+          {isTransfer ? (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Info className="h-4 w-4 shrink-0" aria-hidden />
+              <span>{t('transferTransaction')} - {t('cannotModify')}</span>
+            </p>
+          ) : (
+            <>
+              <Button variant="outline" onClick={onEdit}>
+                <Edit className="mr-1 h-4 w-4" aria-hidden />
+                {t('edit')}
+              </Button>
+              <Button variant="destructive" onClick={onDelete}>
+                <Trash2 className="mr-1 h-4 w-4" aria-hidden />
+                {t('delete')}
+              </Button>
+            </>
+          )}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

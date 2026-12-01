@@ -20,10 +20,13 @@ import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/formatters";
 import { NativeSelect } from "@/components/ui/native-select";
 
-const STEPS = ["welcome", "account", "voice", "ai", "tryIt"] as const;
+// "Try it" comes right after the welcome: seeing a sentence turn into a transaction is the point of the app,
+// so it comes before the settings. AI setup is last (most people keep the built-in AI).
+const STEPS = ["welcome", "tryIt", "account", "voice", "ai"] as const;
 type Step = (typeof STEPS)[number];
 
-const STEP_STORAGE_KEY = "onboarding-step";
+// v2: the steps were reordered, so an index saved under the old key would point at the wrong step
+const STEP_STORAGE_KEY = "onboarding-step-v2";
 const ACCOUNT_TYPES = [AccountType.Checking, AccountType.Savings, AccountType.Cash, AccountType.CreditCard, AccountType.Other];
 
 
@@ -223,7 +226,6 @@ export default function OnboardingPage() {
     }
   };
 
-  const aiUsable = !!aiSettings && (aiSettings.serverAiAvailable || aiSettings.keys.length > 0);
 
   if (!profile) {
     return (
@@ -463,21 +465,15 @@ export default function OnboardingPage() {
               {t("onboarding.back")}
             </Button>
             <div className="flex flex-wrap gap-2">
-              {step === "ai" && !aiUsable && (
-                <Button variant="outline" onClick={() => goTo(stepIndex + 1)} disabled={busy}>
-                  {t("onboarding.skip")}
-                </Button>
-              )}
-              {step === "tryIt" ? (
+              {step === "ai" ? (
+                // Last step: finish whether the user keeps the built-in AI or adds a key later
                 <Button onClick={finish} disabled={busy}>
                   {t("onboarding.finish")}
                 </Button>
-              ) : step === "ai" ? (
-                aiUsable && (
-                  <Button onClick={() => goTo(stepIndex + 1)} disabled={busy}>
-                    {t("onboarding.next")}
-                  </Button>
-                )
+              ) : step === "tryIt" ? (
+                <Button onClick={() => goTo(stepIndex + 1)} disabled={busy} variant={tryResult?.length ? "default" : "outline"}>
+                  {tryResult?.length ? t("onboarding.next") : t("onboarding.skip")}
+                </Button>
               ) : (
                 <Button onClick={saveAndContinue} disabled={busy}>
                   {busy && <Loader2 className="animate-spin" />}

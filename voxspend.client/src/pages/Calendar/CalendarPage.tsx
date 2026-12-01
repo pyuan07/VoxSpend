@@ -17,7 +17,6 @@ import MainLayout from "@/components/layout/MainLayout";
 import { transactionService } from "@/services/api";
 import { Transaction, TransactionType } from "@/types";
 import TransactionDetail from "@/components/transactions/TransactionDetail";
-import EditTransactionModal from "@/components/transactions/EditTransactionModal";
 import { CurrencyCode } from "@/types/currency";
 import { useTransactionModals } from "@/hooks/useTransactionModals";
 import { renderIcon } from "@/lib/iconRenderer";
@@ -91,6 +90,8 @@ const CalendarPage: React.FC = () => {
     handleEditTransaction,
     handleDeleteTransaction,
     handleUpdateTransaction,
+    handleCancelEdit,
+    editFromDetails,
   } = useTransactionModals({
     onTransactionChange: loadMonth,
     onRemoved: (id) => setTransactions((current) => current.filter((tx) => tx.id !== id)),
@@ -367,12 +368,10 @@ const CalendarPage: React.FC = () => {
         onClose={handleCloseModals}
         onEdit={handleEditTransaction}
         onDelete={handleDeleteTransaction}
-      />
-      <EditTransactionModal
-        isOpen={isEditModalOpen}
-        onClose={handleCloseModals}
-        transaction={selectedTransaction || undefined}
-        onSubmit={handleUpdateTransaction}
+        editing={isEditModalOpen}
+        editFromDetails={editFromDetails}
+        onSubmitEdit={handleUpdateTransaction}
+        onCancelEdit={handleCancelEdit}
         isSubmitting={isSubmitting}
       />
     </MainLayout>

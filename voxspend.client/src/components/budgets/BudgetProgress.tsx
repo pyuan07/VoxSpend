@@ -8,12 +8,15 @@ interface BudgetProgressBarProps {
   state: BudgetState;
   label: string;
   className?: string;
+  /** Where spending would be today if spread evenly over the month (0–100); drawn as a tick. */
+  pacePercent?: number | null;
+  paceLabel?: string;
 }
 
 /** Horizontal bar filled to min(percent, 100), coloured by state. */
-export const BudgetProgressBar = ({ percent, state, label, className }: BudgetProgressBarProps) => {
+export const BudgetProgressBar = ({ percent, state, label, className, pacePercent, paceLabel }: BudgetProgressBarProps) => {
   const width = Math.max(0, Math.min(percent, 100));
-  return (
+  const bar = (
     <div
       role="progressbar"
       aria-label={label}
@@ -25,6 +28,20 @@ export const BudgetProgressBar = ({ percent, state, label, className }: BudgetPr
       <div
         className={cn("h-full rounded-full transition-[width] duration-500", budgetStateStyles[state].bar)}
         style={{ width: `${width}%` }}
+      />
+    </div>
+  );
+  if (pacePercent == null) return bar;
+  const pace = Math.max(0, Math.min(pacePercent, 100));
+  return (
+    <div className="relative">
+      {bar}
+      {/* "Today" tick: spending left of it is on track for the month */}
+      <span
+        className="absolute -top-1 h-[calc(100%+0.5rem)] w-0.5 -translate-x-1/2 rounded-full bg-foreground/70"
+        style={{ left: `${pace}%` }}
+        title={paceLabel}
+        aria-hidden
       />
     </div>
   );

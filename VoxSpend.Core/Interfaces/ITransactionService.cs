@@ -8,6 +8,8 @@ public interface ITransactionService
 {
     Task<Transaction> GetTransactionByIdAsync(long id, Guid userId);
     Task<PagedResult<TransactionDto>> GetTransactionsAsync(TransactionFilterSpecification filter);
+    /// <summary>Count and per-currency income/expense of everything the filter matches (ignores paging).</summary>
+    Task<TransactionTotalsDto> GetTotalsAsync(TransactionFilterSpecification filter);
     Task<Transaction> CreateTransactionAsync(CreateTransactionDto createTransactionDto, Guid userId);
     Task<IEnumerable<Transaction>> CreateTransactionByBatchAsync(IEnumerable<CreateTransactionDto> createTransactionDtos, Guid userId);
     Task<Transaction> UpdateTransactionAsync(long id, UpdateTransactionDto updateTransactionDto, Guid userId);

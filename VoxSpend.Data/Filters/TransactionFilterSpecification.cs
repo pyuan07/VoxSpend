@@ -83,8 +83,15 @@ namespace VoxSpend.Data.Filters
             return this;
         }
 
-        // Apply the specification to a query
+        // Apply the specification to a query: filters, then sorting
         public IQueryable<Transaction> ApplyTo(IQueryable<Transaction> query)
+        {
+            query = ApplyFilters(query);
+            return ApplyOrdering(query);
+        }
+
+        /// <summary>The user, date, category and search filters only (no sorting or paging), e.g. for totals.</summary>
+        public IQueryable<Transaction> ApplyFilters(IQueryable<Transaction> query)
         {
             // Base filter by user ID
             query = query.Where(e => e.UserId == UserId);
@@ -105,6 +112,11 @@ namespace VoxSpend.Data.Filters
                     e.Description.ToLower().Contains(SearchTerm.ToLower()) ||
                     e.Notes != null && e.Notes.ToLower().Contains(SearchTerm.ToLower()));
 
+            return query;
+        }
+
+        private IQueryable<Transaction> ApplyOrdering(IQueryable<Transaction> query)
+        {
             // Apply sorting in SQL for all supported cases
             var sortByLower = SortBy?.ToLower();
             switch (sortByLower)

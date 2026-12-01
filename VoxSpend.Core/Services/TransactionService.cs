@@ -6,6 +6,7 @@ using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
 using VoxSpend.Core.Models;
 using VoxSpend.Data.Entities;
+using VoxSpend.Data.Enums;
 using VoxSpend.Data.Filters;
 using VoxSpend.Data.Interfaces.Repositories;
 
@@ -58,6 +59,31 @@ public class TransactionService : ITransactionService
                 TotalPages = totalPages
             }
         };
+    }
+
+    public async Task<TransactionTotalsDto> GetTotalsAsync(TransactionFilterSpecification filter)
+    {
+        var query = filter.ApplyFilters(_transactionRepository.GetQueryable());
+
+        var count = await query.CountAsync();
+        var sums = await query
+            .Where(e => e.Type == TransactionType.Income || e.Type == TransactionType.Expense)
+            .GroupBy(e => new { e.Currency, e.Type })
+            .Select(g => new { g.Key.Currency, g.Key.Type, Total = g.Sum(e => e.Amount) })
+            .ToListAsync();
+
+        var byCurrency = sums
+            .GroupBy(s => s.Currency)
+            .OrderBy(g => g.Key.ToString(), StringComparer.Ordinal)
+            .Select(g => new CurrencyTotalDto
+            {
+                Currency = g.Key.ToString(),
+                Income = g.Where(s => s.Type == TransactionType.Income).Sum(s => Math.Abs(s.Total)),
+                Expense = g.Where(s => s.Type == TransactionType.Expense).Sum(s => Math.Abs(s.Total)),
+            })
+            .ToList();
+
+        return new TransactionTotalsDto { Count = count, ByCurrency = byCurrency };
     }
 
     public async Task<Transaction> GetTransactionByIdAsync(long id, Guid userId)

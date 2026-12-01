@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Account, Category, CurrencyCode, TransactionType } from "@/types";
-import { blankDraft, datePart, todayLocal, withDate } from "./drafts";
+import { blankDraft, datePart, draftIssues, isValidDraft, todayLocal, withDate } from "./drafts";
 
 const categories = [
   { id: 1, name: "Food", type: TransactionType.Expense },
@@ -29,5 +29,13 @@ describe("drafts", () => {
 
   it("withDate keeps the time and offset", () => {
     expect(withDate("2026-11-29T08:15:00+08:00", "2026-11-03")).toBe("2026-11-03T08:15:00+08:00");
+  });
+
+  it("lists the missing required fields in card order", () => {
+    const draft = blankDraft(categories, accounts, CurrencyCode.USD);
+    expect(draftIssues(draft)).toEqual(["amount"]);
+    expect(isValidDraft(draft)).toBe(false);
+    expect(draftIssues({ ...draft, amount: 5, categoryId: 0, accountId: 0 })).toEqual(["category", "account"]);
+    expect(isValidDraft({ ...draft, amount: 5 })).toBe(true);
   });
 });

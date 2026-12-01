@@ -24,6 +24,7 @@ import { useCategoryStore } from "@/stores/categoryStore";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
+import { monthPacePercent, paceVerdict } from "@/lib/budgetPace";
 import { CurrencyCodeType, TransactionType } from "@/types";
 
 const BudgetsPage = () => {
@@ -35,6 +36,7 @@ const BudgetsPage = () => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
+  const pace = monthPacePercent(year, month);
 
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [status, setStatus] = useState<BudgetStatus | null>(null);
@@ -208,6 +210,8 @@ const BudgetsPage = () => {
                       percent={item.percent}
                       state={item.state}
                       label={t("budgets.progressAria", { category: name, percent: item.percent })}
+                      pacePercent={pace}
+                      paceLabel={pace == null ? undefined : t("ux.budgetPaceTick", { percent: pace })}
                     />
 
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
@@ -223,6 +227,13 @@ const BudgetsPage = () => {
                         {item.percent}%
                       </span>
                     </div>
+
+                    {/* Compared with spending evenly: only this month, and only while not already over */}
+                    {pace != null && item.state !== "exceeded" && (
+                      <p className="text-xs text-muted-foreground">
+                        {t(`ux.budgetPace.${paceVerdict(item.percent, pace)}`, { percent: pace })}
+                      </p>
+                    )}
 
                     {budget?.notes && (
                       <p className="break-words text-xs text-muted-foreground">{budget.notes}</p>

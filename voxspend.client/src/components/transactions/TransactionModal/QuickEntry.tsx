@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { CreateTransactionRequest } from "@/types";
 import { useVoiceStore } from "@/stores/voiceStore";
 import { handleApiError, voiceService } from "@/services/api";
+import { useUserStore } from "@/stores/userStore";
+import { audioLevel, meterBars, transcriptForRetry } from "@/lib/voiceRecovery";
 
 interface QuickEntryProps {
   onExtracted: (_transactions: CreateTransactionRequest[]) => void;
@@ -27,27 +29,75 @@ const roundButton = "flex h-12 w-12 shrink-0 items-center justify-center rounded
  */
 const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtracted, onError }, textareaRef) => {
   const { t } = useTranslation();
-  const { isRecording, isProcessing, recordingTime, audioBlob, startRecording, stopRecording, cancelRecording, extractTransactions } =
-    useVoiceStore();
+  const {
+    isRecording,
+    isProcessing,
+    processingStage,
+    recordingTime,
+    audioBlob,
+    mediaRecorder,
+    startRecording,
+    stopRecording,
+    cancelRecording,
+    extractTransactions,
+  } = useVoiceStore();
+  const voiceLanguage = useUserStore((s) => s.profile?.voiceLanguage ?? undefined);
   const [text, setText] = useState("");
   const [isReadingText, setIsReadingText] = useState(false);
+  const [isRecovering, setIsRecovering] = useState(false);
+  /** Shown under the box after a recording came back as text to fix instead of transactions. */
+  const [notice, setNotice] = useState<string | null>(null);
   const processWhenStopped = useRef(false);
+  const innerRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const busy = isProcessing || isReadingText;
+  const busy = isProcessing || isReadingText || isRecovering;
+
+  let busyLabel = t("readingYourNote");
+  if (isRecovering) busyLabel = t("ux.voiceRecovering");
+  else if (processingStage === "uploading") busyLabel = t("ux.voiceUploading");
+  else if (processingStage === "reading") busyLabel = t("ux.voiceReading");
+
+  const setRefs = (el: HTMLTextAreaElement | null) => {
+    innerRef.current = el;
+    if (typeof textareaRef === "function") textareaRef(el);
+    else if (textareaRef) textareaRef.current = el;
+  };
 
   // The recorder hands over the audio asynchronously after stop(), so process it once it arrives.
   useEffect(() => {
     if (!processWhenStopped.current || isRecording || !audioBlob) return;
     processWhenStopped.current = false;
-    void extractTransactions().then((transactions) => {
+    const recording = audioBlob;
+    void extractTransactions().then(async (transactions) => {
       // A failed request has already set the store's error, which the modal shows.
-      if (!useVoiceStore.getState().error) onExtracted(transactions);
+      const failed = !!useVoiceStore.getState().error;
+      if (!failed && transactions.length > 0) {
+        onExtracted(transactions);
+        return;
+      }
+      // Nothing usable: put the words in the box so the user can fix them rather than say it all again.
+      setIsRecovering(true);
+      const transcript = await transcriptForRetry(recording, voiceLanguage, (a, p, l) => voiceService.transcribeAudio(a, p, l));
+      setIsRecovering(false);
+      if (transcript) {
+        setText(transcript);
+        setNotice(t("ux.voiceEditTranscript"));
+        requestAnimationFrame(() => {
+          const el = innerRef.current;
+          if (!el) return;
+          growToFit(el);
+          el.focus();
+        });
+      } else if (!failed) {
+        onExtracted(transactions);
+      }
     });
-  }, [isRecording, audioBlob, extractTransactions, onExtracted]);
+  }, [isRecording, audioBlob, extractTransactions, onExtracted, voiceLanguage, t]);
 
   /** Resolves false if recording could not start (e.g. the microphone was refused; the store has the message). */
   const beginRecording = async () => {
     useVoiceStore.setState({ audioBlob: null });
+    setNotice(null);
     try {
       await startRecording();
       return true;
@@ -65,6 +115,7 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
     const note = text.trim();
     if (!note || busy) return;
     setIsReadingText(true);
+    setNotice(null);
     try {
       onExtracted(await voiceService.extractFromText(note));
       setText("");
@@ -90,7 +141,7 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
   let action: ReactNode;
   if (busy) {
     action = (
-      <div className={roundButton} aria-label={t("readingYourNote")}>
+      <div className={roundButton} role="status" aria-label={busyLabel}>
         <Loader2Icon className="h-5 w-5 animate-spin text-primary" />
       </div>
     );
@@ -125,16 +176,17 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
               <span className="relative inline-flex h-3 w-3 rounded-full bg-destructive" />
             </span>
             <span className="font-medium tabular-nums text-foreground">{formatTime(recordingTime)}</span>
+            {mediaRecorder && <LevelMeter stream={mediaRecorder.stream} />}
             <span className="truncate text-sm text-muted-foreground">{t("listeningHint")}</span>
           </div>
         ) : (
           <textarea
-            ref={textareaRef}
+            ref={setRefs}
             rows={1}
             maxLength={MAX_NOTE_LENGTH}
             value={text}
             disabled={busy}
-            placeholder={busy ? t("readingYourNote") : t("quickEntryPlaceholder")}
+            placeholder={busy ? busyLabel : t("quickEntryPlaceholder")}
             aria-label={t("quickEntryPlaceholder")}
             onChange={(e) => {
               setText(e.target.value);
@@ -159,15 +211,70 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
 
         {action}
       </div>
-      <p className="mt-1.5 px-1 text-xs text-muted-foreground">
-        <span className="sm:hidden">{t("quickEntryHintTouch")}</span>
-        <span className="hidden sm:inline">{t("quickEntryHintDesktop")}</span>
-      </p>
+      {busy && !isReadingText ? (
+        <p className="mt-1.5 px-1 text-xs font-medium text-primary" aria-live="polite">
+          {busyLabel}
+        </p>
+      ) : notice ? (
+        <p className="mt-1.5 px-1 text-xs font-medium text-warning" role="status">
+          {notice}
+        </p>
+      ) : (
+        <p className="mt-1.5 px-1 text-xs text-muted-foreground">
+          <span className="sm:hidden">{t("quickEntryHintTouch")}</span>
+          <span className="hidden sm:inline">{t("quickEntryHintDesktop")}</span>
+        </p>
+      )}
     </div>
   );
 });
 
 QuickEntry.displayName = "QuickEntry";
+
+/** Five bars that move with the microphone's loudness, so the user can see it hears them. */
+function LevelMeter({ stream }: Readonly<{ stream: MediaStream }>) {
+  const [bars, setBars] = useState(() => meterBars(0));
+
+  useEffect(() => {
+    const AudioCtx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx || stream.getAudioTracks().length === 0) return;
+    const context = new AudioCtx();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 256;
+    const source = context.createMediaStreamSource(stream);
+    source.connect(analyser);
+    const samples = new Uint8Array(analyser.fftSize);
+    let frame = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      // ~20 updates a second is plenty and keeps phones cool
+      if (now - last > 50) {
+        last = now;
+        analyser.getByteTimeDomainData(samples);
+        setBars(meterBars(audioLevel(samples)));
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      source.disconnect();
+      void context.close().catch(() => undefined);
+    };
+  }, [stream]);
+
+  return (
+    <span className="flex h-5 shrink-0 items-center gap-0.5" aria-hidden>
+      {bars.map((height, i) => (
+        <span
+          key={i}
+          className="w-1 rounded-full bg-destructive transition-[height] duration-75"
+          style={{ height: `${Math.round(height * 100)}%` }}
+        />
+      ))}
+    </span>
+  );
+}
 
 interface MicButtonProps {
   isRecording: boolean;

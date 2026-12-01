@@ -8,7 +8,23 @@ import {
   PagedResponse,
 } from "../../types";
 
+export interface TransactionTotals {
+  count: number;
+  byCurrency: { currency: string; income: number; expense: number }[];
+}
+
 const transactionService = {
+  /** Count and per-currency income/expense of everything the list filter matches (not just the loaded page). */
+  getTotals: async (filter: TransactionFilter): Promise<TransactionTotals> => {
+    const params = new URLSearchParams();
+    if (filter.startDate) params.append("startDate", filter.startDate);
+    if (filter.endDate) params.append("endDate", filter.endDate);
+    (filter.categoryIds ?? []).forEach((id) => params.append("categoryIds", id.toString()));
+    if (filter.searchTerm) params.append("searchTerm", filter.searchTerm);
+    const response = await apiClient.get<TransactionTotals>(`/transactions/totals?${params}`);
+    return response.data;
+  },
+
   /**
    * Get Transactions with optional filtering
    * @param filter Optional filter parameters
