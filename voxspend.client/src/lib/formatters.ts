@@ -31,8 +31,9 @@ export const formatCurrency = (
   });
   
   const formattedAmount = formatter.format(Math.abs(safeAmount));
-  // The sign goes before the symbol: -RM1,830.55, not RM-1,830.55
-  const sign = safeAmount < 0 && Number(formattedAmount.replace(/,/g, '')) !== 0 ? '-' : '';
+  // The sign goes before the symbol: −RM1,830.55, not RM-1,830.55. A real minus sign (U+2212), as the
+  // lists use: a hyphen is narrower and sits lower, so it looks detached from the number in large type.
+  const sign = safeAmount < 0 && Number(formattedAmount.replace(/,/g, '')) !== 0 ? '\u2212' : '';
 
   return includeSymbol ? `${sign}${symbol}${formattedAmount}` : `${sign}${formattedAmount}`;
 };

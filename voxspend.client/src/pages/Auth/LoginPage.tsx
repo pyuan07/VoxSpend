@@ -75,11 +75,6 @@ const LoginPage = () => {
         // Handle Microsoft OAuth callback
         handleMicrosoftCallback(code, redirectUri)
           .then(() => {
-            toast({
-              title: t("success"),
-              description: t("ui.auth.signedIn"),
-              variant: "success",
-            });
             navigate("/dashboard");
           })
           .catch((error) => {
@@ -95,11 +90,6 @@ const LoginPage = () => {
         // Handle Google OAuth callback (default)
         handleGoogleCallback(code, redirectUri)
           .then(() => {
-            toast({
-              title: t("success"),
-              description: t("ui.auth.signedIn"),
-              variant: "success",
-            });
             navigate("/dashboard");
           })
           .catch((error) => {
@@ -144,11 +134,6 @@ const LoginPage = () => {
     setSuccessMessage(null);
     try {
       await login({ email: formData.email, password: formData.password });
-      toast({
-        title: t("success"),
-        description: t("ui.auth.signedIn"),
-        variant: "success",
-      });
       navigate("/dashboard");
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : t("ui.auth.signInFailed");

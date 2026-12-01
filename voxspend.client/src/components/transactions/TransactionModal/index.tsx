@@ -247,7 +247,7 @@ const TransactionModal = ({
         }}
         // The shared DialogContent already makes this a bottom sheet on phones; this layout keeps
         // the drafts scrolling between a fixed header and a fixed input + save bar.
-        className="flex flex-col gap-0 overflow-hidden border-border bg-card p-0 sm:max-w-2xl"
+        className="flex flex-col gap-0 overflow-hidden border-border bg-card p-0 sm:p-0 sm:max-w-2xl"
       >
         <DialogHeader className="order-0 space-y-1 px-4 pb-3 pt-6 text-left sm:px-6 sm:pt-5">
           <DialogTitle className="text-lg text-foreground">{title || t("addNewTransaction")}</DialogTitle>

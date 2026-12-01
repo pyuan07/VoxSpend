@@ -133,14 +133,17 @@ const ReportsPage = () => {
           currency={currency}
         />
 
-        <Card>
-          <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2">
-            <CardTitle className="text-base">{t("reports.monthlyIncomeVsExpense")}</CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-            <MonthlyBarChart months={report.months} currency={currency} />
-          </CardContent>
-        </Card>
+        {/* A month-by-month chart says nothing for a single month: show it only for longer periods */}
+        {report.months.length > 1 && (
+          <Card>
+            <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2">
+              <CardTitle className="text-base">{t("reports.monthlyIncomeVsExpense")}</CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
+              <MonthlyBarChart months={report.months} currency={currency} />
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2">
@@ -174,7 +177,8 @@ const ReportsPage = () => {
     <PageWrapper>
       <PageHeader title={t("reports.title")} description={t("reports.description")} />
 
-      <div className="mb-4 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-end">
+      {/* Phones: period and account side by side (two columns) instead of two full-width rows */}
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:mb-6 sm:flex sm:flex-row sm:flex-wrap sm:items-end">
         <div className="grid gap-1.5 sm:w-48">
           <Label htmlFor="report-period">{t("reports.period")}</Label>
           <Select value={period} onValueChange={(value) => setPeriod(value as ReportPeriod)}>
@@ -192,7 +196,7 @@ const ReportsPage = () => {
         </div>
 
         {period === "custom" && (
-          <div className="grid grid-cols-2 gap-3 sm:flex">
+          <div className="order-last col-span-2 grid grid-cols-2 gap-3 sm:order-none sm:flex">
             <div className="grid gap-1.5">
               <Label htmlFor="report-from">{t("reports.from")}</Label>
               <Input

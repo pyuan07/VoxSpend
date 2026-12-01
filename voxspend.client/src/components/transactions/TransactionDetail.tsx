@@ -106,7 +106,7 @@ const TransactionDetail = ({
   if (editing && onSubmitEdit) {
     return (
       <Dialog open onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="flex flex-col overflow-hidden border border-border bg-card p-0 sm:max-w-[600px]">
+        <DialogContent className="flex flex-col overflow-hidden border border-border bg-card p-0 sm:p-0 sm:max-w-[600px]">
           <EditTransactionBody
             transaction={transaction}
             onSubmit={onSubmitEdit}
@@ -125,7 +125,7 @@ const TransactionDetail = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex flex-col overflow-hidden border border-border bg-card p-0 sm:max-w-[600px]">
+      <DialogContent className="flex flex-col overflow-hidden border border-border bg-card p-0 sm:p-0 sm:max-w-[600px]">
         <DialogHeader className="sr-only">
           <DialogTitle>{t('transactionDetails', 'Transaction Details')}</DialogTitle>
         </DialogHeader>

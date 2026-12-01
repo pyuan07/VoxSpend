@@ -536,6 +536,10 @@ const uxStrings: LocaleTable = {
   },
   displaySettings: ["Display", "显示", "顯示"],
   appearance: ["Appearance", "外观", "外觀"],
+  newestFirst: ["Newest first", "最新在前", "最新在前"],
+  oldestFirst: ["Oldest first", "最早在前", "最早在前"],
+  searchShortcut: ["Search (press /)", "搜索（按 /）", "搜尋（按 /）"],
+  quickActions: ["Edit or delete", "编辑或删除", "編輯或刪除"],
   appearanceAndLanguage: ["Appearance & language", "外观与语言", "外觀與語言"],
   theme: {
     light: ["Light", "浅色", "淺色"],

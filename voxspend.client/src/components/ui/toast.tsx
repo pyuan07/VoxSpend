@@ -13,9 +13,9 @@ const ToastViewport = React.forwardRef<
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
-      // Phones: top of the screen (the bottom is the tab bar / sheet input), clear of the notch.
-      // Larger screens: bottom-right corner.
-      "fixed right-0 top-0 z-[100] flex max-h-screen w-full flex-col-reverse gap-2 p-3 pt-[max(env(safe-area-inset-top),0.75rem)] sm:bottom-0 sm:top-auto sm:flex-col sm:p-4 md:max-w-[420px]",
+      // Phones and tablets: top of the screen (the bottom has the tab bar and the add sheet's input),
+      // clear of the notch. Desktop (sidebar layout, no bottom bar): bottom-right corner.
+      "fixed right-0 top-0 z-[100] flex max-h-screen w-full flex-col-reverse gap-2 p-3 pt-[max(env(safe-area-inset-top),0.75rem)] sm:max-w-[420px] lg:bottom-0 lg:top-auto lg:flex-col lg:p-4",
       className
     )}
     {...props}
@@ -26,7 +26,7 @@ ToastViewport.displayName = ToastPrimitives.Viewport.displayName
 const toastVariants = cva(
   // Always an opaque card: a tinted, see-through toast over a busy page is hard to read.
   // The variant shows as a coloured bar on the left and the icon (see Toaster).
-  "group pointer-events-auto relative flex w-full items-center gap-3 overflow-hidden rounded-lg border border-l-4 bg-card p-3 pr-9 text-card-foreground shadow-lg transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full",
+  "group pointer-events-auto relative flex w-full items-center gap-3 overflow-hidden rounded-lg border border-l-4 bg-card p-3 pr-9 text-card-foreground shadow-lg transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:lg:slide-in-from-bottom-full",
   {
     variants: {
       variant: {

@@ -139,7 +139,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         {/* Desktop header */}
         <div className="hidden h-16 items-center justify-end border-b border-border bg-card px-4 lg:flex">
           <div className="flex items-center gap-1">
-            <Button onClick={openQuickAdd} className="mr-2 gap-2" title={t("ux.recordShortcut")}>
+            <Button onClick={openQuickAdd} className="mr-2 gap-2" title={t("ux.recordShortcut")} data-testid="header-record">
               <Mic className="h-4 w-4" aria-hidden />
               {t("nav.record")}
               <kbd className="ml-1 rounded border border-primary-foreground/30 px-1 text-[10px] font-normal opacity-80">N</kbd>

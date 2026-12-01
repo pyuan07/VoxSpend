@@ -119,7 +119,7 @@ const EditTransactionModal = ({
   submitError,
 }: EditTransactionModalProps) => (
   <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-    <DialogContent className="flex flex-col overflow-hidden border border-border bg-card p-0 sm:max-w-[550px]">
+    <DialogContent className="flex flex-col overflow-hidden border border-border bg-card p-0 sm:p-0 sm:max-w-[550px]">
       <EditTransactionBody
         transaction={transaction}
         onSubmit={onSubmit}
