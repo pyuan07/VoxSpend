@@ -14,7 +14,12 @@ class VoiceService {
    * @param language - Optional language code (e.g., "en", "fr", "cn")
    * @returns Array of extracted transactions
    */
-  async extractTransactions(audioBlob: Blob, language?: string): Promise<CreateTransactionRequest[]> {
+  async extractTransactions(
+    audioBlob: Blob,
+    language?: string,
+    /** Called once the audio has finished uploading and the server is working on it. */
+    onUploaded?: () => void
+  ): Promise<CreateTransactionRequest[]> {
     try {
       const formData = new FormData();
       formData.append('audioFile', audioBlob, 'recording.wav');
@@ -41,7 +46,10 @@ class VoiceService {
         headers: {
           'Content-Type': 'multipart/form-data'
         },
-        timeout: calculateTimeout(audioBlob)
+        timeout: calculateTimeout(audioBlob),
+        onUploadProgress: (event) => {
+          if (event.total ? event.loaded >= event.total : event.progress === 1) onUploaded?.();
+        },
       });
       
       return response.data || [];
@@ -67,17 +75,16 @@ class VoiceService {
    * @param provider - Optional provider name (e.g., "vosk", "deepgram")
    * @returns Transcribed text
    */
-  async transcribeAudio(audioBlob: Blob, provider?: string): Promise<string> {
+  async transcribeAudio(audioBlob: Blob, provider?: string, language?: string): Promise<string> {
     try {
       const formData = new FormData();
       formData.append('audioFile', audioBlob, 'recording.wav');
       
       let url = '/voice/transcribe';
-      if (provider) {
-        const params = new URLSearchParams();
-        if (provider) params.append('provider', provider);
-        url += `?${params.toString()}`;
-      }
+      const params = new URLSearchParams();
+      if (provider) params.append('provider', provider);
+      if (language && language !== 'auto') params.append('language', language);
+      if (params.size > 0) url += `?${params.toString()}`;
       
       // Calculate timeout based on audio size (transcription only, faster than full processing)
       const calculateTranscriptionTimeout = (audioBlob: Blob): number => {

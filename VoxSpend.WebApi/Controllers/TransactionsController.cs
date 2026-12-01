@@ -58,6 +58,29 @@ public class TransactionsController : BaseController
         }
     }
 
+    /// <summary>Totals for everything the list filters match (same filters as GET /transactions, no paging).</summary>
+    [HttpGet("totals")]
+    public async Task<IActionResult> GetTransactionTotals(
+        [FromQuery] DateTime? startDate = null,
+        [FromQuery] DateTime? endDate = null,
+        [FromQuery] List<int> categoryIds = null,
+        [FromQuery] string searchTerm = null)
+    {
+        try
+        {
+            var filter = new TransactionFilterSpecification(GetCurrentUserId())
+                .WithDateRange(startDate, endDate)
+                .WithCategories(categoryIds)
+                .WithSearchTerm(searchTerm);
+
+            return SuccessResponse(await _transactionService.GetTotalsAsync(filter));
+        }
+        catch (Exception ex)
+        {
+            return HandleException(ex, "Error getting transaction totals");
+        }
+    }
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetTransaction(long id)
     {

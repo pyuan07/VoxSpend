@@ -19,8 +19,19 @@ const newKey = () => `draft-${Date.now()}-${nextKey++}`;
 export const needsReview = (draft: TransactionDraft) =>
   draft.confidence !== undefined && draft.confidence < LOW_CONFIDENCE;
 
-export const isValidDraft = (draft: TransactionDraft) =>
-  draft.amount > 0 && draft.categoryId > 0 && draft.accountId > 0;
+/** Fields a draft can't be saved without, in the order they appear on the card. */
+export type DraftField = "amount" | "category" | "account";
+
+/** The required fields this draft is still missing (empty = it can be saved). */
+export const draftIssues = (draft: TransactionDraft): DraftField[] => {
+  const issues: DraftField[] = [];
+  if (!(draft.amount > 0)) issues.push("amount");
+  if (!(draft.categoryId > 0)) issues.push("category");
+  if (!(draft.accountId > 0)) issues.push("account");
+  return issues;
+};
+
+export const isValidDraft = (draft: TransactionDraft) => draftIssues(draft).length === 0;
 
 export const fromExtracted = (transactions: CreateTransactionRequest[]): TransactionDraft[] =>
   transactions.map((tx) => ({ ...tx, key: newKey() }));

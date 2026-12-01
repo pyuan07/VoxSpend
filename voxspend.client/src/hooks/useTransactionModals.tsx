@@ -25,6 +25,8 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  /** The editor was opened from the detail sheet (Cancel goes back to it) rather than directly (Cancel closes). */
+  const [editFromDetails, setEditFromDetails] = useState(true);
   
   const {
     updateTransaction,
@@ -63,15 +65,21 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
       return;
     }
     
+    setEditFromDetails(true);
     setIsViewModalOpen(false);
     setIsEditModalOpen(true);
   }, [selectedTransaction]);
 
+  /** Leave the editor: back to the details it came from, or close. */
+  const handleCancelEdit = useCallback(() => {
+    setIsEditModalOpen(false);
+    if (editFromDetails) setIsViewModalOpen(true);
+    else handleCloseModals();
+  }, [editFromDetails, handleCloseModals]);
+
   // Delete with Undo: the row disappears at once and a toast offers Undo; the API call only happens
   // when the undo window ends (lib/undoableDelete). Undo just cancels the timer and reloads.
-  const handleDeleteTransaction = useCallback(() => {
-    if (!selectedTransaction) return;
-    const transaction = selectedTransaction;
+  const deleteWithUndo = useCallback((transaction: Transaction) => {
     const key = `transaction-${transaction.id}`;
     const { onTransactionChange, onRemoved } = optionsRef.current;
 
@@ -114,7 +122,21 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
         </ToastAction>
       ),
     });
-  }, [selectedTransaction, handleCloseModals, hideTransaction, fetchTransactions, deleteTransaction, markSaved, t, toast]);
+  }, [handleCloseModals, hideTransaction, fetchTransactions, deleteTransaction, markSaved, t, toast]);
+
+  const handleDeleteTransaction = useCallback(() => {
+    if (selectedTransaction) deleteWithUndo(selectedTransaction);
+  }, [selectedTransaction, deleteWithUndo]);
+
+  /** Straight to the edit sheet for a row (e.g. from a swipe action), skipping the detail view. */
+  const editTransaction = useCallback((transaction: Transaction) => {
+    if (transaction.type === TransactionType.TransferOut || transaction.type === TransactionType.TransferIn) return;
+    setSelectedTransaction(transaction);
+    setStoreSelectedTransaction(transaction);
+    setEditFromDetails(false);
+    setIsViewModalOpen(false);
+    setIsEditModalOpen(true);
+  }, [setStoreSelectedTransaction]);
 
   // Handle transaction update
   const handleUpdateTransaction = useCallback(async (id: number, data: UpdateTransactionRequest) => {
@@ -141,6 +163,7 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
     isViewModalOpen,
     isEditModalOpen,
     isSubmitting,
+    editFromDetails,
     
     // Actions
     handleCloseModals,
@@ -148,6 +171,10 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
     handleEditTransaction,
     handleDeleteTransaction,
     handleUpdateTransaction,
+    handleCancelEdit,
+    /** Delete a row directly (swipe action), with the same Undo toast. */
+    deleteTransaction: deleteWithUndo,
+    editTransaction,
     
     // Direct state setters for advanced usage
     setSelectedTransaction,

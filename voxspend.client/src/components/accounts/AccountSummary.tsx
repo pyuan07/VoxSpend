@@ -94,90 +94,61 @@ export const AccountSummary: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Assets Card */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t('assets', 'Assets')}
-            </CardTitle>
-            <div className="w-8 h-8 rounded-full bg-success/15 flex items-center justify-center">
-              <DollarSign className="w-4 h-4 text-success" />
+      {/* Net worth first and largest (what people come here to see), with assets and liabilities under it */}
+      <Card>
+        <CardContent className="p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                <TrendingUp className="h-4 w-4 text-primary" aria-hidden />
+                {t('netWorth', 'Net Worth')}
+              </p>
+              <div className="mt-1 space-y-0.5">
+                {summarySection.netWorth.map((item) => (
+                  <p
+                    key={`networth-${item.currency}`}
+                    className={`truncate text-3xl font-semibold tabular-nums sm:text-4xl ${item.amount < 0 ? 'text-destructive' : 'text-foreground'}`}
+                  >
+                    {formatCurrency(item.amount, item.currency as CurrencyCode)}
+                  </p>
+                ))}
+              </div>
             </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-1">
+            <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              <Building className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
+              {t('ux.accountCount', { count: summarySection.totalAccounts })}
+            </span>
+          </div>
+
+          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-border pt-4">
+            <div className="min-w-0">
+              <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <DollarSign className="h-3.5 w-3.5 text-success" aria-hidden />
+                {t('assets', 'Assets')}
+              </dt>
               {summarySection.assets.map((item) => (
-                <div key={`assets-${item.currency}`} className="text-lg font-bold text-success">
+                <dd key={`assets-${item.currency}`} className="mt-0.5 truncate font-semibold tabular-nums text-success">
                   {formatCurrency(item.amount, item.currency as CurrencyCode)}
-                </div>
+                </dd>
               ))}
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Liabilities Card */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t('liabilities', 'Liabilities')}
-            </CardTitle>
-            <div className="w-8 h-8 rounded-full bg-destructive/15 flex items-center justify-center">
-              <CreditCard className="w-4 h-4 text-destructive" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-1">
+            <div className="min-w-0">
+              <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <CreditCard className="h-3.5 w-3.5 text-destructive" aria-hidden />
+                {t('liabilities', 'Liabilities')}
+              </dt>
               {summarySection.liabilities.map((item) => (
-                <div key={`liabilities-${item.currency}`} className={`text-lg font-bold ${item.amount > 0 ? 'text-destructive' : 'text-foreground'}`}>
+                <dd
+                  key={`liabilities-${item.currency}`}
+                  className={`mt-0.5 truncate font-semibold tabular-nums ${item.amount > 0 ? 'text-destructive' : 'text-foreground'}`}
+                >
                   {formatCurrency(item.amount, item.currency as CurrencyCode)}
-                </div>
+                </dd>
               ))}
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Net Worth Card */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t('netWorth', 'Net Worth')}
-            </CardTitle>
-            <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4 text-primary" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-1">
-              {summarySection.netWorth.map((item) => (
-                <div key={`networth-${item.currency}`} className={`text-lg font-bold ${
-                  item.amount >= 0 ? 'text-success' : 'text-destructive'
-                }`}>
-                  {formatCurrency(item.amount, item.currency as CurrencyCode)}
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Total Accounts Card */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t('totalAccounts', 'Total Accounts')}
-            </CardTitle>
-            <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
-              <Building className="w-4 h-4 text-muted-foreground" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-primary">
-              {summarySection.totalAccounts}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          </dl>
+        </CardContent>
+      </Card>
 
       {/* Account Type Breakdown by Currency */}
       <Card>
@@ -203,7 +174,7 @@ export const AccountSummary: React.FC = () => {
               {Object.entries(accountsByCurrency).map(([currency, currencyAccounts]) => (
                 <div key={currency} className="space-y-3">
                   <h4 className="font-semibold text-lg border-b pb-2">
-                    {currency} ({currencyAccounts.length} account{currencyAccounts.length > 1 ? 's' : ''})
+                    {currency} ({t('ux.accountCount', { count: currencyAccounts.length })})
                   </h4>
                   <div className="space-y-2 pl-4">
                     {Object.values(AccountType)
@@ -238,7 +209,7 @@ export const AccountSummary: React.FC = () => {
                               <div>
                                 <span className="font-medium">{getTypeName(typedType)}</span>
                                 <span className="text-sm text-muted-foreground ml-2">
-                                  ({count} account{count > 1 ? 's' : ''})
+                                  ({t('ux.accountCount', { count })})
                                 </span>
                               </div>
                             </div>

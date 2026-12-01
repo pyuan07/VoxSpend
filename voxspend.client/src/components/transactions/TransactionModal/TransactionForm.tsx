@@ -685,7 +685,7 @@ const TransactionForm = ({
                   onClick={handleSubmit}
                   className="flex-1 bg-primary hover:bg-primary/90"
                 >
-                  <CheckIcon className="h-4 w-4 mr-2" />
+                  <CheckIcon className="mr-2 hidden h-4 w-4 sm:inline" aria-hidden />
                   {t('updateTransaction')}
                 </Button>
               </>

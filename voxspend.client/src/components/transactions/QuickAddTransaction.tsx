@@ -5,6 +5,11 @@ import { useQuickAddStore } from "@/stores/quickAddStore";
 import { useTransactionStore } from "@/stores/transactionStore";
 import TransactionModal from "./TransactionModal";
 
+const savedIds = (saved: unknown): number[] =>
+  Array.isArray(saved)
+    ? saved.map((tx) => (tx as { id?: unknown } | null)?.id).filter((id): id is number => typeof id === "number")
+    : [];
+
 /** The single add-transaction sheet, mounted once by MainLayout and opened through useQuickAddStore. */
 const QuickAddTransaction = () => {
   const { t } = useTranslation();
@@ -17,12 +22,15 @@ const QuickAddTransaction = () => {
     setIsSubmitting(true);
     setSubmitError(undefined);
     try {
+      // Ids of what was saved, so lists can highlight it. The responses aren't always in the expected
+      // shape, so anything unexpected just means no highlight.
+      let saved: unknown = [];
       if (Array.isArray(data)) {
-        if (data.length > 0) await createTransactionBatch(data);
+        if (data.length > 0) saved = await createTransactionBatch(data);
       } else {
-        await createTransaction(data);
+        saved = [await createTransaction(data)];
       }
-      markSaved();
+      markSaved(savedIds(saved));
     } catch (err) {
       setSubmitError(t("failedToProcess"));
       throw err; // keeps the drafts open for another try

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarDaysIcon, Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatDate } from "@/lib/dateLocale";
 import { CreateTransactionRequest, CurrencyCode, CurrencyCodeType, TransactionType } from "@/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
@@ -62,6 +63,8 @@ const TransactionModal = ({
 }: TransactionModalProps) => {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { profile, fetchProfile } = useUserStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { accounts, fetchAccounts } = useAccountStore();
@@ -74,6 +77,8 @@ const TransactionModal = ({
   const [saving, setSaving] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const entryRef = useRef<HTMLTextAreaElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const draftCount = useRef(0);
 
   const currency = (profile?.defaultCurrency as CurrencyCodeType) || defaultCurrency;
   const activeAccounts = useMemo(() => accounts.filter((a) => a.isActive), [accounts]);
@@ -162,13 +167,33 @@ const TransactionModal = ({
     if (drafts.some((d) => !isValidDraft(d))) {
       setShowErrors(true);
       toast({ variant: "destructive", title: t("fixHighlightedItems") });
+      // Take the user to the first card to fix, with its first missing field focused
+      requestAnimationFrame(() => {
+        const card = listRef.current?.querySelector<HTMLElement>("[data-invalid]");
+        card?.scrollIntoView({ behavior: "smooth", block: "center" });
+        card?.querySelector<HTMLElement>("[aria-invalid]")?.focus({ preventScroll: true });
+      });
       return;
     }
     setSaving(true);
     try {
       const requests = drafts.map((d) => toRequest(d, categories));
       await onSubmit(requests.length === 1 ? requests[0] : requests);
-      toast({ variant: "success", title: t("success"), description: t("transactionsSubmittedSuccessfully") });
+      // Say what was saved (count and net), and offer a way to it unless the list is already on screen.
+      const summary = totals
+        .map(([code, amount]) => `${amount >= 0 ? "+" : "−"}${formatCurrency(Math.abs(amount), code)}`)
+        .join(" · ");
+      toast({
+        variant: "success",
+        title: t("ux.savedCount", { count: requests.length }),
+        description: summary || undefined,
+        action:
+          pathname === "/transactions" || pathname === "/dashboard" ? undefined : (
+            <ToastAction altText={t("ux.view")} onClick={() => navigate("/transactions")}>
+              {t("ux.view")}
+            </ToastAction>
+          ),
+      });
       setDrafts([]);
       onClose();
     } catch (error) {
@@ -195,6 +220,20 @@ const TransactionModal = ({
   }, [drafts]);
 
   const reviewCount = drafts.filter(needsReview).length;
+
+  // When new drafts arrive, bring them into view: the first one the AI was unsure about, else the newest.
+  useEffect(() => {
+    const previous = draftCount.current;
+    draftCount.current = drafts.length;
+    if (drafts.length <= previous) return;
+    const added = drafts.slice(previous);
+    const target = added.find(needsReview) ?? added[added.length - 1];
+    requestAnimationFrame(() =>
+      listRef.current
+        ?.querySelector<HTMLElement>(`[data-key="${target.key}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    );
+  }, [drafts]);
 
   return (
     <>
@@ -225,7 +264,7 @@ const TransactionModal = ({
           <QuickEntry ref={entryRef} onExtracted={addExtracted} onError={showError} />
         </div>
 
-        <div className="order-2 min-h-[8rem] flex-1 overflow-y-auto overscroll-contain bg-muted/30 px-4 py-3 sm:px-6 sm:py-4">
+        <div ref={listRef} className="order-2 min-h-[8rem] flex-1 overflow-y-auto overscroll-contain bg-muted/30 px-4 py-3 sm:px-6 sm:py-4">
           {submitError && (
             <div className="mb-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {submitError}
@@ -284,8 +323,14 @@ const TransactionModal = ({
               <span className="text-muted-foreground">{t("noPendingTransactions")}</span>
             ) : (
               totals.map(([code, amount]) => (
-                <div key={code} className={cn("truncate font-semibold tabular-nums", amount >= 0 ? "text-income" : "text-expense")}>
-                  {amount >= 0 ? "+" : "−"}
+                <div
+                  key={code}
+                  className={cn(
+                    "truncate font-semibold tabular-nums",
+                    amount === 0 ? "text-muted-foreground" : amount > 0 ? "text-income" : "text-expense"
+                  )}
+                >
+                  {amount > 0 ? "+" : amount < 0 ? "−" : ""}
                   {formatCurrency(Math.abs(amount), code)}
                 </div>
               ))
