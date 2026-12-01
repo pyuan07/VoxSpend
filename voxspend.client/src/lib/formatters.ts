@@ -12,13 +12,23 @@ import { CurrencyCode, CurrencyCodeType, getCurrencySymbol, getCurrencyDecimalPl
  * @param includeSymbol Whether to include the currency symbol (default: true)
  * @returns Formatted currency string
  */
+/**
+ * The prefix to show before an amount: the currency's symbol, unless it is a bare "$" that could be
+ * several currencies (ARS, CLP, …), where the code is clearer ("ARS 1,200.00"). "$" alone means USD.
+ */
+export const currencyPrefix = (currencyCode: CurrencyCodeType): string => {
+  const symbol = getCurrencySymbol(currencyCode as CurrencyCode);
+  if (!symbol || (symbol === '$' && currencyCode !== CurrencyCode.USD)) return `${currencyCode} `;
+  return symbol;
+};
+
 export const formatCurrency = (
   amount: number, 
   currencyCode: CurrencyCodeType = CurrencyCode.USD,
   includeSymbol: boolean = true
 ): string => {
   const currency = currencyCode as CurrencyCode;
-  const symbol = getCurrencySymbol(currency);
+  const symbol = currencyPrefix(currencyCode);
   const decimalPlaces = getCurrencyDecimalPlaces(currency);
   
   // Handle undefined/null/NaN values

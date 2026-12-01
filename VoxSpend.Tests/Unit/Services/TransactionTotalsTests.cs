@@ -28,7 +28,8 @@ public class TransactionTotalsTests : TestBase
         _userId = Guid.NewGuid();
         _db.Categories.AddRange(
             new Category { Id = 1, Name = "Food", Color = "#f00", Type = TransactionType.Expense, Description = "Food", Icon = "tag", IsSystem = true },
-            new Category { Id = 2, Name = "Salary", Color = "#00f", Type = TransactionType.Income, Description = "Salary", Icon = "tag", IsSystem = true });
+            new Category { Id = 2, Name = "Salary", Color = "#00f", Type = TransactionType.Income, Description = "Salary", Icon = "tag", IsSystem = true },
+            new Category { Id = 3, Name = "Transport", Color = "#0f0", Type = TransactionType.Expense, Description = "Transport", Icon = "tag", IsSystem = true });
         _db.Accounts.Add(new Account { Id = 1, UserId = _userId, Name = "Wallet" });
         _db.SaveChanges();
 
@@ -83,12 +84,32 @@ public class TransactionTotalsTests : TestBase
     }
 
     [Test]
+    public async Task GetTotalsAsync_ListsCategoriesExpensesFirstLargestFirst()
+    {
+        Add(12m, TransactionType.Expense, "Lunch");
+        Add(8m, TransactionType.Expense, "Coffee");
+        Add(30m, TransactionType.Expense, "Bus", categoryId: 3);
+        Add(100m, TransactionType.Income, "Pay", categoryId: 2);
+        Add(50m, TransactionType.TransferOut, "To bank");
+        await _db.SaveChangesAsync();
+
+        var totals = await _service.GetTotalsAsync(new TransactionFilterSpecification(_userId));
+
+        totals.TopCategories.Select(c => (c.Name, c.Type, c.Total, c.Count)).Should().Equal(
+            ("Transport", "Expense", 30m, 1),
+            ("Food", "Expense", 20m, 2),
+            ("Salary", "Income", 100m, 1));
+        totals.TopCategories[1].Should().BeEquivalentTo(new { CategoryId = 1, Color = "#f00", Currency = "USD" });
+    }
+
+    [Test]
     public async Task GetTotalsAsync_IsEmptyWhenNothingMatches()
     {
         var totals = await _service.GetTotalsAsync(new TransactionFilterSpecification(_userId));
 
         totals.Count.Should().Be(0);
         totals.ByCurrency.Should().BeEmpty();
+        totals.TopCategories.Should().BeEmpty();
     }
 
     private void Add(decimal amount, TransactionType type, string description,

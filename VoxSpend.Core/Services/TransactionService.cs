@@ -61,6 +61,9 @@ public class TransactionService : ITransactionService
         };
     }
 
+    /// <summary>How many categories the totals list (the transaction list's side panel).</summary>
+    public const int TopCategoryLimit = 8;
+
     public async Task<TransactionTotalsDto> GetTotalsAsync(TransactionFilterSpecification filter)
     {
         var query = filter.ApplyFilters(_transactionRepository.GetQueryable());
@@ -83,7 +86,39 @@ public class TransactionService : ITransactionService
             })
             .ToList();
 
-        return new TransactionTotalsDto { Count = count, ByCurrency = byCurrency };
+        var categories = await query
+            .Where(e => e.Type == TransactionType.Income || e.Type == TransactionType.Expense)
+            .GroupBy(e => new { e.CategoryId, e.Category.Name, e.Category.Color, e.Currency, e.Type })
+            .Select(g => new
+            {
+                g.Key.CategoryId,
+                g.Key.Name,
+                g.Key.Color,
+                g.Key.Currency,
+                g.Key.Type,
+                Total = g.Sum(e => e.Amount),
+                Count = g.Count()
+            })
+            .ToListAsync();
+
+        var topCategories = categories
+            .Select(c => new CategoryTotalDto
+            {
+                CategoryId = c.CategoryId,
+                Name = c.Name,
+                Color = c.Color,
+                Currency = c.Currency.ToString(),
+                Type = c.Type.ToString(),
+                Total = Math.Abs(c.Total),
+                Count = c.Count
+            })
+            .OrderBy(c => c.Type == nameof(TransactionType.Expense) ? 0 : 1)
+            .ThenByDescending(c => c.Total)
+            .ThenBy(c => c.Name, StringComparer.Ordinal)
+            .Take(TopCategoryLimit)
+            .ToList();
+
+        return new TransactionTotalsDto { Count = count, ByCurrency = byCurrency, TopCategories = topCategories };
     }
 
     public async Task<Transaction> GetTransactionByIdAsync(long id, Guid userId)
