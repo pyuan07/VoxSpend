@@ -54,6 +54,7 @@ export const TransactionRow = ({
     .filter(Boolean)
     .join(" · ");
 
+  const hasActions = !isTransfer && !!(onEdit || onDelete);
   const row = (
       <button
         type="button"
@@ -85,7 +86,13 @@ export const TransactionRow = ({
           )}
         </span>
 
-        <span className="shrink-0 text-right">
+        {/* With quick actions, the amount makes room for them while the pointer is over the row */}
+        <span
+          className={cn(
+            "shrink-0 text-right transition-opacity",
+            hasActions && "[@media(hover:hover)]:group-focus-within/row:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-0"
+          )}
+        >
           <span
             className={cn("block whitespace-nowrap text-sm font-semibold tabular-nums", amountTextClass(transaction.type))}
           >
@@ -176,7 +183,7 @@ function SwipeActions({ actions, children }: Readonly<{ actions: (SwipeAction | 
   };
 
   return (
-    <li ref={ref} className="relative overflow-hidden">
+    <li ref={ref} className="group/row relative overflow-hidden">
       <div className="absolute inset-y-0 right-0 flex" style={{ width }} aria-hidden={!open}>
         {items.map((action) => (
           <button
@@ -212,6 +219,24 @@ function SwipeActions({ actions, children }: Readonly<{ actions: (SwipeAction | 
         }}
       >
         {children}
+      </div>
+      {/* Mouse and keyboard: the same actions appear on hover or focus, over the amount */}
+      <div className="pointer-events-none absolute inset-y-0 right-0 hidden items-center gap-1 pr-3 opacity-0 transition-opacity group-focus-within/row:pointer-events-auto group-focus-within/row:opacity-100 group-hover/row:pointer-events-auto group-hover/row:opacity-100 [@media(hover:hover)]:flex">
+        {items.map((action) => (
+          <button
+            key={action.label}
+            type="button"
+            onClick={action.run}
+            title={action.label}
+            aria-label={action.label}
+            className={cn(
+              "flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              action.tone === "bg-destructive" ? "hover:bg-destructive/10 hover:text-destructive" : "hover:bg-primary/10 hover:text-primary"
+            )}
+          >
+            {action.icon}
+          </button>
+        ))}
       </div>
     </li>
   );

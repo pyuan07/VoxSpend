@@ -329,10 +329,7 @@ const TransactionListPage = () => {
               onOpenChange={setIsFilterModalOpen}
               onClearFilters={clearFilters}
             />
-            <Button onClick={openQuickAdd} className="gap-2" title={t("ux.recordShortcut")}>
-              <Mic className="h-4 w-4" aria-hidden />
-              {t("nav.record")}
-            </Button>
+            {/* No page-level Record button: the header (desktop) and the bottom bar (phones) already have one */}
           </>
         }
       />

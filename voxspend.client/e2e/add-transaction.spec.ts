@@ -48,8 +48,9 @@ const saveButton = (page: Page, count: number) =>
 async function openAddModal(page: Page, account: TestAccount) {
   await signIn(page, account.user);
   await page.goto("/transactions");
-  // The Transactions page's own "Record" button (the desktop header's is named "Record N")
-  await page.getByRole("button", { name: "Record", exact: true }).first().click();
+  // Record lives in the bottom bar on phones and in the header on desktops
+  // (waits for whichever is shown; isVisible() would not wait for the page to render)
+  await page.locator('[data-testid="nav-record"]:visible, [data-testid="header-record"]:visible').first().click();
   await expect(page.getByRole("dialog", { name: "Add New Transaction" })).toBeVisible();
 }
 

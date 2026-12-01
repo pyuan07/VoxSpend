@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useFocusShortcut } from "@/hooks/useFocusShortcut";
 
 interface TransactionSearchProps {
   value: string;
@@ -15,6 +16,8 @@ interface TransactionSearchProps {
 export const TransactionSearch = ({ value, onSearch }: TransactionSearchProps) => {
   const { t } = useTranslation();
   const [text, setText] = useState(value);
+  const inputRef = useRef<HTMLInputElement>(null);
+  useFocusShortcut(inputRef);
   const latestOnSearch = useRef(onSearch);
   latestOnSearch.current = onSearch;
 
@@ -31,6 +34,7 @@ export const TransactionSearch = ({ value, onSearch }: TransactionSearchProps) =
     <div className="relative">
       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
       <Input
+        ref={inputRef}
         type="search"
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -45,6 +49,15 @@ export const TransactionSearch = ({ value, onSearch }: TransactionSearchProps) =
         // Hide the browser's own clear button; ours is larger and the same everywhere
         className="h-10 pl-9 pr-10 [&::-webkit-search-cancel-button]:appearance-none"
       />
+      {/* Keyboard hint for desktops; the clear button takes its place once there is text */}
+      {!text && (
+        <kbd
+          className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-border bg-muted px-1.5 text-[11px] text-muted-foreground lg:block"
+          title={t("ux.searchShortcut")}
+        >
+          /
+        </kbd>
+      )}
       {text && (
         <button
           type="button"
