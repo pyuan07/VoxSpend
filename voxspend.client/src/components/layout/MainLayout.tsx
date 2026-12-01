@@ -1,6 +1,9 @@
 import { ChevronLeft, ChevronRight, CircleUser, LogOut, Mic } from "lucide-react";
 import { ReactNode, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Keyboard } from "lucide-react";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import { ShortcutsDialog } from "./ShortcutsDialog";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { ThemeToggle } from "../ui/theme-toggle";
@@ -47,6 +50,9 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const openQuickAdd = useQuickAddStore((state) => state.open);
   const groups = useNavGroups();
   useQuickAddShortcut();
+  const navigate = useNavigate();
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  useKeyboardShortcuts({ navigate, showHelp: () => setShortcutsOpen(true) });
 
   const profileItem: NavItem = { label: t("profile"), href: "/profile", icon: CircleUser };
 
@@ -144,6 +150,15 @@ const MainLayout = ({ children }: MainLayoutProps) => {
               {t("nav.record")}
               <kbd className="ml-1 rounded border border-primary-foreground/30 px-1 text-[10px] font-normal opacity-80">N</kbd>
             </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShortcutsOpen(true)}
+              aria-label={t("ux.shortcutsTitle")}
+              title={`${t("ux.shortcutsTitle")} (?)`}
+            >
+              <Keyboard className="h-5 w-5" aria-hidden />
+            </Button>
             <ThemeToggle />
             <LanguageSwitcher />
           </div>
@@ -157,6 +172,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
       </div>
 
       <MobileNav />
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <QuickAddTransaction />
     </div>
   );

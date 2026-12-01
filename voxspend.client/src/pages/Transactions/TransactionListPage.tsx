@@ -22,6 +22,7 @@ import CategorySelectModal from "../../components/categories/CategorySelectModal
 import { TransactionFilters } from "../../components/transactions/TransactionFilters";
 import { TransactionSearch } from "../../components/transactions/TransactionSearch";
 import { TransactionRow } from "../../components/transactions/TransactionRow";
+import { TransactionSidePanel } from "../../components/transactions/TransactionSidePanel";
 import TransactionService, { TransactionTotals } from "../../services/api/transactionService";
 import { filterChips, nonEmptyTotals } from "@/lib/transactionFilterChips";
 import { categoryDisplayName } from "@/lib/categoryName";
@@ -215,6 +216,13 @@ const TransactionListPage = () => {
     return () => observer.disconnect();
   }, [hasMore, isLoadingMore, error, loadMoreTransactions, transactions.length]);
 
+  // Side panel: a category click shows only that category; clicking the only one shown shows all again
+  const toggleCategory = (categoryId: number) => {
+    const current = filter.categoryIds ?? [];
+    clearCategoryFilter();
+    if (!(current.length === 1 && current[0] === categoryId)) addCategoryFilter(categoryId);
+  };
+
   const chips = filterChips(filter);
   const chipLabel = (chip: (typeof chips)[number]) => {
     if (chip.kind === "category") {
@@ -365,7 +373,7 @@ const TransactionListPage = () => {
 
         {/* Totals for everything matched, so a filtered list answers "how much?" */}
         {totals && totals.count > 0 && (
-          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground" aria-live="polite">
+          <p className="xl:hidden flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground" aria-live="polite">
             <span>{t("ux.transactionCount", { count: totals.count })}</span>
             {totalLines.map((line) => (
               <span key={line.currency} className="tabular-nums">
@@ -382,7 +390,17 @@ const TransactionListPage = () => {
         )}
       </div>
 
-      {renderBody()}
+      {/* Wide screens: the list plus a summary panel in the space to its right */}
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-6">
+        <div className="min-w-0">{renderBody()}</div>
+        <aside className="sticky top-6 hidden xl:block" aria-label={t("ux.thisView")}>
+          <TransactionSidePanel
+            totals={totals}
+            selectedCategoryIds={filter.categoryIds ?? []}
+            onToggleCategory={toggleCategory}
+          />
+        </aside>
+      </div>
 
       <CategorySelectModal
         isOpen={isCategoryModalOpen}

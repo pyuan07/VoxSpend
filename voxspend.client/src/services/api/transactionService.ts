@@ -11,6 +11,16 @@ import {
 export interface TransactionTotals {
   count: number;
   byCurrency: { currency: string; income: number; expense: number }[];
+  /** Largest categories first, expenses before income. */
+  topCategories?: {
+    categoryId: number;
+    name: string;
+    color?: string | null;
+    currency: string;
+    type: "Expense" | "Income";
+    total: number;
+    count: number;
+  }[];
 }
 
 const transactionService = {

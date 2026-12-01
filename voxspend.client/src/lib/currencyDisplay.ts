@@ -1,4 +1,9 @@
-import { CurrencyCode, getCurrencyDecimalPlaces, getCurrencySymbol } from '../types/currency';
+import { CurrencyCode, getCurrencyDecimalPlaces } from '../types/currency';
+import { currencyPrefix } from './formatters';
+
+/** "$12.50", "RM12.50", "ARS 12.50": the same style as the totals (formatCurrency), sign added by the caller. */
+const withPrefix = (value: number, currency: string): string =>
+  `${currencyPrefix(currency as CurrencyCode)}${groupedAmount(value, currency)}`;
 
 /** Absolute amount with thousands separators and the currency's own decimals: 6,500.00, ¥1,200. */
 const groupedAmount = (value: number, currency: string): string => {
@@ -49,13 +54,7 @@ export function formatCrossCurrencyDisplay(
   const safeExchangeRate = isNaN(exchangeRate as number) || exchangeRate === null || exchangeRate === undefined ? 0 : exchangeRate;
 
   // Primary display: Transaction currency (what user actually paid)
-  const primaryCurrency = currency as CurrencyCode;
-  const primarySymbol = getCurrencySymbol(primaryCurrency);
-  
-  // Show either symbol + amount OR amount + currency code, but not both
-  const primary = primarySymbol && primarySymbol !== '$' 
-    ? `${primarySymbol}${groupedAmount(safeAmount, currency)}`
-    : `${groupedAmount(safeAmount, currency)} ${currency}`;
+  const primary = withPrefix(safeAmount, currency);
 
   // If no cross-currency conversion, just return primary
   if (!safeOriginalAmount || !originalCurrency || !safeExchangeRate) {
@@ -63,23 +62,16 @@ export function formatCrossCurrencyDisplay(
   }
 
   // Secondary display: Account currency (what was deducted from account)
-  const secondaryCurrency = originalCurrency as CurrencyCode;
-  const secondarySymbol = getCurrencySymbol(secondaryCurrency);
-  
   let secondary: string;
   if (compact) {
-    // Compact format for lists: "SGD 10.00" or "10.00 USD" (show symbol OR code, not both)
-    secondary = secondarySymbol && secondarySymbol !== '$'
-      ? `${secondarySymbol}${groupedAmount(safeOriginalAmount, originalCurrency)}`
-      : `${groupedAmount(safeOriginalAmount, originalCurrency)} ${originalCurrency}`;
+    // Compact format for lists: "S$10.00"
+    secondary = withPrefix(safeOriginalAmount, originalCurrency);
   } else {
     // Full format: "SGD 10.00 from SGD Account" or "10.00 USD from USD Account"
     const fromText = translations.from || 'from';
     const accountText = translations.account || 'Account';
     const fullAccountText = showAccountInfo ? ` ${fromText} ${originalCurrency} ${accountText}` : '';
-    const baseAmount = secondarySymbol && secondarySymbol !== '$'
-      ? `${secondarySymbol}${groupedAmount(safeOriginalAmount, originalCurrency)}`
-      : `${groupedAmount(safeOriginalAmount, originalCurrency)} ${originalCurrency}`;
+    const baseAmount = withPrefix(safeOriginalAmount, originalCurrency);
     secondary = `${baseAmount}${fullAccountText}`;
   }
 
@@ -107,13 +99,7 @@ export function formatSingleCurrency(
   amount: number,
   currency: string
 ): string {
-  const currencyCode = currency as CurrencyCode;
-  const symbol = getCurrencySymbol(currencyCode);
-  
-  // Show either symbol + amount OR amount + currency code, but not both
-  return symbol && symbol !== '$'
-    ? `${symbol}${amount.toFixed(2)}`
-    : `${amount.toFixed(2)} ${currency}`;
+  return withPrefix(amount, currency);
 }
 
 /**
