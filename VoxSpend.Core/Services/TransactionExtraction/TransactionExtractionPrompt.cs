@@ -24,7 +24,7 @@ namespace VoxSpend.Core.Services.TransactionExtraction
 
             prompt.AppendLine("## Context");
             prompt.AppendLine($"- Today: {Day(today)} {today:HH:mm} ({context.TimeZone.Id})");
-            prompt.AppendLine($"- Default currency: {context.DefaultCurrency}");
+            prompt.AppendLine($"- Amounts with no currency are in the paying account's currency (accounts are listed with theirs below). Report currency: {context.DefaultCurrency}.");
             prompt.AppendLine("- Recent days, to resolve words like \"yesterday\", \"前天\", \"last Friday\", \"上周五\":");
             for (int daysAgo = 1; daysAgo <= 7; daysAgo++)
             {
@@ -38,7 +38,7 @@ namespace VoxSpend.Core.Services.TransactionExtraction
                 ## Rules
                 1. One transaction per separate amount of money. "Burger and fries for 25" is ONE transaction of 25.
                 2. amount: a positive number. Understand spoken numbers ("twelve fifty" = 12.50, "十二块五" = 12.5, "一千二" = 1200, "1.2k" = 1200). Skip anything with no amount.
-                3. currency: an ISO 4217 code ONLY when the user clearly names a currency different from the default (e.g. "20 USD", "50 美金", "3000 日元"). Otherwise null.
+                3. currency: the currency exactly as the user said it, as a code, word or symbol (e.g. "USD", "美金", "日元", "RM", "$", "块"), or null when no currency is mentioned. Never convert the amount.
                 4. type: "expense" or "income". Salary, refunds, gifts received and money received are income.
                 5. Moving money between the user's own accounts is a transfer, not a transaction: skip it.
                 6. date: "yyyy-MM-dd" in the user's local time. No date mentioned means today. A date mentioned once applies to the following items until another date is mentioned.
@@ -58,7 +58,7 @@ namespace VoxSpend.Core.Services.TransactionExtraction
             prompt.AppendLine("## Accounts");
             foreach (var account in context.Accounts)
             {
-                prompt.AppendLine($"- {account.Id}: {account.Name}{(account.IsDefault ? " (default)" : "")}");
+                prompt.AppendLine($"- {account.Id}: {account.Name} ({context.CurrencyOf(account)}{(account.IsDefault ? ", default" : "")})");
             }
             prompt.AppendLine();
 

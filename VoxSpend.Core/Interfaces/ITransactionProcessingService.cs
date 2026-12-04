@@ -7,8 +7,9 @@ namespace VoxSpend.Core.Interfaces
     {
         /// <param name="timeZoneId">The user's IANA time zone, e.g. "Asia/Kuala_Lumpur". Used to work out "today" and "yesterday".</param>
         /// <param name="ai">Optional AI provider / model for this request; null uses <c>AiSettings:DefaultProvider</c>.</param>
-        Task<IReadOnlyList<CreateTransactionDto>> ExtractFromTextAsync(string note, Guid userId, string? timeZoneId = null, AiSelection? ai = null);
+        /// <param name="accountId">The account picked in the add sheet ("Pay with"): used for items that name no account.</param>
+        Task<IReadOnlyList<CreateTransactionDto>> ExtractFromTextAsync(string note, Guid userId, string? timeZoneId = null, AiSelection? ai = null, int? accountId = null);
 
-        Task<IReadOnlyList<CreateTransactionDto>> ExtractFromSpeechAsync(Stream audio, Guid userId, string? language = null, string? timeZoneId = null, AiSelection? ai = null);
+        Task<IReadOnlyList<CreateTransactionDto>> ExtractFromSpeechAsync(Stream audio, Guid userId, string? language = null, string? timeZoneId = null, AiSelection? ai = null, int? accountId = null);
     }
 }

@@ -4,6 +4,7 @@ using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Interfaces.Voices;
+using VoxSpend.Core.Services.Currency;
 using VoxSpend.Core.Services.TransactionExtraction;
 
 namespace VoxSpend.Core.Services
@@ -20,14 +21,17 @@ namespace VoxSpend.Core.Services
         private readonly IUserService _userService;
         private readonly IAccountService _accountService;
         private readonly ICategoryService _categoryService;
+        private readonly ITransactionCurrencyConverter? _currencyConverter;
 
         public TransactionProcessingService(
             IUserAiService userAi,
             IVoiceService voiceService,
             IUserService userService,
             IAccountService accountService,
-            ICategoryService categoryService)
+            ICategoryService categoryService,
+            ITransactionCurrencyConverter? currencyConverter = null)
         {
+            _currencyConverter = currencyConverter;
             _userAi = userAi;
             _voiceService = voiceService;
             _userService = userService;
@@ -36,7 +40,7 @@ namespace VoxSpend.Core.Services
         }
 
         public async Task<IReadOnlyList<CreateTransactionDto>> ExtractFromSpeechAsync(
-            Stream audio, Guid userId, string? language = null, string? timeZoneId = null, AiSelection? ai = null)
+            Stream audio, Guid userId, string? language = null, string? timeZoneId = null, AiSelection? ai = null, int? accountId = null)
         {
             // Pick the AI first so a bad provider choice fails before we pay for transcription
             var extractor = await CreateExtractorAsync(userId, ai);
@@ -55,7 +59,7 @@ namespace VoxSpend.Core.Services
             if (result.Status == SpeechTranscriptionStatus.NoSpeech || string.IsNullOrWhiteSpace(result.Transcript))
                 throw new InvalidOperationException("Speech not detected");
 
-            var transactions = await ExtractAsync(extractor, result.Transcript, userId, timeZoneId, user);
+            var transactions = await ExtractAsync(extractor, result.Transcript, userId, timeZoneId, accountId, user);
             foreach (var transaction in transactions)
             {
                 transaction.OriginalVoiceText = result.Transcript;
@@ -64,22 +68,52 @@ namespace VoxSpend.Core.Services
         }
 
         public async Task<IReadOnlyList<CreateTransactionDto>> ExtractFromTextAsync(
-            string note, Guid userId, string? timeZoneId = null, AiSelection? ai = null)
+            string note, Guid userId, string? timeZoneId = null, AiSelection? ai = null, int? accountId = null)
         {
             if (string.IsNullOrWhiteSpace(note))
                 throw new ArgumentException("Text cannot be empty", nameof(note));
 
-            return await ExtractAsync(await CreateExtractorAsync(userId, ai), note, userId, timeZoneId);
+            return await ExtractAsync(await CreateExtractorAsync(userId, ai), note, userId, timeZoneId, accountId);
         }
 
         private async Task<TransactionExtractor> CreateExtractorAsync(Guid userId, AiSelection? ai) =>
             new(await _userAi.GetAsync(userId, ai));
 
         private async Task<IReadOnlyList<CreateTransactionDto>> ExtractAsync(
-            TransactionExtractor extractor, string note, Guid userId, string? timeZoneId, Data.Entities.User? user = null)
+            TransactionExtractor extractor, string note, Guid userId, string? timeZoneId, int? accountId, Data.Entities.User? user = null)
         {
-            var context = await BuildContextAsync(userId, timeZoneId, user);
-            return await extractor.ExtractAsync(note, context);
+            var context = (await BuildContextAsync(userId, timeZoneId, user)) with { PreferredAccountId = accountId };
+            var drafts = await extractor.ExtractAsync(note, context);
+            await PreviewConversionsAsync(drafts, context);
+            return drafts;
+        }
+
+        /// <summary>
+        /// Shows the user, before saving, what each foreign-currency draft will take from its account.
+        /// No stored rate: left empty, so the app asks for the amount charged instead of guessing 1:1.
+        /// </summary>
+        private async Task PreviewConversionsAsync(IReadOnlyList<CreateTransactionDto> drafts, ExtractionContext context)
+        {
+            if (_currencyConverter == null)
+                return;
+            foreach (var draft in drafts)
+            {
+                var account = context.Accounts.FirstOrDefault(a => a.Id == draft.AccountId);
+                if (account == null)
+                    continue;
+                try
+                {
+                    var side = await _currencyConverter.ResolveAsync(draft.Amount, draft.Currency, context.CurrencyOf(account), draft.Date,
+                        null, null, null);
+                    draft.OriginalAmount = side.OriginalAmount;
+                    draft.OriginalCurrency = side.OriginalCurrency;
+                    draft.ExchangeRate = side.ExchangeRate;
+                }
+                catch (ExchangeRateUnavailableException)
+                {
+                    // the client shows "amount charged to <account>" as a required field
+                }
+            }
         }
 
         private async Task<ExtractionContext> BuildContextAsync(Guid userId, string? timeZoneId, Data.Entities.User? preloadedUser = null)
@@ -88,7 +122,8 @@ namespace VoxSpend.Core.Services
 
             var accounts = (await _accountService.GetUserAccountsAsync(userId))
                 .Where(a => a.IsActive)
-                .Select(a => new AccountOption(a.Id, a.Name, a.IsDefault))
+                .Select(a => new AccountOption(a.Id, a.Name, a.IsDefault,
+                    Enum.TryParse<Data.Enums.CurrencyCode>(a.Currency, ignoreCase: true, out var currency) ? currency : null))
                 .ToList();
             if (accounts.Count == 0)
                 throw new ValidationException("Please create an account before adding transactions.");

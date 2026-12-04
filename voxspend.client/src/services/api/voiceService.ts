@@ -18,7 +18,9 @@ class VoiceService {
     audioBlob: Blob,
     language?: string,
     /** Called once the audio has finished uploading and the server is working on it. */
-    onUploaded?: () => void
+    onUploaded?: () => void,
+    /** The account picked in the add sheet ("Pay with"), for items that name none. */
+    accountId?: number
   ): Promise<CreateTransactionRequest[]> {
     try {
       const formData = new FormData();
@@ -30,6 +32,7 @@ class VoiceService {
         params.append('language', language);
       }
       params.append('timeZone', userTimeZone());
+      if (accountId) params.append('accountId', String(accountId));
       const url = `/voice/voice-to-transaction?${params}`;
 
       // Calculate timeout based on audio length and size
@@ -60,10 +63,10 @@ class VoiceService {
   }
   
   /** Same AI pipeline as voice input, for a typed note such as "lunch 12, grab 8 yesterday". */
-  async extractFromText(text: string): Promise<CreateTransactionRequest[]> {
+  async extractFromText(text: string, accountId?: number): Promise<CreateTransactionRequest[]> {
     const response = await apiClient.post(
       '/voice/text-to-transaction',
-      { text, timeZone: userTimeZone() },
+      { text, timeZone: userTimeZone(), ...(accountId ? { accountId } : {}) },
       { timeout: 90000 }
     );
     return response.data || [];

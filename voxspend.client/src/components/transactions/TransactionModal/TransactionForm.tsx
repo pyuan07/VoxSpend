@@ -121,6 +121,10 @@ const TransactionForm = ({
   const currentType = watch("type");
   const currentAccountId = watch("accountId");
   const currentCurrency = watch("currency");
+  // Another currency than the account, and no amount charged to it yet: can't be saved (never 1:1)
+  const conversionAccount = accounts.find((acc) => acc.id.toString() === currentAccountId);
+  const conversionIncomplete =
+    !!conversionAccount && !!currentCurrency && conversionAccount.currency !== currentCurrency && !(parseFloat(accountAmount) > 0);
   const currentAmount = watch("amount");
 
   // Fetch exchange rate when account and transaction currencies differ
@@ -145,15 +149,16 @@ const TransactionForm = ({
         setExchangeRate(rateData.rate.toFixed(4));
         updateTransactionCalculatedValues(currentAmount?.toString() || '', rateData.rate.toFixed(4), '');
       } else {
-        // Fallback to 1.0 if API rate not available
-        setExchangeRate('1.0');
-        updateTransactionCalculatedValues(currentAmount?.toString() || '', '1.0', '');
+        // No rate: never assume 1:1. Ask for the amount the account was charged instead.
+        setExchangeRate('');
+        setAccountAmount('');
+        setRateMode('amount');
       }
     } catch (error) {
       console.error('Error fetching exchange rate for transaction:', error);
-      // Fallback to 1.0 if API fails
-      setExchangeRate('1.0');
-      updateTransactionCalculatedValues(currentAmount?.toString() || '', '1.0', '');
+      setExchangeRate('');
+      setAccountAmount('');
+      setRateMode('amount');
     }
   };
 
@@ -275,7 +280,7 @@ const TransactionForm = ({
 
   // Handle submit action
   const handleSubmit = () => {
-    if (!isValid) return;
+    if (!isValid || conversionIncomplete) return;
     
     const formValues = getValues();
     
@@ -548,6 +553,9 @@ const TransactionForm = ({
                       disabled={rateMode === 'rate'}
                       className={rateMode === 'rate' ? 'bg-muted' : ''}
                     />
+                    {conversionIncomplete && !exchangeRate && (
+                      <p className="text-xs text-warning">{t('ux.draftMissing.charged')}</p>
+                    )}
                   </div>
                 </div>
 
@@ -681,7 +689,7 @@ const TransactionForm = ({
                 <Button
                   type="button"
                   variant="default"
-                  disabled={!isValid || isSubmitting}
+                  disabled={!isValid || conversionIncomplete || isSubmitting}
                   onClick={handleSubmit}
                   className="flex-1 bg-primary hover:bg-primary/90"
                 >
@@ -700,7 +708,7 @@ const TransactionForm = ({
                 </Button>
                 <Button
                   type="button"
-                  disabled={!isValid || isSubmitting}
+                  disabled={!isValid || conversionIncomplete || isSubmitting}
                   onClick={handleSubmit}
                   variant="default"
                 >

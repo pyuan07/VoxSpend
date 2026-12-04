@@ -31,3 +31,26 @@ namespace VoxSpend.Core.DTOs
         public decimal Expense { get; set; }
     }
 }
+
+namespace VoxSpend.Core.DTOs
+{
+    /// <summary>
+    /// A transaction in one currency on an account in another that has no account-currency amount, so its
+    /// balance effect was applied 1:1 (e.g. 20 USD taking RM20). Listed for the user to review and fix.
+    /// </summary>
+    public class CurrencyMismatchDto
+    {
+        public long Id { get; set; }
+        public string Description { get; set; } = string.Empty;
+        public DateTimeOffset TransactionDate { get; set; }
+        public decimal Amount { get; set; }
+        public string Currency { get; set; } = string.Empty;
+        public int AccountId { get; set; }
+        public string AccountName { get; set; } = string.Empty;
+        public string AccountCurrency { get; set; } = string.Empty;
+        /// <summary>What the balance moved by, in the account's currency (the 1:1 figure).</summary>
+        public decimal AppliedAmount { get; set; }
+        /// <summary>The amount at the rate of the transaction's day; null when no rate is stored.</summary>
+        public decimal? SuggestedAccountAmount { get; set; }
+    }
+}

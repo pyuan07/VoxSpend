@@ -5,6 +5,7 @@ using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
 using VoxSpend.Core.Models;
+using VoxSpend.Core.Services.Currency;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Enums;
 using VoxSpend.Data.Filters;
@@ -18,13 +19,16 @@ public class TransactionService : ITransactionService
     private readonly ICategoryService _categoryService;
     private readonly ITagService _tagService;
     private readonly IAccountBalanceService _balanceService;
+    private readonly ITransactionCurrencyConverter? _currencyConverter;
 
     public TransactionService(
         ITransactionRepository transactionRepository,
         ICategoryService categoryService,
         ITagService tagService,
-        IAccountBalanceService balanceService)
+        IAccountBalanceService balanceService,
+        ITransactionCurrencyConverter? currencyConverter = null)
     {
+        _currencyConverter = currencyConverter;
         _transactionRepository = transactionRepository ?? throw new ArgumentNullException(nameof(transactionRepository));
         _categoryService = categoryService ?? throw new ArgumentNullException(nameof(categoryService));
         _tagService = tagService ?? throw new ArgumentNullException(nameof(tagService));
@@ -141,7 +145,10 @@ public class TransactionService : ITransactionService
         await EnsureTagsAccessibleAsync(createTransactionDto.TagIds, userId);
 
         if (createTransactionDto.AccountId > 0)
+        {
             await _balanceService.EnsureAccountAccessibleAsync(createTransactionDto.AccountId, userId);
+            await FillAccountSideAsync(createTransactionDto, userId);
+        }
 
         var transactionEntity = createTransactionDto.ToEntity();
         transactionEntity.UserId = userId;
@@ -200,6 +207,16 @@ public class TransactionService : ITransactionService
         foreach (var accountId in dtoList.Where(d => d.AccountId > 0).Select(d => d.AccountId).Distinct())
             await _balanceService.EnsureAccountAccessibleAsync(accountId, userId);
 
+        // Convert before building the rows, so each balance moves in its own account's currency
+        foreach (var dto in dtoList.Where(d => d.AccountId > 0))
+            await FillAccountSideAsync(dto, userId);
+        for (int i = 0; i < dtoList.Count; i++)
+        {
+            entities[i].OriginalAmount = dtoList[i].OriginalAmount;
+            entities[i].OriginalCurrency = dtoList[i].OriginalCurrency;
+            entities[i].ExchangeRate = dtoList[i].ExchangeRate;
+        }
+
         return await _transactionRepository.ExecuteInTransactionAsync(async () =>
         {
             var saved = (await _transactionRepository.AddRangeAsync(entities)).ToList();
@@ -237,7 +254,18 @@ public class TransactionService : ITransactionService
         await EnsureTagsAccessibleAsync(updateTransactionDto.TagIds, userId);
 
         if (updateTransactionDto.AccountId > 0)
+        {
             await _balanceService.EnsureAccountAccessibleAsync(updateTransactionDto.AccountId, userId);
+            if (_currencyConverter != null)
+            {
+                var accountCurrency = await _currencyConverter.GetAccountCurrencyAsync(updateTransactionDto.AccountId, userId);
+                var side = await _currencyConverter.ResolveAsync(updateTransactionDto.Amount, updateTransactionDto.Currency, accountCurrency,
+                    updateTransactionDto.TransactionDate, updateTransactionDto.OriginalAmount, updateTransactionDto.OriginalCurrency, updateTransactionDto.ExchangeRate);
+                updateTransactionDto.OriginalAmount = side.OriginalAmount;
+                updateTransactionDto.OriginalCurrency = side.OriginalCurrency;
+                updateTransactionDto.ExchangeRate = side.ExchangeRate;
+            }
+        }
 
         var originalAccountId = existingTransaction.AccountId;
         var originalAmounts = MoneyAmounts.Of(existingTransaction);
@@ -277,6 +305,105 @@ public class TransactionService : ITransactionService
             await _transactionRepository.UpdateAsync(existingTransaction);
             return existingTransaction;
         });
+    }
+
+    public async Task<IReadOnlyList<CurrencyMismatchDto>> FindCurrencyMismatchesAsync(Guid userId)
+    {
+        // OriginalCurrency is stored as a number and the other currencies as text, so the database compares only
+        // the text columns; whether a stored account amount exists is checked here
+        var candidates = await _transactionRepository.GetQueryable()
+            .Where(t => t.UserId == userId && t.AccountId > 0 && t.TransferPairId == null
+                        && t.Account != null && t.Currency != t.Account.Currency)
+            .OrderByDescending(t => t.TransactionDate)
+            .Select(t => new
+            {
+                t.Id, t.Description, t.TransactionDate, t.Amount, t.Currency, t.AccountId,
+                AccountName = t.Account!.Name, AccountCurrency = t.Account.Currency, t.OriginalAmount, t.OriginalCurrency
+            })
+            .Take(500)
+            .ToListAsync();
+        var rows = candidates
+            .Where(t => !(t.OriginalAmount != null && t.OriginalCurrency == t.AccountCurrency))
+            .Take(200)
+            .ToList();
+
+        var result = new List<CurrencyMismatchDto>();
+        foreach (var r in rows)
+        {
+            decimal? suggested = null;
+            if (_currencyConverter != null)
+            {
+                try
+                {
+                    suggested = (await _currencyConverter.ResolveAsync(r.Amount, r.Currency, r.AccountCurrency, r.TransactionDate, null, null, null)).OriginalAmount;
+                }
+                catch (ExchangeRateUnavailableException)
+                {
+                    // shown without a suggestion; the user can edit it by hand
+                }
+            }
+            result.Add(new CurrencyMismatchDto
+            {
+                Id = r.Id,
+                Description = r.Description,
+                TransactionDate = r.TransactionDate,
+                Amount = r.Amount,
+                Currency = r.Currency.ToString(),
+                AccountId = r.AccountId,
+                AccountName = r.AccountName,
+                AccountCurrency = r.AccountCurrency.ToString(),
+                AppliedAmount = new MoneyAmounts(r.Amount, r.Currency, r.OriginalAmount, r.OriginalCurrency).In(r.AccountCurrency),
+                SuggestedAccountAmount = suggested,
+            });
+        }
+        return result;
+    }
+
+    public async Task<int> FixCurrencyMismatchesAsync(Guid userId, IEnumerable<long> transactionIds)
+    {
+        var wanted = transactionIds.ToHashSet();
+        var fixable = (await FindCurrencyMismatchesAsync(userId))
+            .Where(m => wanted.Contains(m.Id) && m.SuggestedAccountAmount != null)
+            .ToList();
+
+        var fixedCount = 0;
+        foreach (var mismatch in fixable)
+        {
+            var t = await _transactionRepository.GetByIdAsync(mismatch.Id);
+            if (t == null)
+                continue;
+            // The normal edit path: reverses the 1:1 effect, converts, applies the converted amount
+            await UpdateTransactionAsync(t.Id, new UpdateTransactionDto
+            {
+                Description = t.Description,
+                Amount = t.Amount,
+                Currency = t.Currency,
+                Type = t.Type,
+                TransactionDate = t.TransactionDate,
+                CategoryId = t.CategoryId,
+                AccountId = t.AccountId,
+                Notes = t.Notes,
+                TagIds = null!,
+            }, userId);
+            fixedCount++;
+        }
+        return fixedCount;
+    }
+
+    /// <summary>
+    /// Sets the account-currency amount on a new transaction whose currency differs from its account's
+    /// (see <see cref="ITransactionCurrencyConverter"/>), so the balance never moves 1:1 across currencies.
+    /// </summary>
+    private async Task FillAccountSideAsync(CreateTransactionDto dto, Guid userId)
+    {
+        if (_currencyConverter == null || dto.AccountId <= 0)
+            return;
+        var accountCurrency = await _currencyConverter.GetAccountCurrencyAsync(dto.AccountId, userId);
+        var side = await _currencyConverter.ResolveAsync(dto.Amount, dto.Currency, accountCurrency, dto.Date,
+            dto.OriginalAmount, dto.OriginalCurrency, dto.ExchangeRate);
+        dto.OriginalAmount = side.OriginalAmount;
+        dto.OriginalCurrency = side.OriginalCurrency;
+        dto.ExchangeRate = side.ExchangeRate;
     }
 
     public async Task<bool> DeleteTransactionAsync(long id, Guid userId)

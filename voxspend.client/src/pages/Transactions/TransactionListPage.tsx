@@ -23,6 +23,7 @@ import { TransactionFilters } from "../../components/transactions/TransactionFil
 import { TransactionSearch } from "../../components/transactions/TransactionSearch";
 import { TransactionRow } from "../../components/transactions/TransactionRow";
 import { TransactionSidePanel } from "../../components/transactions/TransactionSidePanel";
+import { CurrencyReviewBanner } from "../../components/transactions/CurrencyReviewBanner";
 import TransactionService, { TransactionTotals } from "../../services/api/transactionService";
 import { filterChips, nonEmptyTotals } from "@/lib/transactionFilterChips";
 import { categoryDisplayName } from "@/lib/categoryName";
@@ -76,6 +77,7 @@ const TransactionListPage = () => {
   const { categories, fetchCategories, filterByType } = useCategoryStore();
   const openQuickAdd = useQuickAddStore((state) => state.open);
   const savedAt = useQuickAddStore((state) => state.savedAt);
+  const markSaved = useQuickAddStore((state) => state.markSaved);
   const justSaved = useJustSaved();
 
   const {
@@ -340,6 +342,14 @@ const TransactionListPage = () => {
             {/* No page-level Record button: the header (desktop) and the bottom bar (phones) already have one */}
           </>
         }
+      />
+
+      <CurrencyReviewBanner
+        refreshKey={savedAt}
+        onFixed={() => {
+          void fetchTransactions();
+          markSaved();
+        }}
       />
 
       <div className="mb-5 space-y-3">

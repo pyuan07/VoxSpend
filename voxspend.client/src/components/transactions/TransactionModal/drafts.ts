@@ -20,18 +20,98 @@ export const needsReview = (draft: TransactionDraft) =>
   draft.confidence !== undefined && draft.confidence < LOW_CONFIDENCE;
 
 /** Fields a draft can't be saved without, in the order they appear on the card. */
-export type DraftField = "amount" | "category" | "account";
+export type DraftField = "amount" | "category" | "account" | "charged";
 
-/** The required fields this draft is still missing (empty = it can be saved). */
-export const draftIssues = (draft: TransactionDraft): DraftField[] => {
+/**
+ * The required fields this draft is still missing (empty = it can be saved). With the accounts, a draft in
+ * another currency than its account also needs the amount charged to the account (filled from the day's
+ * rate, or typed when there is none), so a balance never moves 1:1 across currencies.
+ */
+export const draftIssues = (draft: TransactionDraft, accounts: Account[] = []): DraftField[] => {
   const issues: DraftField[] = [];
   if (!(draft.amount > 0)) issues.push("amount");
   if (!(draft.categoryId > 0)) issues.push("category");
   if (!(draft.accountId > 0)) issues.push("account");
+  else if (needsConversion(draft, accounts) && !hasCharged(draft, accounts)) issues.push("charged");
   return issues;
 };
 
-export const isValidDraft = (draft: TransactionDraft) => draftIssues(draft).length === 0;
+export const isValidDraft = (draft: TransactionDraft, accounts: Account[] = []) => draftIssues(draft, accounts).length === 0;
+
+/** The currency of the draft's account, when known. */
+export const accountCurrencyOf = (draft: Pick<TransactionDraft, "accountId">, accounts: Account[]) =>
+  accounts.find((a) => a.id === draft.accountId)?.currency as CurrencyCodeType | undefined;
+
+/** Paid in another currency than the account it is charged to. */
+export const needsConversion = (draft: TransactionDraft, accounts: Account[]) => {
+  const accountCurrency = accountCurrencyOf(draft, accounts);
+  return !!accountCurrency && accountCurrency !== draft.currency;
+};
+
+/** The draft carries the amount charged to its account, in the account's currency. */
+export const hasCharged = (draft: TransactionDraft, accounts: Account[]) =>
+  (draft.originalAmount ?? 0) > 0 && draft.originalCurrency === accountCurrencyOf(draft, accounts);
+
+/** Decimals the account amount is rounded to (whole yen, won, dong and rupiah). */
+const decimalsOf = (currency?: string) => (currency && ["JPY", "KRW", "VND", "IDR"].includes(currency) ? 0 : 2);
+const roundTo = (value: number, decimals: number) => Math.round(value * 10 ** decimals) / 10 ** decimals;
+
+/**
+ * A new paid amount: the charged amount follows at the same rate (rate = paid units per 1 account unit,
+ * as the API stores it). Without a rate there is nothing to follow.
+ */
+export function withAmount(draft: TransactionDraft, amount: number): TransactionDraft {
+  const next = { ...draft, amount };
+  if (draft.exchangeRate && draft.exchangeRate > 0 && draft.originalCurrency) {
+    next.originalAmount = amount > 0 ? roundTo(amount / draft.exchangeRate, decimalsOf(draft.originalCurrency)) : undefined;
+  }
+  return next;
+}
+
+/** The user typed what the account was charged: keep it, and the rate it implies. */
+export function withCharged(draft: TransactionDraft, charged: number, accountCurrency: CurrencyCodeType): TransactionDraft {
+  if (!(charged > 0)) return { ...draft, originalAmount: undefined, originalCurrency: undefined, exchangeRate: undefined };
+  return {
+    ...draft,
+    originalAmount: charged,
+    originalCurrency: accountCurrency,
+    exchangeRate: draft.amount > 0 ? Math.round((draft.amount / charged) * 1e8) / 1e8 : undefined,
+  };
+}
+
+/** A rate for the draft (paid units per 1 account unit): the charged amount computed from it. */
+export function withRate(draft: TransactionDraft, rate: number, accountCurrency: CurrencyCodeType): TransactionDraft {
+  return {
+    ...draft,
+    exchangeRate: rate,
+    originalCurrency: accountCurrency,
+    originalAmount: draft.amount > 0 ? roundTo(draft.amount / rate, decimalsOf(accountCurrency)) : undefined,
+  };
+}
+
+/** The currency or account changed: the old conversion no longer applies. */
+export const withoutCharged = (draft: TransactionDraft): TransactionDraft => ({
+  ...draft,
+  originalAmount: undefined,
+  originalCurrency: undefined,
+  exchangeRate: undefined,
+});
+
+/**
+ * What the drafts take from (or add to) the accounts, per account currency: the charged amount for
+ * converted drafts, else the amount. Expenses negative, income positive.
+ */
+export function accountTotals(drafts: TransactionDraft[], accounts: Account[]): [CurrencyCodeType, number][] {
+  const totals = new Map<CurrencyCodeType, number>();
+  for (const d of drafts) {
+    const converted = needsConversion(d, accounts) && hasCharged(d, accounts);
+    const currency = converted ? (d.originalCurrency as CurrencyCodeType) : d.currency;
+    const value = converted ? (d.originalAmount ?? 0) : d.amount;
+    const signed = d.type === TransactionType.Income ? value : -value;
+    totals.set(currency, (totals.get(currency) ?? 0) + signed);
+  }
+  return [...totals.entries()];
+}
 
 export const fromExtracted = (transactions: CreateTransactionRequest[]): TransactionDraft[] =>
   transactions.map((tx) => ({ ...tx, key: newKey() }));
@@ -41,14 +121,17 @@ export function blankDraft(
   accounts: Account[],
   currency: CurrencyCodeType,
   /** "YYYY-MM-DD"; defaults to today */
-  date?: string
+  date?: string,
+  /** The account picked in the sheet ("Pay with"); else the default account */
+  accountId?: number
 ): TransactionDraft {
-  const account = accounts.find((a) => a.isDefault) ?? accounts[0];
+  const account = accounts.find((a) => a.id === accountId) ?? accounts.find((a) => a.isDefault) ?? accounts[0];
   return {
     key: newKey(),
     description: "",
     amount: 0,
-    currency,
+    // A hand-entered draft is in the paying account's currency unless the user changes it
+    currency: (account?.currency as CurrencyCodeType) || currency,
     type: TransactionType.Expense,
     transactionDate: `${date ?? todayLocal()}T12:00:00${localOffset()}`,
     categoryId: fallbackCategoryId(categories, TransactionType.Expense),

@@ -1,10 +1,24 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangleIcon, MinusIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { AlertTriangleIcon, ArrowRightLeftIcon, MinusIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { categoryDisplayName } from "@/lib/categoryName";
-import { Account, Category, CurrencyCode, TransactionType } from "@/types";
-import { TransactionDraft, datePart, draftIssues, fallbackCategoryId, needsReview, withDate } from "./drafts";
+import { Account, Category, CurrencyCode, CurrencyCodeType, TransactionType } from "@/types";
+import {
+  TransactionDraft,
+  accountCurrencyOf,
+  datePart,
+  draftIssues,
+  fallbackCategoryId,
+  hasCharged,
+  needsConversion,
+  needsReview,
+  withAmount,
+  withCharged,
+  withDate,
+  withoutCharged,
+} from "./drafts";
 
 interface DraftCardProps {
   draft: TransactionDraft;
@@ -27,9 +41,9 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
   const isIncome = draft.type === TransactionType.Income;
   const unsure = needsReview(draft);
   // Only flag missing fields after the user tried to save
-  const issues = showErrors ? draftIssues(draft) : [];
+  const issues = showErrors ? draftIssues(draft, accounts) : [];
   const invalid = issues.length > 0;
-  const bad = (field: "amount" | "category" | "account") =>
+  const bad = (field: "amount" | "category" | "account" | "charged") =>
     issues.includes(field) ? "border-destructive ring-1 ring-destructive focus:ring-destructive" : "";
   const categoriesOfType = categories.filter((c) => c.type === draft.type);
 
@@ -39,6 +53,15 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
 
   // Any edit means the user has looked at it, so the "please check" flag goes away.
   const update = (changes: Partial<TransactionDraft>) => onChange({ ...draft, ...changes, confidence: undefined });
+  const commit = (next: TransactionDraft) => onChange({ ...next, confidence: undefined });
+
+  // Paid in another currency than the account: show (and let the user correct) what the account is charged
+  const account = accounts.find((a) => a.id === draft.accountId);
+  const accountCurrency = accountCurrencyOf(draft, accounts);
+  const converting = needsConversion(draft, accounts);
+  const charged = converting && hasCharged(draft, accounts);
+  const [editingCharged, setEditingCharged] = useState(false);
+  const showChargedInput = converting && (!charged || editingCharged);
 
   const toggleType = () => {
     const type = isIncome ? TransactionType.Expense : TransactionType.Income;
@@ -113,13 +136,13 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
             value={draft.amount || ""}
             placeholder="0.00"
             aria-label={t("amount")}
-            onChange={(e) => update({ amount: Math.abs(Number.parseFloat(e.target.value)) || 0 })}
+            onChange={(e) => commit(withAmount(draft, Math.abs(Number.parseFloat(e.target.value)) || 0))}
           />
           <select
             className={cn(fieldClass, "w-[4.25rem] shrink-0 px-1 text-xs")}
             value={draft.currency}
             aria-label={t("currency")}
-            onChange={(e) => update({ currency: e.target.value as CurrencyCode })}
+            onChange={(e) => commit(withoutCharged({ ...draft, currency: e.target.value as CurrencyCode }))}
           >
             {CURRENCIES.map((code) => (
               <option key={code} value={code}>
@@ -146,11 +169,11 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
           aria-invalid={issues.includes("account") || undefined}
           value={draft.accountId || ""}
           aria-label={t("account")}
-          onChange={(e) => update({ accountId: Number(e.target.value) })}
+          onChange={(e) => commit(withoutCharged({ ...draft, accountId: Number(e.target.value) }))}
         >
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
-              {a.name}
+              {a.currency ? `${a.name} (${a.currency})` : a.name}
             </option>
           ))}
         </select>
@@ -162,6 +185,62 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
           onChange={(e) => e.target.value && update({ transactionDate: withDate(draft.transactionDate, e.target.value) })}
         />
       </div>
+
+      {/* Another currency than the account: what the account is charged, from the day's rate or typed */}
+      {converting && account && accountCurrency && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <ArrowRightLeftIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          {showChargedInput ? (
+            <label className="flex min-w-0 flex-1 items-center gap-2">
+              <span className={cn("shrink-0", charged ? "text-muted-foreground" : "font-medium text-warning")}>
+                {charged
+                  ? t("ux.chargedAmountLabel", { account: account.name, currency: accountCurrency })
+                  : t("ux.chargedAmountMissing", { account: account.name })}
+              </span>
+              <input
+                className={cn(fieldClass, "h-8 w-28 flex-none text-right tabular-nums", bad("charged"))}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                value={draft.originalAmount ?? ""}
+                placeholder={accountCurrency}
+                aria-label={t("ux.chargedAmountLabel", { account: account.name, currency: accountCurrency })}
+                aria-invalid={issues.includes("charged") || undefined}
+                onChange={(e) =>
+                  commit(withCharged(draft, Math.abs(Number.parseFloat(e.target.value)) || 0, accountCurrency as CurrencyCodeType))
+                }
+                onBlur={() => charged && setEditingCharged(false)}
+              />
+            </label>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditingCharged(true)}
+              title={t("ux.editCharged")}
+              className="group inline-flex min-w-0 items-center gap-1.5 rounded px-1 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <span className="truncate">
+                {t("ux.chargedTo", {
+                  amount: formatCurrency(draft.originalAmount ?? 0, accountCurrency as CurrencyCodeType),
+                  account: account.name,
+                })}
+                {draft.exchangeRate ? (
+                  <>
+                    {" · "}
+                    {t("ux.rateLine", {
+                      from: draft.currency,
+                      rate: (1 / draft.exchangeRate).toFixed(4),
+                      to: accountCurrency,
+                    })}
+                  </>
+                ) : null}
+              </span>
+              <PencilIcon className="h-3 w-3 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden />
+            </button>
+          )}
+        </div>
+      )}
 
       {draft.processedText && !unsure && (
         <p className="truncate text-xs italic text-muted-foreground">“{draft.processedText}”</p>

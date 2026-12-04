@@ -94,7 +94,8 @@ namespace VoxSpend.WebApi.Controllers
             [FromQuery] string language = null,
             [FromQuery] string timeZone = null,
             [FromQuery] string aiProvider = null,
-            [FromQuery] string aiModel = null)
+            [FromQuery] string aiModel = null,
+            [FromQuery] int? accountId = null)
         {
             var validationError = ValidateAudioFile(audioFile);
             if (validationError != null)
@@ -111,7 +112,7 @@ namespace VoxSpend.WebApi.Controllers
                 var userId = GetCurrentUserId();
                 using var stream = audioFile.OpenReadStream();
                 var transactions = await _transactionProcessing.ExtractFromSpeechAsync(
-                    stream, userId, normalizedLanguage, timeZone, new AiSelection(aiProvider, aiModel));
+                    stream, userId, normalizedLanguage, timeZone, new AiSelection(aiProvider, aiModel), accountId);
                 if (transactions.Count == 0)
                 {
                     return ErrorResponse("Failed to extract transaction details. Could not understand the speech.");
@@ -127,7 +128,8 @@ namespace VoxSpend.WebApi.Controllers
 
         /// <param name="AiProvider">Optional AI provider; defaults to AiSettings:DefaultProvider.</param>
         /// <param name="AiModel">Optional model name; only accepted when AiSettings:AllowRequestModelOverride is true.</param>
-        public record TextToTransactionRequest(string Text, string? TimeZone, string? AiProvider = null, string? AiModel = null);
+        /// <param name="AccountId">The account picked in the add sheet; used for items that name no account.</param>
+        public record TextToTransactionRequest(string Text, string? TimeZone, string? AiProvider = null, string? AiModel = null, int? AccountId = null);
 
         /// <summary>Same as voice-to-transaction, for a typed note.</summary>
         [HttpPost("text-to-transaction")]
@@ -146,7 +148,7 @@ namespace VoxSpend.WebApi.Controllers
             try
             {
                 var transactions = await _transactionProcessing.ExtractFromTextAsync(
-                    request.Text, GetCurrentUserId(), request.TimeZone, new AiSelection(request.AiProvider, request.AiModel));
+                    request.Text, GetCurrentUserId(), request.TimeZone, new AiSelection(request.AiProvider, request.AiModel), request.AccountId);
                 if (transactions.Count == 0)
                 {
                     return ErrorResponse("No transaction found in the text.");
