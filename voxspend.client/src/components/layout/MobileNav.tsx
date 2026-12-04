@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CircleUser, CreditCard, LayoutDashboard, LogOut, Menu, Mic, PieChart, SunMoon } from "lucide-react";
+import { CreditCard, LayoutDashboard, LogOut, Menu, Mic, PieChart, Settings, SunMoon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useQuickAddStore } from "@/stores/quickAddStore";
@@ -58,7 +58,7 @@ export const MobileNav = () => {
   const moreGroups = navGroups
     .map((group) => ({ ...group, items: group.items.filter((item) => !inBar.has(item.href)) }))
     .filter((group) => group.items.length > 0);
-  const profileItem: NavItem = { label: t("profile"), href: "/profile", icon: CircleUser };
+  const profileItem: NavItem = { label: t("ux.settings"), href: "/profile", icon: Settings };
   const moreActive = [...moreGroups.flatMap((group) => group.items), profileItem].some((item) => isActive(item.href));
 
   const tab = (item: NavItem) => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "react-i18next";
 import { Pencil, PiggyBank, Plus, Trash2 } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
@@ -134,17 +135,17 @@ const BudgetsPage = () => {
     if (error) return <ErrorState title={t("budgets.loadFailed")} message={error} onRetry={load} />;
     if (!status || status.items.length === 0) {
       return (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-            <PiggyBank className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-            <h2 className="text-lg font-semibold">{t("budgets.emptyTitle")}</h2>
-            <p className="max-w-sm text-sm text-muted-foreground">{t("budgets.emptyDescription")}</p>
-            <Button onClick={openCreate} className="mt-2 gap-2">
+        <EmptyState
+          icon={PiggyBank}
+          title={t("budgets.emptyTitle")}
+          description={t("budgets.emptyDescription")}
+          action={
+            <Button onClick={openCreate} className="gap-2">
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t("budgets.add")}
             </Button>
-          </CardContent>
-        </Card>
+          }
+        />
       );
     }
 

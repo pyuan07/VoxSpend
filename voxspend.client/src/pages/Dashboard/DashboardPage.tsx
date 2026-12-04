@@ -162,7 +162,7 @@ const DashboardPage = () => {
         {/* Title and month on one block; the subtitle is left out on phones, where space is short */}
         <PageHeader
           title={t('dashboard')}
-          description={<span className="hidden sm:inline">{t('dashboardSummary.subtitle')}</span>}
+          description={t('dashboardSummary.subtitle')}
           className="mb-5 gap-3"
           actions={
             <MonthSelector

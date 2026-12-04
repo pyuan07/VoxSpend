@@ -30,7 +30,7 @@ const TransactionSummary = ({
   const tone = flat ? "bg-muted text-muted-foreground" : isGood ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive";
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4 shadow-sm sm:p-5">
+    <div className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
       <p className="text-sm font-medium text-muted-foreground">{title}</p>
       <p
         className={cn(

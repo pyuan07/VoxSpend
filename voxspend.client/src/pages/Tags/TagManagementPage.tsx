@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from 'react-i18next';
 import { Plus, Edit2, Trash2, Save, Tag as TagIcon, Search, Check } from 'lucide-react';
 import { readableTextColor } from '../../lib/utils';
@@ -22,23 +23,24 @@ import { formatDate } from '@/lib/dateLocale';
 const TagsEmptyState = ({ searching, onCreate }: Readonly<{ searching: boolean; onCreate: () => void }>) => {
   const { t } = useTranslation();
   return (
-    <div className="p-8 text-center">
-      <TagIcon className="mx-auto mb-4 h-12 w-12 text-muted-foreground" aria-hidden />
-      <h3 className="mb-2 text-lg font-medium text-foreground">
-        {searching ? t('noMatchingTagsFound', 'No matching tags found') : t('noTagsYet', 'No tags yet')}
-      </h3>
-      <p className="mb-4 text-muted-foreground">
-        {searching
+    <EmptyState
+      icon={TagIcon}
+      className="border-0 bg-transparent"
+      title={searching ? t('noMatchingTagsFound', 'No matching tags found') : t('noTagsYet', 'No tags yet')}
+      description={
+        searching
           ? t('tryAdjustingSearchTerm', 'Try adjusting your search term')
-          : t('createFirstTagToOrganize', 'Create your first tag to start organizing transactions')}
-      </p>
-      {!searching && (
-        <Button onClick={onCreate}>
-          <Plus className="mr-2 h-4 w-4" aria-hidden />
-          {t('createYourFirstTag', 'Create Your First Tag')}
-        </Button>
-      )}
-    </div>
+          : t('createFirstTagToOrganize', 'Create your first tag to start organizing transactions')
+      }
+      action={
+        !searching && (
+          <Button onClick={onCreate} className="gap-2">
+            <Plus className="h-4 w-4" aria-hidden />
+            {t('ux.addTag')}
+          </Button>
+        )
+      }
+    />
   );
 };
 
@@ -182,8 +184,8 @@ const TagManagementPage: React.FC = () => {
       await createTag(createData);
       
       toast({
-        title: t('success', 'Success'),
-        description: t('tagCreatedSuccessfully', 'Tag created successfully!'),
+        variant: "success",
+        title: t('tagCreatedSuccessfully', 'Tag created successfully!'),
       });
       
       setIsCreateModalOpen(false);
@@ -213,8 +215,8 @@ const TagManagementPage: React.FC = () => {
       await updateTag(selectedTag.id, updateData);
       
       toast({
-        title: t('success', 'Success'),
-        description: t('tagUpdatedSuccessfully', 'Tag updated successfully!'),
+        variant: "success",
+        title: t('tagUpdatedSuccessfully', 'Tag updated successfully!'),
       });
       
       setIsEditModalOpen(false);
@@ -235,8 +237,8 @@ const TagManagementPage: React.FC = () => {
     try {
       await deleteTag(tag.id);
       toast({
-        title: t('success', 'Success'),
-        description: t('tagDeletedSuccessfully', 'Tag deleted successfully!'),
+        variant: "success",
+        title: t('tagDeletedSuccessfully', 'Tag deleted successfully!'),
       });
     } catch (error: unknown) {
       toast({
@@ -378,7 +380,7 @@ const TagManagementPage: React.FC = () => {
     <MainLayout>
       <div>
         <PageHeader
-          title={t('tagManagement', 'Tag Management')}
+          title={t('tags', 'Tags')}
           description={t('createAndManageTags', 'Create and manage tags to organize your transactions')}
         />
 
@@ -398,14 +400,14 @@ const TagManagementPage: React.FC = () => {
           
           <Button onClick={openCreateModal} className="shrink-0">
             <Plus className="h-4 w-4 mr-2" />
-            {t('createTag', 'Create Tag')}
+            {t('ux.addTag')}
           </Button>
         </div>
 
         {/* Load errors replace the list (with a retry); other errors are toasted where they happen */}
 
         {/* Tags */}
-        <div className="overflow-hidden rounded-lg border border-border bg-card">{renderTags()}</div>
+        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">{renderTags()}</div>
 
         {/* Create Tag Modal */}
         <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>

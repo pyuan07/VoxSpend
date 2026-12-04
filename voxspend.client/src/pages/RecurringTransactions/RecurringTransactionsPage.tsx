@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { AlertCircle, Plus, Repeat, RefreshCw } from 'lucide-react';
@@ -116,17 +117,17 @@ const RecurringTransactionsPage = () => {
   const renderRules = () => {
     if (rules.length === 0) {
       return (
-        <Card>
-          <CardContent className="flex flex-col items-center px-6 py-12 text-center">
-            <Repeat className="mb-3 h-10 w-10 text-muted-foreground" aria-hidden />
-            <p className="font-medium text-foreground">{t('recurring.empty.title')}</p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">{t('recurring.empty.description')}</p>
-            <Button className="mt-6" onClick={openCreate}>
-              <Plus className="mr-1.5 h-4 w-4" />
+        <EmptyState
+          icon={Repeat}
+          title={t('recurring.empty.title')}
+          description={t('recurring.empty.description')}
+          action={
+            <Button className="gap-2" onClick={openCreate}>
+              <Plus className="h-4 w-4" aria-hidden />
               {t('recurring.add')}
             </Button>
-          </CardContent>
-        </Card>
+          }
+        />
       );
     }
 

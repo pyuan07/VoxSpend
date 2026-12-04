@@ -75,14 +75,14 @@ export const TransactionExport = ({
       if (format === 'csv') {
         await analyticsService.exportToCsv(params);
         toast({
-          title: t("success"),
-          description: t("ui.exportData.csvDone"),
+          variant: "success",
+          title: t("ui.exportData.csvDone"),
         });
       } else {
         await analyticsService.exportToExcel(params);
         toast({
-          title: t("success"),
-          description: t("ui.exportData.excelDone"),
+          variant: "success",
+          title: t("ui.exportData.excelDone"),
         });
       }
 
