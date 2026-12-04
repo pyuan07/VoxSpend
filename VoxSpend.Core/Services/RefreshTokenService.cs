@@ -19,6 +19,14 @@ namespace VoxSpend.Core.Services
         private static readonly TimeSpan TokenLifetime =
             TimeSpan.FromDays(SecurityConstants.Cookies.RefreshTokenExpiryDays);
 
+        /// <summary>
+        /// How long after a rotation the old token may still be presented when its replacement was never used.
+        /// A refresh whose response never reached the browser (the page was reloaded or closed mid-request) leaves
+        /// the browser holding the old cookie; without this window its next refresh would look like theft and sign
+        /// the user out everywhere.
+        /// </summary>
+        public static readonly TimeSpan RotationGracePeriod = TimeSpan.FromSeconds(30);
+
         private readonly IRefreshTokenRepository _repository;
         private readonly ITokenService _tokenService;
         private readonly TimeProvider _timeProvider;
@@ -60,6 +68,12 @@ namespace VoxSpend.Core.Services
 
             if (current.RevokedAt != null)
             {
+                var retry = await TryRotateLostReplacementAsync(current, now);
+                if (retry != null)
+                {
+                    return (current.UserId, retry);
+                }
+
                 // A revoked token should never be presented again: assume it was stolen.
                 var revoked = await _repository.RevokeAllForUserAsync(current.UserId, now);
                 _logger.LogWarning(
@@ -82,6 +96,35 @@ namespace VoxSpend.Core.Services
 
             await _repository.DeleteExpiredForUserAsync(current.UserId, now);
             return (current.UserId, rawToken);
+        }
+
+        /// <summary>
+        /// The old token of a rotation that happened moments ago, whose replacement has not been used: the client
+        /// most likely never received the replacement. Rotate the unused replacement instead (revoking it) and hand
+        /// the new token to this caller. Returns null when this is not that case, which the caller treats as reuse.
+        /// </summary>
+        private async Task<string?> TryRotateLostReplacementAsync(RefreshToken current, DateTimeOffset now)
+        {
+            if (current.ReplacedByTokenHash == null || now - current.RevokedAt > RotationGracePeriod)
+            {
+                return null;
+            }
+
+            var replacement = await _repository.GetByHashAsync(current.ReplacedByTokenHash);
+            if (replacement == null || replacement.RevokedAt != null || replacement.ExpiresAt <= now)
+            {
+                return null;
+            }
+
+            var (rawToken, next) = CreateToken(current.UserId, now);
+            if (!await _repository.TryRotateAsync(replacement, next))
+            {
+                // The replacement was used at the same moment: this request lost the race, it is not theft.
+                throw new UnauthorizedAccessException(InvalidTokenMessage);
+            }
+
+            _logger.LogInformation("Refresh token for user {UserId} re-rotated after a lost response", current.UserId);
+            return rawToken;
         }
 
         public async Task RevokeAsync(string refreshToken)

@@ -86,6 +86,7 @@ public class RefreshTokenServiceTests : TestBase
         var (_, legitimate) = await _service.RotateAsync(stolen);
         var otherDevice = await _service.IssueAsync(userId);
         var otherUsersToken = await _service.IssueAsync(otherUserId);
+        _clock.Advance(RefreshTokenService.RotationGracePeriod + TimeSpan.FromSeconds(1));
 
         var reuse = () => _service.RotateAsync(stolen);
 
@@ -96,6 +97,64 @@ public class RefreshTokenServiceTests : TestBase
 
         var useLegitimate = () => _service.RotateAsync(legitimate);
         await useLegitimate.Should().ThrowAsync<UnauthorizedAccessException>();
+    }
+
+    [Test]
+    public async Task RotateAsync_OldTokenRightAfterRotationWithUnusedReplacement_RotatesAgainWithoutRevokingOthers()
+    {
+        // The browser sent a refresh but never received the response (page reloaded): it still holds the old cookie
+        var userId = Guid.NewGuid();
+        var old = await _service.IssueAsync(userId);
+        var (_, lost) = await _service.RotateAsync(old);
+        var otherDevice = await _service.IssueAsync(userId);
+        _clock.Advance(TimeSpan.FromSeconds(5));
+
+        var (rotatedUserId, fresh) = await _service.RotateAsync(old);
+
+        rotatedUserId.Should().Be(userId);
+        fresh.Should().NotBe(lost);
+        (await FindAsync(lost)).RevokedAt.Should().NotBeNull();
+        (await FindAsync(lost)).ReplacedByTokenHash.Should().Be(RefreshTokenService.HashToken(fresh));
+        (await FindAsync(fresh)).RevokedAt.Should().BeNull();
+        (await FindAsync(otherDevice)).RevokedAt.Should().BeNull();
+    }
+
+    [Test]
+    public async Task RotateAsync_OldTokenAfterItsReplacementWasUsed_RevokesAllOfTheUsersTokens()
+    {
+        var userId = Guid.NewGuid();
+        var stolen = await _service.IssueAsync(userId);
+        var (_, legitimate) = await _service.RotateAsync(stolen);
+        var (_, current) = await _service.RotateAsync(legitimate);
+
+        var reuse = () => _service.RotateAsync(stolen);
+
+        await reuse.Should().ThrowAsync<UnauthorizedAccessException>();
+        (await FindAsync(current)).RevokedAt.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task RotateAsync_LoggedOutTokenWithinTheGracePeriod_IsStillRejected()
+    {
+        var raw = await _service.IssueAsync(Guid.NewGuid());
+        await _service.RevokeAsync(raw);
+
+        var act = () => _service.RotateAsync(raw);
+
+        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+    }
+
+    [Test]
+    public async Task RotateAsync_OldTokenAfterPasswordChangeRevokedEverything_IsRejected()
+    {
+        var userId = Guid.NewGuid();
+        var old = await _service.IssueAsync(userId);
+        await _service.RotateAsync(old);
+        await _service.RevokeAllForUserAsync(userId);
+
+        var act = () => _service.RotateAsync(old);
+
+        await act.Should().ThrowAsync<UnauthorizedAccessException>();
     }
 
     [Test]
