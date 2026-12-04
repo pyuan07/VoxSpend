@@ -548,6 +548,18 @@ const uxStrings: LocaleTable = {
     "這個帳戶已有交易，幣種不能再改。要換幣種，請新增一個該幣種的帳戶再轉帳。",
   ],
   payWith: ["Pay with", "付款账户", "付款帳戶"],
+  travelSwitch: [
+    "Looks like you're somewhere that uses {{currency}}. Record with “{{account}}”?",
+    "你好像在使用{{currency}}的地方。要用「{{account}}」记吗？",
+    "你好像在使用{{currency}}的地方。要用「{{account}}」記嗎？",
+  ],
+  travelSay: [
+    "Looks like you're somewhere that uses {{currency}}. Say the currency with the amount (“2000 {{currency}}”) and it's converted for you.",
+    "你好像在使用{{currency}}的地方。说金额时带上币种（如「2000 {{currency}}」）就会自动换算。",
+    "你好像在使用{{currency}}的地方。說金額時帶上幣種（如「2000 {{currency}}」）就會自動換算。",
+  ],
+  travelSwitchAction: ["Switch", "切换", "切換"],
+  travelDismiss: ["Not now", "暂不", "暫不"],
   chargedTo: ["≈ {{amount}} from {{account}}", "≈ 从 {{account}} 扣 {{amount}}", "≈ 從 {{account}} 扣 {{amount}}"],
   rateLine: ["1 {{from}} = {{rate}} {{to}}", "1 {{from}} = {{rate}} {{to}}", "1 {{from}} = {{rate}} {{to}}"],
   chargedAmountLabel: ["Amount charged to {{account}} ({{currency}})", "{{account}} 实际扣款（{{currency}}）", "{{account}} 實際扣款（{{currency}}）"],

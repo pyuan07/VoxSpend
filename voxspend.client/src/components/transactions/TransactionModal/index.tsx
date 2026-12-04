@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { CalendarDaysIcon, Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
+import { CalendarDaysIcon, Loader2Icon, PlaneIcon, PlusIcon, SparklesIcon, XIcon } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatDate } from "@/lib/dateLocale";
 import { CreateTransactionRequest, CurrencyCode, CurrencyCodeType } from "@/types";
@@ -18,6 +18,8 @@ import { useAccountStore } from "@/stores/accountStore";
 import QuickEntry from "./QuickEntry";
 import DraftCard from "./DraftCard";
 import currencyService from "@/services/api/currencyService";
+import { readPayWith, writePayWith } from "@/lib/payWith";
+import { currencyName, travelHint } from "@/lib/travelHint";
 import {
   TransactionDraft,
   accountCurrencyOf,
@@ -51,6 +53,8 @@ interface TransactionModalProps {
 
 /** Per-device memory of the "Pay with" account. */
 const PAY_WITH_KEY = "voxspend.payWithAccount";
+/** The travel hint's currency once dismissed (per browser session). */
+const TRAVEL_HINT_KEY = "voxspend.travelHintDismissed";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -70,7 +74,7 @@ const TransactionModal = ({
   pendingTransactions = [],
   defaultDate,
 }: TransactionModalProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -164,27 +168,67 @@ const TransactionModal = ({
   const addBlank = () =>
     setDrafts((current) => [...current, blankDraft(categories, activeAccounts, currency, defaultDate, payWithId)]);
 
-  // Start "Pay with" on the remembered account, else the default one, once accounts are known
+  // Each time the sheet opens: the "Pay with" account still remembered (lib/payWith: same day, used in
+  // the last few hours), else the default account
+  const payWithPicked = useRef(false);
   useEffect(() => {
-    if (!isOpen || activeAccounts.length === 0) return;
-    if (payWithId && activeAccounts.some((a) => a.id === payWithId)) return;
+    if (!isOpen) {
+      payWithPicked.current = false;
+      return;
+    }
+    if (payWithPicked.current || activeAccounts.length === 0) return;
+    payWithPicked.current = true;
     let remembered: number | undefined;
     try {
-      remembered = Number(localStorage.getItem(PAY_WITH_KEY)) || undefined;
+      remembered = readPayWith(localStorage.getItem(PAY_WITH_KEY));
     } catch {
       remembered = undefined;
     }
     const start =
       activeAccounts.find((a) => a.id === remembered) ?? activeAccounts.find((a) => a.isDefault) ?? activeAccounts[0];
     setPayWithId(start.id);
-  }, [isOpen, activeAccounts, payWithId]);
+  }, [isOpen, activeAccounts]);
+
+  const rememberPayWith = (id: number | undefined) => {
+    if (!id) return;
+    try {
+      localStorage.setItem(PAY_WITH_KEY, writePayWith(id));
+    } catch {
+      // storage blocked: the choice lasts while the sheet is open
+    }
+  };
 
   const choosePayWith = (id: number) => {
     setPayWithId(id);
+    rememberPayWith(id);
+  };
+
+  // Abroad (by the device's time zone): offer an account in the local currency, or say to name it
+  const [travelDismissed, setTravelDismissed] = useState<string | null>(() => {
     try {
-      localStorage.setItem(PAY_WITH_KEY, String(id));
+      return sessionStorage.getItem(TRAVEL_HINT_KEY);
     } catch {
-      // storage blocked: the choice lasts for this visit
+      return null;
+    }
+  });
+  const payWithAccount = activeAccounts.find((a) => a.id === payWithId);
+  const hint = useMemo(() => {
+    let zone: string | undefined;
+    try {
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      zone = undefined;
+    }
+    return travelHint(zone, profile?.defaultCurrency, payWithAccount?.currency, activeAccounts);
+  }, [profile?.defaultCurrency, payWithAccount?.currency, activeAccounts]);
+  const showHint = !!hint && travelDismissed !== hint.currency;
+  const dismissHint = () => {
+    if (!hint) return;
+    setTravelDismissed(hint.currency);
+    try {
+      sessionStorage.setItem(TRAVEL_HINT_KEY, hint.currency);
+    } catch {
+      // shown again next time the sheet mounts
     }
   };
 
@@ -243,6 +287,8 @@ const TransactionModal = ({
     try {
       const requests = drafts.map((d) => toRequest(d, categories));
       await onSubmit(requests.length === 1 ? requests[0] : requests);
+      // Used just now: keep "Pay with" for the next few hours
+      rememberPayWith(payWithId);
       // Say what was saved (count and net), and offer a way to it unless the list is already on screen.
       const summary = totals
         .map(([code, amount]) => `${amount >= 0 ? "+" : "−"}${formatCurrency(Math.abs(amount), code)}`)
@@ -334,6 +380,33 @@ const TransactionModal = ({
                 ))}
               </select>
             </label>
+          )}
+          {showHint && hint && (
+            <div className="mb-2 flex items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-1.5 text-xs" role="status">
+              <PlaneIcon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+              <p className="min-w-0 flex-1 text-foreground">
+                {hint.kind === "switch"
+                  ? t("ux.travelSwitch", { currency: currencyName(hint.currency, i18n.language), account: hint.accountName })
+                  : t("ux.travelSay", { currency: currencyName(hint.currency, i18n.language) })}
+              </p>
+              {hint.kind === "switch" && (
+                <button
+                  type="button"
+                  onClick={() => choosePayWith(hint.accountId)}
+                  className="min-h-0 shrink-0 rounded px-1 py-1 font-medium text-primary hover:underline"
+                >
+                  {t("ux.travelSwitchAction")}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={dismissHint}
+                aria-label={t("ux.travelDismiss")}
+                className="min-h-0 shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
+              >
+                <XIcon className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            </div>
           )}
           <QuickEntry ref={entryRef} onExtracted={addExtracted} onError={showError} accountId={payWithId} />
         </div>
