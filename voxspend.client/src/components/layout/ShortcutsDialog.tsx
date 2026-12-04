@@ -17,7 +17,7 @@ export const ShortcutsDialog = ({ open, onOpenChange }: { open: boolean; onOpenC
     "/reports": t("reports.title"),
     "/accounts": t("accounts"),
     "/assistant": t("assistant.nav"),
-    "/profile": t("profile"),
+    "/profile": t("ux.settings"),
   };
   const rows: [string[], string][] = [
     [["N"], t("ux.shortcutRecord")],

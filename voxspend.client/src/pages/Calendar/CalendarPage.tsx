@@ -154,11 +154,11 @@ const CalendarPage: React.FC = () => {
 
   return (
     <MainLayout>
-      <PageHeader title={t("calendar")} />
+      <PageHeader title={t("calendar")} description={t("ux.calendarDescription")} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-6">
         {/* Month */}
-        <section className="rounded-lg border border-border bg-card shadow-sm" aria-label={t("calendar")}>
+        <section className="rounded-xl border border-border bg-card shadow-sm" aria-label={t("calendar")}>
           <div className="flex items-center gap-2 border-b border-border p-3 sm:p-4">
             <h2 className="min-w-0 flex-1 truncate text-lg font-semibold text-foreground sm:text-xl">
               {formatDate(month, { year: "numeric", month: "long" })}
@@ -287,7 +287,7 @@ const CalendarPage: React.FC = () => {
         </section>
 
         {/* Selected day */}
-        <section className="rounded-lg border border-border bg-card shadow-sm lg:sticky lg:top-20" aria-live="polite">
+        <section className="rounded-xl border border-border bg-card shadow-sm lg:sticky lg:top-20" aria-live="polite">
           <div className="flex items-start justify-between gap-3 border-b border-border p-4">
             <div className="min-w-0">
               <h3 className="font-semibold text-foreground">

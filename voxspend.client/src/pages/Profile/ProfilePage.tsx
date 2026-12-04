@@ -196,7 +196,7 @@ const ProfilePage: React.FC = () => {
 
   return (
     <MainLayout>
-      <PageHeader title={t("accountSettings")} />
+      <PageHeader title={t("ux.settings")} description={t("ux.settingsDescription")} />
 
       <Tabs value={activeTab} onValueChange={changeTab}>
         {/* Scrolls sideways on narrow phones instead of wrapping */}

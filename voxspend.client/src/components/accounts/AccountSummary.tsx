@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccountStore } from '../../stores/accountStore';
+import { useUserStore } from '@/stores/userStore';
+import currencyService from '@/services/api/currencyService';
+import { totalIn } from '@/lib/money';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui';
 import { formatCurrency } from '../../lib/formatters';
 import { CurrencyCode } from "@/types/currency";
@@ -18,6 +21,7 @@ import {
 export const AccountSummary: React.FC = () => {
   const { t } = useTranslation();
   const { accounts, fetchAccounts } = useAccountStore();
+  const profile = useUserStore((s) => s.profile);
   const [isBreakdownExpanded, setIsBreakdownExpanded] = useState(false);
 
   useEffect(() => {
@@ -88,6 +92,33 @@ export const AccountSummary: React.FC = () => {
     totalAccounts: activeAccounts.length
   };
 
+  // Several currencies: one total in the report currency at today's rates (a balance is a "now" figure)
+  const reportCurrency = profile?.defaultCurrency;
+  const [rates, setRates] = useState<Record<string, number | undefined>>({});
+  const currencyKey = allCurrencies.join(",");
+  useEffect(() => {
+    if (!reportCurrency || allCurrencies.length < 2) return;
+    let current = true;
+    Promise.all(
+      allCurrencies
+        .filter((c) => c !== reportCurrency)
+        .map(async (c) => {
+          try {
+            const r = await currencyService.getExchangeRate(c, reportCurrency);
+            return [c, r.isAvailable ? r.rate : undefined] as const;
+          } catch {
+            return [c, undefined] as const;
+          }
+        })
+    ).then((pairs) => current && setRates(Object.fromEntries(pairs)));
+    return () => {
+      current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reportCurrency, currencyKey]);
+  const convertedNetWorth =
+    reportCurrency && allCurrencies.length > 1 ? totalIn(summarySection.netWorth, reportCurrency, rates) : null;
+
   if (activeAccounts.length === 0) {
     return null;
   }
@@ -103,6 +134,20 @@ export const AccountSummary: React.FC = () => {
                 <TrendingUp className="h-4 w-4 text-primary" aria-hidden />
                 {t('netWorth', 'Net Worth')}
               </p>
+              {convertedNetWorth !== null && reportCurrency ? (
+                <>
+                  <p
+                    className={`mt-1 truncate text-3xl font-semibold tabular-nums sm:text-4xl ${convertedNetWorth < 0 ? 'text-destructive' : 'text-foreground'}`}
+                  >
+                    {formatCurrency(convertedNetWorth, reportCurrency as CurrencyCode)}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {t('ux.netWorthConverted', { currency: reportCurrency })}
+                    {': '}
+                    {summarySection.netWorth.map((item) => formatCurrency(item.amount, item.currency as CurrencyCode)).join(' · ')}
+                  </p>
+                </>
+              ) : (
               <div className="mt-1 space-y-0.5">
                 {summarySection.netWorth.map((item) => (
                   <p
@@ -113,6 +158,7 @@ export const AccountSummary: React.FC = () => {
                   </p>
                 ))}
               </div>
+              )}
             </div>
             <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
               <Building className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />

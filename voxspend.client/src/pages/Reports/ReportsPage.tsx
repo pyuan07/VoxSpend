@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { PieChart } from "lucide-react";
@@ -113,13 +114,7 @@ const ReportsPage = () => {
     }
     if (report.transactionCount === 0) {
       return (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-            <PieChart className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-            <p className="font-medium text-foreground">{t("reports.emptyTitle")}</p>
-            <p className="max-w-sm text-sm text-muted-foreground">{t("reports.emptyHint")}</p>
-          </CardContent>
-        </Card>
+        <EmptyState icon={PieChart} title={t("reports.emptyTitle")} description={t("reports.emptyHint")} />
       );
     }
 

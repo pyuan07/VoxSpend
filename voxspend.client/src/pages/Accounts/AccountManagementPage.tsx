@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from 'react-i18next';
 import { useAccountStore } from '../../stores/accountStore';
 import { Account } from '../../types';
@@ -75,8 +76,8 @@ const AccountManagementPage: React.FC = () => {
     try {
       await deleteAccountWithTransfer(accountId, transferToAccountId);
       toast({
-        title: t('success', 'Success'),
-        description: t('accountDeleted', 'Account deleted successfully and transactions transferred'),
+        variant: "success",
+        title: t('accountDeleted', 'Account deleted successfully and transactions transferred'),
       });
     } catch {
       toast({
@@ -97,11 +98,8 @@ const AccountManagementPage: React.FC = () => {
 
   const handleTransferSuccess = async () => {
     setAccountToTransfer(null);
+    // The transfer dialog already confirmed it with a toast
     await fetchAccounts(); // Refresh accounts to show updated balances
-    toast({
-      title: t('success', 'Success'),
-      description: t('transferCompleted', 'Transfer completed successfully'),
-    });
   };
 
   const handleCloseTransferModal = () => {
@@ -143,21 +141,17 @@ const AccountManagementPage: React.FC = () => {
 
         {/* Accounts List */}
         {activeAccounts.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted flex items-center justify-center">
-              <Wallet className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h3 className="text-lg font-medium text-foreground mb-2">
-              {t('noAccountsYet', 'No accounts yet')}
-            </h3>
-            <p className="text-muted-foreground mb-4">
-              {t('createFirstAccount', 'Create your first account to start tracking transactions')}
-            </p>
-            <Button onClick={() => setIsFormOpen(true)} className="gap-2">
-              <Plus className="h-4 w-4" />
-              {t('createAccount', 'Create Account')}
-            </Button>
-          </div>
+          <EmptyState
+            icon={Wallet}
+            title={t('noAccountsYet', 'No accounts yet')}
+            description={t('createFirstAccount', 'Create your first account to start tracking transactions')}
+            action={
+              <Button onClick={() => setIsFormOpen(true)} className="gap-2">
+                <Plus className="h-4 w-4" aria-hidden />
+                {t('addAccount', 'Add Account')}
+              </Button>
+            }
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {activeAccounts.map((account) => (

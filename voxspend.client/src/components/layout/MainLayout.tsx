@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, CircleUser, LogOut, Mic } from "lucide-react";
+import { ChevronLeft, ChevronRight, LogOut, Mic, Settings } from "lucide-react";
 import { ReactNode, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Keyboard } from "lucide-react";
@@ -54,7 +54,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   useKeyboardShortcuts({ navigate, showHelp: () => setShortcutsOpen(true) });
 
-  const profileItem: NavItem = { label: t("profile"), href: "/profile", icon: CircleUser };
+  const profileItem: NavItem = { label: t("ux.settings"), href: "/profile", icon: Settings };
 
   return (
     <div className="min-h-screen bg-background">

@@ -211,11 +211,11 @@ export const TransferModal: React.FC<TransferModalProps> = ({
         transferDate: toLocalISOString(getTodayInUserTimezone())
       };
 
-      const result = await transferService.executeTransfer(request);
+      await transferService.executeTransfer(request);
       
       toast({
-        title: t('success', 'Success'),
-        description: result.message || t('transferCompleted', 'Transfer completed successfully'),
+        variant: "success",
+        title: t('transferCompleted', 'Transfer completed successfully'),
       });
 
       onSuccess?.();

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "react-i18next";
 import { DateRange } from "react-day-picker";
 import { Loader2, Mic, Receipt, X } from "lucide-react";
@@ -245,16 +246,12 @@ const TransactionListPage = () => {
 
     if (transactions.length === 0) {
       return (
-        <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-12 text-center">
-          <Receipt className="mb-3 h-10 w-10 text-muted-foreground" aria-hidden />
-          <h2 className="text-lg font-medium text-foreground">
-            {hasActiveFilters ? t("noTransactionsFound") : t("noTransactionsYet")}
-          </h2>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {hasActiveFilters ? t("adjustFiltersToFindTransactions") : t("noTransactionsYetHint")}
-          </p>
-          <div className="mt-5">
-            {hasActiveFilters ? (
+        <EmptyState
+          icon={Receipt}
+          title={hasActiveFilters ? t("noTransactionsFound") : t("noTransactionsYet")}
+          description={hasActiveFilters ? t("adjustFiltersToFindTransactions") : t("noTransactionsYetHint")}
+          action={
+            hasActiveFilters ? (
               <Button variant="outline" onClick={clearFilters}>
                 {t("ux.clearFilters")}
               </Button>
@@ -263,9 +260,9 @@ const TransactionListPage = () => {
                 <Mic className="h-4 w-4" aria-hidden />
                 {t("nav.record")}
               </Button>
-            )}
-          </div>
-        </div>
+            )
+          }
+        />
       );
     }
 
@@ -327,6 +324,7 @@ const TransactionListPage = () => {
     <PageWrapper>
       <PageHeader
         title={t("transactions")}
+        description={t("ux.transactionsDescription")}
         actions={
           <>
             <TransactionFilters
