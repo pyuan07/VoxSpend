@@ -230,7 +230,12 @@ const ProfilePage: React.FC = () => {
 
             <Section title={t("userPreferences")}>
               <form onSubmit={handlePreferencesSubmit(onPreferencesSubmit)} className="space-y-4">
-                <FormField id="defaultCurrency" label={t("defaultCurrency")} error={preferencesErrors.defaultCurrency?.message}>
+                <FormField
+                  id="defaultCurrency"
+                  label={t("defaultCurrency")}
+                  hint={t("ux.reportCurrencyHint")}
+                  error={preferencesErrors.defaultCurrency?.message}
+                >
                   <NativeSelect {...preferencesRegister("defaultCurrency", { required: t("currencyRequired") })}>
                     {getCommonCurrencies().map((code) => (
                       <option key={code} value={code}>

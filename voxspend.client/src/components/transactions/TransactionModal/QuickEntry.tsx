@@ -11,6 +11,8 @@ import { audioLevel, meterBars, transcriptForRetry } from "@/lib/voiceRecovery";
 interface QuickEntryProps {
   onExtracted: (_transactions: CreateTransactionRequest[]) => void;
   onError: (_message: string) => void;
+  /** The "Pay with" account: items that name no account (and no currency) use it. */
+  accountId?: number;
 }
 
 /** Pressing the mic longer than this counts as hold-to-talk; a shorter press is a tap that toggles recording. */
@@ -27,7 +29,7 @@ const roundButton = "flex h-12 w-12 shrink-0 items-center justify-center rounded
  * One box for both ways of adding: type a note and press Enter, or use the mic.
  * The mic works as hold-to-talk on phones and click-to-start / click-to-stop with a mouse or keyboard.
  */
-const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtracted, onError }, textareaRef) => {
+const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtracted, onError, accountId }, textareaRef) => {
   const { t } = useTranslation();
   const {
     isRecording,
@@ -68,7 +70,7 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
     if (!processWhenStopped.current || isRecording || !audioBlob) return;
     processWhenStopped.current = false;
     const recording = audioBlob;
-    void extractTransactions().then(async (transactions) => {
+    void extractTransactions(accountId).then(async (transactions) => {
       // A failed request has already set the store's error, which the modal shows.
       const failed = !!useVoiceStore.getState().error;
       if (!failed && transactions.length > 0) {
@@ -92,7 +94,7 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
         onExtracted(transactions);
       }
     });
-  }, [isRecording, audioBlob, extractTransactions, onExtracted, voiceLanguage, t]);
+  }, [isRecording, audioBlob, extractTransactions, onExtracted, voiceLanguage, t, accountId]);
 
   /** Resolves false if recording could not start (e.g. the microphone was refused; the store has the message). */
   const beginRecording = async () => {
@@ -117,7 +119,7 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
     setIsReadingText(true);
     setNotice(null);
     try {
-      onExtracted(await voiceService.extractFromText(note));
+      onExtracted(await voiceService.extractFromText(note, accountId));
       setText("");
     } catch (error) {
       onError(handleApiError(error));

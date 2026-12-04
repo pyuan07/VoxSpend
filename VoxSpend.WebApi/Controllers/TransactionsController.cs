@@ -81,6 +81,39 @@ public class TransactionsController : BaseController
         }
     }
 
+    /// <summary>Transactions in a foreign currency whose amount was applied to the account 1:1, for review.</summary>
+    [HttpGet("currency-review")]
+    public async Task<IActionResult> GetCurrencyReview()
+    {
+        try
+        {
+            return SuccessResponse(await _transactionService.FindCurrencyMismatchesAsync(GetCurrentUserId()));
+        }
+        catch (Exception ex)
+        {
+            return HandleException(ex, "Error finding currency mismatches");
+        }
+    }
+
+    public record CurrencyReviewFixRequest(List<long> TransactionIds);
+
+    /// <summary>Converts the given reviewed transactions at their day's rate and corrects the balances.</summary>
+    [HttpPost("currency-review/fix")]
+    public async Task<IActionResult> FixCurrencyReview([FromBody] CurrencyReviewFixRequest request)
+    {
+        if (request?.TransactionIds == null || request.TransactionIds.Count == 0)
+            return ErrorResponse("No transactions selected");
+        try
+        {
+            var fixedCount = await _transactionService.FixCurrencyMismatchesAsync(GetCurrentUserId(), request.TransactionIds);
+            return SuccessResponse(new { Fixed = fixedCount });
+        }
+        catch (Exception ex)
+        {
+            return HandleException(ex, "Error fixing currency mismatches");
+        }
+    }
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetTransaction(long id)
     {

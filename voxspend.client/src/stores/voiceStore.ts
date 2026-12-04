@@ -28,7 +28,8 @@ interface VoiceState {
   startRecording: (deviceId?: string) => Promise<void>;
   stopRecording: () => void;
   cancelRecording: () => void;
-  extractTransactions: () => Promise<CreateTransactionRequest[]>;
+  /** accountId: the add sheet's "Pay with" account, used for items that name none. */
+  extractTransactions: (accountId?: number) => Promise<CreateTransactionRequest[]>;
   getSupportedLanguages: () => Promise<void>;
   resetState: () => void;
   incrementRecordingTime: () => void;
@@ -216,7 +217,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   },
   
   // Extract transactions from recorded audio
-  extractTransactions: async () => {
+  extractTransactions: async (accountId?: number) => {
     const { audioBlob } = get();
     
     if (!audioBlob) {
@@ -239,8 +240,11 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       
       // Call the voice service to extract transactions
       const { selectedLanguage } = get();
-      const transactions = await voiceService.extractTransactions(blobCopy, selectedLanguage, () =>
-        set({ processingStage: "reading" })
+      const transactions = await voiceService.extractTransactions(
+        blobCopy,
+        selectedLanguage,
+        () => set({ processingStage: "reading" }),
+        accountId
       );
 
       set({ 

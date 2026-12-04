@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using VoxSpend.Core.Interfaces;
@@ -19,13 +20,22 @@ namespace VoxSpend.Core.Services
         private readonly ILogger<CurrencyRateService> _logger;
         private readonly string _apiKey;
         private readonly string _baseUrl = "https://data.fixer.io/api";
+        private readonly IRepository<Account>? _accountRepository;
+        private readonly IRepository<User>? _userRepository;
+
+        /// <summary>Upper bound on currencies fetched per update (each pair is stored, so rows grow with its square).</summary>
+        internal const int MaxFetchedCurrencies = 40;
 
         public CurrencyRateService(
             IRepository<ExchangeRate> exchangeRateRepository,
             HttpClient httpClient,
             IConfiguration configuration,
-            ILogger<CurrencyRateService> logger)
+            ILogger<CurrencyRateService> logger,
+            IRepository<Account>? accountRepository = null,
+            IRepository<User>? userRepository = null)
         {
+            _accountRepository = accountRepository;
+            _userRepository = userRepository;
             _exchangeRateRepository = exchangeRateRepository;
             _httpClient = httpClient;
             _configuration = configuration;
@@ -82,6 +92,52 @@ namespace VoxSpend.Core.Services
             }
         }
 
+        /// <summary>Currencies of active accounts and of users' report (default) currencies.</summary>
+        internal async Task<IReadOnlyList<string>> GetCurrenciesInUseAsync()
+        {
+            var inUse = new List<string>();
+            if (_accountRepository != null)
+                inUse.AddRange((await _accountRepository.GetQueryable().Where(a => a.IsActive).Select(a => a.Currency).Distinct().ToListAsync()).Select(c => c.ToString()));
+            if (_userRepository != null)
+                inUse.AddRange((await _userRepository.GetQueryable().Select(u => u.DefaultCurrency).Distinct().ToListAsync()).Select(c => c.ToString()));
+            return inUse;
+        }
+
+        public async Task<Models.RateQuote?> GetRateOnAsync(string fromCurrency, string toCurrency, DateOnly date)
+        {
+            var from = fromCurrency.ToUpperInvariant();
+            var to = toCurrency.ToUpperInvariant();
+            if (from == to)
+                return new Models.RateQuote(1m, DateTimeOffset.UtcNow);
+
+            var endOfDay = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(1);
+            var rates = _exchangeRateRepository.GetQueryable();
+
+            // Inactive rows are older fetches: still the right rate for their day
+            var direct = await rates
+                .Where(r => r.FromCurrency == from && r.ToCurrency == to && r.FetchedAt < endOfDay)
+                .OrderByDescending(r => r.FetchedAt)
+                .FirstOrDefaultAsync();
+            if (direct != null)
+                return new Models.RateQuote(direct.Rate, direct.FetchedAt);
+
+            var reverse = await rates
+                .Where(r => r.FromCurrency == to && r.ToCurrency == from && r.FetchedAt < endOfDay && r.Rate != 0)
+                .OrderByDescending(r => r.FetchedAt)
+                .FirstOrDefaultAsync();
+            if (reverse != null)
+                return new Models.RateQuote(1 / reverse.Rate, reverse.FetchedAt);
+
+            // Before the first stored rate (e.g. a transaction dated before rates were fetched): the earliest one
+            var later = await rates
+                .Where(r => ((r.FromCurrency == from && r.ToCurrency == to) || (r.FromCurrency == to && r.ToCurrency == from)) && r.Rate != 0)
+                .OrderBy(r => r.FetchedAt)
+                .FirstOrDefaultAsync();
+            if (later == null)
+                return null;
+            return new Models.RateQuote(later.FromCurrency == from ? later.Rate : 1 / later.Rate, later.FetchedAt);
+        }
+
         public async Task<decimal> GetDefaultExchangeRateAsync(string fromCurrency, string toCurrency)
         {
             var rate = await GetExchangeRateAsync(fromCurrency, toCurrency);
@@ -99,8 +155,16 @@ namespace VoxSpend.Core.Services
             try
             {
                 // Get configurable supported currencies from appsettings
-                var supportedCurrencies = _configuration.GetSection("ExchangeRates:SupportedCurrencies").Get<string[]>() 
+                var configured = _configuration.GetSection("ExchangeRates:SupportedCurrencies").Get<string[]>() 
                     ?? new[] { "USD", "GBP", "JPY", "AUD", "CAD", "CHF", "CNY", "SEK", "NZD", "MXN", "SGD", "HKD", "NOK", "TRY", "RUB", "INR", "BRL", "ZAR", "KRW", "MYR", "THB", "PHP" };
+                // Plus every currency someone actually holds or reports in, so any account can be converted
+                var supportedCurrencies = configured
+                    .Concat(await GetCurrenciesInUseAsync())
+                    .Select(c => c.ToUpperInvariant())
+                    .Where(c => c != "EUR")
+                    .Distinct()
+                    .Take(MaxFetchedCurrencies)
+                    .ToArray();
                 
                 var symbolsParam = string.Join(",", supportedCurrencies);
                 var url = $"{_baseUrl}/latest?access_key={_apiKey}&base=EUR&symbols={symbolsParam}";
