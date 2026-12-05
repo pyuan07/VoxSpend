@@ -143,9 +143,9 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
   let action: ReactNode;
   if (busy) {
     action = (
-      <div className={roundButton} role="status" aria-label={busyLabel}>
+      <output className={roundButton} aria-label={busyLabel}>
         <Loader2Icon className="h-5 w-5 animate-spin text-primary" />
-      </div>
+      </output>
     );
   } else if (text.trim() && !isRecording) {
     action = (
@@ -161,6 +161,24 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
     );
   } else {
     action = <MicButton isRecording={isRecording} onStart={beginRecording} onStop={finishRecording} />;
+  }
+
+  let hint: ReactNode;
+  if (busy && !isReadingText) {
+    hint = (
+      <p className="mt-1.5 px-1 text-xs font-medium text-primary" aria-live="polite">
+        {busyLabel}
+      </p>
+    );
+  } else if (notice) {
+    hint = <output className="mt-1.5 block px-1 text-xs font-medium text-warning">{notice}</output>;
+  } else {
+    hint = (
+      <p className="mt-1.5 px-1 text-xs text-muted-foreground">
+        <span className="sm:hidden">{t("quickEntryHintTouch")}</span>
+        <span className="hidden sm:inline">{t("quickEntryHintDesktop")}</span>
+      </p>
+    );
   }
 
   return (
@@ -213,29 +231,18 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
 
         {action}
       </div>
-      {busy && !isReadingText ? (
-        <p className="mt-1.5 px-1 text-xs font-medium text-primary" aria-live="polite">
-          {busyLabel}
-        </p>
-      ) : notice ? (
-        <p className="mt-1.5 px-1 text-xs font-medium text-warning" role="status">
-          {notice}
-        </p>
-      ) : (
-        <p className="mt-1.5 px-1 text-xs text-muted-foreground">
-          <span className="sm:hidden">{t("quickEntryHintTouch")}</span>
-          <span className="hidden sm:inline">{t("quickEntryHintDesktop")}</span>
-        </p>
-      )}
+      {hint}
     </div>
   );
 });
 
 QuickEntry.displayName = "QuickEntry";
 
+const BAR_KEYS = ["bar-1", "bar-2", "bar-3", "bar-4", "bar-5"] as const;
+
 /** Five bars that move with the microphone's loudness, so the user can see it hears them. */
 function LevelMeter({ stream }: Readonly<{ stream: MediaStream }>) {
-  const [bars, setBars] = useState(() => meterBars(0));
+  const [bars, setBars] = useState(() => meterBars(0, BAR_KEYS.length));
 
   useEffect(() => {
     const AudioCtx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -253,7 +260,7 @@ function LevelMeter({ stream }: Readonly<{ stream: MediaStream }>) {
       if (now - last > 50) {
         last = now;
         analyser.getByteTimeDomainData(samples);
-        setBars(meterBars(audioLevel(samples)));
+        setBars(meterBars(audioLevel(samples), BAR_KEYS.length));
       }
       frame = requestAnimationFrame(tick);
     };
@@ -267,11 +274,11 @@ function LevelMeter({ stream }: Readonly<{ stream: MediaStream }>) {
 
   return (
     <span className="flex h-5 shrink-0 items-center gap-0.5" aria-hidden>
-      {bars.map((height, i) => (
+      {BAR_KEYS.map((key, i) => (
         <span
-          key={i}
+          key={key}
           className="w-1 rounded-full bg-destructive transition-[height] duration-75"
-          style={{ height: `${Math.round(height * 100)}%` }}
+          style={{ height: `${Math.round(bars[i] * 100)}%` }}
         />
       ))}
     </span>

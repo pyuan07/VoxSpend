@@ -40,7 +40,7 @@ export const ShortcutsDialog = ({ open, onOpenChange }: { open: boolean; onOpenC
               <dd className="flex items-center gap-1">
                 {keys.map((key, i) => (
                   <span key={key} className="flex items-center gap-1">
-                    {i > 0 && <span className="text-xs text-muted-foreground">{t("ux.then")}</span>}
+                    {i > 0 && <span className="text-xs text-muted-foreground">{t("ux.shortcutThen")}</span>}
                     <Kbd>{key}</Kbd>
                   </span>
                 ))}

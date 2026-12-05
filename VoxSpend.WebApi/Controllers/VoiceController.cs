@@ -51,7 +51,7 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost("transcribe")]
         [RequestSizeLimit(MaxAudioUploadBytes)]
         [RequestFormLimits(MultipartBodyLengthLimit = MaxAudioUploadBytes)]
-        public async Task<IActionResult> Transcribe(IFormFile audioFile, [FromQuery] string language = null, [FromQuery] string provider = null)
+        public async Task<IActionResult> Transcribe(IFormFile audioFile, [FromQuery] string? language = null, [FromQuery] string? provider = null)
         {
             var validationError = ValidateAudioFile(audioFile);
             if (validationError != null)
@@ -91,10 +91,10 @@ namespace VoxSpend.WebApi.Controllers
         [RequestFormLimits(MultipartBodyLengthLimit = MaxAudioUploadBytes)]
         public async Task<IActionResult> ExtractTransactionDetails(
             IFormFile audioFile,
-            [FromQuery] string language = null,
-            [FromQuery] string timeZone = null,
-            [FromQuery] string aiProvider = null,
-            [FromQuery] string aiModel = null,
+            [FromQuery] string? language = null,
+            [FromQuery] string? timeZone = null,
+            [FromQuery] string? aiProvider = null,
+            [FromQuery] string? aiModel = null,
             [FromQuery] int? accountId = null)
         {
             var validationError = ValidateAudioFile(audioFile);

@@ -1,7 +1,6 @@
-import { ChevronLeft, ChevronRight, LogOut, Mic, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, Keyboard, LogOut, Mic, Settings } from "lucide-react";
 import { ReactNode, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Keyboard } from "lucide-react";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { useTranslation } from "react-i18next";

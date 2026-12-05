@@ -110,7 +110,11 @@ export const AccountSummary: React.FC = () => {
             return [c, undefined] as const;
           }
         })
-    ).then((pairs) => current && setRates(Object.fromEntries(pairs)));
+    )
+      .then((pairs) => {
+        if (current) setRates(Object.fromEntries(pairs));
+      })
+      .catch(() => undefined); // each rate already falls back to undefined; nothing else can fail
     return () => {
       current = false;
     };

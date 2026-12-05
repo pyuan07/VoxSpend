@@ -178,28 +178,8 @@ public class TransactionService : ITransactionService
             throw new ValidationException("No transactions provided for batch creation");
 
         var dtoList = createTransactionDtos.ToList();
-        var validationErrors = new List<string>();
-        var entities = new List<Transaction>();
-
         var accessibleCategoryIds = (await _categoryService.GetCategoriesAsync(userId)).Select(c => c.Id).ToHashSet();
-
-        foreach (var dto in dtoList)
-        {
-            if (!accessibleCategoryIds.Contains(dto.CategoryId))
-            {
-                validationErrors.Add($"Category with ID {dto.CategoryId} does not exist");
-                continue;
-            }
-
-            var entity = dto.ToEntity();
-            entity.UserId = userId;
-            entity.CategoryId = dto.CategoryId;
-            entity.Category = null;
-            entities.Add(entity);
-        }
-
-        if (validationErrors.Any())
-            throw new ValidationException($"Validation errors during batch creation: {string.Join(", ", validationErrors)}");
+        var entities = BuildBatchEntities(dtoList, accessibleCategoryIds, userId);
 
         var allTagIds = dtoList.Where(d => d.TagIds != null).SelectMany(d => d.TagIds).Distinct().ToList();
         await EnsureTagsAccessibleAsync(allTagIds, userId);
@@ -217,23 +197,43 @@ public class TransactionService : ITransactionService
             entities[i].ExchangeRate = dtoList[i].ExchangeRate;
         }
 
-        return await _transactionRepository.ExecuteInTransactionAsync(async () =>
+        return await _transactionRepository.ExecuteInTransactionAsync(() => SaveBatchAsync(entities, dtoList, userId));
+    }
+
+    /// <summary>One unsaved row per DTO, in the same order; throws listing every category the user can't use.</summary>
+    private static List<Transaction> BuildBatchEntities(List<CreateTransactionDto> dtoList, HashSet<int> accessibleCategoryIds, Guid userId)
+    {
+        var invalid = dtoList.Where(d => !accessibleCategoryIds.Contains(d.CategoryId))
+            .Select(d => $"Category with ID {d.CategoryId} does not exist")
+            .ToList();
+        if (invalid.Count > 0)
+            throw new ValidationException($"Validation errors during batch creation: {string.Join(", ", invalid)}");
+
+        return dtoList.Select(dto =>
         {
-            var saved = (await _transactionRepository.AddRangeAsync(entities)).ToList();
+            var entity = dto.ToEntity();
+            entity.UserId = userId;
+            entity.CategoryId = dto.CategoryId;
+            entity.Category = null;
+            return entity;
+        }).ToList();
+    }
 
-            for (int i = 0; i < saved.Count; i++)
-            {
-                if (dtoList[i].TagIds?.Any() == true)
-                    await _tagService.AssociateTagsWithTransactionAsync(saved[i].Id, dtoList[i].TagIds);
+    /// <summary>Saves the batch rows, their tags and their balance changes (called inside the database transaction).</summary>
+    private async Task<IEnumerable<Transaction>> SaveBatchAsync(List<Transaction> entities, List<CreateTransactionDto> dtoList, Guid userId)
+    {
+        var saved = (await _transactionRepository.AddRangeAsync(entities)).ToList();
 
-                if (dtoList[i].AccountId > 0)
-                {
-                    await _balanceService.ApplyTransactionAsync(dtoList[i].AccountId, MoneyAmounts.Of(saved[i]), saved[i].Type, userId);
-                }
-            }
+        for (int i = 0; i < saved.Count; i++)
+        {
+            if (dtoList[i].TagIds?.Any() == true)
+                await _tagService.AssociateTagsWithTransactionAsync(saved[i].Id, dtoList[i].TagIds);
 
-            return (IEnumerable<Transaction>)saved;
-        });
+            if (dtoList[i].AccountId > 0)
+                await _balanceService.ApplyTransactionAsync(dtoList[i].AccountId, MoneyAmounts.Of(saved[i]), saved[i].Type, userId);
+        }
+
+        return saved;
     }
 
     public async Task<Transaction> UpdateTransactionAsync(long id, UpdateTransactionDto updateTransactionDto, Guid userId)
@@ -318,7 +318,7 @@ public class TransactionService : ITransactionService
             .Select(t => new
             {
                 t.Id, t.Description, t.TransactionDate, t.Amount, t.Currency, t.AccountId,
-                AccountName = t.Account!.Name, AccountCurrency = t.Account.Currency, t.OriginalAmount, t.OriginalCurrency
+                AccountName = t.Account.Name, AccountCurrency = t.Account.Currency, t.OriginalAmount, t.OriginalCurrency
             })
             .Take(500)
             .ToListAsync();

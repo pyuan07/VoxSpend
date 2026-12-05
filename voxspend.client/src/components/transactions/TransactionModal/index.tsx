@@ -10,6 +10,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/formatters";
+import { amountSign, amountTone } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useVoiceStore } from "@/stores/voiceStore";
 import { useUserStore } from "@/stores/userStore";
@@ -382,7 +383,7 @@ const TransactionModal = ({
             </label>
           )}
           {showHint && hint && (
-            <div className="mb-2 flex items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-1.5 text-xs" role="status">
+            <div className="mb-2 flex items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-1.5 text-xs" aria-live="polite">
               <PlaneIcon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
               <p className="min-w-0 flex-1 text-foreground">
                 {hint.kind === "switch"
@@ -474,10 +475,10 @@ const TransactionModal = ({
                   key={code}
                   className={cn(
                     "truncate font-semibold tabular-nums",
-                    amount === 0 ? "text-muted-foreground" : amount > 0 ? "text-income" : "text-expense"
+                    amountTone(amount)
                   )}
                 >
-                  {amount > 0 ? "+" : amount < 0 ? "−" : ""}
+                  {amountSign(amount)}
                   {formatCurrency(Math.abs(amount), code)}
                 </div>
               ))

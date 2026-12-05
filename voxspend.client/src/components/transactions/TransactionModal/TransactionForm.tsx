@@ -33,6 +33,7 @@ import { useAccountStore } from "../../../stores/accountStore";
 import currencyService from "../../../services/api/currencyService";
 import { formatCrossCurrencyDisplay } from "../../../lib/currencyDisplay";
 import { categoryDisplayName } from "@/lib/categoryName";
+import { isPositive } from "@/lib/money";
 
 interface TransactionFormProps {
   transaction?: Transaction | CreateTransactionRequest;
@@ -124,7 +125,7 @@ const TransactionForm = ({
   // Another currency than the account, and no amount charged to it yet: can't be saved (never 1:1)
   const conversionAccount = accounts.find((acc) => acc.id.toString() === currentAccountId);
   const conversionIncomplete =
-    !!conversionAccount && !!currentCurrency && conversionAccount.currency !== currentCurrency && !(parseFloat(accountAmount) > 0);
+    !!conversionAccount && !!currentCurrency && conversionAccount.currency !== currentCurrency && !isPositive(Number.parseFloat(accountAmount));
   const currentAmount = watch("amount");
 
   // Fetch exchange rate when account and transaction currencies differ
@@ -164,9 +165,9 @@ const TransactionForm = ({
 
   // Update calculated values based on current mode
   const updateTransactionCalculatedValues = (transactionAmount: string, rate: string, accAmount: string) => {
-    const amountNum = parseFloat(transactionAmount) || 0;
-    const rateNum = parseFloat(rate) || 0;
-    const accAmountNum = parseFloat(accAmount) || 0;
+    const amountNum = Number.parseFloat(transactionAmount) || 0;
+    const rateNum = Number.parseFloat(rate) || 0;
+    const accAmountNum = Number.parseFloat(accAmount) || 0;
 
     if (rateMode === 'rate' && amountNum > 0 && rateNum > 0) {
       // Calculate account amount from rate: account_amount = transaction_amount / rate
@@ -297,7 +298,7 @@ const TransactionForm = ({
     
     const newTransaction: CreateTransactionRequest = {
       ...formValues,
-      amount: parseFloat(formValues.amount.toString()),
+      amount: Number.parseFloat(formValues.amount.toString()),
       categoryId: Number(formValues.categoryId),
       accountId: Number(formValues.accountId),
       transactionDate: utcIsoString,
@@ -305,8 +306,8 @@ const TransactionForm = ({
       // Include cross-currency fields if needed
       ...(requiresConversion && {
         originalCurrency: selectedAccount?.currency as CurrencyCodeType,
-        originalAmount: parseFloat(accountAmount) || undefined,
-        exchangeRate: parseFloat(exchangeRate) || undefined
+        originalAmount: Number.parseFloat(accountAmount) || undefined,
+        exchangeRate: Number.parseFloat(exchangeRate) || undefined
       })
     };
     
@@ -568,8 +569,8 @@ const TransactionForm = ({
                     {(() => {
                       // Safely handle NaN and invalid values
                       const safeAmount = isNaN(currentAmount) ? 0 : currentAmount;
-                      const safeAccountAmount = parseFloat(accountAmount) || 0;
-                      const safeExchangeRate = parseFloat(exchangeRate) || 0;
+                      const safeAccountAmount = Number.parseFloat(accountAmount) || 0;
+                      const safeExchangeRate = Number.parseFloat(exchangeRate) || 0;
                       
                       // Only show preview if we have valid amounts
                       if (safeAmount <= 0) {

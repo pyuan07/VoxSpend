@@ -35,6 +35,34 @@ const fieldClass =
   "h-10 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm text-foreground " +
   "focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent";
 
+/** Border/background of a card: red when it can't be saved, amber when the AI wasn't sure. */
+function cardStateClass(invalid: boolean, unsure: boolean): string {
+  if (invalid) return "border-destructive/60 bg-destructive/5";
+  if (unsure) return "border-warning/60 bg-warning/5";
+  return "border-border";
+}
+
+/** The round +/− button that flips a draft between income and expense. */
+const TypeToggle = ({ isIncome, onToggle }: Readonly<{ isIncome: boolean; onToggle: () => void }>) => {
+  const { t } = useTranslation();
+  const label = isIncome ? t("switchToExpense") : t("switchToIncome");
+  const Icon = isIncome ? PlusIcon : MinusIcon;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      title={label}
+      aria-label={label}
+      className={cn(
+        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-95",
+        isIncome ? "bg-income" : "bg-expense"
+      )}
+    >
+      <Icon className="h-4 w-4" />
+    </button>
+  );
+};
+
 /** One editable transaction. Every field can be changed in place, so there is no separate edit screen. */
 const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove }: DraftCardProps) => {
   const { t } = useTranslation();
@@ -47,9 +75,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
     issues.includes(field) ? "border-destructive ring-1 ring-destructive focus:ring-destructive" : "";
   const categoriesOfType = categories.filter((c) => c.type === draft.type);
 
-  let stateClass = "border-border";
-  if (invalid) stateClass = "border-destructive/60 bg-destructive/5";
-  else if (unsure) stateClass = "border-warning/60 bg-warning/5";
+  const stateClass = cardStateClass(invalid, unsure);
 
   // Any edit means the user has looked at it, so the "please check" flag goes away.
   const update = (changes: Partial<TransactionDraft>) => onChange({ ...draft, ...changes, confidence: undefined });
@@ -88,18 +114,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
       )}
 
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={toggleType}
-          title={isIncome ? t("switchToExpense") : t("switchToIncome")}
-          aria-label={isIncome ? t("switchToExpense") : t("switchToIncome")}
-          className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-95",
-            isIncome ? "bg-income" : "bg-expense"
-          )}
-        >
-          {isIncome ? <PlusIcon className="h-4 w-4" /> : <MinusIcon className="h-4 w-4" />}
-        </button>
+        <TypeToggle isIncome={isIncome} onToggle={toggleType} />
         <input
           className={fieldClass}
           value={draft.description}

@@ -31,3 +31,22 @@ export function totalIn(
   }
   return Math.round(total * 100) / 100;
 }
+
+/** Sign shown in front of a signed total: "+" for money in, "−" (minus sign) for money out, nothing for zero. */
+export function amountSign(amount: number): string {
+  if (amount > 0) return "+";
+  if (amount < 0) return "−";
+  return "";
+}
+
+/** Text colour class for a signed total: income green, expense red, zero muted. */
+export function amountTone(amount: number): string {
+  if (amount > 0) return "text-income";
+  if (amount < 0) return "text-expense";
+  return "text-muted-foreground";
+}
+
+/** True for a number above zero; false for zero, negatives, NaN (an empty or unparsable input) and missing values. */
+export function isPositive(value: number | null | undefined): boolean {
+  return typeof value === "number" && value > 0;
+}

@@ -58,7 +58,7 @@ namespace VoxSpend.Core.Services.Currency
             if (originalCurrency == accountCurrency && originalAmount is > 0)
             {
                 var given = Math.Abs(originalAmount.Value);
-                var rate = exchangeRate is > 0 ? exchangeRate : (amount != 0 ? Math.Round(Math.Abs(amount) / given, 8) : null);
+                var rate = exchangeRate is > 0 ? exchangeRate : ImpliedRate(amount, given);
                 return new AccountSide(given, accountCurrency, rate, null);
             }
 
@@ -72,6 +72,10 @@ namespace VoxSpend.Core.Services.Currency
         }
 
         /// <summary>Currencies with no minor unit in everyday use.</summary>
+        /// <summary>Transaction-currency units per account-currency unit, from the two amounts; null when nothing was spent.</summary>
+        private static decimal? ImpliedRate(decimal amount, decimal accountAmount) =>
+            amount == 0 ? null : Math.Round(Math.Abs(amount) / accountAmount, 8);
+
         internal static int DecimalPlaces(CurrencyCode currency) => currency switch
         {
             CurrencyCode.JPY or CurrencyCode.KRW or CurrencyCode.VND or CurrencyCode.IDR or CurrencyCode.CLP

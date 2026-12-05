@@ -57,6 +57,38 @@ const getTransactionTypeText = (transaction: Transaction, t: TFunction) => {
   return isOutflow(transaction) ? t('expense') : t('income');
 };
 
+interface Fact {
+  key: string;
+  icon: React.ReactNode;
+  label: string;
+  value: React.ReactNode;
+}
+
+/** The detail rows, one per field the transaction has. */
+function transactionFacts(transaction: Transaction, accountName: string | undefined, t: TFunction): Fact[] {
+  return [
+    { key: "date", icon: <CalendarDays className="h-4 w-4" />, label: t('date'), value: formatDisplayDate(transaction.transactionDate) },
+    ...(accountName
+      ? [{ key: "account", icon: <Building2 className="h-4 w-4" />, label: t('account'), value: accountName }]
+      : []),
+    ...(transaction.merchantName
+      ? [{ key: "merchant", icon: <Store className="h-4 w-4" />, label: t('merchant'), value: transaction.merchantName }]
+      : []),
+    ...(transaction.location
+      ? [{ key: "location", icon: <MapPin className="h-4 w-4" />, label: t('location'), value: transaction.location }]
+      : []),
+    ...(transaction.notes
+      ? [{ key: "notes", icon: <FileText className="h-4 w-4" />, label: t('notes'), value: <span className="whitespace-pre-wrap">{transaction.notes}</span> }]
+      : []),
+    ...(transaction.tags && transaction.tags.length > 0
+      ? [{ key: "tags", icon: <TagIcon className="h-4 w-4" />, label: t('tags'), value: <TagList tags={transaction.tags} maxVisible={10} size="sm" /> }]
+      : []),
+    ...(transaction.processedText || transaction.originalVoiceText
+      ? [{ key: "heard", icon: <Mic className="h-4 w-4" />, label: t('ux.heard'), value: <span className="italic">“{transaction.processedText || transaction.originalVoiceText}”</span> }]
+      : []),
+  ];
+}
+
 const TransactionDetail = ({
   transaction,
   isOpen,
@@ -116,27 +148,7 @@ const TransactionDetail = ({
       ? `1 ${transaction.currency} = ${(1 / transaction.exchangeRate).toFixed(4)} ${transaction.originalCurrency}`
       : null;
 
-  const facts: { key: string; icon: React.ReactNode; label: string; value: React.ReactNode }[] = [
-    { key: "date", icon: <CalendarDays className="h-4 w-4" />, label: t('date'), value: formatDisplayDate(transaction.transactionDate) },
-    ...(accountName
-      ? [{ key: "account", icon: <Building2 className="h-4 w-4" />, label: t('account'), value: accountName }]
-      : []),
-    ...(transaction.merchantName
-      ? [{ key: "merchant", icon: <Store className="h-4 w-4" />, label: t('merchant'), value: transaction.merchantName }]
-      : []),
-    ...(transaction.location
-      ? [{ key: "location", icon: <MapPin className="h-4 w-4" />, label: t('location'), value: transaction.location }]
-      : []),
-    ...(transaction.notes
-      ? [{ key: "notes", icon: <FileText className="h-4 w-4" />, label: t('notes'), value: <span className="whitespace-pre-wrap">{transaction.notes}</span> }]
-      : []),
-    ...(transaction.tags && transaction.tags.length > 0
-      ? [{ key: "tags", icon: <TagIcon className="h-4 w-4" />, label: t('tags'), value: <TagList tags={transaction.tags} maxVisible={10} size="sm" /> }]
-      : []),
-    ...(transaction.processedText || transaction.originalVoiceText
-      ? [{ key: "heard", icon: <Mic className="h-4 w-4" />, label: t('ux.heard'), value: <span className="italic">“{transaction.processedText || transaction.originalVoiceText}”</span> }]
-      : []),
-  ];
+  const facts = transactionFacts(transaction, accountName, t);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>

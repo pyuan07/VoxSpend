@@ -59,11 +59,21 @@ jobs:
             /o:"${{ steps.auth.outputs.organization }}" \
             /d:sonar.host.url="https://sonarcloud.io" \
             /d:sonar.javascript.lcov.reportPaths="voxspend.client/coverage/lcov.info" \
+            /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
             /d:sonar.test.inclusions="voxspend.client/src/**/*.test.ts,voxspend.client/e2e/**" \
             /d:sonar.coverage.exclusions="voxspend.client/src/**/*.tsx,voxspend.client/src/**/index.ts,voxspend.client/src/**/*.test.ts,voxspend.client/e2e/**,voxspend.client/*.config.ts,voxspend.client/worker/**"
 
       - name: Build
         run: dotnet build VoxSpend.sln --configuration Release
+
+      # Back-end coverage: without it SonarCloud counts every new C# line as uncovered.
+      # AiEval tests call a paid LLM API, so they stay out (as in the CI workflow).
+      - name: Back-end tests with coverage
+        run: >
+          dotnet test VoxSpend.Tests --no-build --configuration Release
+          --filter "Category!=AiEval"
+          --results-directory TestResults
+          --collect "XPlat Code Coverage;Format=opencover"
 
       - name: End SonarCloud analysis
         run: dotnet sonarscanner end

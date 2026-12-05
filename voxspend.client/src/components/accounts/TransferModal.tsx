@@ -97,9 +97,9 @@ export const TransferModal: React.FC<TransferModalProps> = ({
 
   // Update calculated values based on current mode
   const updateCalculatedValues = (transferAmount: string, rate: string, convAmount: string) => {
-    const amountNum = parseFloat(transferAmount) || 0;
-    const rateNum = parseFloat(rate) || 0;
-    const convAmountNum = parseFloat(convAmount) || 0;
+    const amountNum = Number.parseFloat(transferAmount) || 0;
+    const rateNum = Number.parseFloat(rate) || 0;
+    const convAmountNum = Number.parseFloat(convAmount) || 0;
 
     if (rateMode === 'rate' && amountNum > 0 && rateNum > 0) {
       // Calculate converted amount from rate
@@ -157,8 +157,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   const handleSubmit = async () => {
     if (!sourceAccount || !selectedAccountId || !amount) return;
 
-    const transferAmount = parseFloat(amount);
-    if (isNaN(transferAmount) || transferAmount <= 0) {
+    const transferAmount = Number.parseFloat(amount);
+    if (Number.isNaN(transferAmount) || transferAmount <= 0) {
       toast({
         title: t('error', 'Error'),
         description: t('pleaseEnterValidAmount', 'Please enter a valid amount'),
@@ -180,7 +180,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
     const selectedAccount = availableAccounts.find(acc => acc.id.toString() === selectedAccountId);
     const requiresConversion = sourceAccount.currency !== selectedAccount?.currency;
     
-    if (requiresConversion && (!exchangeRate || isNaN(parseFloat(exchangeRate)))) {
+    if (requiresConversion && (!exchangeRate || Number.isNaN(Number.parseFloat(exchangeRate)))) {
       toast({
         title: t('error', 'Error'),
         description: t('exchangeRateRequired', 'Exchange rate is required for cross-currency transfers. Please enter a valid rate.'),
@@ -194,8 +194,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
       // Determine final exchange rate
       let finalExchangeRate: number | undefined;
       if (requiresConversion) {
-        finalExchangeRate = parseFloat(exchangeRate);
-        if (isNaN(finalExchangeRate)) {
+        finalExchangeRate = Number.parseFloat(exchangeRate);
+        if (Number.isNaN(finalExchangeRate)) {
           throw new Error('Invalid exchange rate');
         }
       }
@@ -426,12 +426,12 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 </div>
 
                 {/* Quick preview */}
-                {amount && parseFloat(amount) > 0 && (
+                {amount && Number.parseFloat(amount) > 0 && (
                   <div className="text-xs text-muted-foreground bg-card p-2 rounded border">
-                    {formatCurrency(parseFloat(amount), sourceAccount.currency as CurrencyCode)} <ArrowRight className="inline h-3 w-3 mx-1 align-[-2px]" aria-hidden="true" /> {formatCurrency(parseFloat(convertedAmount) || 0, selectedAccount.currency as CurrencyCode)}
-                    {exchangeRate && parseFloat(exchangeRate) > 0 && (
+                    {formatCurrency(Number.parseFloat(amount), sourceAccount.currency as CurrencyCode)} <ArrowRight className="inline h-3 w-3 mx-1 align-[-2px]" aria-hidden="true" /> {formatCurrency(Number.parseFloat(convertedAmount) || 0, selectedAccount.currency as CurrencyCode)}
+                    {exchangeRate && Number.parseFloat(exchangeRate) > 0 && (
                       <span className="ml-2 opacity-75">
-                        ({t('rate')}: 1 {sourceAccount.currency} = {parseFloat(exchangeRate).toFixed(4)} {selectedAccount.currency})
+                        ({t('rate')}: 1 {sourceAccount.currency} = {Number.parseFloat(exchangeRate).toFixed(4)} {selectedAccount.currency})
                       </span>
                     )}
                   </div>
@@ -441,7 +441,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
           })()}
 
           {/* Balance Preview */}
-          {amount && parseFloat(amount) > 0 && (
+          {amount && Number.parseFloat(amount) > 0 && (
             <div className="p-3 border border-border bg-muted rounded-lg">
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
@@ -454,15 +454,15 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 <div className="flex justify-between">
                   <span>{t('afterTransfer', 'After transfer')}:</span>
                   <span className={`font-medium ${
-                    (sourceAccount?.balance || 0) - parseFloat(amount) >= 0 
+                    (sourceAccount?.balance || 0) - Number.parseFloat(amount) >= 0 
                       ? 'text-success' 
                       : 'text-destructive'
                   }`}>
-                    {formatCurrency((sourceAccount?.balance || 0) - parseFloat(amount), sourceAccount?.currency as CurrencyCode)}
+                    {formatCurrency((sourceAccount?.balance || 0) - Number.parseFloat(amount), sourceAccount?.currency as CurrencyCode)}
                   </span>
                 </div>
                 
-                {(sourceAccount?.balance || 0) - parseFloat(amount) < 0 && (
+                {(sourceAccount?.balance || 0) - Number.parseFloat(amount) < 0 && (
                   <div className="flex items-center gap-1 text-xs text-destructive">
                     <AlertCircle className="w-3 h-3" />
                     <span>{t('insufficientFunds', 'Insufficient funds for this transfer')}</span>
@@ -503,7 +503,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
               </Button>
               <Button
                 onClick={handleSubmit}
-                disabled={!selectedAccountId || !amount || isSubmitting || parseFloat(amount || '0') <= 0}
+                disabled={!selectedAccountId || !amount || isSubmitting || Number.parseFloat(amount || '0') <= 0}
               >
                 {isSubmitting ? t('transferring', 'Transferring...') : t('executeTransfer', 'Execute Transfer')}
               </Button>

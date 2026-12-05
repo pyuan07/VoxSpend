@@ -66,6 +66,12 @@ namespace VoxSpend.Core.Services.Currency
             if (PlainMoneyWords.Contains(key))
                 return new(accountCurrency, false);
 
+            return ResolveAmbiguous(key, accountCurrency, reportCurrency);
+        }
+
+        /// <summary>Words that fit several currencies ("$", "元", "¥"), or none we know: pick one and say whether it was a guess.</summary>
+        private static Resolved ResolveAmbiguous(string key, CurrencyCode accountCurrency, CurrencyCode reportCurrency)
+        {
             if (DollarWords.Contains(key))
             {
                 if (DollarCurrencies.Contains(accountCurrency))
@@ -74,7 +80,7 @@ namespace VoxSpend.Core.Services.Currency
             }
 
             if (YuanWords.Contains(key))
-                return YuanCurrencies.Contains(accountCurrency) ? new(accountCurrency, false) : new(accountCurrency, true);
+                return new(accountCurrency, !YuanCurrencies.Contains(accountCurrency));
 
             // "¥" is both yen and yuan
             if (key == "¥" || key == "￥")

@@ -1,4 +1,5 @@
 import { Account, Category, CreateTransactionRequest, CurrencyCodeType, TransactionType } from "@/types";
+import { isPositive } from "@/lib/money";
 
 /** A transaction the user is still reviewing in the add-transaction modal. */
 export interface TransactionDraft extends CreateTransactionRequest {
@@ -29,9 +30,9 @@ export type DraftField = "amount" | "category" | "account" | "charged";
  */
 export const draftIssues = (draft: TransactionDraft, accounts: Account[] = []): DraftField[] => {
   const issues: DraftField[] = [];
-  if (!(draft.amount > 0)) issues.push("amount");
-  if (!(draft.categoryId > 0)) issues.push("category");
-  if (!(draft.accountId > 0)) issues.push("account");
+  if (!isPositive(draft.amount)) issues.push("amount");
+  if (!isPositive(draft.categoryId)) issues.push("category");
+  if (!isPositive(draft.accountId)) issues.push("account");
   else if (needsConversion(draft, accounts) && !hasCharged(draft, accounts)) issues.push("charged");
   return issues;
 };
@@ -70,7 +71,7 @@ export function withAmount(draft: TransactionDraft, amount: number): Transaction
 
 /** The user typed what the account was charged: keep it, and the rate it implies. */
 export function withCharged(draft: TransactionDraft, charged: number, accountCurrency: CurrencyCodeType): TransactionDraft {
-  if (!(charged > 0)) return { ...draft, originalAmount: undefined, originalCurrency: undefined, exchangeRate: undefined };
+  if (!isPositive(charged)) return { ...draft, originalAmount: undefined, originalCurrency: undefined, exchangeRate: undefined };
   return {
     ...draft,
     originalAmount: charged,
