@@ -50,14 +50,14 @@ export const TransactionFilters = ({
   return (
     <>
     {/* Desktop: the filters sit in the page header, no dialog to open */}
-    <div className="hidden items-center gap-2 xl:flex" role="group" aria-label={t("ui.common.filters")}>
+    <fieldset className="m-0 hidden min-w-0 items-center gap-2 border-0 p-0 xl:flex" aria-label={t("ui.common.filters")}>
       <FilterFields idPrefix="bar" inline {...fieldProps} />
       {onClearFilters && hasActiveFilters && (
         <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
           {t("ux.clearFilters")}
         </Button>
       )}
-    </div>
+    </fieldset>
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button variant="outline" className="gap-2 xl:hidden">
@@ -122,7 +122,6 @@ const FilterFields = ({
   const labelClass = inline ? "sr-only" : "mb-2 block text-sm font-medium text-foreground";
 
   return (
-    <>
         <div className={inline ? "flex items-center gap-2" : "flex flex-col gap-4"}>
       {/* Buttons: named "<label> <current value>" via aria-labelledby, since <label for> would hide the value */}
           <div>
@@ -175,6 +174,5 @@ const FilterFields = ({
           </div>
         </div>
 
-    </>
   );
 };

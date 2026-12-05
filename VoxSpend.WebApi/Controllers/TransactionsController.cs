@@ -32,8 +32,8 @@ public class TransactionsController : BaseController
     public async Task<IActionResult> GetTransactions(
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
-        [FromQuery] List<int> categoryIds = null,
-        [FromQuery] string searchTerm = null,
+        [FromQuery] List<int>? categoryIds = null,
+        [FromQuery] string? searchTerm = null,
         [FromQuery] string sortBy = "date",
         [FromQuery] bool sortDescending = true,
         [FromQuery] int page = 1,
@@ -63,8 +63,8 @@ public class TransactionsController : BaseController
     public async Task<IActionResult> GetTransactionTotals(
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
-        [FromQuery] List<int> categoryIds = null,
-        [FromQuery] string searchTerm = null)
+        [FromQuery] List<int>? categoryIds = null,
+        [FromQuery] string? searchTerm = null)
     {
         try
         {
@@ -306,8 +306,8 @@ public class TransactionsController : BaseController
     public async Task<IActionResult> ExportTransactionsCsv(
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
-        [FromQuery] List<int> categoryIds = null,
-        [FromQuery] string searchTerm = null)
+        [FromQuery] List<int>? categoryIds = null,
+        [FromQuery] string? searchTerm = null)
     {
         try
         {
@@ -331,8 +331,8 @@ public class TransactionsController : BaseController
     public async Task<IActionResult> ExportTransactionsExcel(
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
-        [FromQuery] List<int> categoryIds = null,
-        [FromQuery] string searchTerm = null)
+        [FromQuery] List<int>? categoryIds = null,
+        [FromQuery] string? searchTerm = null)
     {
         try
         {

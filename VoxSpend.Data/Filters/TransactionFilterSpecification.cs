@@ -13,7 +13,7 @@ namespace VoxSpend.Data.Filters
         public DateTimeOffset? StartDate { get; private set; }
         public DateTimeOffset? EndDate { get; private set; }
         public List<int> CategoryIds { get; private set; } = new List<int>();
-        public string SearchTerm { get; private set; }
+        public string? SearchTerm { get; private set; }
         public string SortBy { get; private set; } = "Date";
         public bool SortDescending { get; private set; } = true;
         public int Page { get; private set; } = 1;
@@ -54,7 +54,7 @@ namespace VoxSpend.Data.Filters
             return this;
         }
 
-        public TransactionFilterSpecification WithCategories(IEnumerable<int> categoryIds)
+        public TransactionFilterSpecification WithCategories(IEnumerable<int>? categoryIds)
         {
             if (categoryIds != null && categoryIds.Any())
             {
@@ -63,7 +63,7 @@ namespace VoxSpend.Data.Filters
             return this;
         }
 
-        public TransactionFilterSpecification WithSearchTerm(string searchTerm)
+        public TransactionFilterSpecification WithSearchTerm(string? searchTerm)
         {
             SearchTerm = searchTerm;
             return this;

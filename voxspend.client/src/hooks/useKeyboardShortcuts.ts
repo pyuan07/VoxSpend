@@ -28,7 +28,7 @@ export function resolveShortcut(
 ): ShortcutAction {
   if (key === "?") return { kind: "help" };
   const lower = key.toLowerCase();
-  if (previous && previous.key === "g" && now - previous.at <= GO_TO_WINDOW_MS && GO_TO_KEYS[lower]) {
+  if (previous?.key === "g" && now - previous.at <= GO_TO_WINDOW_MS && GO_TO_KEYS[lower]) {
     return { kind: "goto", path: GO_TO_KEYS[lower] };
   }
   return null;

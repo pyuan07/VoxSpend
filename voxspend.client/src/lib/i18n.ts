@@ -599,7 +599,7 @@ const uxStrings: LocaleTable = {
   shortcutRecord: ["Record a transaction", "记一笔", "記一筆"],
   shortcutSearch: ["Search transactions", "搜索交易", "搜尋交易"],
   shortcutHelp: ["Show this list", "显示此列表", "顯示此列表"],
-  then: ["then", "再按", "再按"],
+  shortcutThen: ["then", "再按", "再按"],
   spent: ["Spent", "支出", "支出"],
   received: ["Received", "收入", "收入"],
   settings: ["Settings", "设置", "設定"],

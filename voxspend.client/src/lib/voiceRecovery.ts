@@ -5,11 +5,11 @@
  */
 
 /** Loudness 0..1 from an AnalyserNode's time-domain bytes (128 = silence). */
-export function audioLevel(samples: ArrayLike<number>): number {
+export function audioLevel(samples: ArrayLike<number> & Iterable<number>): number {
   if (samples.length === 0) return 0;
   let sum = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const v = (samples[i] - 128) / 128;
+  for (const sample of samples) {
+    const v = (sample - 128) / 128;
     sum += v * v;
   }
   const rms = Math.sqrt(sum / samples.length);
@@ -38,7 +38,7 @@ export async function transcriptForRetry(
   if (!audio || audio.size < 100) return null;
   try {
     const text = (await transcribe(audio, undefined, language))?.trim();
-    return text ? text : null;
+    return text || null;
   } catch {
     return null;
   }

@@ -23,13 +23,15 @@ const Change = ({ change, lowerIsBetter = false }: Readonly<{ change: number; lo
   const rounded = Number((change || 0).toFixed(1));
   const flat = rounded === 0;
   const good = lowerIsBetter ? rounded < 0 : rounded > 0;
-  const Icon = flat ? Minus : rounded > 0 ? ArrowUp : ArrowDown;
+  let Icon = rounded > 0 ? ArrowUp : ArrowDown;
+  let tone = good ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive";
+  if (flat) {
+    Icon = Minus;
+    tone = "bg-muted text-muted-foreground";
+  }
   return (
     <span
-      className={cn(
-        "inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums",
-        flat ? "bg-muted text-muted-foreground" : good ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
-      )}
+      className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums", tone)}
       title={t("dashboardSummary.vsLastMonth")}
     >
       <Icon className="h-3 w-3" aria-hidden />

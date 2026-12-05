@@ -123,7 +123,8 @@ namespace VoxSpend.Core.Services
                 throw new UnauthorizedAccessException(InvalidTokenMessage);
             }
 
-            _logger.LogInformation("Refresh token for user {UserId} re-rotated after a lost response", current.UserId);
+            if (_logger.IsEnabled(LogLevel.Information))
+                _logger.LogInformation("Refresh token for user {UserId} re-rotated after a lost response", current.UserId);
             return rawToken;
         }
 

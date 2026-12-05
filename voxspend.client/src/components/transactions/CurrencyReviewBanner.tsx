@@ -83,7 +83,7 @@ export const CurrencyReviewBanner = ({ refreshKey, onFixed }: { refreshKey?: num
 
   return (
     <>
-      <div className="mb-5 flex flex-col gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4 sm:flex-row sm:items-center" role="status">
+      <div className="mb-5 flex flex-col gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4 sm:flex-row sm:items-center" aria-live="polite">
         <AlertTriangle className="h-5 w-5 shrink-0 text-warning" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-foreground">{t("ux.reviewTitle", { count: items.length })}</p>
