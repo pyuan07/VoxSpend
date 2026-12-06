@@ -55,9 +55,6 @@ namespace VoxSpend.Core.Services.Ai
             }
         }
 
-        public Task<IEnumerable<T>?> ProcessCollectionAsync<T>(string inputText, string systemPrompt, float temperature = 0.1f, int maxTokens = 300) =>
-            ProcessAsync<IEnumerable<T>>(inputText, systemPrompt, temperature, maxTokens);
-
         /// <summary>Sends the prompt to the provider and returns the model's text reply.</summary>
         protected abstract Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens);
 

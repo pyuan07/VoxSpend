@@ -16,13 +16,6 @@ namespace VoxSpend.Core.Interfaces.Voices
         string CurrentServiceName { get; }
 
         /// <summary>
-        /// Switch to a specific voice service provider
-        /// </summary>
-        /// <param name="serviceName">The name of the service to switch to (e.g., "vosk", "deepgram")</param>
-        /// <returns>True if the switch was successful, false otherwise</returns>
-        bool SwitchService(string serviceName);
-
-        /// <summary>
         /// Get the list of available service names
         /// </summary>
         string[] GetAvailableServices();

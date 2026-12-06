@@ -210,46 +210,4 @@ namespace VoxSpend.Core.DTOs
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public CurrencyCode? OriginalCurrency { get; set; }
     }
-
-    /// <summary>
-    /// DTO for transaction filters
-    /// </summary>
-    public class TransactionFilterDto
-    {
-        public DateTimeOffset? StartDate { get; set; }
-        public DateTimeOffset? EndDate { get; set; }
-
-        [Range(1, int.MaxValue, ErrorMessage = "Category ID must be a positive integer")]
-        public int? CategoryId { get; set; }
-
-        public TransactionType? Type { get; set; }
-
-        [StringLength(3, MinimumLength = 3, ErrorMessage = "Currency must be a 3-character code")]
-        public string? Currency { get; set; }
-
-        [Range(0, 999999999.99, ErrorMessage = "Minimum amount must be between 0 and 999,999,999.99")]
-        public decimal? MinAmount { get; set; }
-
-        [Range(0, 999999999.99, ErrorMessage = "Maximum amount must be between 0 and 999,999,999.99")]
-        public decimal? MaxAmount { get; set; }
-
-        [StringLength(100, ErrorMessage = "Search term cannot exceed 100 characters")]
-        public string? SearchTerm { get; set; }
-
-        public bool? IsVoiceGenerated { get; set; }
-
-        [StringLength(200, ErrorMessage = "Merchant name cannot exceed 200 characters")]
-        public string? MerchantName { get; set; }
-
-        [Range(1, 1000, ErrorMessage = "Page number must be between 1 and 1000")]
-        public int PageNumber { get; set; } = 1;
-
-        [Range(1, 100, ErrorMessage = "Page size must be between 1 and 100")]
-        public int PageSize { get; set; } = 10;
-
-        [StringLength(50, ErrorMessage = "Sort field cannot exceed 50 characters")]
-        public string SortBy { get; set; } = "TransactionDate";
-
-        public bool SortDescending { get; set; } = true;
-    }
 }

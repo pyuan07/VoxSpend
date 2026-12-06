@@ -34,81 +34,6 @@ namespace VoxSpend.Core.Services
             _logger = logger;
         }
 
-        public async Task<TransferPreview> GetTransferPreviewAsync(TransferRequest request)
-        {
-            try
-            {
-                var fromAccount = await _accountRepository.GetByIdAsync(request.FromAccountId);
-                var toAccount = await _accountRepository.GetByIdAsync(request.ToAccountId);
-
-                if (fromAccount == null || toAccount == null)
-                    throw new ArgumentException("Invalid account IDs provided");
-
-                // For now, skip UserId validation since it might not be set in frontend requests
-                // This should be handled by authentication middleware
-                
-                // Determine the amount to transfer (use specific amount for regular transfers)
-                var transferAmount = request.Amount ?? fromAccount.Balance;
-                if (transferAmount <= 0)
-                    throw new ArgumentException("Transfer amount must be greater than zero");
-
-                var requiresConversion = fromAccount.Currency != toAccount.Currency;
-                var exchangeRate = 1.0m;
-                var convertedBalance = transferAmount;
-                var isDefaultRate = true;
-                var rateLastUpdated = DateTimeOffset.UtcNow;
-
-                if (requiresConversion)
-                {
-                    if (request.CustomExchangeRate.HasValue)
-                    {
-                        if (request.CustomExchangeRate.Value <= 0)
-                            throw new ArgumentException("Exchange rate must be greater than zero");
-                        exchangeRate = request.CustomExchangeRate.Value;
-                        isDefaultRate = false;
-                    }
-                    else
-                    {
-                        var defaultRate = await _currencyRateService.GetExchangeRateAsync(fromAccount.Currency.ToString(), toAccount.Currency.ToString());
-                        if (defaultRate.HasValue)
-                        {
-                            exchangeRate = defaultRate.Value;
-                            rateLastUpdated = DateTimeOffset.UtcNow.AddHours(-12); // Approximate last update
-                        }
-                        else
-                        {
-                            // No rate available, but we can still proceed - user must provide custom rate
-                            exchangeRate = 1.0m;
-                            _logger.LogWarning("No exchange rate available for {FromCurrency} to {ToCurrency}", 
-                                fromAccount.Currency, toAccount.Currency);
-                        }
-                    }
-
-                    convertedBalance = Math.Round(transferAmount * exchangeRate, 2);
-                }
-
-                return new TransferPreview
-                {
-                    FromAccount = fromAccount,
-                    ToAccount = toAccount,
-                    TransactionCount = 0, // Not applicable for amount-based transfers
-                    FromBalance = transferAmount, // The specific amount being transferred
-                    FromCurrency = fromAccount.Currency.ToString(),
-                    ConvertedBalance = convertedBalance,
-                    ToCurrency = toAccount.Currency.ToString(),
-                    ExchangeRate = exchangeRate,
-                    RequiresCurrencyConversion = requiresConversion,
-                    IsDefaultRate = isDefaultRate,
-                    RateLastUpdated = rateLastUpdated
-                };
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error generating transfer preview for user {UserId}", request.UserId);
-                throw;
-            }
-        }
-
         public async Task<TransferResult> TransferTransactionsAsync(TransferRequest request)
         {
             try
@@ -317,12 +242,6 @@ namespace VoxSpend.Core.Services
             }
         }
 
-        public async Task<IReadOnlyList<Account>> GetAvailableAccountsForTransferAsync(int sourceAccountId, Guid userId)
-        {
-            var allAccounts = await _accountRepository.GetActiveAccountsAsync(userId);
-            return allAccounts.Where(a => a.Id != sourceAccountId).ToList();
-        }
-
         public async Task<IReadOnlyList<TransferSummary>> GetTransferHistoryAsync(Guid userId)
         {
             var transferGroups = await _transactionRepository.GetTransferTransactionsGroupedAsync(userId);
@@ -349,7 +268,7 @@ namespace VoxSpend.Core.Services
             };
         }
 
-        public async Task<Account?> GetAccountAsync(int accountId, Guid userId)
+        private async Task<Account?> GetAccountAsync(int accountId, Guid userId)
         {
             var account = await _accountRepository.GetByIdAsync(accountId);
             if (account?.UserId != userId)

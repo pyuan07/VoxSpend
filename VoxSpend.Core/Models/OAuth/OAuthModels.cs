@@ -98,33 +98,3 @@ public class OAuthResult
     public bool IsNewUser { get; set; }
 }
 
-/// <summary>
-/// Configuration for OAuth providers
-/// </summary>
-public class OAuthConfig
-{
-    /// <summary>
-    /// OAuth provider
-    /// </summary>
-    public OAuthProvider Provider { get; set; }
-
-    /// <summary>
-    /// Client ID from OAuth provider
-    /// </summary>
-    public required string ClientId { get; set; }
-
-    /// <summary>
-    /// Client secret from OAuth provider
-    /// </summary>
-    public required string ClientSecret { get; set; }
-
-    /// <summary>
-    /// Scopes to request from OAuth provider
-    /// </summary>
-    public string[] Scopes { get; set; } = Array.Empty<string>();
-
-    /// <summary>
-    /// Whether this provider is enabled
-    /// </summary>
-    public bool Enabled { get; set; } = true;
-}

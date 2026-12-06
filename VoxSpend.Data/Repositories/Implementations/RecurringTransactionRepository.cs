@@ -41,17 +41,6 @@ public class RecurringTransactionRepository : Repository<RecurringTransaction>, 
             .ToListAsync();
     }
 
-    public async Task<IEnumerable<RecurringTransaction>> GetDueRecurringTransactionsAsync(DateTimeOffset currentDate)
-    {
-        return await _dbSet
-            .Include(rt => rt.Category)
-            .Include(rt => rt.Account)
-            .Where(rt => rt.Status == RecurringTransactionStatus.Active &&
-                        rt.NextExecutionDate.HasValue &&
-                        rt.NextExecutionDate.Value <= currentDate)
-            .ToListAsync();
-    }
-
     public async Task<IEnumerable<RecurringTransaction>> GetActiveRecurringTransactionsDueForExecutionAsync(DateTimeOffset currentDate)
     {
         // Not tracked: the generator reloads each rule inside its own transaction, and a tracked
@@ -64,74 +53,11 @@ public class RecurringTransactionRepository : Repository<RecurringTransaction>, 
             .ToListAsync();
     }
 
-    public async Task<IEnumerable<RecurringTransaction>> GetRecurringTransactionsNeedingNotificationAsync(DateTimeOffset currentDate)
-    {
-        return await _dbSet
-            .Include(rt => rt.Category)
-            .Include(rt => rt.Account)
-            .Where(rt => rt.Status == RecurringTransactionStatus.Active &&
-                        rt.RequiresApproval &&
-                        rt.NextExecutionDate.HasValue &&
-                        rt.NextExecutionDate.Value <= currentDate.AddDays(rt.DaysBeforeNotification) &&
-                        rt.NextExecutionDate.Value > currentDate)
-            .ToListAsync();
-    }
-
-    public async Task UpdateNextExecutionDateAsync(long recurringTransactionId, DateTimeOffset nextDate)
-    {
-        var recurringTransaction = await _dbSet.FindAsync(recurringTransactionId);
-        if (recurringTransaction != null)
-        {
-            recurringTransaction.NextExecutionDate = nextDate;
-            recurringTransaction.UpdatedAt = DateTimeOffset.UtcNow;
-            await _dbContext.SaveChangesAsync();
-        }
-    }
-
-    public async Task UpdateExecutionCountAsync(long recurringTransactionId, DateTimeOffset lastExecutedDate)
-    {
-        var recurringTransaction = await _dbSet.FindAsync(recurringTransactionId);
-        if (recurringTransaction != null)
-        {
-            recurringTransaction.ExecutionCount++;
-            recurringTransaction.LastExecutedDate = lastExecutedDate;
-            recurringTransaction.UpdatedAt = DateTimeOffset.UtcNow;
-
-            await _dbContext.SaveChangesAsync();
-        }
-    }
-
-    public async Task<IEnumerable<RecurringTransaction>> GetByCategoryAsync(int categoryId, Guid userId)
-    {
-        return await _dbSet
-            .Include(rt => rt.Category)
-            .Include(rt => rt.Account)
-            .Where(rt => rt.CategoryId == categoryId && rt.UserId == userId)
-            .OrderByDescending(rt => rt.CreatedAt)
-            .ToListAsync();
-    }
-
-    public async Task<IEnumerable<RecurringTransaction>> GetByAccountAsync(int accountId, Guid userId)
-    {
-        return await _dbSet
-            .Include(rt => rt.Category)
-            .Include(rt => rt.Account)
-            .Where(rt => rt.AccountId == accountId && rt.UserId == userId)
-            .OrderByDescending(rt => rt.CreatedAt)
-            .ToListAsync();
-    }
-
     public async Task<RecurringTransaction?> GetByIdForUserAsync(long id, Guid userId)
     {
         return await _dbSet
             .Include(rt => rt.Category)
             .Include(rt => rt.Account)
             .FirstOrDefaultAsync(rt => rt.Id == id && rt.UserId == userId);
-    }
-
-    public async Task<int> GetActiveCountAsync(Guid userId)
-    {
-        return await _dbSet
-            .CountAsync(rt => rt.UserId == userId && rt.Status == RecurringTransactionStatus.Active);
     }
 }

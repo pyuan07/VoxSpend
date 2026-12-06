@@ -138,12 +138,6 @@ namespace VoxSpend.Core.Services
             return new Models.RateQuote(later.FromCurrency == from ? later.Rate : 1 / later.Rate, later.FetchedAt);
         }
 
-        public async Task<decimal> GetDefaultExchangeRateAsync(string fromCurrency, string toCurrency)
-        {
-            var rate = await GetExchangeRateAsync(fromCurrency, toCurrency);
-            return rate ?? 1.0m; // Return 1:1 ratio as fallback
-        }
-
         public async Task<bool> UpdateExchangeRatesAsync()
         {
             if (string.IsNullOrEmpty(_apiKey))
@@ -300,32 +294,6 @@ namespace VoxSpend.Core.Services
 
             _logger.LogWarning($"Cannot convert {amount} from {fromCurrency} to {toCurrency} - no rate available");
             return amount; // Return original amount if conversion fails
-        }
-
-        public async Task<Dictionary<string, decimal>> GetExchangeRatesForCurrencyAsync(string baseCurrency)
-        {
-            var rates = new Dictionary<string, decimal>();
-            
-            try
-            {
-                var allRates = await _exchangeRateRepository.GetAllAsync();
-                var validRates = allRates
-                    .Where(r => r.IsActive && 
-                               r.FromCurrency.Equals(baseCurrency, StringComparison.OrdinalIgnoreCase) &&
-                               IsRateValid(r))
-                    .ToList();
-
-                foreach (var rate in validRates)
-                {
-                    rates[rate.ToCurrency] = rate.Rate;
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, $"Error getting exchange rates for currency {baseCurrency}");
-            }
-
-            return rates;
         }
 
         public async Task<bool> ShouldUpdateRatesAsync()

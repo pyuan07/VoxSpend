@@ -7,7 +7,6 @@ namespace VoxSpend.Core.Interfaces
     {
         Task<User?> GetUserByIdAsync(Guid userId);
         Task<User?> GetUserByEmailAsync(string email);
-        Task<User?> GetUserByUsernameAsync(string username);
         Task<User?> GetUserByExternalIdAsync(string externalId, string provider);
         Task LinkExternalLoginAsync(Guid userId, string provider, string providerUserId);
         Task UnlinkAllExternalLoginsAsync(Guid userId);

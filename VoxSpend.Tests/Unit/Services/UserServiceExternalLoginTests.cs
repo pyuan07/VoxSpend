@@ -1,7 +1,6 @@
 using System.Linq.Expressions;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Moq;
 using Npgsql;
 using VoxSpend.Core.Services;
@@ -30,7 +29,6 @@ public class UserServiceExternalLoginTests : TestBase
         _db = CreateInMemoryDbContext();
         _service = new UserService(
             new Repository<User>(_db),
-            new ConfigurationBuilder().Build(),
             new Repository<Account>(_db),
             new Repository<UserExternalLogin>(_db));
     }
@@ -136,7 +134,6 @@ public class UserServiceExternalLoginTests : TestBase
 
         return new UserService(
             new Repository<User>(_db),
-            new ConfigurationBuilder().Build(),
             new Repository<Account>(_db),
             externalLogins.Object);
     }
