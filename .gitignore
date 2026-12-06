@@ -385,3 +385,7 @@ build_*log*.txt
 # Local publish outputs and SQLite database files
 publish/
 *.sqlite*
+
+# Personal editor / assistant settings (each developer keeps their own)
+.claude/settings.local.json
+.vscode/

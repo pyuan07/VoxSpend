@@ -18,11 +18,21 @@ namespace VoxSpend.Core.Services.Voices
         private readonly ILogger _logger;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly string _defaultLanguage;
-        private readonly Dictionary<string, string> _languageMap;
         private readonly string _apiKey;
         private readonly string _deepgramEndpoint;
         private readonly string _model;
         private readonly int _timeout;
+
+        /// <summary>Our language codes mapped to Deepgram's.</summary>
+        private static readonly Dictionary<string, string> LanguageMap = new(StringComparer.OrdinalIgnoreCase)
+        {
+            { "en", "en-US" },
+            { "cn", "zh-CN" },
+            { "tw", "zh-TW" },
+            { "fr", "fr" },
+            { "de", "de" },
+            { "es", "es" }
+        };
 
         public DeepgramVoiceService(
             IConfiguration configuration,
@@ -33,7 +43,7 @@ namespace VoxSpend.Core.Services.Voices
             _logger = LogManager.GetLogger(GetType().FullName);
 
             // Get API key from configuration
-            _apiKey = _configuration["DeepgramSettings:ApiKey"];
+            _apiKey = _configuration["DeepgramSettings:ApiKey"] ?? string.Empty;
             if (string.IsNullOrEmpty(_apiKey))
             {
                 throw new InvalidOperationException("Deepgram API key is not configured. Please add 'DeepgramSettings:ApiKey' to your configuration.");
@@ -54,21 +64,10 @@ namespace VoxSpend.Core.Services.Voices
             // Get default language from configuration or use English
             _defaultLanguage = _configuration["VoiceSettings:DefaultLanguage"] ?? "en";
 
-            // Map our language codes to Deepgram language codes
-            _languageMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                { "en", "en-US" },
-                { "cn", "zh-CN" },
-                { "tw", "zh-TW" },
-                { "fr", "fr" },
-                { "de", "de" },
-                { "es", "es" }
-            };
-
             _logger.Info($"Initialized Deepgram service with endpoint: {_deepgramEndpoint}, model: {_model}");
         }
 
-        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
+        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string? language = null)
         {
             try
             {
@@ -79,7 +78,7 @@ namespace VoxSpend.Core.Services.Voices
 
                 _logger.Info($"Processing audio stream with Deepgram: {audioStream.Length} bytes");
 
-                bool autoDetect = string.IsNullOrEmpty(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase);
+                string? deepgramLanguage = ToDeepgramLanguage(language);
 
                 // Reset stream position to beginning
                 audioStream.Position = 0;
@@ -110,18 +109,12 @@ namespace VoxSpend.Core.Services.Voices
                     "smart_format=true"
                 };
 
-                if (autoDetect)
+                if (deepgramLanguage == null)
                 {
                     queryParams.Add("detect_language=true");
-                    _logger.Info("Deepgram auto language detection enabled");
                 }
                 else
                 {
-                    if (!_languageMap.TryGetValue(SpeechLanguages.Normalize(language) ?? language, out string deepgramLanguage))
-                    {
-                        _logger.Warn($"Language '{language}' not supported by Deepgram, falling back to English (en-US)");
-                        deepgramLanguage = "en-US";
-                    }
                     queryParams.Add($"language={deepgramLanguage}");
                 }
 
@@ -133,7 +126,7 @@ namespace VoxSpend.Core.Services.Voices
                 // Use application/octet-stream and let Deepgram inspect the file header (WebM/WAV)
                 content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream"); 
 
-                _logger.Info($"Sending request to Deepgram API (auto-detect: {autoDetect}, language: {language ?? "none"}), model: {_model}, size: {audioData.Length} bytes");
+                _logger.Info($"Sending request to Deepgram API (language: {deepgramLanguage ?? "auto-detect"}), model: {_model}, size: {audioData.Length} bytes");
 
                 // Send request
                 var response = await httpClient.PostAsync(url, content);
@@ -155,10 +148,10 @@ namespace VoxSpend.Core.Services.Voices
                         alternatives.GetArrayLength() > 0 &&
                         alternatives[0].TryGetProperty("transcript", out var transcript))
                     {
-                        string transcriptionText = transcript.GetString();
+                        string? transcriptionText = transcript.GetString();
 
                         // Log success
-                        _logger.Info($"Transcription successful, {transcriptionText.Length} characters");
+                        _logger.Info("Transcription successful, {Length} characters", transcriptionText?.Length ?? 0);
 
                         return SpeechTranscriptionResult.Succeeded(transcriptionText);
                     }
@@ -181,7 +174,18 @@ namespace VoxSpend.Core.Services.Voices
                 // More helpful error if ffmpeg is somehow still involved or if network fails
                 return SpeechTranscriptionResult.Failed($"Error during speech recognition: {ex.Message}");
             }
+        }
 
+        /// <summary>
+        /// Deepgram's language code for a requested language, or null to let Deepgram detect it ("auto" or nothing).
+        /// Unknown languages fall back to English.
+        /// </summary>
+        internal static string? ToDeepgramLanguage(string? language)
+        {
+            if (string.IsNullOrEmpty(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase))
+                return null;
+
+            return LanguageMap.TryGetValue(SpeechLanguages.Normalize(language) ?? language, out var code) ? code : "en-US";
         }
     }
 }

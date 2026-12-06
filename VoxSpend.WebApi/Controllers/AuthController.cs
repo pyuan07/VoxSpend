@@ -220,7 +220,7 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost("google/callback")]
         [AllowAnonymous]
         [EnableRateLimiting("AuthPolicy")]
-        public async Task<IActionResult> GoogleCallback([FromBody] GoogleCallbackRequest request)
+        public async Task<IActionResult> GoogleCallback([FromBody] OAuthCallbackRequest request)
         {
             var redirectError = ValidateRedirectUri(request.RedirectUri, "Google");
             if (redirectError != null) return redirectError;
@@ -251,7 +251,7 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpPost("google/link")]
         [Authorize]
-        public async Task<IActionResult> LinkGoogleAccount([FromBody] GoogleCallbackRequest request)
+        public async Task<IActionResult> LinkGoogleAccount([FromBody] OAuthCallbackRequest request)
         {
             var redirectError = ValidateRedirectUri(request.RedirectUri, "Google");
             if (redirectError != null) return redirectError;
@@ -314,7 +314,7 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost("microsoft/callback")]
         [AllowAnonymous]
         [EnableRateLimiting("AuthPolicy")]
-        public async Task<IActionResult> MicrosoftCallback([FromBody] MicrosoftCallbackRequest request)
+        public async Task<IActionResult> MicrosoftCallback([FromBody] OAuthCallbackRequest request)
         {
             var redirectError = ValidateRedirectUri(request.RedirectUri, "Microsoft");
             if (redirectError != null) return redirectError;
@@ -329,7 +329,7 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpPost("microsoft/link")]
         [Authorize]
-        public async Task<IActionResult> LinkMicrosoftAccount([FromBody] MicrosoftCallbackRequest request)
+        public async Task<IActionResult> LinkMicrosoftAccount([FromBody] OAuthCallbackRequest request)
         {
             var redirectError = ValidateRedirectUri(request.RedirectUri, "Microsoft");
             if (redirectError != null) return redirectError;

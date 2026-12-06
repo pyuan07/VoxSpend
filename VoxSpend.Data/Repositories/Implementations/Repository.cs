@@ -24,7 +24,7 @@ namespace VoxSpend.Data.Repositories.Implementations
             _dbSet = _dbContext.Set<T>();
         }
 
-        public virtual async Task<T> GetByIdAsync(object id)
+        public virtual async Task<T?> GetByIdAsync(object id)
         {
             return await _dbSet.FindAsync(id);
         }
@@ -73,7 +73,7 @@ namespace VoxSpend.Data.Repositories.Implementations
             await _dbContext.SaveChangesAsync();
         }
 
-        public async Task<int> CountAsync(Expression<Func<T, bool>> predicate = null)
+        public async Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null)
         {
             if (predicate == null)
             {
@@ -82,7 +82,7 @@ namespace VoxSpend.Data.Repositories.Implementations
             return await _dbSet.CountAsync(predicate);
         }
 
-        public async Task<T> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate)
+        public async Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate)
         {
             return await _dbSet.FirstOrDefaultAsync(predicate);
         }
@@ -95,24 +95,6 @@ namespace VoxSpend.Data.Repositories.Implementations
         public IQueryable<T> GetQueryable()
         {
             return _dbSet.AsQueryable();
-        }
-
-        public async Task<IEnumerable<T>> GetByUserIdAsync(Guid userId)
-        {
-            // Use reflection to check if entity has UserId property
-            var userIdProperty = typeof(T).GetProperty("UserId");
-            if (userIdProperty == null)
-            {
-                throw new InvalidOperationException($"Entity type {typeof(T).Name} does not have a UserId property");
-            }
-
-            var parameter = Expression.Parameter(typeof(T), "x");
-            var property = Expression.Property(parameter, userIdProperty);
-            var userIdConstant = Expression.Constant(userId);
-            var equality = Expression.Equal(property, userIdConstant);
-            var lambda = Expression.Lambda<Func<T, bool>>(equality, parameter);
-
-            return await _dbSet.Where(lambda).ToListAsync();
         }
 
         public async Task<IDbContextTransaction> BeginTransactionAsync()

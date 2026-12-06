@@ -8,11 +8,11 @@
         /// <summary>
         /// JWT Authentication token
         /// </summary>
-        public string Token { get; set; }
+        public string Token { get; set; } = string.Empty;
 
         /// <summary>
-        /// Refresh token for obtaining new authentication tokens
+        /// Always null: the refresh token travels only in the HTTP-only cookie
         /// </summary>
-        public string RefreshToken { get; set; }
+        public string? RefreshToken { get; set; }
     }
 }

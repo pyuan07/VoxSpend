@@ -28,16 +28,6 @@ namespace VoxSpend.Core.Interfaces
         Task<decimal> ConvertCurrencyAsync(decimal amount, string fromCurrency, string toCurrency);
 
         /// <summary>
-        /// Get the default exchange rate between two currencies (can be customized by user)
-        /// </summary>
-        Task<decimal> GetDefaultExchangeRateAsync(string fromCurrency, string toCurrency);
-
-        /// <summary>
-        /// Get all available exchange rates for a base currency
-        /// </summary>
-        Task<Dictionary<string, decimal>> GetExchangeRatesForCurrencyAsync(string baseCurrency);
-
-        /// <summary>
         /// Check if exchange rates need updating (older than 24 hours)
         /// </summary>
         Task<bool> ShouldUpdateRatesAsync();

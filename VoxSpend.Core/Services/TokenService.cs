@@ -81,21 +81,6 @@ public class TokenService : ITokenService
         }
     }
 
-    public bool IsTokenExpired(string token)
-    {
-        try
-        {
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var jwtToken = tokenHandler.ReadJwtToken(token);
-            
-            return jwtToken.ValidTo < DateTime.UtcNow;
-        }
-        catch
-        {
-            return true;
-        }
-    }
-
     private static string GenerateSecureToken()
     {
         using var rng = RandomNumberGenerator.Create();

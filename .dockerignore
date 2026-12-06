@@ -7,7 +7,6 @@
 .git/
 .github/
 .claude/
-.serena/
 voxspend.client/
 VoxSpend.Tests/
 VoxSpend.WebApi/logs/

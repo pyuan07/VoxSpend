@@ -5,15 +5,6 @@ namespace VoxSpend.Core.Constants
     /// </summary>
     public static class SecurityConstants
     {
-        /// <summary>
-        /// JWT token types for validation
-        /// </summary>
-        public static class TokenTypes
-        {
-            public const string EmailVerification = "email_verification";
-            public const string PasswordReset = "password_reset";
-            public const string IssuedAt = "iat";
-        }
 
         /// <summary>
         /// OAuth-related constants

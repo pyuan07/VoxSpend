@@ -44,16 +44,6 @@ namespace VoxSpend.Core.DTOs
     }
 
     /// <summary>
-    /// DTO for user login
-    /// </summary>
-    public class LoginUserDto
-    {
-        public string Email { get; set; } = string.Empty;
-        public string Password { get; set; } = string.Empty;
-        public bool RememberMe { get; set; } = false;
-    }
-
-    /// <summary>
     /// DTO for updating user profile
     /// </summary>
     public class UpdateUserDto
@@ -62,15 +52,5 @@ namespace VoxSpend.Core.DTOs
         public string DefaultLanguage { get; set; } = "en";
         /// <summary>Voice recognition language ("en", "cn", "tw", or "auto" for the server default); null leaves it unchanged</summary>
         public string? VoiceLanguage { get; set; }
-    }
-
-    /// <summary>
-    /// DTO for changing password
-    /// </summary>
-    public class ChangePasswordDto
-    {
-        public string CurrentPassword { get; set; } = string.Empty;
-        public string NewPassword { get; set; } = string.Empty;
-        public string ConfirmNewPassword { get; set; } = string.Empty;
     }
 }

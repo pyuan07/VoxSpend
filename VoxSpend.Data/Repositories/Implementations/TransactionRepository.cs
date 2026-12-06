@@ -14,32 +14,6 @@ namespace VoxSpend.Data.Repositories.Implementations
         {
         }
 
-        public async Task<IReadOnlyList<Transaction>> GetTransactionsByDateRangeAsync(Guid userId, DateTime startDate, DateTime endDate)
-        {
-            // Convert dates to UTC DateTimeOffset for consistent querying
-            var startDateOffset = new DateTimeOffset(startDate.Year, startDate.Month, startDate.Day, 0, 0, 0, TimeSpan.Zero);
-            var endDateOffset = new DateTimeOffset(endDate.Year, endDate.Month, endDate.Day, 23, 59, 59, 999, TimeSpan.Zero);
-
-            return await _dbSet
-                .Where(t => t.UserId == userId && 
-                           t.TransactionDate >= startDateOffset && 
-                           t.TransactionDate <= endDateOffset)
-                .Include(t => t.Category)
-                .Include(t => t.Account)
-                .OrderByDescending(t => t.TransactionDate)
-                .ToListAsync();
-        }
-
-        public async Task<IReadOnlyList<Transaction>> GetTransactionsByCategoryAsync(Guid userId, int categoryId)
-        {
-            return await _dbContext.Transactions
-                .Where(e => e.UserId == userId && e.CategoryId == categoryId)
-                .Include(e => e.Category)
-                .Include(e => e.Account)
-                .OrderByDescending(e => e.TransactionDate)
-                .ToListAsync();
-        }
-
         public async Task<IDictionary<string, decimal>> GetTransactionSummaryByCategoryAsync(Guid userId, DateTime startDate, DateTime endDate)
         {
             // Convert dates to UTC DateTimeOffset for consistent querying
@@ -102,7 +76,7 @@ namespace VoxSpend.Data.Repositories.Implementations
             return await _dbContext.Transactions
                 .Where(e => e.UserId == userId && (
                     e.Description.ToLower().Contains(searchTerm) ||
-                    e.Notes.ToLower().Contains(searchTerm)
+                    e.Notes != null && e.Notes.ToLower().Contains(searchTerm)
                 ))
                 .Include(e => e.Category)
                 .Include(e => e.Account)
@@ -112,13 +86,6 @@ namespace VoxSpend.Data.Repositories.Implementations
 
         // REMOVED: TransferTransactionsToAccountAsync - This method was breaking expense tracking principles
         // by modifying historical transactions. Proper transfers create new transaction records instead.
-
-        public async Task<int> GetTransactionCountByAccountAsync(Guid userId, int accountId)
-        {
-            return await _dbSet
-                .Where(t => t.UserId == userId && t.AccountId == accountId)
-                .CountAsync();
-        }
 
         // Transfer-specific queries for Transaction-only approach
         public async Task<IEnumerable<IGrouping<Guid?, Transaction>>> GetTransferTransactionsGroupedAsync(Guid userId)
@@ -136,40 +103,6 @@ namespace VoxSpend.Data.Repositories.Implementations
                 .GroupBy(t => t.TransferPairId)
                 .OrderByDescending(g => g.Min(t => t.CreatedAt))
                 .ToList();
-        }
-
-
-        public async Task<Transaction?> GetTransferCounterpartAsync(Transaction transfer)
-        {
-            if (!transfer.TransferPairId.HasValue || (transfer.Type != TransactionType.TransferOut && transfer.Type != TransactionType.TransferIn))
-                return null;
-
-            var targetType = transfer.Type == TransactionType.TransferOut
-                ? TransactionType.TransferIn
-                : TransactionType.TransferOut;
-
-            return await _dbSet
-                .Include(t => t.Account)
-                .Include(t => t.Category)
-                .FirstOrDefaultAsync(t => t.TransferPairId == transfer.TransferPairId && t.Type == targetType);
-        }
-
-        public async Task<IEnumerable<Transaction>> GetTransactionsByTransferPairAsync(Guid transferPairId)
-        {
-            return await _dbSet
-                .Where(t => t.TransferPairId == transferPairId)
-                .Include(t => t.Account)
-                .Include(t => t.Category)
-                .OrderBy(t => t.Type) // TransferOut first, then TransferIn
-                .ToListAsync();
-        }
-
-        public async Task<Transaction?> GetTransactionByTransferPairAndTypeAsync(Guid transferPairId, TransactionType type)
-        {
-            return await _dbSet
-                .Include(t => t.Account)
-                .Include(t => t.Category)
-                .FirstOrDefaultAsync(t => t.TransferPairId == transferPairId && t.Type == type);
         }
     }
 } 

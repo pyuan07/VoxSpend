@@ -24,6 +24,7 @@ import {
 import accountService from '../../services/api/accountService';
 import { getErrorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useLatestCallback } from '@/hooks/useLatestCallback';
 
 const accountFormSchema = z.object({
   name: z.string().min(1, 'Account name is required').max(100, 'Name too long'),
@@ -85,7 +86,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
   const watchedColor = watch('color');
 
   // Update form when account prop changes (for editing)
-  useEffect(() => {
+  const resetForm = useLatestCallback(() => {
     if (account && isOpen) {
       const formData = {
         name: account.name,
@@ -102,7 +103,8 @@ export const AccountForm: React.FC<AccountFormProps> = ({
       // Reset to default values for new account
       reset(defaultValues);
     }
-  }, [account, isOpen, reset]);
+  });
+  useEffect(() => { resetForm(); }, [account, isOpen, resetForm]);
 
   const handleClose = () => {
     reset();

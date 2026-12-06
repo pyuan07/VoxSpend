@@ -1,4 +1,4 @@
-# Cloudflare Pages response headers (copied into dist/ by Vite).
+# Response headers for the static assets the Cloudflare Worker serves (copied into dist/ by Vite).
 # Vite fingerprints everything under /assets, so it can be cached forever.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

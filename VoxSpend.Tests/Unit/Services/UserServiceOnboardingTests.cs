@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Microsoft.Extensions.Configuration;
 using VoxSpend.Core.Services;
 using VoxSpend.Data;
 using VoxSpend.Data.Entities;
@@ -29,7 +28,6 @@ public class UserServiceOnboardingTests : TestBase
         _db.SaveChanges();
         _service = new UserService(
             new Repository<User>(_db),
-            new ConfigurationBuilder().Build(),
             new Repository<Account>(_db),
             new Repository<UserExternalLogin>(_db));
     }

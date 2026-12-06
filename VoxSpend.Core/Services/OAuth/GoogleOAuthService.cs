@@ -116,12 +116,6 @@ public class GoogleOAuthService : IOAuthService
         }
     }
 
-    public async Task<OAuthUserInfo> GetUserInfoAsync(string code, string redirectUri)
-    {
-        var googleUserInfo = await GetGoogleUserInfoInternalAsync(code, redirectUri);
-        return MapGoogleUserToOAuthUser(googleUserInfo);
-    }
-
     public async Task<bool> LinkAccountAsync(Guid userId, string code, string redirectUri)
     {
         var user = await _userService.GetUserByIdAsync(userId);
@@ -286,14 +280,6 @@ public class GoogleOAuthService : IOAuthService
 
         countryCode = countryCode.ToUpperInvariant();
         return CountryToCurrencyMap.GetValueOrDefault(countryCode, CurrencyCode.USD);
-    }
-
-    /// <summary>
-    /// Gets all supported locale to currency mappings
-    /// </summary>
-    public static Dictionary<string, CurrencyCode> GetSupportedLocales()
-    {
-        return new Dictionary<string, CurrencyCode>(LocaleToCurrencyMap);
     }
 
     private static readonly Dictionary<string, CurrencyCode> LocaleToCurrencyMap = new()
