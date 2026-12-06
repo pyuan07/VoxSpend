@@ -92,6 +92,37 @@ public class OAuthAccountResolver
         }
     }
 
+    /// <summary>Longest username the Users table takes (UserConfiguration: HasMaxLength(100)).</summary>
+    private const int MaxUsernameLength = 100;
+
+    /// <summary>
+    /// The provider's display name, or the email's local part when there is none. Names are not unique
+    /// ("John Smith"), so a taken one gets a short random suffix instead of failing the sign-up.
+    /// </summary>
+    internal async Task<string> ChooseUsernameAsync(OAuthUserInfo info)
+    {
+        var preferred = info.Name?.Trim();
+        if (string.IsNullOrEmpty(preferred))
+            preferred = info.Email.Split('@')[0].Trim();
+        if (string.IsNullOrEmpty(preferred))
+            preferred = "user";
+
+        const int suffixLength = 5; // "-" + 4 hex digits
+        preferred = preferred[..Math.Min(preferred.Length, MaxUsernameLength - suffixLength)];
+        if (!await _userService.IsUsernameTakenAsync(preferred))
+            return preferred;
+
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var candidate = $"{preferred}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(2)).ToLowerInvariant()}";
+            if (!await _userService.IsUsernameTakenAsync(candidate))
+                return candidate;
+        }
+
+        // Practically unreachable; a 128-bit suffix can't collide.
+        return $"{preferred[..Math.Min(preferred.Length, MaxUsernameLength - 33)]}-{Guid.NewGuid():N}";
+    }
+
     private static bool IsUniqueViolation(Exception ex) => ex switch
     {
         DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } => true,
@@ -129,7 +160,8 @@ public class OAuthAccountResolver
         }
 
         // 3. New account
-        await _userService.CreateUserAsync(info.Email, info.Name ?? string.Empty, CreateUnusablePasswordHash(), defaultCurrencyForNewUser);
+        var username = await ChooseUsernameAsync(info);
+        await _userService.CreateUserAsync(info.Email, username, CreateUnusablePasswordHash(), defaultCurrencyForNewUser);
         var created = await _userService.GetUserByEmailAsync(info.Email)
             ?? throw new InvalidOperationException("Failed to create user account");
 
