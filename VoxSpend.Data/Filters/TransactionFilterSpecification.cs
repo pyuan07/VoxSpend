@@ -19,7 +19,6 @@ namespace VoxSpend.Data.Filters
         public int Page { get; private set; } = 1;
         public int PageSize { get; private set; } = 20;
 
-
         public TransactionFilterSpecification(Guid userId)
         {
             UserId = userId;
@@ -42,15 +41,6 @@ namespace VoxSpend.Data.Filters
                     23, 59, 59, 999, TimeSpan.Zero); // UTC end of day
             }
 
-            return this;
-        }
-
-        public TransactionFilterSpecification WithCategory(int? categoryId)
-        {
-            if (categoryId.HasValue)
-            {
-                CategoryIds.Add(categoryId.Value);
-            }
             return this;
         }
 
@@ -103,7 +93,7 @@ namespace VoxSpend.Data.Filters
             if (EndDate.HasValue)
                 query = query.Where(e => e.TransactionDate <= EndDate.Value);
 
-            // Other simple filters that SQLite can handle
+            // Category and search filters
             if (CategoryIds.Any())
                 query = query.Where(e => CategoryIds.Contains(e.CategoryId));
 
@@ -143,95 +133,6 @@ namespace VoxSpend.Data.Filters
             }
 
             return query;
-        }
-
-        // Method to apply date filtering in memory after ToList() is called
-        public List<Transaction> ApplyDateFiltering(List<Transaction> transactions)
-        {
-            if (StartDate.HasValue)
-            {
-                transactions = transactions.Where(t => t.TransactionDate >= StartDate.Value).ToList();
-            }
-
-            if (EndDate.HasValue)
-            {
-                transactions = transactions.Where(t => t.TransactionDate <= EndDate.Value).ToList();
-            }
-
-            return transactions;
-        }
-
-        // Add a separate method to sort the materialized list
-        public List<Transaction> ApplySortingInMemory(List<Transaction> Transactions)
-        {
-            var sortByLower = SortBy?.ToLower();
-
-            switch (sortByLower)
-            {
-                case "date":
-                case "transactiondate":
-                    return SortDescending
-                        ? Transactions.OrderByDescending(e => e.TransactionDate)
-                                      .ThenByDescending(e => e.Id) // Newest transactions first within same date
-                                      .ToList()
-                        : Transactions.OrderBy(e => e.TransactionDate)
-                                      .ThenByDescending(e => e.Id) // Still newest transactions first within same date
-                                      .ToList();
-
-                case "amount":
-                    return SortDescending
-                        ? Transactions.OrderByDescending(e => e.Amount)
-                                      .ThenByDescending(e => e.TransactionDate)
-                                      .ThenByDescending(e => e.Id)
-                                      .ToList()
-                        : Transactions.OrderBy(e => e.Amount)
-                                      .ThenByDescending(e => e.TransactionDate)
-                                      .ThenByDescending(e => e.Id)
-                                      .ToList();
-
-                case "category":
-                    return SortDescending
-                        ? Transactions.OrderByDescending(e => e.Category.Name)
-                                      .ThenByDescending(e => e.TransactionDate)
-                                      .ThenByDescending(e => e.Id)
-                                      .ToList()
-                        : Transactions.OrderBy(e => e.Category.Name)
-                                      .ThenByDescending(e => e.TransactionDate)
-                                      .ThenByDescending(e => e.Id)
-                                      .ToList();
-
-                default:
-                    return SortDescending
-                        ? Transactions.OrderByDescending(e => e.TransactionDate)
-                                      .ThenByDescending(e => e.Id) // Newest transactions first within same date
-                                      .ToList()
-                        : Transactions.OrderBy(e => e.TransactionDate)
-                                      .ThenByDescending(e => e.Id) // Still newest transactions first within same date
-                                      .ToList();
-            }
-        }
-
-        private IQueryable<Transaction> ApplySorting(IQueryable<Transaction> query)
-        {
-            // This method is now deprecated, but kept for backward compatibility
-            var sortByLower = SortBy?.ToLower();
-
-            switch (sortByLower)
-            {
-                case "amount":
-                    return SortDescending
-                        ? query.OrderByDescending(e => e.Amount)
-                        : query.OrderBy(e => e.Amount);
-
-                case "category":
-                    return SortDescending
-                        ? query.OrderByDescending(e => e.Category.Name)
-                        : query.OrderBy(e => e.Category.Name);
-
-                default:
-                    // No sorting here - we'll sort in memory
-                    return query;
-            }
         }
     }
 }

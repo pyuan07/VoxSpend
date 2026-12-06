@@ -107,11 +107,11 @@ public class RecurringTransaction
     // Navigation Properties
     [ForeignKey("CategoryId")]
     [JsonIgnore]
-    public virtual Category Category { get; set; }
+    public virtual Category Category { get; set; } = null!;
 
     [ForeignKey("AccountId")]
     [JsonIgnore]
-    public virtual Account Account { get; set; }
+    public virtual Account Account { get; set; } = null!;
 
     /// <summary>
     /// Collection of execution records for this recurring transaction

@@ -22,6 +22,7 @@ import currencyService from '../../services/api/currencyService';
 import accountService from '../../services/api/accountService';
 import { useToast } from '../ui';
 import { getErrorMessage } from "@/lib/errors";
+import { useLatestCallback } from '@/hooks/useLatestCallback';
 
 interface TransferModalProps {
   isOpen: boolean;
@@ -54,14 +55,15 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
 
   // Load available accounts when modal opens
-  useEffect(() => {
+  const onOpen = useLatestCallback(() => {
     if (isOpen && sourceAccount) {
       loadAvailableAccounts();
     }
-  }, [isOpen, sourceAccount]);
+  });
+  useEffect(() => { onOpen(); }, [isOpen, sourceAccount, onOpen]);
 
   // Fetch exchange rate from API when currencies change
-  useEffect(() => {
+  const onAccountsChanged = useLatestCallback(() => {
     const selectedAccount = availableAccounts.find(acc => acc.id.toString() === selectedAccountId);
     if (sourceAccount && selectedAccount) {
       if (sourceAccount.currency !== selectedAccount.currency) {
@@ -74,7 +76,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
     } else {
       setExchangeRate('');
     }
-  }, [selectedAccountId, sourceAccount, availableAccounts]);
+  });
+  useEffect(() => { onAccountsChanged(); }, [selectedAccountId, sourceAccount, availableAccounts, onAccountsChanged]);
 
   const fetchExchangeRateForDefault = async (fromCurrency: string, toCurrency: string) => {
     try {

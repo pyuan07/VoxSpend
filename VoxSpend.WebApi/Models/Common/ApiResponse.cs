@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
 namespace VoxSpend.WebApi.Models.Common
@@ -18,13 +16,13 @@ namespace VoxSpend.WebApi.Models.Common
         /// A message describing the result of the operation
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string Message { get; set; }
+        public string? Message { get; set; }
         
         /// <summary>
         /// Error code in case of failure
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string ErrorCode { get; set; }
+        public string? ErrorCode { get; set; }
 
         /// <summary>
         /// Field-level validation errors, when the failure was a validation failure
@@ -36,9 +34,7 @@ namespace VoxSpend.WebApi.Models.Common
         /// Timestamp when the response was generated
         /// </summary>
         public DateTime Timestamp { get; set; } = DateTime.UtcNow;
-        
-        
-        
+
         /// <summary>
         /// Creates a successful response without data
         /// </summary>
@@ -76,13 +72,13 @@ namespace VoxSpend.WebApi.Models.Common
         /// The main data payload
         /// </summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-        public T Data { get; set; }
+        public T? Data { get; set; }
 
 
         /// <summary>
         /// Creates a successful response with data
         /// </summary>
-        public static ApiResponse<T> IsSuccess(T data, string message = null)
+        public static ApiResponse<T> IsSuccess(T data, string? message = null)
         {
             return new ApiResponse<T>
             {

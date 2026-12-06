@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuickAddStore } from "@/stores/quickAddStore";
 import { useTranslation } from "react-i18next";
 import TransactionSummary from "../../components/dashboard/TransactionSummary";
@@ -33,10 +33,10 @@ const DashboardPage = () => {
   const savedAt = useQuickAddStore((state) => state.savedAt);
   const openQuickAdd = useQuickAddStore((state) => state.open);
 
-  const loadAnalytics = async () => {
-    // Get monthly analytics for selected month
-    return analyticsService.getMonthlyAnalytics(selectedYear, selectedMonth);
-  };
+  const loadAnalytics = useCallback(
+    () => analyticsService.getMonthlyAnalytics(selectedYear, selectedMonth),
+    [selectedYear, selectedMonth],
+  );
 
   const handleRetry = () => retry(loadAnalytics).catch(() => undefined);
 
@@ -49,7 +49,7 @@ const DashboardPage = () => {
     // The error is shown from `error`; don't leave the rejection unhandled
     execute(loadAnalytics).catch(() => undefined);
     // savedAt: refresh after a transaction is added from the bottom bar or header
-  }, [execute, selectedYear, selectedMonth, savedAt]);
+  }, [execute, loadAnalytics, savedAt]);
 
   const currencyCode = analytics?.currency as CurrencyCodeType || CurrencyCode.USD;
   const isCurrentMonth = selectedYear === currentDate.getFullYear() && selectedMonth === currentDate.getMonth() + 1;

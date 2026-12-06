@@ -99,12 +99,3 @@ export const renderIcon = (
     'aria-label': `${transactionType === 0 ? 'expense' : 'income'} icon`
   });
 };
-
-/**
- * Get the React component for an icon name
- * @param iconName - Icon name from database
- * @returns React component or null if not found
- */
-export const getIconComponent = (iconName: string): LucideIcon | null => {
-  return iconMap[iconName?.toLowerCase()] || null;
-};

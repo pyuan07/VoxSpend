@@ -51,12 +51,12 @@ namespace VoxSpend.Data.Interfaces.Repositories
         /// <summary>
         /// Count entities by predicate
         /// </summary>
-        Task<int> CountAsync(Expression<Func<T, bool>> predicate = null);
+        Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
         
         /// <summary>
         /// Get first entity matching the predicate or null
         /// </summary>
-        Task<T> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate);
+        Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate);
         
         /// <summary>
         /// Check if any entity matches the predicate
@@ -70,11 +70,6 @@ namespace VoxSpend.Data.Interfaces.Repositories
         IQueryable<T> GetQueryable();
 
         /// <summary>
-        /// Get entities by user ID (for entities that have UserId property)
-        /// </summary>
-        Task<IEnumerable<T>> GetByUserIdAsync(Guid userId);
-
-        /// <summary>
         /// Begin a database transaction
         /// </summary>
         Task<IDbContextTransaction> BeginTransactionAsync();
@@ -83,12 +78,5 @@ namespace VoxSpend.Data.Interfaces.Repositories
         /// Execute operation within a transaction using execution strategy (for retry strategies)
         /// </summary>
         Task<TResult> ExecuteInTransactionAsync<TResult>(Func<Task<TResult>> operation);
-    }
-
-    /// <summary>
-    /// Alias for IRepository to match naming conventions
-    /// </summary>
-    public interface IGenericRepository<T> : IRepository<T> where T : class
-    {
     }
 } 

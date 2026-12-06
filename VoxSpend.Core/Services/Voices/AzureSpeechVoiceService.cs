@@ -50,10 +50,10 @@ namespace VoxSpend.Core.Services.Voices
             _logger.Info($"Initialized Azure Speech service with region: {_region}");
         }
 
-        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
+        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string? language = null)
         {
-            string tempInputFile = null;
-            string tempOutputFile = null;
+            string? tempInputFile = null;
+            string? tempOutputFile = null;
 
             try
             {
@@ -98,16 +98,10 @@ namespace VoxSpend.Core.Services.Voices
                     if (File.Exists(tempOutputFile)) File.Delete(tempOutputFile);
                 }
 
-                string audioContentType = "audio/wav; codecs=audio/pcm; samplerate=16000";
-                string audioFile = tempOutputFile;
-                if (!File.Exists(tempOutputFile) || new FileInfo(tempOutputFile).Length == 0)
-                {
-                    // Without FFmpeg, only the formats the REST API accepts as-is can be sent
-                    audioContentType = DetectDirectContentType(tempInputFile);
-                    if (audioContentType == null)
-                        return SpeechTranscriptionResult.Failed("Could not convert the recording for Azure Speech (audio converter unavailable).");
-                    audioFile = tempInputFile;
-                }
+                var audio = ChooseAudioToSend(tempInputFile, tempOutputFile);
+                if (audio == null)
+                    return SpeechTranscriptionResult.Failed("Could not convert the recording for Azure Speech (audio converter unavailable).");
+                var (audioFile, audioContentType) = audio.Value;
 
                 byte[] audioBytes = await File.ReadAllBytesAsync(audioFile);
 
@@ -125,35 +119,16 @@ namespace VoxSpend.Core.Services.Voices
 
                 var response = await httpClient.PostAsync(endpoint, content);
 
-                if (response.IsSuccessStatusCode)
-                {
-                    string json = await response.Content.ReadAsStringAsync();
-    
-                    using var doc = JsonDocument.Parse(json);
-                    if (doc.RootElement.TryGetProperty("RecognitionStatus", out var status) &&
-                        status.GetString() == "Success" &&
-                        doc.RootElement.TryGetProperty("DisplayText", out var displayText))
-                    {
-                        string text = displayText.GetString();
-                        _logger.Info($"Transcription successful: {text?.Length} characters");
-                        return SpeechTranscriptionResult.Succeeded(text);
-                    }
-
-                    if (doc.RootElement.TryGetProperty("RecognitionStatus", out var failStatus))
-                    {
-                        _logger.Warn($"Azure Speech recognition status: {failStatus.GetString()}");
-                        return SpeechTranscriptionResult.NoSpeechDetected();
-                    }
-
-                    _logger.Warn("Unexpected Azure Speech response format");
-                    return SpeechTranscriptionResult.Failed("Could not parse transcription result.");
-                }
-                else
+                if (!response.IsSuccessStatusCode)
                 {
                     string error = await response.Content.ReadAsStringAsync();
                     _logger.Error($"Azure Speech API error: {response.StatusCode}, {error}");
                     return SpeechTranscriptionResult.Failed($"Error from Azure Speech service: {response.StatusCode}");
                 }
+
+                var result = ParseRecognitionResponse(await response.Content.ReadAsStringAsync());
+                _logger.Info("Azure Speech result: {Status}, {Length} characters", result.Status, result.Transcript?.Length ?? 0);
+                return result;
             }
             catch (Exception ex)
             {
@@ -174,11 +149,39 @@ namespace VoxSpend.Core.Services.Voices
             }
         }
 
+        private const string TranscodedContentType = "audio/wav; codecs=audio/pcm; samplerate=16000";
+
+        /// <summary>
+        /// The file to send and its Content-Type: the FFmpeg output when the conversion produced one,
+        /// else the original recording if the REST API accepts it as is (<see cref="DetectDirectContentType"/>), else null.
+        /// </summary>
+        internal static (string File, string ContentType)? ChooseAudioToSend(string inputFile, string transcodedFile)
+        {
+            if (File.Exists(transcodedFile) && new FileInfo(transcodedFile).Length > 0)
+                return (transcodedFile, TranscodedContentType);
+
+            var directContentType = DetectDirectContentType(inputFile);
+            return directContentType == null ? null : (inputFile, directContentType);
+        }
+
+        /// <summary>Turns the short-audio REST API's JSON ("simple" format) into a result.</summary>
+        internal static SpeechTranscriptionResult ParseRecognitionResponse(string json)
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("RecognitionStatus", out var status))
+                return SpeechTranscriptionResult.Failed("Could not parse transcription result.");
+
+            if (status.GetString() == "Success" && doc.RootElement.TryGetProperty("DisplayText", out var displayText))
+                return SpeechTranscriptionResult.Succeeded(displayText.GetString());
+
+            return SpeechTranscriptionResult.NoSpeechDetected();
+        }
+
         /// <summary>
         /// The Content-Type for a file the short-audio REST API accepts without transcoding
         /// (WAV, or Ogg/Opus as Firefox records it), or null for anything else (WebM, MP4, ...).
         /// </summary>
-        internal static string DetectDirectContentType(string path)
+        internal static string? DetectDirectContentType(string path)
         {
             var header = new byte[12];
             int read;

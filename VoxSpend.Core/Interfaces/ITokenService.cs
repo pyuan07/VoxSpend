@@ -27,11 +27,4 @@ public interface ITokenService
     /// <param name="token">JWT token to validate</param>
     /// <returns>Claims principal or null if invalid</returns>
     ClaimsPrincipal? ValidateToken(string token);
-
-    /// <summary>
-    /// Checks if a JWT token is expired
-    /// </summary>
-    /// <param name="token">JWT token to check</param>
-    /// <returns>True if expired, false otherwise</returns>
-    bool IsTokenExpired(string token);
 }

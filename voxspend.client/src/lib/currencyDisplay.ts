@@ -101,29 +101,3 @@ export function formatSingleCurrency(
 ): string {
   return withPrefix(amount, currency);
 }
-
-/**
- * Determine if transaction is cross-currency
- */
-export function isCrossCurrency(
-  currency: string,
-  originalCurrency?: string | null
-): boolean {
-  return !!(originalCurrency && originalCurrency !== currency);
-}
-
-/**
- * Get account impact amount (what was actually deducted/added to account)
- */
-export function getAccountImpactAmount(
-  amount: number,
-  originalAmount?: number | null,
-  exchangeRate?: number | null
-): number {
-  // If cross-currency, return the converted amount (originalAmount * exchangeRate)
-  if (originalAmount && exchangeRate) {
-    return originalAmount * exchangeRate;
-  }
-  // Otherwise, return the transaction amount
-  return amount;
-}

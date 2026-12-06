@@ -34,6 +34,7 @@ import currencyService from "../../../services/api/currencyService";
 import { formatCrossCurrencyDisplay } from "../../../lib/currencyDisplay";
 import { categoryDisplayName } from "@/lib/categoryName";
 import { isPositive } from "@/lib/money";
+import { useLatestCallback } from "@/hooks/useLatestCallback";
 
 interface TransactionFormProps {
   transaction?: Transaction | CreateTransactionRequest;
@@ -129,7 +130,7 @@ const TransactionForm = ({
   const currentAmount = watch("amount");
 
   // Fetch exchange rate when account and transaction currencies differ
-  useEffect(() => {
+  const onCurrencyPairChanged = useLatestCallback(() => {
     const selectedAccount = accounts.find(acc => acc.id.toString() === currentAccountId);
     if (selectedAccount && currentCurrency && selectedAccount.currency !== currentCurrency) {
       // Different currencies - fetch real rate from API
@@ -139,7 +140,8 @@ const TransactionForm = ({
       setExchangeRate('');
       setAccountAmount('');
     }
-  }, [currentAccountId, currentCurrency, accounts]);
+  });
+  useEffect(() => { onCurrencyPairChanged(); }, [currentAccountId, currentCurrency, accounts, onCurrencyPairChanged]);
 
   const fetchExchangeRateForTransaction = async (accountCurrency: string, transactionCurrency: string) => {
     try {
@@ -194,11 +196,12 @@ const TransactionForm = ({
   };
 
   // Update calculations when transaction amount changes
-  useEffect(() => {
+  const onAmountChanged = useLatestCallback(() => {
     if (exchangeRate && currentAmount) {
       updateTransactionCalculatedValues(currentAmount.toString(), exchangeRate, accountAmount);
     }
-  }, [currentAmount]);
+  });
+  useEffect(() => { onAmountChanged(); }, [currentAmount, onAmountChanged]);
 
   // Handle category selection from modal
   const handleCategorySelected = (categoryIds: number[]) => {

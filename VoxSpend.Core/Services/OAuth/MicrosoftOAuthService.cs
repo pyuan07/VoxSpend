@@ -116,12 +116,6 @@ public class MicrosoftOAuthService : IOAuthService
         }
     }
 
-    public async Task<OAuthUserInfo> GetUserInfoAsync(string code, string redirectUri)
-    {
-        var microsoftUserInfo = await GetMicrosoftUserInfoInternalAsync(code, redirectUri);
-        return MapMicrosoftUserToOAuthUser(microsoftUserInfo);
-    }
-
     public async Task<bool> LinkAccountAsync(Guid userId, string code, string redirectUri)
     {
         var user = await _userService.GetUserByIdAsync(userId);

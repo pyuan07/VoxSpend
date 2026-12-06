@@ -1,7 +1,7 @@
 # VoxSpend 完整部署设定清单（Setup Checklist）
 
-> 这份清单把散落在 `DEPLOYMENT.md`、`AZURE-WEBAPP-SETUP.md`、`MOBILE_SETUP.md`、`SECURITY-CONFIGURATION.md`、`CLAUDE.md` 里的设定集中在一起，并标出目前代码与文档对不上、或还没决定的地方。
-> 整理日期：2026-11-27。
+> 这份清单把散落在 `DEPLOYMENT.md`、`MOBILE_SETUP.md`、`SECURITY-CONFIGURATION.md`、`CLAUDE.md` 里的设定集中在一起，并标出目前代码与文档对不上、或还没决定的地方。
+> 整理日期：2026-11-27；2026-12-06 更新为 Cloudflare Worker 部署方式。
 
 ## 架构总览
 
@@ -9,7 +9,7 @@
 浏览器 / Android App (Capacitor)
         │ HTTPS
         ▼
-Cloudflare Pages (React SPA)  ──API──▶  Azure Web App "voxspend" (.NET 10 API)  ──▶  Supabase PostgreSQL
+Cloudflare Worker (SPA + /api 代理) ──▶  Azure Web App "voxspend" (.NET 10 API)  ──▶  Supabase PostgreSQL
                                                 │
                                                 ├─ AI：OpenRouter / OpenAI / Anthropic / Gemini
                                                 ├─ 语音：Azure Speech / Deepgram / Vosk
@@ -24,7 +24,7 @@ Cloudflare Pages (React SPA)  ──API──▶  Azure Web App "voxspend" (.NET
 
 ## 0. 🚨 先做：安全清理
 
-- [ ] **轮换已经进了 git 的密钥。** `AZURE-WEBAPP-SETUP.md` 第 2 步里写着真实的 OpenRouter key、Deepgram key、Supabase 数据库密码和 JWT secret。它们已经在 git 历史里，删文件不够，必须：
+- [ ] **轮换已经进了 git 的密钥。** 旧的 `AZURE-WEBAPP-SETUP.md`（已删除，内容并入 `DEPLOYMENT.md`）第 2 步曾写着真实的 OpenRouter key、Deepgram key、Supabase 数据库密码和 JWT secret。它们已经在 git 历史里，删文件不够，必须：
   - [ ] OpenRouter：撤销旧 key，生成新 key
   - [ ] Deepgram：撤销旧 key，生成新 key
   - [ ] Supabase：重设数据库密码
@@ -81,7 +81,7 @@ Cloudflare Pages (React SPA)  ──API──▶  Azure Web App "voxspend" (.NET
 CI（`.github/workflows/voxspend.yml`）在 push 到 `master` 且前后端都通过后，自动部署到 Web App **`voxspend`**。
 
 ### 3.1 建立资源（只做一次）
-- [ ] Resource group、App Service plan、Web App（runtime `DOTNET|10.0`）。指令见 `AZURE-WEBAPP-SETUP.md`。
+- [ ] Resource group、App Service plan、Web App（runtime `DOTNET|10.0`）。指令见 `DEPLOYMENT.md` 第 2.1 节。
 - [ ] ⚠️ **F1 免费方案的限制**：每天 60 分钟 CPU、没有 Always On，闲置会休眠。休眠时后台服务（定期交易生成、汇率更新）不会跑，第一个请求会冷启动很慢。正式使用建议至少 B1 并打开 Always On。
 - [ ] Settings → Configuration → General：打开 **HTTPS Only**。
 
@@ -92,23 +92,23 @@ CI（`.github/workflows/voxspend.yml`）在 push 到 `master` 且前后端都通
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
 | `DATABASE_URL` | Supabase Session pooler 连接字符串（见 1） |
 | `JWT_SECRET` | `openssl rand -base64 48` 生成，≥ 32 bytes |
-| `FRONTEND_URL` | 前端网址，例如 `https://voxspend.pages.dev`（**必填**，必须是 https；忘记密码信的链接和 CORS 都用它） |
+| `FRONTEND_URL` | 前端网址，例如 `https://voxspend.pyuan07.com`（**必填**，必须是 https；忘记密码信的链接和 CORS 都用它） |
+| `Auth__RefreshCookieSameSite` | `Lax`（经 Worker 代理后 cookie 是第一方的） |
 | `OPENROUTER_API_KEY` / `AZURE_SPEECH_KEY` / `FIXER_IO_API_KEY` | 见第 2 节（`DEEPGRAM_API_KEY` 可选） |
 | `API_KEY_ENCRYPTION_KEY` | `openssl rand -base64 32`。用来加密用户自己填的 AI key；不设就不能让用户填自己的 key。**设了之后不要换**，换了已保存的 key 会失效，用户要重新填 |
 | `AiSettings__AllowServerKeyForUsers` | 可选，默认 `true`（没填自己 key 的用户用服务器的 key）。设 `false` 就必须用自己的 key |
 | `VoiceSettings__DefaultLanguage` | 可选，默认 `cn`（`zh-CN`）。`tw` = `zh-TW`，`en` = `en-US` |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 见第 5 节 |
-| `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET` | 见第 5 节 |
+| `Authentication__Microsoft__ClientId` / `Authentication__Microsoft__ClientSecret` | 见第 5 节（`MICROSOFT_CLIENT_ID` 这种短名称在正式环境**没有作用**，`appsettings.Production.json` 只对应 Google） |
 | `Email__SendGrid__ApiKey` / `Email__FromAddress` | 见第 2 节 |
-| `Cors__AllowedOrigins__0`, `__1`… | 只有在前端网址不是 `voxspend.pages.dev` / `voxspend-demo.pages.dev` 时才需要 |
-| `OAuth__AllowedRedirectHosts__0`, `__1`… | 同上（只写 host，不含 https://） |
+| `OAuth__AllowedRedirectHosts__0`, `__1`… | 前端的 host，例如 `voxspend.pyuan07.com`（只写 host，不含 https://） |
 | `Sentry__Dsn` | 可选 |
 
 > 用 `__` 写的名称可以覆盖 `appsettings.json` 里任何设定，例如 `VoiceSettings__DefaultProvider=azure`。
 
 ### 3.3 GitHub → Azure 自动部署
 - [ ] 建 service principal：`az ad sp create-for-rbac --name voxspend-github --role contributor --scopes /subscriptions/<id>/resourceGroups/voxspend-rg --sdk-auth`
-- [ ] GitHub repo → Settings → Secrets → Actions，新增 secret **`VOXSPEND_SPN`**（workflow 读的是 `secrets.voxspend_SPN`，GitHub secret 名称不分大小写）。⚠️ `AZURE-WEBAPP-SETUP.md` 写的是 `AZURE_CREDENTIALS`，那是错的。
+- [ ] GitHub repo → Settings → Secrets → Actions，新增 secret **`VOXSPEND_SPN`**（workflow 读的是 `secrets.voxspend_SPN`，GitHub secret 名称不分大小写）。
 
 ### 3.4 Azure Speech + 语音转码（FFmpeg）——**必须做**
 Azure Speech 是默认语音 provider。它的 REST API 只接受 WAV 或 Ogg/Opus，而 Chrome 和 Android App 录的是 WebM，Safari 录的是 MP4，所以服务器**必须有 FFmpeg** 把录音转成 16 kHz WAV。没有 FFmpeg 时，只有 Firefox（Ogg）的录音能用，其他浏览器会收到“Could not convert the recording”错误。
@@ -123,30 +123,23 @@ Azure Speech 是默认语音 provider。它的 REST API 只接受 WAV 或 Ogg/Op
 
 ---
 
-## 4. Cloudflare Pages（前端）
+## 4. Cloudflare Worker（前端 + /api 代理）
 
-- [ ] Workers & Pages → Create → Pages → Connect to Git → 选这个 repo，production branch `master`。
+前端是一个带静态资源的 Cloudflare Worker（`voxspend.client/wrangler.jsonc`）：它提供 `dist/` 里的 SPA，并由 `worker/index.ts` 把 `/api/*` 和 `/healthcheck` 转发到 Azure。这样 API 和前端同源，refresh cookie 是第一方的，Safari 重新整理也不会登出。
+
+- [ ] Workers & Pages → Create → **Import a repository** → 选这个 repo，production branch `master`。
 - [ ] Build 设定：
 
   | 设定 | 值 |
   |---|---|
-  | Framework preset | React (Vite) |
   | Root directory | `voxspend.client` |
   | Build command | `npm run build` |
-  | Output directory | `dist` |
+  | Deploy command | `npx wrangler deploy` |
 
-- [ ] Environment variables（Production）：
-
-  | 名称 | 值 |
-  |---|---|
-  | `VITE_API_BASE_URL` | `https://voxspend.azurewebsites.net/api`（或你的 API 自订网域 + `/api`） |
-  | `NODE_VERSION` | `22` |
-  | `VITE_SENTRY_DSN` | 可选 |
-
-  `VITE_*` 是 build 时写进去的，**改完要重新部署**。
-- [ ] `public/_redirects`（SPA fallback）和 `public/_headers`（快取与安全 header）已在 repo，不用另外设。
-- [ ] 若加自订网域（例如 `app.example.com`）：同步更新 Azure 的 `FRONTEND_URL`、`Cors__AllowedOrigins__*`、`OAuth__AllowedRedirectHosts__*`，以及 Google / Microsoft OAuth 的 redirect URI。
-- [ ] Preview 部署（`<hash>.voxspend.pages.dev`）刻意**不**允许呼叫 API，这是正常的。
+- [ ] Build 变量：`NODE_VERSION=22`，可选 `VITE_SENTRY_DSN`。**不要设 `VITE_API_BASE_URL`**：网页版会呼叫同源的 `/api`。`VITE_*` 是 build 时写进去的，改完要重新部署。
+- [ ] Runtime 变量 `API_ORIGIN`（`wrangler.jsonc` 已设为 `https://voxspend.azurewebsites.net`）。
+- [ ] Settings → Domains & Routes 加自订网域（例如 `voxspend.pyuan07.com`），并同步更新 Azure 的 `FRONTEND_URL`、`OAuth__AllowedRedirectHosts__*`，以及 Google / Microsoft OAuth 的 redirect URI。
+- [ ] `public/_headers`（快取与安全 header）已在 repo；SPA fallback 由 `wrangler.jsonc` 的 `not_found_handling` 处理。
 
 ---
 
@@ -157,13 +150,13 @@ Azure Speech 是默认语音 provider。它的 REST API 只接受 WAV 或 Ogg/Op
 ### Google（Google Cloud Console → APIs & Services → Credentials）
 - [ ] OAuth consent screen：填 app 名称、支援邮箱；scopes 用 `email`、`profile`、`openid`。测试阶段只有 Test users 能登入，要 **Publish app** 才对所有人开放。
 - [ ] 建 OAuth client（Web application）：
-  - Authorized JavaScript origins：`https://voxspend.pages.dev`
-  - Authorized redirect URIs：`https://voxspend.pages.dev/login`（本机开发再加 `http://localhost:5173/login`）
+  - Authorized JavaScript origins：`https://<前端网域>`
+  - Authorized redirect URIs：`https://<前端网域>/login`（本机开发再加 `http://localhost:5173/login`）
 - [ ] Client ID / Secret 放到 Azure 的 `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`。
 
 ### Microsoft（Azure Portal → Microsoft Entra ID → App registrations）
 - [ ] New registration，Supported account types 选“任何组织目录中的帐户和个人 Microsoft 帐户”。
-- [ ] Authentication → 加 **Web** 平台，Redirect URI：`https://voxspend.pages.dev/login`。
+- [ ] Authentication → 加 **Web** 平台，Redirect URI：`https://<前端网域>/login`。
 - [ ] Certificates & secrets → 新增 client secret（**有到期日，记得在到期前更新**）。
 - [ ] 放到 Azure 的 `MICROSOFT_CLIENT_ID` / `MICROSOFT_CLIENT_SECRET`。
 
@@ -222,8 +215,8 @@ Azure Speech 是默认语音 provider。它的 REST API 只接受 WAV 或 Ogg/Op
 
 | # | 问题 | 影响 | 建议 |
 |---|---|---|---|
-| 1 | **正式 API 网址到底是哪个？** 文档有 `voxspend.azurewebsites.net`（Web App）、`voxspend-demo.eastus.azurecontainer.io:8080`（旧的 Container Instances），程式码 `mobile.config.ts` 的预设 fallback 是 `https://voxspend.pyuan07.online/api` | 前端 / App 连错 API | 定下一个，统一所有文档与 `.env.example` |
-| 2 | **API 是否要放在前端同网域的子网域**（例如 `api.pyuan07.online` + `app.pyuan07.online`） | Safari / 封锁第三方 cookie 的浏览器每次重新整理都会被登出 | 做的话设 `Auth__RefreshCookieSameSite=Lax`（`TASK.md` 里唯一未完成的 INFRA 项） |
+| 1 | ~~正式 API 网址到底是哪个？~~ **已定**：网页版用同源 `/api`（Worker 转发到 `voxspend.azurewebsites.net`），App 用 `VITE_API_BASE_URL`。原本的问题： 文档有 `voxspend.azurewebsites.net`（Web App）、`voxspend-demo.eastus.azurecontainer.io:8080`（旧的 Container Instances），程式码 `mobile.config.ts` 的预设 fallback 是 `https://voxspend.pyuan07.online/api` | 前端 / App 连错 API | 定下一个，统一所有文档与 `.env.example` |
+| 2 | ~~API 是否要放在前端同网域~~ **已用 Worker 代理解决**，设 `Auth__RefreshCookieSameSite=Lax`。原本的问题：API 是否要放在前端同网域的子网域（例如 `api.pyuan07.online` + `app.pyuan07.online`） | Safari / 封锁第三方 cookie 的浏览器每次重新整理都会被登出 | 已完成 |
 | 3 | Azure 用 F1 免费还是 B1 | 休眠 → 后台工作不跑、冷启动慢 | 有真实用户就上 B1 + Always On |
 | 4 | ~~语音 provider~~ | 已定：Azure Speech，默认中文（`cn`） | 记得做 3.4 的 FFmpeg |
 | 5 | Android 的 OAuth 与 cookie 登入流程 | 见 6.2 | 要先决定是否在 App 支援社群登入 |
@@ -236,9 +229,8 @@ Azure Speech 是默认语音 provider。它的 REST API 只接受 WAV 或 Ogg/Op
 
 | 文档 | 状况 | 建议 |
 |---|---|---|
-| `AZURE-WEBAPP-SETUP.md` | 含真实密钥；secret 名称写 `AZURE_CREDENTIALS`（实际是 `VOXSPEND_SPN`） | 清除密钥、修正 secret 名称 |
-| `DEPLOYMENT.md` | 主要在讲 Azure Container Instances（旧做法）；说“会自动建表”（已不对）；Supabase 用 direct connection（IPv6 问题） | 改成以 Azure Web App 为主，指向本清单 |
+| `DEPLOYMENT.md` | ✅ 已重写（2026-12-06）：Azure Web App + Cloudflare Worker + Supabase session pooler，并已并入 `AZURE-WEBAPP-SETUP.md` | — |
 | `MOBILE_SETUP.md` | 没提麦克风权限、签名、Play 上架、OAuth 限制；有些说明与 Capacitor 7 不符 | 补上 6.2、6.3 |
 | `SECURITY-CONFIGURATION.md` | 通用范例程式码（未必与实作一致） | 改成指向实际设定（`ExceptionMapper`、`RateLimiting` 等） |
-| `.env.template`（根目录） | 还有 `AiSettings__DeepSeek__ApiKey`（已没有这个 provider） | 更新为现有 provider |
-| `README.md` | 431 行，未确认是否反映 Cloudflare / .NET 10 / Supabase 现况 | 加一个“部署”段落链接到本清单 |
+| `.env.template`（根目录） | ✅ 已改为现有 provider | — |
+| `README.md` | ✅ 文档列表已链接 `DEPLOYMENT.md` 与本清单 | — |

@@ -50,25 +50,6 @@ namespace VoxSpend.Core.Services.Voices
             _logger.Info($"Voice service provider initialized with default service: {_currentServiceName}");
         }
 
-        public bool SwitchService(string serviceName)
-        {
-            if (string.IsNullOrEmpty(serviceName))
-            {
-                _logger.Warn("Cannot switch to a null or empty service name");
-                return false;
-            }
-
-            if (!_services.ContainsKey(serviceName))
-            {
-                _logger.Warn($"Voice service '{serviceName}' is not available");
-                return false;
-            }
-
-            _logger.Info($"Switching voice service from '{_currentServiceName}' to '{serviceName}'");
-            _currentServiceName = serviceName;
-            return true;
-        }
-
         public string[] GetAvailableServices()
         {
             return _services.Keys.ToArray();
@@ -89,25 +70,5 @@ namespace VoxSpend.Core.Services.Voices
             throw new ArgumentException($"Unsupported voice service provider '{serviceName}'. Available: {string.Join(", ", _services.Keys)}.", nameof(serviceName));
         }
 
-        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
-        {
-            if (audioStream == null || audioStream.Length == 0)
-            {
-                _logger.Warn("Empty or null audio stream provided");
-                return SpeechTranscriptionResult.Failed("No audio data provided.");
-            }
-
-            _logger.Info($"Converting speech to text using {_currentServiceName} service");
-
-            try
-            {
-                return await CurrentService.ConvertSpeechToTextAsync(audioStream, language);
-            }
-            catch (Exception ex)
-            {
-                _logger.Error(ex, $"Error using {_currentServiceName} service: {ex.Message}");
-                return SpeechTranscriptionResult.Failed($"Error during speech recognition: {ex.Message}");
-            }
-        }
     }
 }

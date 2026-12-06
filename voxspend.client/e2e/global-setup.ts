@@ -7,7 +7,7 @@ export default async function globalSetup() {
   } catch (error) {
     throw new Error(
       `The VoxSpend API is not reachable at ${apiUrl} (${String(error)}). ` +
-        "Start Postgres and the API first; see TESTING.md, section \"End-to-end tests\"."
+        "Start Postgres and the API first; see docs/TESTING.md, section \"End-to-end tests\"."
     );
   }
 }
