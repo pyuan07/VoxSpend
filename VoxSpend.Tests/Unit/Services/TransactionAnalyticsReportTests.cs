@@ -55,6 +55,9 @@ public class TransactionAnalyticsReportTests : TestBase
         });
 
         _currencyRates = new Mock<ICurrencyRateService>(MockBehavior.Strict);
+        // No dated rates unless a test adds them: the latest-rate setups below apply
+        _currencyRates.Setup(c => c.GetRateOnAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateOnly>()))
+            .ReturnsAsync((VoxSpend.Core.Models.RateQuote?)null);
         _service = new TransactionAnalyticsService(repository.Object, users.Object, _currencyRates.Object);
     }
 
@@ -198,6 +201,24 @@ public class TransactionAnalyticsReportTests : TestBase
             new ReportQuery(start, start.AddDays(TransactionAnalyticsService.MaxReportDays)));
 
         await act.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Test]
+    public async Task GetReportAsync_ConvertsEachMonthAtThatMonthsRate()
+    {
+        AddTransaction(10m, Utc(2026, 1, 10, 4, 0), TransactionType.Expense, currency: CurrencyCode.EUR);
+        AddTransaction(10m, Utc(2026, 2, 10, 4, 0), TransactionType.Expense, currency: CurrencyCode.EUR);
+        await _db.SaveChangesAsync();
+        _currencyRates.Setup(c => c.GetRateOnAsync("EUR", "USD", new DateOnly(2026, 1, 31)))
+            .ReturnsAsync(new VoxSpend.Core.Models.RateQuote(1.1m, Utc(2026, 1, 31, 0, 0)));
+        _currencyRates.Setup(c => c.GetRateOnAsync("EUR", "USD", new DateOnly(2026, 2, 28)))
+            .ReturnsAsync(new VoxSpend.Core.Models.RateQuote(1.2m, Utc(2026, 2, 28, 0, 0)));
+
+        var report = await _service.GetReportAsync(_userId,
+            new ReportQuery(new DateOnly(2026, 1, 1), new DateOnly(2026, 2, 28)));
+
+        report.Months[0].TotalExpenses.Should().Be(11m);
+        report.Months[1].TotalExpenses.Should().Be(12m);
     }
 
     private static DateTimeOffset Utc(int year, int month, int day, int hour, int minute)

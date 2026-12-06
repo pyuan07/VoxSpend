@@ -11,6 +11,13 @@ namespace VoxSpend.Core.Interfaces
         Task<decimal?> GetExchangeRateAsync(string fromCurrency, string toCurrency);
 
         /// <summary>
+        /// The rate for a past (or today's) date: the latest stored rate fetched on or before the end of
+        /// <paramref name="date"/> (UTC), else the earliest one after it. Old rates are kept, so a past
+        /// transaction converts the same way every time. Null when the pair has never had a rate.
+        /// </summary>
+        Task<Models.RateQuote?> GetRateOnAsync(string fromCurrency, string toCurrency, DateOnly date);
+
+        /// <summary>
         /// Fetch and update exchange rates from external API
         /// </summary>
         Task<bool> UpdateExchangeRatesAsync();

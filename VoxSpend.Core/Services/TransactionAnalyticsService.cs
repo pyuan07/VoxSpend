@@ -53,6 +53,7 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
                 t.Amount,
                 t.Currency,
                 t.Type,
+                t.TransactionDate,
                 t.TransactionDate.Year,
                 t.TransactionDate.Month,
                 t.CategoryId,
@@ -65,7 +66,7 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         var converted = new List<(decimal Amount, TransactionType Type, int Year, int Month, int CategoryId, string CategoryName, string CategoryColor)>();
         foreach (var t in transactions)
         {
-            var amount = await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency);
+            var amount = await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency, t.TransactionDate);
             converted.Add((amount, t.Type, t.Year, t.Month, t.CategoryId, t.CategoryName, t.CategoryColor));
         }
 
@@ -83,12 +84,12 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
                         t.TransactionDate >= prevStartOffset &&
                         t.TransactionDate < prevEndOffset &&
                         t.Type == TransactionType.Expense)
-            .Select(t => new { t.Amount, t.Currency })
+            .Select(t => new { t.Amount, t.Currency, t.TransactionDate })
             .ToListAsync();
 
         decimal previousExpenses = 0;
         foreach (var t in prevTransactions)
-            previousExpenses += await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency);
+            previousExpenses += await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency, t.TransactionDate);
 
         var percentageChange = previousExpenses > 0
             ? ((totalExpenses - previousExpenses) / previousExpenses) * 100
@@ -133,7 +134,7 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         var recentTransactions = new List<TransactionDto>();
         foreach (var t in recentRaw)
         {
-            var convertedAmount = await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency);
+            var convertedAmount = await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency, t.TransactionDate);
             recentTransactions.Add(new TransactionDto
             {
                 Id = t.Id,
@@ -222,13 +223,19 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
             })
             .ToListAsync();
 
-        var rates = new Dictionary<CurrencyCode, decimal>();
-        foreach (var currency in groups.Select(g => g.Currency).Distinct())
-            rates[currency] = await GetRateAsync(currency, targetCurrency);
+        // One rate per currency and month (the month's last day, or today for the current month), so a past
+        // month's totals stay the same when rates move later
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var rates = new Dictionary<(CurrencyCode, int), decimal>();
+        foreach (var key in groups.Select(g => (g.Currency, g.MonthIndex)).Distinct())
+        {
+            var monthEnd = monthStarts[key.MonthIndex].AddMonths(1).AddDays(-1);
+            rates[key] = await GetRateAsync(key.Currency, targetCurrency, monthEnd < today ? monthEnd : today);
+        }
 
         var items = groups
             .Select(g => new ReportItem(
-                g.Amount * rates[g.Currency], g.Count, g.Type, g.MonthIndex, g.CategoryId, g.CategoryName, g.CategoryColor))
+                g.Amount * rates[(g.Currency, g.MonthIndex)], g.Count, g.Type, g.MonthIndex, g.CategoryId, g.CategoryName, g.CategoryColor))
             .ToList();
 
         var totalIncome = Math.Round(SumOf(items, TransactionType.Income), 2);
@@ -302,11 +309,17 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
             => node == parameter ? replacement : base.VisitParameter(node);
     }
 
-    /// <summary>Exchange rate to the report currency. A missing rate counts 1:1, as in <see cref="ICurrencyRateService.ConvertCurrencyAsync"/>.</summary>
-    private async Task<decimal> GetRateAsync(CurrencyCode currency, string targetCurrency)
+    /// <summary>
+    /// Exchange rate to the report currency on <paramref name="day"/>; the latest rate when that day has none.
+    /// A missing rate counts 1:1, as in <see cref="ICurrencyRateService.ConvertCurrencyAsync"/>.
+    /// </summary>
+    private async Task<decimal> GetRateAsync(CurrencyCode currency, string targetCurrency, DateOnly day)
     {
         if (currency.ToString() == targetCurrency)
             return 1m;
+        var quote = await _currencyRateService.GetRateOnAsync(currency.ToString(), targetCurrency, day);
+        if (quote != null)
+            return quote.Rate;
         return await _currencyRateService.GetExchangeRateAsync(currency.ToString(), targetCurrency) ?? 1m;
     }
 
@@ -380,10 +393,14 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         return new DateTimeOffset(localMidnight, timeZone.GetUtcOffset(localMidnight)).ToUniversalTime();
     }
 
-    private async Task<decimal> ConvertAmountAsync(decimal amount, CurrencyCode currency, string targetCurrency)
+    /// <summary>Converts at the rate of the transaction's own day, so past totals don't drift with today's rates.</summary>
+    private async Task<decimal> ConvertAmountAsync(decimal amount, CurrencyCode currency, string targetCurrency, DateTimeOffset date)
     {
         if (currency.ToString() == targetCurrency)
             return amount;
+        var quote = await _currencyRateService.GetRateOnAsync(currency.ToString(), targetCurrency, DateOnly.FromDateTime(date.UtcDateTime));
+        if (quote != null)
+            return Math.Round(amount * quote.Rate, 2);
         return await _currencyRateService.ConvertCurrencyAsync(amount, currency.ToString(), targetCurrency);
     }
 }

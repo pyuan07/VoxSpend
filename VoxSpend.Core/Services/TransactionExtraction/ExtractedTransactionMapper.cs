@@ -1,5 +1,6 @@
 using System.Globalization;
 using VoxSpend.Core.DTOs;
+using VoxSpend.Core.Services.Currency;
 using VoxSpend.Data.Enums;
 
 namespace VoxSpend.Core.Services.TransactionExtraction
@@ -14,6 +15,9 @@ namespace VoxSpend.Core.Services.TransactionExtraction
         private const int MaxNotesLength = 500;
         private static readonly TimeSpan DefaultTimeOfDay = new(12, 0, 0);
 
+        /// <summary>Below the app's "please check" threshold (0.7), so a guessed currency is flagged on the draft.</summary>
+        internal const double GuessedCurrencyConfidence = 0.6;
+
         /// <summary>Returns null when the AI gave no usable amount.</summary>
         public static CreateTransactionDto? ToCreateDto(ExtractedTransaction extracted, ExtractionContext context)
         {
@@ -24,20 +28,26 @@ namespace VoxSpend.Core.Services.TransactionExtraction
                 ? TransactionType.Income
                 : TransactionType.Expense;
             var category = PickCategory(extracted.CategoryId, type, context);
+            var account = PickAccount(extracted.AccountId, context);
+            // What the user said ("USD", "美金", "$", "块" or nothing) → a currency; the account decides when unsaid
+            var currency = CurrencyWords.Resolve(extracted.Currency, context.CurrencyOf(account), context.DefaultCurrency);
+            var confidence = extracted.Confidence is { } c ? Math.Clamp(c, 0, 1) : (double?)null;
+            if (currency.Guessed)
+                confidence = Math.Min(confidence ?? 1, GuessedCurrencyConfidence);
 
             return new CreateTransactionDto
             {
                 Amount = Math.Abs(amount),
                 Type = type,
                 CategoryId = category?.Id ?? 0,
-                AccountId = PickAccountId(extracted.AccountId, context),
-                Currency = ParseCurrency(extracted.Currency) ?? context.DefaultCurrency,
+                AccountId = account.Id,
+                Currency = currency.Currency,
                 Date = ToLocalDateTime(extracted.Date, extracted.Time, context),
                 Description = Truncate(FirstNonEmpty(extracted.Description, category?.Name, "Transaction"), MaxDescriptionLength),
                 Notes = Truncate(extracted.Notes?.Trim() ?? string.Empty, MaxNotesLength),
                 ProcessedText = extracted.SourceText,
                 IsVoiceGenerated = true,
-                Confidence = extracted.Confidence is { } c ? Math.Clamp(c, 0, 1) : null,
+                Confidence = confidence,
             };
         }
 
@@ -51,16 +61,8 @@ namespace VoxSpend.Core.Services.TransactionExtraction
                 ?? context.Categories.FirstOrDefault();
         }
 
-        private static int PickAccountId(int? accountId, ExtractionContext context)
-        {
-            var named = context.Accounts.FirstOrDefault(a => a.Id == accountId);
-            return (named ?? context.DefaultAccount).Id;
-        }
-
-        private static CurrencyCode? ParseCurrency(string? code) =>
-            Enum.TryParse<CurrencyCode>(code?.Trim(), ignoreCase: true, out var currency) && Enum.IsDefined(currency)
-                ? currency
-                : null;
+        private static AccountOption PickAccount(int? accountId, ExtractionContext context) =>
+            context.Accounts.FirstOrDefault(a => a.Id == accountId) ?? context.FallbackAccount;
 
         private static DateTimeOffset ToLocalDateTime(string? date, string? time, ExtractionContext context)
         {

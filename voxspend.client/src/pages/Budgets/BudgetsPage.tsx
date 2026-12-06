@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "react-i18next";
 import { Pencil, PiggyBank, Plus, Trash2 } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
@@ -24,6 +25,7 @@ import { useCategoryStore } from "@/stores/categoryStore";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
+import { monthPacePercent, paceVerdict } from "@/lib/budgetPace";
 import { CurrencyCodeType, TransactionType } from "@/types";
 
 const BudgetsPage = () => {
@@ -35,6 +37,7 @@ const BudgetsPage = () => {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
+  const pace = monthPacePercent(year, month);
 
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [status, setStatus] = useState<BudgetStatus | null>(null);
@@ -132,17 +135,17 @@ const BudgetsPage = () => {
     if (error) return <ErrorState title={t("budgets.loadFailed")} message={error} onRetry={load} />;
     if (!status || status.items.length === 0) {
       return (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">
-            <PiggyBank className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-            <h2 className="text-lg font-semibold">{t("budgets.emptyTitle")}</h2>
-            <p className="max-w-sm text-sm text-muted-foreground">{t("budgets.emptyDescription")}</p>
-            <Button onClick={openCreate} className="mt-2 gap-2">
+        <EmptyState
+          icon={PiggyBank}
+          title={t("budgets.emptyTitle")}
+          description={t("budgets.emptyDescription")}
+          action={
+            <Button onClick={openCreate} className="gap-2">
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t("budgets.add")}
             </Button>
-          </CardContent>
-        </Card>
+          }
+        />
       );
     }
 
@@ -208,6 +211,8 @@ const BudgetsPage = () => {
                       percent={item.percent}
                       state={item.state}
                       label={t("budgets.progressAria", { category: name, percent: item.percent })}
+                      pacePercent={pace}
+                      paceLabel={pace == null ? undefined : t("ux.budgetPaceTick", { percent: pace })}
                     />
 
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
@@ -223,6 +228,13 @@ const BudgetsPage = () => {
                         {item.percent}%
                       </span>
                     </div>
+
+                    {/* Compared with spending evenly: only this month, and only while not already over */}
+                    {pace != null && item.state !== "exceeded" && (
+                      <p className="text-xs text-muted-foreground">
+                        {t(`ux.budgetPace.${paceVerdict(item.percent, pace)}`, { percent: pace })}
+                      </p>
+                    )}
 
                     {budget?.notes && (
                       <p className="break-words text-xs text-muted-foreground">{budget.notes}</p>

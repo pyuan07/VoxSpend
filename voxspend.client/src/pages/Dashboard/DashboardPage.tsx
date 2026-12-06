@@ -5,6 +5,7 @@ import TransactionSummary from "../../components/dashboard/TransactionSummary";
 import { DashboardCharts } from "../../components/dashboard/DashboardCharts";
 import { RecentTransactions } from "../../components/dashboard/RecentTransactions";
 import { CaptureBar } from "../../components/dashboard/CaptureBar";
+import { MonthSummaryCard } from "../../components/dashboard/MonthSummaryCard";
 import MonthSelector from "../../components/dashboard/MonthSelector";
 import { PageWrapper } from "../../components/common";
 import { analyticsService, DashboardAnalytics } from "../../services/api/analyticsService";
@@ -106,8 +107,20 @@ const DashboardPage = () => {
           {/* Budget alerts (80% / 100% of a monthly limit) */}
           <DashboardBudgetAlert year={selectedYear} month={selectedMonth} />
 
-          {/* Transaction Summaries */}
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 mb-6">
+          {/* Phones and small tablets: one compact card */}
+          {analytics && (
+            <div className="mb-6 md:hidden">
+              <MonthSummaryCard
+                expense={{ amount: analytics.totalExpenses, change: analytics.percentageChange }}
+                income={{ amount: analytics.totalIncome, change: analytics.incomePercentageChange }}
+                net={{ amount: analytics.netIncome, change: analytics.netIncomePercentageChange }}
+                currency={currencyCode}
+              />
+            </div>
+          )}
+
+          {/* Larger screens: a card per figure */}
+          <div className="mb-6 hidden gap-5 md:grid md:grid-cols-3">
             {summaries.map((summary) => (
               <TransactionSummary
                 key={summary.id}
@@ -120,19 +133,25 @@ const DashboardPage = () => {
             ))}
           </div>
 
-          {/* What was just recorded, right under the month's totals */}
-          <RecentTransactions refreshKey={savedAt} onChanged={() => execute(loadAnalytics).catch(() => undefined)} />
+          {/* Wide screens: recent transactions beside the charts instead of above them, so both fit without scrolling */}
+          <div className="xl:grid xl:grid-cols-3 xl:items-start xl:gap-6">
+            {/* What was just recorded, right under the month's totals */}
+            <div className="xl:col-span-2">
+              <RecentTransactions refreshKey={savedAt} onChanged={() => execute(loadAnalytics).catch(() => undefined)} />
+            </div>
 
-          {analytics && (
-            <DashboardCharts
-              year={selectedYear}
-              month={selectedMonth}
-              categories={analytics.categoryBreakdown}
-              totalExpenses={analytics.totalExpenses}
-              currency={currencyCode}
-              refreshKey={savedAt}
-            />
-          )}
+            {analytics && (
+              <DashboardCharts
+                year={selectedYear}
+                month={selectedMonth}
+                categories={analytics.categoryBreakdown}
+                totalExpenses={analytics.totalExpenses}
+                currency={currencyCode}
+                refreshKey={savedAt}
+                className="xl:grid-cols-1"
+              />
+            )}
+          </div>
           </div>
     );
   };
@@ -140,22 +159,19 @@ const DashboardPage = () => {
   return (
     <PageWrapper>
       <div>
-        <div className="mb-6">
-          <PageHeader
-            title={t('dashboard')}
-            description={t('dashboardSummary.subtitle')}
-            className="mb-4"
-          />
-          
-          {/* Month Selector */}
-          <div className="flex justify-between items-center">
+        {/* Title and month on one block; the subtitle is left out on phones, where space is short */}
+        <PageHeader
+          title={t('dashboard')}
+          description={t('dashboardSummary.subtitle')}
+          className="mb-5 gap-3"
+          actions={
             <MonthSelector
               selectedYear={selectedYear}
               selectedMonth={selectedMonth}
               onMonthChange={handleMonthChange}
             />
-          </div>
-        </div>
+          }
+        />
 
         {/* Recording is the main job: always the first thing under the title */}
         <CaptureBar />

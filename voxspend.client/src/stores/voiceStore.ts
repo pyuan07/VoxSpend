@@ -8,6 +8,8 @@ interface VoiceState {
   // Recording state
   isRecording: boolean;
   isProcessing: boolean;
+  /** While processing: "uploading" the audio, then "reading" (server transcribes and extracts). */
+  processingStage: "uploading" | "reading" | null;
   recordingTime: number;
   supportedLanguages: Array<{ code: string; name: string; flag: string }>;
   selectedLanguage: string;
@@ -26,7 +28,8 @@ interface VoiceState {
   startRecording: (deviceId?: string) => Promise<void>;
   stopRecording: () => void;
   cancelRecording: () => void;
-  extractTransactions: () => Promise<CreateTransactionRequest[]>;
+  /** accountId: the add sheet's "Pay with" account, used for items that name none. */
+  extractTransactions: (accountId?: number) => Promise<CreateTransactionRequest[]>;
   getSupportedLanguages: () => Promise<void>;
   resetState: () => void;
   incrementRecordingTime: () => void;
@@ -37,6 +40,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   // Initial state
   isRecording: false,
   isProcessing: false,
+  processingStage: null,
   recordingTime: 0,
   supportedLanguages: [],
   selectedLanguage: "auto", // Default to auto-detect
@@ -213,7 +217,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   },
   
   // Extract transactions from recorded audio
-  extractTransactions: async () => {
+  extractTransactions: async (accountId?: number) => {
     const { audioBlob } = get();
     
     if (!audioBlob) {
@@ -229,18 +233,24 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     }
     
     try {
-      set({ isProcessing: true, error: null });
+      set({ isProcessing: true, processingStage: "uploading", error: null });
     
       // Make a copy of the blob to prevent it from being cleared during processing
       const blobCopy = audioBlob.slice(0, audioBlob.size, audioBlob.type);
       
       // Call the voice service to extract transactions
       const { selectedLanguage } = get();
-      const transactions = await voiceService.extractTransactions(blobCopy, selectedLanguage);
+      const transactions = await voiceService.extractTransactions(
+        blobCopy,
+        selectedLanguage,
+        () => set({ processingStage: "reading" }),
+        accountId
+      );
 
       set({ 
         extractedTransactions: transactions,
-        isProcessing: false 
+        isProcessing: false,
+        processingStage: null
       });
       
       return transactions;
@@ -253,7 +263,8 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       
       set({ 
         error: userMessage,
-        isProcessing: false
+        isProcessing: false,
+        processingStage: null
       });
       return [];
     }
@@ -304,6 +315,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     set({
       isRecording: false,
       isProcessing: false,
+      processingStage: null,
       recordingTime: 0,
       error: null,
       audioBlob: null,

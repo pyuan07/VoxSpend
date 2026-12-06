@@ -125,8 +125,8 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
       const updateResult = await currencyService.updateExchangeRates();
       if (updateResult.updated) {
         toast({
-          title: t('success', 'Success'),
-          description: t('exchangeRatesUpdated', 'Exchange rates updated successfully'),
+          variant: "success",
+          title: t('exchangeRatesUpdated', 'Exchange rates updated successfully'),
         });
         // Refresh the current rate
         if (needsConversion && account && targetAccount) {

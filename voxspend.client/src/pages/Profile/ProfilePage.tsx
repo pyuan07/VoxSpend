@@ -10,6 +10,7 @@ import { CurrencyCode, getCurrencySymbol, getCommonCurrencies } from "../../type
 import userService, { UpdateUserPreferencesRequest, Language } from "@/services/api/userService";
 import authService from "@/services/api/authService";
 import { TransactionExport } from "../../components/transactions/TransactionExport";
+import { DisplaySettings } from "@/components/settings/DisplaySettings";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -195,7 +196,7 @@ const ProfilePage: React.FC = () => {
 
   return (
     <MainLayout>
-      <PageHeader title={t("accountSettings")} />
+      <PageHeader title={t("ux.settings")} description={t("ux.settingsDescription")} />
 
       <Tabs value={activeTab} onValueChange={changeTab}>
         {/* Scrolls sideways on narrow phones instead of wrapping */}
@@ -222,10 +223,19 @@ const ProfilePage: React.FC = () => {
         <div className="max-w-2xl">
           {errorMessage && <ErrorBanner message={errorMessage} />}
 
-          <TabsContent value="preferences" className="mt-0">
+          <TabsContent value="preferences" className="mt-0 space-y-6">
+            <Section title={t("ux.displaySettings")}>
+              <DisplaySettings />
+            </Section>
+
             <Section title={t("userPreferences")}>
               <form onSubmit={handlePreferencesSubmit(onPreferencesSubmit)} className="space-y-4">
-                <FormField id="defaultCurrency" label={t("defaultCurrency")} error={preferencesErrors.defaultCurrency?.message}>
+                <FormField
+                  id="defaultCurrency"
+                  label={t("defaultCurrency")}
+                  hint={t("ux.reportCurrencyHint")}
+                  error={preferencesErrors.defaultCurrency?.message}
+                >
                   <NativeSelect {...preferencesRegister("defaultCurrency", { required: t("currencyRequired") })}>
                     {getCommonCurrencies().map((code) => (
                       <option key={code} value={code}>

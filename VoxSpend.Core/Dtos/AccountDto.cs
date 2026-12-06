@@ -19,6 +19,8 @@ public class AccountDto
     public bool IsDefault { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    /// <summary>The account has transactions, so its currency can no longer change (see AccountService.UpdateAccountAsync).</summary>
+    public bool CurrencyLocked { get; set; }
 }
 
 /// <summary>

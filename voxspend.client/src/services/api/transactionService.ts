@@ -8,7 +8,58 @@ import {
   PagedResponse,
 } from "../../types";
 
+export interface TransactionTotals {
+  count: number;
+  byCurrency: { currency: string; income: number; expense: number }[];
+  /** Largest categories first, expenses before income. */
+  topCategories?: {
+    categoryId: number;
+    name: string;
+    color?: string | null;
+    currency: string;
+    type: "Expense" | "Income";
+    total: number;
+    count: number;
+  }[];
+}
+
+/** A foreign-currency transaction that moved its account 1:1 (see /transactions/currency-review). */
+export interface CurrencyMismatch {
+  id: number;
+  description: string;
+  transactionDate: string;
+  amount: number;
+  currency: string;
+  accountId: number;
+  accountName: string;
+  accountCurrency: string;
+  appliedAmount: number;
+  suggestedAccountAmount: number | null;
+}
+
 const transactionService = {
+  getCurrencyReview: async (): Promise<CurrencyMismatch[]> => {
+    const response = await apiClient.get<CurrencyMismatch[]>("/transactions/currency-review");
+    return response.data ?? [];
+  },
+
+  /** Converts the chosen transactions at their day's rate and corrects the balances; returns how many. */
+  fixCurrencyReview: async (transactionIds: number[]): Promise<number> => {
+    const response = await apiClient.post<{ fixed: number }>("/transactions/currency-review/fix", { transactionIds });
+    return response.data?.fixed ?? 0;
+  },
+
+  /** Count and per-currency income/expense of everything the list filter matches (not just the loaded page). */
+  getTotals: async (filter: TransactionFilter): Promise<TransactionTotals> => {
+    const params = new URLSearchParams();
+    if (filter.startDate) params.append("startDate", filter.startDate);
+    if (filter.endDate) params.append("endDate", filter.endDate);
+    (filter.categoryIds ?? []).forEach((id) => params.append("categoryIds", id.toString()));
+    if (filter.searchTerm) params.append("searchTerm", filter.searchTerm);
+    const response = await apiClient.get<TransactionTotals>(`/transactions/totals?${params}`);
+    return response.data;
+  },
+
   /**
    * Get Transactions with optional filtering
    * @param filter Optional filter parameters
