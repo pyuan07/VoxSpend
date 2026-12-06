@@ -35,6 +35,9 @@ const fieldClass =
   "h-10 w-full min-w-0 rounded-md border border-input bg-background px-2.5 text-sm text-foreground " +
   "focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent";
 
+/** The forms plugin draws a select's chevron in the right padding, so keep room for it after `px-2.5`. */
+const selectClass = `${fieldClass} pr-8`;
+
 /** Border/background of a card: red when it can't be saved, amber when the AI wasn't sure. */
 function cardStateClass(invalid: boolean, unsure: boolean): string {
   if (invalid) return "border-destructive/60 bg-destructive/5";
@@ -154,7 +157,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
             onChange={(e) => commit(withAmount(draft, Math.abs(Number.parseFloat(e.target.value)) || 0))}
           />
           <select
-            className={cn(fieldClass, "w-[4.25rem] shrink-0 px-1 text-xs")}
+            className={cn(fieldClass, "w-[4.25rem] shrink-0 bg-[right_0.25rem_center] pl-1.5 pr-6 text-xs")}
             value={draft.currency}
             aria-label={t("currency")}
             onChange={(e) => commit(withoutCharged({ ...draft, currency: e.target.value as CurrencyCode }))}
@@ -167,7 +170,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
           </select>
         </div>
         <select
-          className={cn(fieldClass, bad("category"))}
+          className={cn(selectClass, bad("category"))}
           aria-invalid={issues.includes("category") || undefined}
           value={draft.categoryId || ""}
           aria-label={t("category")}
@@ -180,7 +183,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
           ))}
         </select>
         <select
-          className={cn(fieldClass, bad("account"))}
+          className={cn(selectClass, bad("account"))}
           aria-invalid={issues.includes("account") || undefined}
           value={draft.accountId || ""}
           aria-label={t("account")}
