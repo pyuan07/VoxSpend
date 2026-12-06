@@ -20,7 +20,7 @@ Last review: 2026-11-27. Scope: the uncommitted working tree (OAuth multi-provid
 - [x] **[BUG]** `LinkExternalLoginAsync` silently replaced an existing same-provider link. **Fixed:** it now refuses ("A different Google account is already linked"), and a unique-index violation becomes "already linked".
 - [x] **[TESTING]** Added unit tests: `UserServiceExternalLoginTests` (link, no-op, other owner, second same-provider, multi-provider, unlink) and `VoiceServiceProviderTests` (default, case/trim, unknown → throws, invalid config → vosk). Added resolver tests for the transaction, the race, and `HasUsablePassword`.
 - [x] **[TESTING]** Added `Integration/PostgresExternalLoginMigrationTests` (Up copies the old links; Down restores them). *Not run yet: no local Postgres was available. Run it with `VOXSPEND_TEST_POSTGRES` set.*
-- [x] **[TESTING]** Added the E2E test `auth.spec.ts` → "reloading the page keeps the user signed in with a single token refresh". *Not run yet: it needs the API and Postgres running (see TESTING.md).*
+- [x] **[TESTING]** Added the E2E test `auth.spec.ts` → "reloading the page keeps the user signed in with a single token refresh". *Not run yet: it needs the API and Postgres running (see docs/TESTING.md).*
 - [ ] **[BUG]** OAuth sign-up uses the provider's display name as `Username`, and `CreateUserAsync` rejects a username that's already taken. A second new user with a common name ("John Smith") therefore can't sign up with Google or Microsoft (`OAuthAccountResolver` → `CreateUserAsync(info.Email, info.Name, ...)`). **Fix:** generate a unique username (for example, append a short suffix when it's taken).
 
 ## 🟢 Low Priority

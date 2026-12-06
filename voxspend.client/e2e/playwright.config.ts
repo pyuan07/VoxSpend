@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * End-to-end tests against the real API and Postgres. See TESTING.md ("End-to-end tests") for setup.
+ * End-to-end tests against the real API and Postgres. See docs/TESTING.md ("End-to-end tests") for setup.
  *
  * The client is served by Vite (dev server locally, `vite preview` of the production build in CI),
  * which proxies /api to the API on http://localhost:5298. The API must already be running.
