@@ -127,6 +127,7 @@ The SPA's redirect URI is `<frontend origin>/login`, so register `https://<front
 | Symptom | Check |
 |---------|-------|
 | Signed out on every reload | The site must call `/api` on its own origin (no `VITE_API_BASE_URL` in the web build) and the API should have `Auth__RefreshCookieSameSite=Lax` |
+| Reloading `/login` (or any page but `/`) shows "This site can't be reached" / `ERR_FAILED` | `assets.html_handling` must stay `"none"` in `wrangler.jsonc`: a redirect of `/index.html` breaks the service worker's fallback |
 | `/api` returns 404 from the Worker | `API_ORIGIN` in `wrangler.jsonc` / the dashboard; `run_worker_first` must list `/api/*` |
 | OAuth fails with "redirect URI not allowed" | `OAuth__AllowedRedirectHosts__*` and the OAuth app's redirect URIs |
 | API fails at startup | Log stream: missing `DATABASE_URL`, a JWT secret shorter than 32 bytes, or an unresolved `${...}` placeholder |
