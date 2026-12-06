@@ -252,6 +252,17 @@ public class OAuthAccountResolverTests
     }
 
     [Test]
+    public async Task NewAccount_WithNeitherNameNorEmailLocalPart_IsCalledUser()
+    {
+        var info = Info("google-6", "@gmail.com", true);
+        info.Name = null;
+
+        var (user, _) = await _resolver.ResolveAsync(info, "Google", null);
+
+        user.Username.Should().Be("user");
+    }
+
+    [Test]
     public async Task NewAccount_WithAVeryLongName_StaysWithinTheColumnLength()
     {
         var info = Info("google-4", "long@gmail.com", true);
@@ -262,6 +273,19 @@ public class OAuthAccountResolverTests
 
         user.Username.Length.Should().BeLessThanOrEqualTo(100);
         user.Username.Should().StartWith(new string('x', 95) + "-");
+    }
+
+    [Test]
+    public async Task NewAccount_WhenEveryShortSuffixIsTaken_FallsBackToAUniqueLongSuffix()
+    {
+        // Only the plain name and its "-xxxx" variants count as taken
+        _users.Setup(u => u.IsUsernameTakenAsync(It.IsAny<string>()))
+            .ReturnsAsync((string name) => name == "Someone" || System.Text.RegularExpressions.Regex.IsMatch(name, "^Someone-[0-9a-f]{4}$"));
+
+        var (user, _) = await _resolver.ResolveAsync(Info("google-5", "busy@gmail.com", true), "Google", null);
+
+        user.Username.Should().MatchRegex("^Someone-[0-9a-f]{32}$");
+        _users.Verify(u => u.IsUsernameTakenAsync(It.IsAny<string>()), Times.Exactly(6));
     }
 
     private static DbUpdateException DbException(string sqlState) =>
