@@ -31,7 +31,7 @@ import { UpdatePrompt } from "./components/common/UpdatePrompt";
 
 function App() {
   useEffect(() => {
-    mobileService.initialize();
+    void mobileService.initialize();
   }, []);
 
   return (
