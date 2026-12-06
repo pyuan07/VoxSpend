@@ -20,7 +20,7 @@ if (import.meta.env.DEV) {
     }
   };
 
-  checkBackendConnection();
+  void checkBackendConnection();
 }
 
 createRoot(document.getElementById("root")!).render(

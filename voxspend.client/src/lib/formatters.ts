@@ -29,7 +29,7 @@ export const formatCurrency = (
   const decimalPlaces = getCurrencyDecimalPlaces(currency);
   
   // Handle undefined/null/NaN values
-  const safeAmount = (amount && !isNaN(amount)) ? amount : 0;
+  const safeAmount = (amount && !Number.isNaN(amount)) ? amount : 0;
   
   // Format the number with the correct decimal places based on currency
   const formatter = new Intl.NumberFormat('en-US', {

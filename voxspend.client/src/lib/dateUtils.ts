@@ -16,7 +16,7 @@ export const parseDate = (dateString: string | undefined): Date => {
     if (dateString.includes('T')) {
       const parsedDate = new Date(dateString);
       
-      if (isNaN(parsedDate.getTime())) {
+      if (Number.isNaN(parsedDate.getTime())) {
         console.warn("Invalid ISO date string:", dateString);
         return new Date();
       }
@@ -30,12 +30,12 @@ export const parseDate = (dateString: string | undefined): Date => {
     }
     
     if (dateString.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      const [year, month, day] = dateString.split('-').map(num => parseInt(num, 10));
+      const [year, month, day] = dateString.split('-').map(num => Number.parseInt(num, 10));
       return new Date(year, month - 1, day, 0, 0, 0);
     }
     
     const date = new Date(dateString);
-    return isNaN(date.getTime()) ? new Date() : date;
+    return Number.isNaN(date.getTime()) ? new Date() : date;
   } catch (error) {
     console.error("Error parsing date:", error, "for date:", dateString);
     return new Date();

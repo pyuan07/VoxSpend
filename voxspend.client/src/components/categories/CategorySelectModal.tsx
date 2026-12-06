@@ -52,7 +52,7 @@ const CategorySelectModal = ({
   // Fetch categories when modal opens
   useEffect(() => {
     if (isOpen && categories.length === 0) {
-      fetchCategories();
+      void fetchCategories();
     }
   }, [isOpen, categories.length, fetchCategories]);
 
@@ -160,7 +160,7 @@ const CategorySelectModal = ({
           <Tabs 
             defaultValue="all" 
             value={activeType.toString()}
-            onValueChange={(value: string) => setActiveType(value === "all" ? "all" : parseInt(value) as TransactionType)}
+            onValueChange={(value: string) => setActiveType(value === "all" ? "all" : Number.parseInt(value) as TransactionType)}
             className="w-full mb-4"
           >
             <TabsList className="grid w-full grid-cols-3">

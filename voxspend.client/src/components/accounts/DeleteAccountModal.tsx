@@ -85,14 +85,14 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
       }
     };
 
-    fetchExchangeRate();
+    void fetchExchangeRate();
   }, [selectedTransferAccountId, account, targetAccount, needsConversion]);
 
   // Update converted balance when custom rate changes
   useEffect(() => {
     if (useCustomRate && customRate && account) {
-      const rate = parseFloat(customRate);
-      if (!isNaN(rate)) {
+      const rate = Number.parseFloat(customRate);
+      if (!Number.isNaN(rate)) {
         setConvertedBalance(account.balance * rate);
       }
     } else if (exchangeRate && account) {
@@ -105,8 +105,8 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      const finalRate = useCustomRate && customRate ? parseFloat(customRate) : undefined;
-      await onConfirm(account.id, parseInt(selectedTransferAccountId), finalRate);
+      const finalRate = useCustomRate && customRate ? Number.parseFloat(customRate) : undefined;
+      await onConfirm(account.id, Number.parseInt(selectedTransferAccountId), finalRate);
       onClose();
       setSelectedTransferAccountId('');
       setCustomRate('');
@@ -327,7 +327,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
                       <span>{t('usingRate', 'Using rate')}:</span>
                       <span>
                         {useCustomRate && customRate 
-                          ? parseFloat(customRate).toFixed(6)
+                          ? Number.parseFloat(customRate).toFixed(6)
                           : exchangeRate?.toFixed(6) || 'N/A'
                         }
                       </span>

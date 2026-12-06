@@ -58,6 +58,7 @@ jobs:
             /k:"${{ steps.auth.outputs.project-key }}" \
             /o:"${{ steps.auth.outputs.organization }}" \
             /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.qualitygate.wait=true \
             /d:sonar.javascript.lcov.reportPaths="voxspend.client/coverage/lcov.info" \
             /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
             /d:sonar.test.inclusions="voxspend.client/src/**/*.test.ts,voxspend.client/e2e/**" \
