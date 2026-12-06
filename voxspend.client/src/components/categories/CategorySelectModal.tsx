@@ -52,7 +52,7 @@ const CategorySelectModal = ({
   // Fetch categories when modal opens
   useEffect(() => {
     if (isOpen && categories.length === 0) {
-      fetchCategories();
+      void fetchCategories();
     }
   }, [isOpen, categories.length, fetchCategories]);
 

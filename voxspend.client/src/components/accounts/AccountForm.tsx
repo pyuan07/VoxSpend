@@ -29,7 +29,7 @@ import { useLatestCallback } from '@/hooks/useLatestCallback';
 const accountFormSchema = z.object({
   name: z.string().min(1, 'Account name is required').max(100, 'Name too long'),
   description: z.string().optional(),
-  type: z.nativeEnum(AccountType),
+  type: z.enum(AccountType),
   balance: z.number().min(0, 'Balance must be positive'),
   currency: z.string().min(3, 'Currency is required'),
   icon: z.string().default('wallet'),
@@ -163,7 +163,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 {...register('name')}
               />
               {errors.name && (
-                <p className="text-sm text-destructive">{String(errors.name.message || errors.name)}</p>
+                <p className="text-sm text-destructive">{errors.name.message}</p>
               )}
             </div>
 
@@ -187,7 +187,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 </SelectContent>
               </Select>
               {errors.type && (
-                <p className="text-sm text-destructive">{String(errors.type.message || errors.type)}</p>
+                <p className="text-sm text-destructive">{errors.type.message}</p>
               )}
             </div>
 
@@ -201,7 +201,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 {...register('balance', { valueAsNumber: true })}
               />
               {errors.balance && (
-                <p className="text-sm text-destructive">{String(errors.balance.message || errors.balance)}</p>
+                <p className="text-sm text-destructive">{errors.balance.message}</p>
               )}
             </div>
 
@@ -217,7 +217,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 <p className="text-xs text-muted-foreground">{t('ux.currencyLocked')}</p>
               )}
               {errors.currency && (
-                <p className="text-sm text-destructive">{String(errors.currency.message || errors.currency)}</p>
+                <p className="text-sm text-destructive">{errors.currency.message}</p>
               )}
             </div>
 
@@ -240,7 +240,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 />
               </div>
               {errors.color && (
-                <p className="text-sm text-destructive">{String(errors.color.message || errors.color)}</p>
+                <p className="text-sm text-destructive">{errors.color.message}</p>
               )}
             </div>
           </div>
@@ -255,7 +255,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               {...register('description')}
             />
             {errors.description && (
-              <p className="text-sm text-destructive">{String(errors.description.message || errors.description)}</p>
+              <p className="text-sm text-destructive">{errors.description.message}</p>
             )}
           </div>
 
