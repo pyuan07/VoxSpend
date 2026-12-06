@@ -427,6 +427,14 @@ VoxSpend features industry-standard natural language date processing that unders
 → Date: [14 days ago] 12:00 PM, Amount: $1200.00, Category: Housing
 ```
 
+## 📖 More Documentation
+
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/AZURE-WEBAPP-SETUP.md](docs/AZURE-WEBAPP-SETUP.md): production hosting
+- [docs/SETUP_CHECKLIST.md](docs/SETUP_CHECKLIST.md): every setting needed for a full deployment
+- [docs/SECURITY-CONFIGURATION.md](docs/SECURITY-CONFIGURATION.md): secrets and security settings
+- [docs/MOBILE_SETUP.md](docs/MOBILE_SETUP.md): Android/iOS app (Capacitor)
+- [docs/TESTING.md](docs/TESTING.md): manual and end-to-end testing
+
 ## 🤝 Contributing
 
 1. Fork the repository
