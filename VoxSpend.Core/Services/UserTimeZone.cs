@@ -26,5 +26,36 @@ namespace VoxSpend.Core.Services
                 return Fallback;
             }
         }
+
+        /// <summary>Resolves an IANA/system time zone ID, falling back to UTC when missing or unknown.</summary>
+        public static TimeZoneInfo FindOrUtc(string? timeZoneId)
+        {
+            if (string.IsNullOrWhiteSpace(timeZoneId))
+                return TimeZoneInfo.Utc;
+
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+            }
+            catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
+            {
+                return TimeZoneInfo.Utc;
+            }
+        }
+
+        /// <summary>
+        /// UTC instant at which <paramref name="date"/> begins in <paramref name="timeZone"/>.
+        /// If local midnight is skipped by a DST change, the standard offset yields the first valid instant of the day.
+        /// If it occurs twice, the larger (daylight) offset picks the earlier occurrence, so the first hour of the
+        /// day is not counted in the previous day/month.
+        /// </summary>
+        public static DateTimeOffset StartOfDayUtc(DateOnly date, TimeZoneInfo timeZone)
+        {
+            var localMidnight = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+            var offset = timeZone.IsAmbiguousTime(localMidnight)
+                ? timeZone.GetAmbiguousTimeOffsets(localMidnight).Max()
+                : timeZone.GetUtcOffset(localMidnight);
+            return new DateTimeOffset(localMidnight, offset).ToUniversalTime();
+        }
     }
 }

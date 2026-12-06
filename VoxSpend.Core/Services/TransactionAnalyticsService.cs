@@ -45,6 +45,7 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         var targetCurrency = user.DefaultCurrency.ToString();
 
         var baseQuery = _transactionRepository.GetQueryable()
+            .AsNoTracking()
             .Where(t => t.UserId == userId && t.TransactionDate >= startOffset && t.TransactionDate <= endOffset);
 
         var transactions = await baseQuery
@@ -62,11 +63,14 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
             })
             .ToListAsync();
 
+        // Memoize per-(currency, day) rate lookups across current period, previous period, and recent list
+        var rateCache = new Dictionary<(CurrencyCode Currency, DateOnly Day), decimal?>();
+
         // Convert all transaction amounts to the user's default currency
         var converted = new List<(decimal Amount, TransactionType Type, int Year, int Month, int CategoryId, string CategoryName, string CategoryColor)>();
         foreach (var t in transactions)
         {
-            var amount = await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency, t.TransactionDate);
+            var amount = await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency, t.TransactionDate, rateCache);
             converted.Add((amount, t.Type, t.Year, t.Month, t.CategoryId, t.CategoryName, t.CategoryColor));
         }
 
@@ -80,6 +84,7 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         var prevEndOffset = new DateTimeOffset(startDate.Year, startDate.Month, startDate.Day, 0, 0, 0, TimeSpan.Zero);
 
         var prevTransactions = await _transactionRepository.GetQueryable()
+            .AsNoTracking()
             .Where(t => t.UserId == userId &&
                         t.TransactionDate >= prevStartOffset &&
                         t.TransactionDate < prevEndOffset &&
@@ -89,7 +94,7 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
 
         decimal previousExpenses = 0;
         foreach (var t in prevTransactions)
-            previousExpenses += await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency, t.TransactionDate);
+            previousExpenses += await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency, t.TransactionDate, rateCache);
 
         var percentageChange = previousExpenses > 0
             ? ((totalExpenses - previousExpenses) / previousExpenses) * 100
@@ -134,7 +139,7 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         var recentTransactions = new List<TransactionDto>();
         foreach (var t in recentRaw)
         {
-            var convertedAmount = await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency, t.TransactionDate);
+            var convertedAmount = await ConvertAmountAsync(t.Amount, t.Currency, targetCurrency, t.TransactionDate, rateCache);
             recentTransactions.Add(new TransactionDto
             {
                 Id = t.Id,
@@ -188,14 +193,14 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         var user = await _userService.GetUserByIdAsync(userId)
             ?? throw new ArgumentException($"User with ID {userId} not found");
         var targetCurrency = user.DefaultCurrency.ToString();
-        var timeZone = ResolveTimeZone(query.TimeZoneId);
+        var timeZone = UserTimeZone.FindOrUtc(query.TimeZoneId);
 
         // Period and month boundaries are local midnights in the user's time zone, expressed in UTC
         // (Npgsql only accepts UTC offsets for timestamptz parameters). The end is exclusive.
         var monthStarts = MonthStartsInPeriod(query.StartDate, query.EndDate);
-        var from = StartOfDayUtc(query.StartDate, timeZone);
-        var to = StartOfDayUtc(query.EndDate.AddDays(1), timeZone);
-        var monthBoundaries = monthStarts.Skip(1).Select(month => StartOfDayUtc(month, timeZone)).ToList();
+        var from = UserTimeZone.StartOfDayUtc(query.StartDate, timeZone);
+        var to = UserTimeZone.StartOfDayUtc(query.EndDate.AddDays(1), timeZone);
+        var monthBoundaries = monthStarts.Skip(1).Select(month => UserTimeZone.StartOfDayUtc(month, timeZone)).ToList();
 
         var transactions = _transactionRepository.GetQueryable()
             .Where(t => t.UserId == userId
@@ -369,38 +374,29 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
             .OrderByDescending(c => c.TotalAmount)
             .ToList();
 
-    private static TimeZoneInfo ResolveTimeZone(string? timeZoneId)
-    {
-        if (string.IsNullOrWhiteSpace(timeZoneId))
-            return TimeZoneInfo.Utc;
-        try
-        {
-            return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-        }
-        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return TimeZoneInfo.Utc;
-        }
-    }
-
-    /// <summary>
-    /// UTC instant at which <paramref name="date"/> begins in <paramref name="timeZone"/>.
-    /// If local midnight is skipped by a DST change, the standard offset yields the first valid instant of the day.
-    /// </summary>
-    private static DateTimeOffset StartOfDayUtc(DateOnly date, TimeZoneInfo timeZone)
-    {
-        var localMidnight = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
-        return new DateTimeOffset(localMidnight, timeZone.GetUtcOffset(localMidnight)).ToUniversalTime();
-    }
-
     /// <summary>Converts at the rate of the transaction's own day, so past totals don't drift with today's rates.</summary>
-    private async Task<decimal> ConvertAmountAsync(decimal amount, CurrencyCode currency, string targetCurrency, DateTimeOffset date)
+    private async Task<decimal> ConvertAmountAsync(
+        decimal amount,
+        CurrencyCode currency,
+        string targetCurrency,
+        DateTimeOffset date,
+        Dictionary<(CurrencyCode Currency, DateOnly Day), decimal?> rateCache)
     {
         if (currency.ToString() == targetCurrency)
             return amount;
-        var quote = await _currencyRateService.GetRateOnAsync(currency.ToString(), targetCurrency, DateOnly.FromDateTime(date.UtcDateTime));
-        if (quote != null)
-            return Math.Round(amount * quote.Rate, 2);
+
+        var day = DateOnly.FromDateTime(date.UtcDateTime);
+        var cacheKey = (currency, day);
+        if (!rateCache.TryGetValue(cacheKey, out var cachedRate))
+        {
+            var quote = await _currencyRateService.GetRateOnAsync(currency.ToString(), targetCurrency, day);
+            cachedRate = quote?.Rate;
+            rateCache[cacheKey] = cachedRate;
+        }
+
+        if (cachedRate.HasValue)
+            return Math.Round(amount * cachedRate.Value, 2);
+
         return await _currencyRateService.ConvertCurrencyAsync(amount, currency.ToString(), targetCurrency);
     }
 }

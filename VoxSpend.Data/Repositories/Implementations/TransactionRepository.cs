@@ -21,11 +21,10 @@ namespace VoxSpend.Data.Repositories.Implementations
             var endDateOffset = new DateTimeOffset(endDate.Year, endDate.Month, endDate.Day, 23, 59, 59, 999, TimeSpan.Zero);
 
             var result = await _dbSet
+                .AsNoTracking()
                 .Where(t => t.UserId == userId && 
                            t.TransactionDate >= startDateOffset && 
                            t.TransactionDate <= endDateOffset)
-                .Include(t => t.Category)
-                .Include(t => t.Account)
                 .GroupBy(t => t.Category.Name)
                 .Select(g => new { CategoryName = g.Key, TotalAmount = g.Sum(t => t.Amount) })
                 .ToListAsync();
@@ -40,9 +39,11 @@ namespace VoxSpend.Data.Repositories.Implementations
             var endDateOffset = new DateTimeOffset(endDate.Year, endDate.Month, endDate.Day, 23, 59, 59, 999, TimeSpan.Zero);
 
             var transactions = await _dbSet
+                .AsNoTracking()
                 .Where(t => t.UserId == userId && 
                            t.TransactionDate >= startDateOffset && 
                            t.TransactionDate <= endDateOffset)
+                .Select(t => new { t.TransactionDate, t.Amount })
                 .ToListAsync();
 
             return groupBy.ToLower() switch
