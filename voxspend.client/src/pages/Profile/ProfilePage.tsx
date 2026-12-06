@@ -96,7 +96,7 @@ const ProfilePage: React.FC = () => {
       }
     };
 
-    fetchLanguages();
+    void fetchLanguages();
   }, [t]);
 
   const {

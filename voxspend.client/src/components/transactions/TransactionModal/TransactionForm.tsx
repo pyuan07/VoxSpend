@@ -134,7 +134,7 @@ const TransactionForm = ({
     const selectedAccount = accounts.find(acc => acc.id.toString() === currentAccountId);
     if (selectedAccount && currentCurrency && selectedAccount.currency !== currentCurrency) {
       // Different currencies - fetch real rate from API
-      fetchExchangeRateForTransaction(selectedAccount.currency, currentCurrency);
+      void fetchExchangeRateForTransaction(selectedAccount.currency, currentCurrency);
     } else if (selectedAccount && currentCurrency && selectedAccount.currency === currentCurrency) {
       // Same currency - clear exchange rate
       setExchangeRate('');
@@ -571,7 +571,7 @@ const TransactionForm = ({
                     </div>
                     {(() => {
                       // Safely handle NaN and invalid values
-                      const safeAmount = isNaN(currentAmount) ? 0 : currentAmount;
+                      const safeAmount = Number.isNaN(currentAmount) ? 0 : currentAmount;
                       const safeAccountAmount = Number.parseFloat(accountAmount) || 0;
                       const safeExchangeRate = Number.parseFloat(exchangeRate) || 0;
                       
@@ -639,7 +639,7 @@ const TransactionForm = ({
               <DatePicker 
                 date={parseDate(watch("transactionDate"))}
                 onSelect={(date: Date) => {
-                  if (date && !isNaN(date.getTime())) {
+                  if (date && !Number.isNaN(date.getTime())) {
                     setValue("transactionDate", getLocalDateString(date), {
                       shouldValidate: true,
                       shouldDirty: true,
@@ -728,7 +728,7 @@ const TransactionForm = ({
       <CategorySelectModal
         isOpen={isCategoryModalOpen}
         onClose={() => setIsCategoryModalOpen(false)}
-        selectedCategoryIds={selectedCategoryId ? [parseInt(selectedCategoryId)] : []}
+        selectedCategoryIds={selectedCategoryId ? [Number.parseInt(selectedCategoryId)] : []}
         onCategoriesSelected={handleCategorySelected}
         title={t('selectCategory')}
         multiple={false}

@@ -171,7 +171,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               <Label htmlFor="type">{t('accountType', 'Account Type')} *</Label>
               <Select 
                 value={watch('type')?.toString() || "0"} 
-                onValueChange={(value) => setValue('type', parseInt(value) as AccountType)}
+                onValueChange={(value) => setValue('type', Number.parseInt(value) as AccountType)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder={t('selectAccountType', 'Select account type')} />
