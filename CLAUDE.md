@@ -67,6 +67,32 @@ The CI workflow (`.github/workflows/voxspend.yml`) runs on pushes to `master` an
 
 For manual end-to-end testing see [docs/TESTING.md](docs/TESTING.md) for detailed instructions on environment setup, running services, and executing test cases (Registration, Login, etc.).
 
+## Git Conventions
+
+### Branch names
+Branch from `master` as `<type>/<short-kebab-description>`, e.g. `feature/csv-import`, `bugfix/oauth-duplicate-username`. Never use a `claude/` prefix or a generated session name, even when a session suggests one: create a branch with a type below and push there instead.
+
+| Prefix | Use for |
+|---|---|
+| `feature/` | New user-facing functionality |
+| `bugfix/` | Fixing a bug |
+| `hotfix/` | Urgent fix for production, merged straight away |
+| `refactor/` | Restructuring or cleanup without behaviour change |
+| `perf/` | Performance / optimization |
+| `docs/` | Documentation only |
+| `test/` | Adding or fixing tests only |
+| `chore/` | Dependencies, build, CI, tooling, config |
+
+When a change mixes types, use the one that describes its main purpose.
+
+### Commit author
+Commits are authored by the repository owner, with Claude as co-author. Before the first commit in a session, set the author for this repository:
+```bash
+git config user.name "pyuan07"
+git config user.email "71885418+pyuan07@users.noreply.github.com"
+```
+and end every commit message with a `Co-Authored-By: Claude …` trailer, so GitHub shows both.
+
 ## Key Patterns and Conventions
 
 ### Controller Hierarchy
