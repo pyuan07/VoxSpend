@@ -63,6 +63,7 @@ namespace VoxSpend.Data.Repositories.Implementations
         public async Task<Account?> GetAccountWithStatsAsync(Guid userId, int accountId)
         {
             return await _dbSet
+                .AsNoTracking()
                 .Where(a => a.Id == accountId && a.UserId == userId)
                 .Include(a => a.Transactions)
                 .FirstOrDefaultAsync();

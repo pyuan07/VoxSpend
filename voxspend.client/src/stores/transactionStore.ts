@@ -173,7 +173,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const transactions = await TransactionService.createTransactionBatch(data);
-      get().fetchTransactions();
+      await get().fetchTransactions();
       set({ isLoading: false });
       return transactions;
     } catch (error: unknown) {
@@ -189,7 +189,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const transaction = await TransactionService.updateTransaction(id, data);
-      get().fetchTransactions();
+      await get().fetchTransactions();
       set({ isLoading: false });
       return transaction;
     } catch (error: unknown) {
@@ -205,7 +205,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       await TransactionService.deleteTransaction(id);
-      get().fetchTransactions();
+      await get().fetchTransactions();
       set({ isLoading: false });
     } catch (error: unknown) {
       set({
