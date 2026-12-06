@@ -16,6 +16,7 @@ import CalendarPage from "./pages/Calendar/CalendarPage";
 import AssistantPage from "./pages/Assistant/AssistantPage";
 import TransactionListPage from "./pages/Transactions/TransactionListPage";
 import TagManagementPage from "./pages/Tags/TagManagementPage";
+import CategoriesPage from "./pages/Categories/CategoriesPage";
 import AccountManagementPage from "./pages/Accounts/AccountManagementPage";
 import RecurringTransactionsPage from "./pages/RecurringTransactions/RecurringTransactionsPage";
 import BudgetsPage from "./pages/Budgets/BudgetsPage";
@@ -60,6 +61,7 @@ function App() {
           <Route path="/accounts" element={<ProtectedRoute><ErrorBoundary><AccountManagementPage /></ErrorBoundary></ProtectedRoute>} />
 
           {/* Tag Routes */}
+          <Route path="/categories" element={<ProtectedRoute><ErrorBoundary><CategoriesPage /></ErrorBoundary></ProtectedRoute>} />
           <Route path="/tags" element={<ProtectedRoute><ErrorBoundary><TagManagementPage /></ErrorBoundary></ProtectedRoute>} />
 
           {/* Budget Routes */}

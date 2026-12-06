@@ -145,7 +145,7 @@ public class MappingTests
     }
 
     [Test]
-    public void CategoryToDto_CopiesEveryMatchingPropertyAndCountsTransactions()
+    public void CategoryToDto_CopiesEveryMatchingPropertyButNoUsage()
     {
         var category = _fixture.Create<Category>();
         category.Transactions = new List<Transaction> { new() { Description = "a" }, new() { Description = "b" } };
@@ -153,7 +153,9 @@ public class MappingTests
         var dto = category.ToDto();
 
         AssertCopiesMatchingProperties(category, dto);
-        dto.TransactionCount.Should().Be(2);
+        // A system category's Transactions are every user's; per-user usage comes from
+        // CategoryService.GetCategoriesWithUsageAsync instead.
+        dto.TransactionCount.Should().Be(0);
     }
 
     [Test]

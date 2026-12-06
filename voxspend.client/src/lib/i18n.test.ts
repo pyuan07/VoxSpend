@@ -35,6 +35,9 @@ describe("translations", () => {
       "signInAgainAfterChange",
       "transactionDeleted",
       "ui.hero.example",
+      "categoriesPage.title",
+      "categoriesPage.form.descriptionHint",
+      "categoriesPage.deleteDialog.inUse",
     ]) {
       expect(t(key), `${lng}: ${key}`).not.toBe(key);
     }

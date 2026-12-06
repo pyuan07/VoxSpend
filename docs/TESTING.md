@@ -76,7 +76,8 @@ When using the `browser_subagent` or `playwright`, follow these steps:
 
 The Playwright suite in `voxspend.client/e2e/` drives the real client against the real API and Postgres:
 registration, logout/login, a wrong password, and the add-transaction modal (typing a note, editing drafts,
-low-confidence highlighting, the unsaved-drafts confirmation, the phone bottom sheet). Every spec runs on a
+low-confidence highlighting, the unsaved-drafts confirmation, the phone bottom sheet) and the Categories page
+(create, edit, delete, and moving a used category's transactions before deleting it). Every spec runs on a
 desktop Chromium project and a phone-sized one (Pixel 7).
 
 - **AI is mocked**: the tests answer `POST /api/voice/text-to-transaction` themselves with fixed drafts, so no

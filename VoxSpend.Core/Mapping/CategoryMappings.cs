@@ -14,8 +14,7 @@ public static class CategoryMappings
         Color = category.Color,
         Symbol = category.Symbol,
         Type = category.Type,
-        IsSystem = category.IsSystem,
-        TransactionCount = category.Transactions?.Count ?? 0
+        IsSystem = category.IsSystem
     };
 
     /// <summary>

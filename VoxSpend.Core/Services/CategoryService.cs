@@ -47,6 +47,32 @@ namespace VoxSpend.Core.Services
             return categoryDtos;
         }
 
+        public async Task<IEnumerable<CategoryDto>> GetCategoriesWithUsageAsync(Guid userId)
+        {
+            var categories = await GetCategoriesAsync(userId);
+            var usage = await _categoryRepository.GetUsageAsync(userId);
+
+            // Copies: the cached DTOs are shared and must stay count-free
+            return categories.Select(c =>
+            {
+                var used = usage.GetValueOrDefault(c.Id) ?? new CategoryUsage(0, 0);
+                return new CategoryDto
+                {
+                    Id = c.Id,
+                    Name = c.Name,
+                    Description = c.Description,
+                    Icon = c.Icon,
+                    Color = c.Color,
+                    Symbol = c.Symbol,
+                    Type = c.Type,
+                    IsSystem = c.IsSystem,
+                    TransactionCount = used.Transactions,
+                    RecurringTransactionCount = used.RecurringTransactions,
+                    TypeLocked = used.Transactions + used.RecurringTransactions > 0
+                };
+            }).ToList();
+        }
+
         /// <summary>
         /// Get a category by ID if it is a system category or belongs to the user
         /// </summary>
@@ -87,6 +113,10 @@ namespace VoxSpend.Core.Services
 
             await EnsureNameAvailableAsync(categoryDto.Name, userId, excludeId: id);
 
+            if (categoryDto.Type != existingCategory.Type && await _categoryRepository.IsInUseAsync(id))
+                throw new ValidationException(
+                    $"Category '{existingCategory.Name}' already has transactions, so it can't switch between expense and income.");
+
             existingCategory.Name = categoryDto.Name;
             existingCategory.Description = categoryDto.Description;
             existingCategory.Icon = categoryDto.Icon;
@@ -101,9 +131,10 @@ namespace VoxSpend.Core.Services
         }
 
         /// <summary>
-        /// Delete one of the user's own categories. System and other users' categories cannot be deleted.
+        /// Delete one of the user's own categories, optionally moving what uses it to another category first.
+        /// System and other users' categories cannot be deleted.
         /// </summary>
-        public async Task<bool> DeleteCategoryAsync(int id, Guid userId)
+        public async Task<bool> DeleteCategoryAsync(int id, Guid userId, int? moveToCategoryId = null)
         {
             var category = await GetOwnedCategoryAsync(id, userId);
             if (category == null)
@@ -114,21 +145,49 @@ namespace VoxSpend.Core.Services
             // Transactions and recurring transactions reference categories with ON DELETE RESTRICT
             var inUse = new ValidationException(
                 $"Category '{category.Name}' is still used by transactions. Move them to another category before deleting it.");
-            if (await _categoryRepository.IsInUseAsync(category.Id))
-                throw inUse;
 
+            if (moveToCategoryId is { } targetId)
+            {
+                await EnsureValidMoveTargetAsync(category, targetId, userId);
+                await _categoryRepository.ExecuteInTransactionAsync(async () =>
+                {
+                    await _categoryRepository.ReassignAsync(category.Id, targetId, userId);
+                    await DeleteOrThrowAsync(category, inUse);
+                    return true;
+                });
+            }
+            else
+            {
+                if (await _categoryRepository.IsInUseAsync(category.Id))
+                    throw inUse;
+                await DeleteOrThrowAsync(category, inUse);
+            }
+
+            await _cacheService.RemoveAsync(CacheKey(userId));
+            return true;
+        }
+
+        private async Task DeleteOrThrowAsync(Category category, ValidationException inUse)
+        {
             try
             {
                 await _categoryRepository.DeleteAsync(category);
             }
             catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
             {
-                // A transaction was added between the check and the delete
+                // A transaction was added between the check (or the move) and the delete
                 throw inUse;
             }
-            await _cacheService.RemoveAsync(CacheKey(userId));
+        }
 
-            return true;
+        /// <summary>The target must be another category the user can see, of the same type.</summary>
+        private async Task EnsureValidMoveTargetAsync(Category source, int targetId, Guid userId)
+        {
+            var target = targetId == source.Id ? null : await _categoryRepository.GetByIdAsync(targetId);
+            if (target == null || (target.UserId != null && target.UserId != userId))
+                throw new ValidationException("Choose another of your categories to move the transactions to.");
+            if (target.Type != source.Type)
+                throw new ValidationException("Transactions can only move to a category of the same type (expense or income).");
         }
 
         public async Task<CategoryDto> GetOrCreateSystemCategoryAsync(CategoryDto template)

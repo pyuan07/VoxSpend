@@ -171,7 +171,12 @@ export interface Category {
   symbol: string;
   type: TransactionType;
   isSystem: boolean;
+  /** The signed-in user's transactions in this category (from the category list). */
   transactionCount: number;
+  /** The signed-in user's recurring rules in this category (from the category list). */
+  recurringTransactionCount?: number;
+  /** Expense/income can't change any more: something already uses the category. */
+  typeLocked?: boolean;
 }
 
 /**
