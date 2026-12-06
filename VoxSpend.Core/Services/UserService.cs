@@ -1,5 +1,4 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Npgsql;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Entities;
@@ -11,18 +10,15 @@ namespace VoxSpend.Core.Services
     public class UserService : IUserService
     {
         private readonly IRepository<User> _userRepository;
-        private readonly IConfiguration _configuration;
         private readonly IRepository<Account> _accountRepository;
         private readonly IRepository<UserExternalLogin> _externalLoginRepository;
 
         public UserService(
             IRepository<User> userRepository,
-            IConfiguration configuration,
             IRepository<Account> accountRepository,
             IRepository<UserExternalLogin> externalLoginRepository)
         {
             _userRepository = userRepository ?? throw new ArgumentNullException(nameof(userRepository));
-            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
             _accountRepository = accountRepository ?? throw new ArgumentNullException(nameof(accountRepository));
             _externalLoginRepository = externalLoginRepository ?? throw new ArgumentNullException(nameof(externalLoginRepository));
         }
@@ -42,7 +38,7 @@ namespace VoxSpend.Core.Services
                 .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
         }
 
-        public async Task<User?> GetUserByUsernameAsync(string username)
+        private async Task<User?> GetUserByUsernameAsync(string username)
         {
             return await _userRepository.FirstOrDefaultAsync(u => u.Username.ToLower() == username.ToLower());
         }

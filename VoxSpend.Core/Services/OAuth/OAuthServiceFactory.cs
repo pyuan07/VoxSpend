@@ -64,9 +64,4 @@ public class OAuthServiceFactory : IOAuthServiceFactory
 
         return availableServices;
     }
-
-    public bool IsProviderSupported(OAuthProvider provider)
-    {
-        return _providerServices.ContainsKey(provider);
-    }
 }

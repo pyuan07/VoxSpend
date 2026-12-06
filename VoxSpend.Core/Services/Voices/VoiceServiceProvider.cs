@@ -50,25 +50,6 @@ namespace VoxSpend.Core.Services.Voices
             _logger.Info($"Voice service provider initialized with default service: {_currentServiceName}");
         }
 
-        public bool SwitchService(string serviceName)
-        {
-            if (string.IsNullOrEmpty(serviceName))
-            {
-                _logger.Warn("Cannot switch to a null or empty service name");
-                return false;
-            }
-
-            if (!_services.ContainsKey(serviceName))
-            {
-                _logger.Warn($"Voice service '{serviceName}' is not available");
-                return false;
-            }
-
-            _logger.Info($"Switching voice service from '{_currentServiceName}' to '{serviceName}'");
-            _currentServiceName = serviceName;
-            return true;
-        }
-
         public string[] GetAvailableServices()
         {
             return _services.Keys.ToArray();

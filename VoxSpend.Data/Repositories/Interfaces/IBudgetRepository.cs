@@ -14,11 +14,6 @@ namespace VoxSpend.Data.Interfaces.Repositories
         Task<IEnumerable<Budget>> GetActiveBudgetsAsync(Guid userId);
 
         /// <summary>
-        /// Gets budgets for a specific category and user
-        /// </summary>
-        Task<IEnumerable<Budget>> GetBudgetsByCategoryAsync(Guid userId, int categoryId);
-
-        /// <summary>
         /// Gets budget by user ID and category ID
         /// </summary>
         Task<Budget?> GetBudgetAsync(Guid userId, int? categoryId, string period);

@@ -110,23 +110,6 @@ namespace VoxSpend.Core.Services
             return true;
         }
 
-        public async Task<bool> VerifyEmailAsync(string email, string token)
-        {
-            // Find the user with the given email
-            var user = await _userService.GetUserByEmailAsync(email);
-
-            if (user == null)
-            {
-                throw new ArgumentException("User not found");
-            }
-            // Email verification tokens are not issued yet (no endpoint or email is sent at registration),
-            // so no token can be valid. Previously any token marked the email as verified.
-            // To finish the feature: issue a hashed, expiring token at registration, email the link,
-            // validate it here, and expose a verify-email endpoint.
-            _ = token;
-            return false;
-        }
-
         #endregion
 
         #region Password Management (Delegated to PasswordService)
@@ -149,37 +132,7 @@ namespace VoxSpend.Core.Services
 
         #endregion
 
-        #region OAuth Authentication (Delegated to OAuth Services)
-
-        public async Task<string> GetGoogleAuthUrlAsync(string redirectUri)
-        {
-            var googleService = _oauthServiceFactory.GetService(OAuthProvider.Google);
-            return await googleService.GetAuthUrlAsync(redirectUri);
-        }
-
-        public async Task<(string Token, string RefreshToken)> AuthenticateGoogleUserAsync(string code, string redirectUri)
-        {
-            var googleService = _oauthServiceFactory.GetService(OAuthProvider.Google);
-            var oauthResult = await googleService.HandleCallbackAsync(code, redirectUri);
-
-            if (!oauthResult.Success)
-            {
-                throw new InvalidOperationException($"Google authentication failed: {oauthResult.ErrorMessage}");
-            }
-
-            // OAuth service already handled user creation/linking and token generation
-            return (oauthResult.AccessToken!, oauthResult.RefreshToken!);
-        }
-
-        public async Task<bool> LinkGoogleAccountAsync(Guid userId, string code, string redirectUri)
-        {
-            var googleService = _oauthServiceFactory.GetService(OAuthProvider.Google);
-            return await googleService.LinkAccountAsync(userId, code, redirectUri);
-        }
-
-        #endregion
-
-        #region Generic OAuth Methods (Future-proofed)
+        #region OAuth
 
         /// <summary>
         /// Get OAuth URL for any supported provider
@@ -213,14 +166,6 @@ namespace VoxSpend.Core.Services
         {
             var oauthService = _oauthServiceFactory.GetService(provider);
             return await oauthService.LinkAccountAsync(userId, code, redirectUri);
-        }
-
-        /// <summary>
-        /// Get all available OAuth providers
-        /// </summary>
-        public IEnumerable<OAuthProvider> GetAvailableOAuthProviders()
-        {
-            return _oauthServiceFactory.GetAvailableServices().Select(s => s.Provider);
         }
 
         #endregion

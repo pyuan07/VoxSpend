@@ -32,14 +32,6 @@ public interface IOAuthService
     Task<OAuthResult> HandleCallbackAsync(string code, string redirectUri, string? state = null);
 
     /// <summary>
-    /// Gets user information from OAuth provider
-    /// </summary>
-    /// <param name="code">Authorization code</param>
-    /// <param name="redirectUri">Redirect URI</param>
-    /// <returns>OAuth user information</returns>
-    Task<OAuthUserInfo> GetUserInfoAsync(string code, string redirectUri);
-
-    /// <summary>
     /// Links OAuth account to existing user
     /// </summary>
     /// <param name="userId">Existing user ID</param>
@@ -72,11 +64,4 @@ public interface IOAuthServiceFactory
     /// </summary>
     /// <returns>Collection of available OAuth services</returns>
     IEnumerable<IOAuthService> GetAvailableServices();
-
-    /// <summary>
-    /// Checks if provider is supported and configured
-    /// </summary>
-    /// <param name="provider">OAuth provider to check</param>
-    /// <returns>True if supported</returns>
-    bool IsProviderSupported(OAuthProvider provider);
 }

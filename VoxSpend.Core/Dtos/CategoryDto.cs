@@ -31,17 +31,4 @@ namespace VoxSpend.Core.DTOs
         public string Symbol { get; set; } = string.Empty;
         public TransactionType Type { get; set; }
     }
-
-    /// <summary>
-    /// DTO for updating an existing category
-    /// </summary>
-    public class UpdateCategoryDto
-    {
-        public string Name { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
-        public string Icon { get; set; } = string.Empty;
-        public string Color { get; set; } = string.Empty;
-        public string Symbol { get; set; } = string.Empty;
-        public TransactionType Type { get; set; }
-    }
 }

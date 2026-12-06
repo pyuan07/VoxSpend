@@ -22,15 +22,6 @@ namespace VoxSpend.Data.Repositories.Implementations
                 .ToListAsync();
         }
 
-        public async Task<IEnumerable<Budget>> GetBudgetsByCategoryAsync(Guid userId, int categoryId)
-        {
-            return await _dbContext.Budgets
-                .Include(b => b.Category)
-                .Where(b => b.UserId == userId && b.CategoryId == categoryId)
-                .OrderByDescending(b => b.StartDate)
-                .ToListAsync();
-        }
-
         public async Task<Budget?> GetBudgetAsync(Guid userId, int? categoryId, string period)
         {
             return await _dbContext.Budgets
