@@ -16,6 +16,8 @@ namespace VoxSpend.Core.Interfaces
         /// user-service writes commit or roll back together.
         /// </summary>
         Task<TResult> ExecuteInTransactionAsync<TResult>(Func<Task<TResult>> operation);
+        /// <summary>Whether a user already has this username (case-insensitive, as CreateUserAsync checks it).</summary>
+        Task<bool> IsUsernameTakenAsync(string username);
         Task<User> CreateUserAsync(string email, string username, string passwordHash, CurrencyCode? defaultCurrency);
         /// <param name="voiceLanguage">Null leaves it unchanged; "auto" clears it (server default); else an app code from SpeechLanguages.</param>
         Task<bool> UpdateUserProfileAsync(Guid userId, CurrencyCode defaultCurrency, string defaultLanguage, string? voiceLanguage = null);
