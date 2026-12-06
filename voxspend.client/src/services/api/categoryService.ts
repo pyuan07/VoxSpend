@@ -52,12 +52,13 @@ const categoryService = {
   },
 
   /**
-   * Delete a category by ID
+   * Delete one of the user's categories
    * @param id Category ID to delete
-   * @returns Promise
+   * @param moveTo Category (same type) that takes over its transactions, recurring rules and budgets;
+   *   required when the category is in use
    */
-  deleteCategory: async (id: number): Promise<void> => {
-    await apiClient.delete(`/categories/${id}`);
+  deleteCategory: async (id: number, moveTo?: number): Promise<void> => {
+    await apiClient.delete(`/categories/${id}`, moveTo === undefined ? undefined : { params: { moveTo } });
   },
 };
 

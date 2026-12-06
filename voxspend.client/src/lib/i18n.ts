@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { assistantStrings } from './assistantStrings';
 import { onboardingStrings } from './onboardingStrings';
+import { categoryStrings } from './categoryStrings';
 import { readSavedLanguage } from './appLanguage';
 
 // Newer strings live in tables with one row per key, [en, zh-CN, zh-TW], so the three locales cannot drift apart.
@@ -864,6 +865,7 @@ const resources = {
       ...pickLocale(quickAddStrings, 0),
       assistant: pickLocale(assistantStrings, 0),
       onboarding: pickLocale(onboardingStrings, 0),
+      categoriesPage: pickLocale(categoryStrings, 0),
       nav: pickLocale(navStrings, 0),
       pwa: pickLocale(pwaStrings, 0),
       social: pickLocale(socialStrings, 0),
@@ -1497,6 +1499,7 @@ const resources = {
       ...pickLocale(quickAddStrings, 1),
       assistant: pickLocale(assistantStrings, 1),
       onboarding: pickLocale(onboardingStrings, 1),
+      categoriesPage: pickLocale(categoryStrings, 1),
       nav: pickLocale(navStrings, 1),
       pwa: pickLocale(pwaStrings, 1),
       social: pickLocale(socialStrings, 1),
@@ -2129,6 +2132,7 @@ const resources = {
       ...pickLocale(quickAddStrings, 2),
       assistant: pickLocale(assistantStrings, 2),
       onboarding: pickLocale(onboardingStrings, 2),
+      categoriesPage: pickLocale(categoryStrings, 2),
       nav: pickLocale(navStrings, 2),
       pwa: pickLocale(pwaStrings, 2),
       social: pickLocale(socialStrings, 2),

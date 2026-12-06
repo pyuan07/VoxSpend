@@ -16,7 +16,12 @@ namespace VoxSpend.Core.DTOs
         public string Symbol { get; set; } = string.Empty;
         public TransactionType Type { get; set; }
         public bool IsSystem { get; set; }
+        /// <summary>The signed-in user's transactions in this category (filled only by the category list).</summary>
         public int TransactionCount { get; set; }
+        /// <summary>The signed-in user's recurring rules in this category (filled only by the category list).</summary>
+        public int RecurringTransactionCount { get; set; }
+        /// <summary>Expense/income can no longer change: something already uses the category.</summary>
+        public bool TypeLocked { get; set; }
     }
 
     /// <summary>
