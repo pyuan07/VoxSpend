@@ -99,15 +99,13 @@ public static class SeedData
         {
             var category = categories.First(c => c.Name == item.CategoryName);
             var transactionDate = DateTimeOffset.UtcNow.AddDays(-item.DaysAgo);
-            
-            // For expenses, make amount negative; for income, keep positive
-            var amount = item.Type == TransactionType.Expense ? -item.Amount : item.Amount;
-            
+
+            // Amounts are always positive; Type says whether it is money in or out (as the API stores them)
             transactions.Add(new Transaction
             {
                 UserId = demoUser.Id,
                 Description = item.Description,
-                Amount = amount,
+                Amount = item.Amount,
                 Currency = CurrencyCode.USD,
                 Type = item.Type,
                 TransactionDate = transactionDate,
