@@ -216,7 +216,7 @@ Azure Speech 是默认语音 provider。它的 REST API 只接受 WAV 或 Ogg/Op
 | # | 问题 | 影响 | 建议 |
 |---|---|---|---|
 | 1 | ~~正式 API 网址到底是哪个？~~ **已定**：网页版用同源 `/api`（Worker 转发到 `voxspend.azurewebsites.net`），App 用 `VITE_API_BASE_URL`。原本的问题： 文档有 `voxspend.azurewebsites.net`（Web App）、`voxspend-demo.eastus.azurecontainer.io:8080`（旧的 Container Instances），程式码 `mobile.config.ts` 的预设 fallback 是 `https://voxspend.pyuan07.online/api` | 前端 / App 连错 API | 定下一个，统一所有文档与 `.env.example` |
-| 2 | ~~API 是否要放在前端同网域~~ **已用 Worker 代理解决**，设 `Auth__RefreshCookieSameSite=Lax`。原本的问题：API 是否要放在前端同网域的子网域（例如 `api.pyuan07.online` + `app.pyuan07.online`） | Safari / 封锁第三方 cookie 的浏览器每次重新整理都会被登出 | 做的话设 `Auth__RefreshCookieSameSite=Lax`（`TASK.md` 里唯一未完成的 INFRA 项） |
+| 2 | ~~API 是否要放在前端同网域~~ **已用 Worker 代理解决**，设 `Auth__RefreshCookieSameSite=Lax`。原本的问题：API 是否要放在前端同网域的子网域（例如 `api.pyuan07.online` + `app.pyuan07.online`） | Safari / 封锁第三方 cookie 的浏览器每次重新整理都会被登出 | 已完成 |
 | 3 | Azure 用 F1 免费还是 B1 | 休眠 → 后台工作不跑、冷启动慢 | 有真实用户就上 B1 + Always On |
 | 4 | ~~语音 provider~~ | 已定：Azure Speech，默认中文（`cn`） | 记得做 3.4 的 FFmpeg |
 | 5 | Android 的 OAuth 与 cookie 登入流程 | 见 6.2 | 要先决定是否在 App 支援社群登入 |
@@ -232,5 +232,5 @@ Azure Speech 是默认语音 provider。它的 REST API 只接受 WAV 或 Ogg/Op
 | `DEPLOYMENT.md` | ✅ 已重写（2026-12-06）：Azure Web App + Cloudflare Worker + Supabase session pooler，并已并入 `AZURE-WEBAPP-SETUP.md` | — |
 | `MOBILE_SETUP.md` | 没提麦克风权限、签名、Play 上架、OAuth 限制；有些说明与 Capacitor 7 不符 | 补上 6.2、6.3 |
 | `SECURITY-CONFIGURATION.md` | 通用范例程式码（未必与实作一致） | 改成指向实际设定（`ExceptionMapper`、`RateLimiting` 等） |
-| `.env.template`（根目录） | 还有 `AiSettings__DeepSeek__ApiKey`（已没有这个 provider） | 更新为现有 provider |
-| `README.md` | 431 行，未确认是否反映 Cloudflare / .NET 10 / Supabase 现况 | 加一个“部署”段落链接到本清单 |
+| `.env.template`（根目录） | ✅ 已改为现有 provider | — |
+| `README.md` | ✅ 文档列表已链接 `DEPLOYMENT.md` 与本清单 | — |
