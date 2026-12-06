@@ -43,6 +43,9 @@ namespace VoxSpend.Core.Services
             return await _userRepository.FirstOrDefaultAsync(u => u.Username.ToLower() == username.ToLower());
         }
 
+        public async Task<bool> IsUsernameTakenAsync(string username)
+            => await GetUserByUsernameAsync(username) != null;
+
         public async Task<User?> GetUserByExternalIdAsync(string externalId, string provider)
         {
             var login = await _externalLoginRepository.GetQueryable()
