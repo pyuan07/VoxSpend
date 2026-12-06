@@ -201,7 +201,7 @@ export const TagInput: React.FC<TagInputProps> = ({
     } catch (error) {
       console.error('Error adding tag:', error);
     }
-  }, [inputValue, value, maxTags, suggestions, findTagById, allowCreate, createTag, getTagSuggestions, onChange]);
+  }, [inputValue, value, maxTags, suggestions, findTagById, allowCreate, createTag, onChange]);
 
   const handleKeyDown = useCallback(async (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' || e.key === ',') {

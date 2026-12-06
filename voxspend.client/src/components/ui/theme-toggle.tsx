@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Moon, Sun } from "lucide-react";
-import { useTheme } from "../../contexts/ThemeContext";
+import { useTheme } from "../../contexts/theme";
 import { Button } from "./button";
 
 /** Icon button that switches light/dark; the label says what it will switch to. */

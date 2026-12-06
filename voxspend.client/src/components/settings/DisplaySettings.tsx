@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Moon, Sun } from "lucide-react";
-import { useTheme } from "@/contexts/ThemeContext";
+import { useTheme } from "@/contexts/theme";
 import { APP_LANGUAGES, setAppLanguage } from "@/lib/appLanguage";
 import { cn } from "@/lib/utils";
 
