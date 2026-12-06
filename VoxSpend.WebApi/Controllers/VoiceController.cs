@@ -70,7 +70,7 @@ namespace VoxSpend.WebApi.Controllers
                     return ErrorResponse(transcription.ErrorMessage ?? "No speech detected in the audio.");
                 }
 
-                return SuccessResponse(transcription.Transcript!);
+                return SuccessResponse<string>(transcription.Transcript!);
             }
             catch (Exception ex)
             {

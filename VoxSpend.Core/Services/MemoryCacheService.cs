@@ -86,7 +86,7 @@ public class MemoryCacheService : ICacheService
 
     public Task RemoveByPatternAsync(string pattern)
     {
-        var regex = new Regex("^" + Regex.Escape(pattern).Replace("\\*", ".*") + "$");
+        var regex = new Regex("^" + Regex.Escape(pattern).Replace("\\*", ".*") + "$", RegexOptions.None, TimeSpan.FromSeconds(1));
 
         foreach (var key in _keys.Keys.Where(k => regex.IsMatch(k)).ToList())
         {

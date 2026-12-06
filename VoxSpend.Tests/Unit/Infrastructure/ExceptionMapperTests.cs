@@ -28,6 +28,18 @@ public class ExceptionMapperTests
     }
 
     [Test]
+    public void EntityNotFoundException_KeepsTheEntityTypeAndId()
+    {
+        var withEntity = new EntityNotFoundException(typeof(VoxSpend.Data.Entities.Transaction), 42);
+        var withMessage = new EntityNotFoundException("Budget not found");
+
+        withEntity.EntityType.Should().Be(typeof(VoxSpend.Data.Entities.Transaction));
+        withEntity.EntityId.Should().Be(42);
+        withMessage.EntityType.Should().BeNull();
+        withMessage.EntityId.Should().BeNull();
+    }
+
+    [Test]
     public void Map_UnauthorizedAccessException_Returns401WithMessage()
     {
         var error = ExceptionMapper.Map(new UnauthorizedAccessException("Account does not belong to user"));
