@@ -2,8 +2,8 @@
 {
     public class PagedResult<T>
     {
-        public IEnumerable<T> Items { get; set; }
-        public PaginationMetadata Pagination { get; set; }
+        public IEnumerable<T> Items { get; set; } = [];
+        public PaginationMetadata Pagination { get; set; } = new();
     }
 
     public class PaginationMetadata

@@ -13,7 +13,7 @@ namespace VoxSpend.Core.Exceptions
         /// </summary>
         public IReadOnlyList<string> ValidationErrors { get; }
 
-        public ValidationException(string message, IEnumerable<string> validationErrors = null) 
+        public ValidationException(string message, IEnumerable<string>? validationErrors = null) 
             : base(message, "VALIDATION_FAILED")
         {
             ValidationErrors = validationErrors != null 
@@ -21,7 +21,7 @@ namespace VoxSpend.Core.Exceptions
                 : new List<string>();
         }
 
-        public ValidationException(string message, Exception innerException, IEnumerable<string> validationErrors = null) 
+        public ValidationException(string message, Exception innerException, IEnumerable<string>? validationErrors = null) 
             : base(message, innerException, "VALIDATION_FAILED")
         {
             ValidationErrors = validationErrors != null 

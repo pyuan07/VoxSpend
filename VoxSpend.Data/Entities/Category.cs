@@ -17,14 +17,14 @@ namespace VoxSpend.Data.Entities
 
         [Required]
         [StringLength(100)]
-        public string Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         [StringLength(200)]
-        public string Description { get; set; }
+        public string Description { get; set; } = string.Empty;
 
-        public string Icon { get; set; }
+        public string Icon { get; set; } = string.Empty;
 
-        public string Color { get; set; }
+        public string Color { get; set; } = string.Empty;
 
         [StringLength(10)]
         public string Symbol { get; set; } = string.Empty;

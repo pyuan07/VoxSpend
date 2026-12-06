@@ -68,7 +68,7 @@ public class Account
     /// </summary>
     [ForeignKey("UserId")]
     [JsonIgnore]
-    public virtual User User { get; set; }
+    public virtual User User { get; set; } = null!;
 
     /// <summary>
     /// Navigation property for related transactions

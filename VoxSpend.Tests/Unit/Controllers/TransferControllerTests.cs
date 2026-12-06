@@ -66,14 +66,14 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.ExecuteTransfer(request);
 
             // Assert
-            Assert.IsInstanceOf<OkObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
             var response = (ApiResponse<TransferResult>)okResult.Value!;
             
-            Assert.IsTrue(response.Success);
-            Assert.AreEqual(expectedResult.Message, response.Data!.Message);
-            Assert.AreEqual(expectedResult.BalanceTransferred, response.Data.BalanceTransferred);
-            Assert.AreEqual(expectedResult.ConvertedBalance, response.Data.ConvertedBalance);
+            Assert.That(response.Success, Is.True);
+            Assert.That(response.Data!.Message, Is.EqualTo(expectedResult.Message));
+            Assert.That(response.Data.BalanceTransferred, Is.EqualTo(expectedResult.BalanceTransferred));
+            Assert.That(response.Data.ConvertedBalance, Is.EqualTo(expectedResult.ConvertedBalance));
         }
 
         [Test]
@@ -106,12 +106,12 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.ExecuteTransfer(request);
 
             // Assert
-            Assert.IsInstanceOf<OkObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
             var response = (ApiResponse<TransferResult>)okResult.Value!;
             
-            Assert.IsTrue(response.Success);
-            Assert.AreEqual(expectedResult.ExchangeRateUsed, response.Data!.ExchangeRateUsed);
+            Assert.That(response.Success, Is.True);
+            Assert.That(response.Data!.ExchangeRateUsed, Is.EqualTo(expectedResult.ExchangeRateUsed));
 
             _mockTransferService.Verify(s => s.TransferTransactionsAsync(
                 It.Is<TransferRequest>(r => 
@@ -138,12 +138,12 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.ExecuteTransfer(request);
 
             // Assert
-            Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<BadRequestObjectResult>());
             var badResult = (BadRequestObjectResult)result.Result!;
             var response = (ApiResponse<TransferResult>)badResult.Value!;
             
-            Assert.IsFalse(response.Success);
-            Assert.AreEqual("Transfer amount must be greater than zero", response.Message);
+            Assert.That(response.Success, Is.False);
+            Assert.That(response.Message, Is.EqualTo("Transfer amount must be greater than zero"));
 
             _mockTransferService.Verify(s => s.TransferTransactionsAsync(It.IsAny<TransferRequest>()), Times.Never);
         }
@@ -163,12 +163,12 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.ExecuteTransfer(request);
 
             // Assert
-            Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<BadRequestObjectResult>());
             var badResult = (BadRequestObjectResult)result.Result!;
             var response = (ApiResponse<TransferResult>)badResult.Value!;
             
-            Assert.IsFalse(response.Success);
-            Assert.AreEqual("Transfer amount must be greater than zero", response.Message);
+            Assert.That(response.Success, Is.False);
+            Assert.That(response.Message, Is.EqualTo("Transfer amount must be greater than zero"));
         }
 
         [Test]
@@ -186,12 +186,12 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.ExecuteTransfer(request);
 
             // Assert
-            Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<BadRequestObjectResult>());
             var badResult = (BadRequestObjectResult)result.Result!;
             var response = (ApiResponse<TransferResult>)badResult.Value!;
             
-            Assert.IsFalse(response.Success);
-            Assert.AreEqual("Cannot transfer to the same account", response.Message);
+            Assert.That(response.Success, Is.False);
+            Assert.That(response.Message, Is.EqualTo("Cannot transfer to the same account"));
         }
 
         [Test]
@@ -220,14 +220,14 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.ExecuteTransfer(request);
 
             // Assert
-            Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<BadRequestObjectResult>());
             var badResult = (BadRequestObjectResult)result.Result!;
             var response = (ApiResponse<TransferResult>)badResult.Value!;
             
-            Assert.IsFalse(response.Success);
-            Assert.AreEqual(failureResult.Message, response.Message);
-            Assert.IsFalse(response.Data!.Success);
-            Assert.AreEqual(failureResult.Message, response.Data.Message);
+            Assert.That(response.Success, Is.False);
+            Assert.That(response.Message, Is.EqualTo(failureResult.Message));
+            Assert.That(response.Data!.Success, Is.False);
+            Assert.That(response.Data.Message, Is.EqualTo(failureResult.Message));
         }
 
         [Test]
@@ -249,13 +249,13 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.ExecuteTransfer(request);
 
             // Assert
-            Assert.IsInstanceOf<ObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<ObjectResult>());
             var objectResult = (ObjectResult)result.Result!;
-            Assert.AreEqual(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status500InternalServerError));
             var response = (ApiResponse)objectResult.Value!;
 
-            Assert.IsFalse(response.Success);
-            Assert.AreEqual("Failed to execute transfer", response.Message);
+            Assert.That(response.Success, Is.False);
+            Assert.That(response.Message, Is.EqualTo("Failed to execute transfer"));
         }
 
         [Test]
@@ -315,14 +315,14 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.GetTransferHistory();
 
             // Assert
-            Assert.IsInstanceOf<OkObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
             var response = (ApiResponse<IReadOnlyList<TransferSummary>>)okResult.Value!;
             
-            Assert.IsTrue(response.Success);
-            Assert.AreEqual(expectedHistory.Count, response.Data!.Count);
-            Assert.AreEqual(expectedHistory[0].TransferPairId, response.Data[0].TransferPairId);
-            Assert.IsTrue(response.Message!.Contains($"{expectedHistory.Count} transfer records"));
+            Assert.That(response.Success, Is.True);
+            Assert.That(response.Data!.Count, Is.EqualTo(expectedHistory.Count));
+            Assert.That(response.Data[0].TransferPairId, Is.EqualTo(expectedHistory[0].TransferPairId));
+            Assert.That(response.Message!.Contains($"{expectedHistory.Count} transfer records"), Is.True);
         }
 
         [Test]
@@ -337,13 +337,13 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.GetTransferHistory();
 
             // Assert
-            Assert.IsInstanceOf<ObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<ObjectResult>());
             var objectResult = (ObjectResult)result.Result!;
-            Assert.AreEqual(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status500InternalServerError));
             var response = (ApiResponse)objectResult.Value!;
 
-            Assert.IsFalse(response.Success);
-            Assert.AreEqual("Failed to get transfer history", response.Message);
+            Assert.That(response.Success, Is.False);
+            Assert.That(response.Message, Is.EqualTo("Failed to get transfer history"));
         }
     }
 }

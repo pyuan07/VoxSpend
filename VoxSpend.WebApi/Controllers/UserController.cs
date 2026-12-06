@@ -136,7 +136,7 @@ namespace VoxSpend.WebApi.Controllers
 
     public class Language
     {
-        public string Code { get; set; }
-        public string Name { get; set; }
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
     }
 }

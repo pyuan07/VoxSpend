@@ -13,7 +13,7 @@ namespace VoxSpend.Data.Entities
         [Required]
         [EmailAddress]
         [StringLength(100)]
-        public string Email { get; set; }
+        public string Email { get; set; } = string.Empty;
 
         [Required]
         [StringLength(100)]

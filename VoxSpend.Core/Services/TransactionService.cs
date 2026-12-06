@@ -153,7 +153,7 @@ public class TransactionService : ITransactionService
         var transactionEntity = createTransactionDto.ToEntity();
         transactionEntity.UserId = userId;
         transactionEntity.CategoryId = category.Id;
-        transactionEntity.Category = null;
+        transactionEntity.Category = null!;
 
         return await _transactionRepository.ExecuteInTransactionAsync(async () =>
         {
@@ -214,7 +214,7 @@ public class TransactionService : ITransactionService
             var entity = dto.ToEntity();
             entity.UserId = userId;
             entity.CategoryId = dto.CategoryId;
-            entity.Category = null;
+            entity.Category = null!;
             return entity;
         }).ToList();
     }

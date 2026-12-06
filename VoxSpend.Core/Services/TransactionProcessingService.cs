@@ -118,7 +118,8 @@ namespace VoxSpend.Core.Services
 
         private async Task<ExtractionContext> BuildContextAsync(Guid userId, string? timeZoneId, Data.Entities.User? preloadedUser = null)
         {
-            var user = preloadedUser ?? await _userService.GetUserByIdAsync(userId);
+            var user = preloadedUser ?? await _userService.GetUserByIdAsync(userId)
+                ?? throw new EntityNotFoundException("User not found.");
 
             var accounts = (await _accountService.GetUserAccountsAsync(userId))
                 .Where(a => a.IsActive)

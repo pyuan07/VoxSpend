@@ -76,7 +76,7 @@ namespace VoxSpend.Data.Repositories.Implementations
             return await _dbContext.Transactions
                 .Where(e => e.UserId == userId && (
                     e.Description.ToLower().Contains(searchTerm) ||
-                    e.Notes.ToLower().Contains(searchTerm)
+                    e.Notes != null && e.Notes.ToLower().Contains(searchTerm)
                 ))
                 .Include(e => e.Category)
                 .Include(e => e.Account)

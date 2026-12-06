@@ -61,21 +61,16 @@ namespace VoxSpend.WebApi.Controllers
 
             try
             {
-                // Normalize: pass null for "auto" so each service applies its own auto-detect logic
-                string normalizedLanguage = string.IsNullOrEmpty(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase)
-                    ? null
-                    : language;
-
                 var voiceService = _voiceServiceProvider.GetService(provider);
                 using var stream = audioFile.OpenReadStream();
-                var transcription = await voiceService.ConvertSpeechToTextAsync(stream, normalizedLanguage);
+                var transcription = await voiceService.ConvertSpeechToTextAsync(stream, NormalizeLanguage(language));
 
                 if (!transcription.IsSuccess)
                 {
                     return ErrorResponse(transcription.ErrorMessage ?? "No speech detected in the audio.");
                 }
 
-                return SuccessResponse(transcription.Transcript);
+                return SuccessResponse(transcription.Transcript!);
             }
             catch (Exception ex)
             {
@@ -105,14 +100,10 @@ namespace VoxSpend.WebApi.Controllers
 
             try
             {
-                string normalizedLanguage = string.IsNullOrEmpty(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase)
-                    ? null
-                    : language;
-
                 var userId = GetCurrentUserId();
                 using var stream = audioFile.OpenReadStream();
                 var transactions = await _transactionProcessing.ExtractFromSpeechAsync(
-                    stream, userId, normalizedLanguage, timeZone, new AiSelection(aiProvider, aiModel), accountId);
+                    stream, userId, NormalizeLanguage(language), timeZone, new AiSelection(aiProvider, aiModel), accountId);
                 if (transactions.Count == 0)
                 {
                     return ErrorResponse("Failed to extract transaction details. Could not understand the speech.");
@@ -191,7 +182,13 @@ namespace VoxSpend.WebApi.Controllers
             });
         }
 
-        private static string ValidateAudioFile(IFormFile audioFile)
+        /// <summary>"auto" or nothing means null, so each voice service applies its own default or auto-detection.</summary>
+        private static string? NormalizeLanguage(string? language) =>
+            string.IsNullOrEmpty(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase)
+                ? null
+                : language;
+
+        private static string? ValidateAudioFile(IFormFile audioFile)
         {
             if (audioFile == null || audioFile.Length == 0)
             {

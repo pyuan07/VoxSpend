@@ -33,7 +33,7 @@ namespace VoxSpend.Core.Services.Voices
             _logger = LogManager.GetLogger(GetType().FullName);
 
             // Get API key from configuration
-            _apiKey = _configuration["DeepgramSettings:ApiKey"];
+            _apiKey = _configuration["DeepgramSettings:ApiKey"] ?? string.Empty;
             if (string.IsNullOrEmpty(_apiKey))
             {
                 throw new InvalidOperationException("Deepgram API key is not configured. Please add 'DeepgramSettings:ApiKey' to your configuration.");
@@ -68,7 +68,7 @@ namespace VoxSpend.Core.Services.Voices
             _logger.Info($"Initialized Deepgram service with endpoint: {_deepgramEndpoint}, model: {_model}");
         }
 
-        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
+        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string? language = null)
         {
             try
             {
@@ -117,7 +117,7 @@ namespace VoxSpend.Core.Services.Voices
                 }
                 else
                 {
-                    if (!_languageMap.TryGetValue(SpeechLanguages.Normalize(language) ?? language, out string deepgramLanguage))
+                    if (!_languageMap.TryGetValue(SpeechLanguages.Normalize(language) ?? language ?? string.Empty, out var deepgramLanguage))
                     {
                         _logger.Warn($"Language '{language}' not supported by Deepgram, falling back to English (en-US)");
                         deepgramLanguage = "en-US";
@@ -155,10 +155,10 @@ namespace VoxSpend.Core.Services.Voices
                         alternatives.GetArrayLength() > 0 &&
                         alternatives[0].TryGetProperty("transcript", out var transcript))
                     {
-                        string transcriptionText = transcript.GetString();
+                        string? transcriptionText = transcript.GetString();
 
                         // Log success
-                        _logger.Info($"Transcription successful, {transcriptionText.Length} characters");
+                        _logger.Info($"Transcription successful, {transcriptionText?.Length ?? 0} characters");
 
                         return SpeechTranscriptionResult.Succeeded(transcriptionText);
                     }

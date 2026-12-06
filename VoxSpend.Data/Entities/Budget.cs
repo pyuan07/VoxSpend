@@ -47,7 +47,7 @@ namespace VoxSpend.Data.Entities
 
         [ForeignKey("UserId")]
         [JsonIgnore]
-        public virtual User User { get; set; }
+        public virtual User User { get; set; } = null!;
 
         [ForeignKey("CategoryId")]
         [JsonIgnore]
