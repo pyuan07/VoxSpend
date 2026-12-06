@@ -42,7 +42,7 @@ namespace VoxSpend.Tests.Unit.Services
             var result = await _service.GetExchangeRateAsync("USD", "USD");
 
             // Assert
-            Assert.AreEqual(1.0m, result);
+            Assert.That(result, Is.EqualTo(1.0m));
             
             // Verify no repository call was made
             _mockRepository.Verify(r => r.GetAllAsync(), Times.Never);
@@ -70,7 +70,7 @@ namespace VoxSpend.Tests.Unit.Services
             var result = await _service.GetExchangeRateAsync("SGD", "MYR");
 
             // Assert
-            Assert.AreEqual(3.287m, result);
+            Assert.That(result, Is.EqualTo(3.287m));
             _mockRepository.Verify(r => r.GetAllAsync(), Times.Once);
         }
 
@@ -96,7 +96,7 @@ namespace VoxSpend.Tests.Unit.Services
             var result = await _service.GetExchangeRateAsync("SGD", "MYR");
 
             // Assert
-            Assert.AreEqual(3.287m, result);
+            Assert.That(result, Is.EqualTo(3.287m));
             
             // Verify warning was logged
             _mockLogger.Verify(
@@ -144,7 +144,7 @@ namespace VoxSpend.Tests.Unit.Services
             var result = await _service.GetExchangeRateAsync("XXX", "YYY");
 
             // Assert
-            Assert.IsNull(result);
+            Assert.That(result, Is.Null);
             
             // Verify warning was logged
             _mockLogger.Verify(
@@ -179,7 +179,7 @@ namespace VoxSpend.Tests.Unit.Services
             var result = await _service.ConvertCurrencyAsync(100m, "SGD", "MYR");
 
             // Assert
-            Assert.AreEqual(328.7m, result); // 100 * 3.287, rounded to 2 decimal places
+            Assert.That(result, Is.EqualTo(328.7m)); // 100 * 3.287, rounded to 2 decimal places
         }
 
         [Test]
@@ -189,7 +189,7 @@ namespace VoxSpend.Tests.Unit.Services
             var result = await _service.ConvertCurrencyAsync(100m, "USD", "USD");
 
             // Assert
-            Assert.AreEqual(100m, result);
+            Assert.That(result, Is.EqualTo(100m));
         }
 
         [Test]
@@ -202,7 +202,7 @@ namespace VoxSpend.Tests.Unit.Services
             var result = await _service.ConvertCurrencyAsync(100m, "XXX", "YYY");
 
             // Assert
-            Assert.AreEqual(100m, result); // Should return original amount when conversion fails
+            Assert.That(result, Is.EqualTo(100m)); // Should return original amount when conversion fails
             
             // Verify warning was logged
             _mockLogger.Verify(
@@ -225,7 +225,7 @@ namespace VoxSpend.Tests.Unit.Services
             var result = await _service.ShouldUpdateRatesAsync();
 
             // Assert
-            Assert.IsTrue(result);
+            Assert.That(result, Is.True);
         }
 
         [Test]
@@ -247,7 +247,7 @@ namespace VoxSpend.Tests.Unit.Services
             var result = await _service.ShouldUpdateRatesAsync();
 
             // Assert
-            Assert.IsFalse(result);
+            Assert.That(result, Is.False);
         }
 
         [Test]
@@ -269,7 +269,7 @@ namespace VoxSpend.Tests.Unit.Services
             var result = await _service.ShouldUpdateRatesAsync();
 
             // Assert
-            Assert.IsTrue(result);
+            Assert.That(result, Is.True);
         }
     }
 }

@@ -25,12 +25,5 @@ namespace VoxSpend.Core.Interfaces.Voices
         /// </summary>
         IVoiceService GetService(string? serviceName = null);
 
-        /// <summary>
-        /// Convenience method to perform speech-to-text using the current service
-        /// </summary>
-        /// <param name="audioStream">The audio stream to process</param>
-        /// <param name="language">Optional language code</param>
-        /// <returns>Typed transcription result</returns>
-        Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string language = null);
     }
 }

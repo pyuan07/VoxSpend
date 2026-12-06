@@ -10,12 +10,12 @@ namespace VoxSpend.Core.Exceptions
         /// <summary>
         /// Type of the entity that was not found
         /// </summary>
-        public Type EntityType { get; }
+        public Type? EntityType { get; }
         
         /// <summary>
         /// ID of the entity that was not found
         /// </summary>
-        public object EntityId { get; }
+        public object? EntityId { get; }
 
         public EntityNotFoundException(Type entityType, object entityId) 
             : base($"Entity of type {entityType.Name} with id {entityId} was not found.", "ENTITY_NOT_FOUND")

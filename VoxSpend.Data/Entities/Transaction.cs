@@ -40,14 +40,14 @@ namespace VoxSpend.Data.Entities
 
         [ForeignKey("CategoryId")]
         [JsonIgnore]
-        public virtual Category Category { get; set; }
+        public virtual Category Category { get; set; } = null!;
 
         [Required]
         public int AccountId { get; set; }
 
         [ForeignKey("AccountId")]
         [JsonIgnore]
-        public virtual Account Account { get; set; }
+        public virtual Account Account { get; set; } = null!;
         
 
         /// <summary>

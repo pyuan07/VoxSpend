@@ -51,12 +51,12 @@ namespace VoxSpend.Data.Interfaces.Repositories
         /// <summary>
         /// Count entities by predicate
         /// </summary>
-        Task<int> CountAsync(Expression<Func<T, bool>> predicate = null);
+        Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null);
         
         /// <summary>
         /// Get first entity matching the predicate or null
         /// </summary>
-        Task<T> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate);
+        Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate);
         
         /// <summary>
         /// Check if any entity matches the predicate

@@ -10,14 +10,14 @@ namespace VoxSpend.Core.Exceptions
         /// <summary>
         /// Error code that can be used for client-side error handling
         /// </summary>
-        public string ErrorCode { get; }
+        public string? ErrorCode { get; }
 
-        protected DomainException(string message, string errorCode = null) : base(message)
+        protected DomainException(string message, string? errorCode = null) : base(message)
         {
             ErrorCode = errorCode;
         }
 
-        protected DomainException(string message, Exception innerException, string errorCode = null) 
+        protected DomainException(string message, Exception innerException, string? errorCode = null) 
             : base(message, innerException)
         {
             ErrorCode = errorCode;

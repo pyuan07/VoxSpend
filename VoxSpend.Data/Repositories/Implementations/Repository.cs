@@ -24,7 +24,7 @@ namespace VoxSpend.Data.Repositories.Implementations
             _dbSet = _dbContext.Set<T>();
         }
 
-        public virtual async Task<T> GetByIdAsync(object id)
+        public virtual async Task<T?> GetByIdAsync(object id)
         {
             return await _dbSet.FindAsync(id);
         }
@@ -73,7 +73,7 @@ namespace VoxSpend.Data.Repositories.Implementations
             await _dbContext.SaveChangesAsync();
         }
 
-        public async Task<int> CountAsync(Expression<Func<T, bool>> predicate = null)
+        public async Task<int> CountAsync(Expression<Func<T, bool>>? predicate = null)
         {
             if (predicate == null)
             {
@@ -82,7 +82,7 @@ namespace VoxSpend.Data.Repositories.Implementations
             return await _dbSet.CountAsync(predicate);
         }
 
-        public async Task<T> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate)
+        public async Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate)
         {
             return await _dbSet.FirstOrDefaultAsync(predicate);
         }

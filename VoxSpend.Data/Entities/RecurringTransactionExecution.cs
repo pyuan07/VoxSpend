@@ -59,7 +59,7 @@ public class RecurringTransactionExecution
     // Navigation Properties
     [ForeignKey("RecurringTransactionId")]
     [JsonIgnore]
-    public virtual RecurringTransaction RecurringTransaction { get; set; }
+    public virtual RecurringTransaction RecurringTransaction { get; set; } = null!;
 
     [ForeignKey("TransactionId")]
     [JsonIgnore]

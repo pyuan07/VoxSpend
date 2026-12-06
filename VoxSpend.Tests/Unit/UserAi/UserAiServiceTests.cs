@@ -39,7 +39,7 @@ public class UserAiServiceTests : TestBase
             {
                 var type = inv.Method.GetGenericArguments()[0];
                 var reply = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(type);
-                return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(type).Invoke(null, new[] { reply });
+                return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(type).Invoke(null, new[] { reply })!;
             }));
 
         _provider = new Mock<IAiServiceProvider>();
@@ -124,7 +124,7 @@ public class UserAiServiceTests : TestBase
             .Returns(new InvocationFunc(inv =>
             {
                 var type = inv.Method.GetGenericArguments()[0];
-                return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(type).Invoke(null, new object?[] { null });
+                return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(type).Invoke(null, new object?[] { null })!;
             }));
 
         var act = () => Create().SaveKeyAsync(_alice, "openai", new SaveUserAiKeyDto("sk-wrong-key-123", null));

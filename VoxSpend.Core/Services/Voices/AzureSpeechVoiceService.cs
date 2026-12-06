@@ -50,10 +50,10 @@ namespace VoxSpend.Core.Services.Voices
             _logger.Info($"Initialized Azure Speech service with region: {_region}");
         }
 
-        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string language = null)
+        public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string? language = null)
         {
-            string tempInputFile = null;
-            string tempOutputFile = null;
+            string? tempInputFile = null;
+            string? tempOutputFile = null;
 
             try
             {
@@ -103,9 +103,10 @@ namespace VoxSpend.Core.Services.Voices
                 if (!File.Exists(tempOutputFile) || new FileInfo(tempOutputFile).Length == 0)
                 {
                     // Without FFmpeg, only the formats the REST API accepts as-is can be sent
-                    audioContentType = DetectDirectContentType(tempInputFile);
-                    if (audioContentType == null)
+                    var directContentType = DetectDirectContentType(tempInputFile);
+                    if (directContentType == null)
                         return SpeechTranscriptionResult.Failed("Could not convert the recording for Azure Speech (audio converter unavailable).");
+                    audioContentType = directContentType;
                     audioFile = tempInputFile;
                 }
 
@@ -134,7 +135,7 @@ namespace VoxSpend.Core.Services.Voices
                         status.GetString() == "Success" &&
                         doc.RootElement.TryGetProperty("DisplayText", out var displayText))
                     {
-                        string text = displayText.GetString();
+                        string? text = displayText.GetString();
                         _logger.Info($"Transcription successful: {text?.Length} characters");
                         return SpeechTranscriptionResult.Succeeded(text);
                     }
@@ -178,7 +179,7 @@ namespace VoxSpend.Core.Services.Voices
         /// The Content-Type for a file the short-audio REST API accepts without transcoding
         /// (WAV, or Ogg/Opus as Firefox records it), or null for anything else (WebM, MP4, ...).
         /// </summary>
-        internal static string DetectDirectContentType(string path)
+        internal static string? DetectDirectContentType(string path)
         {
             var header = new byte[12];
             int read;

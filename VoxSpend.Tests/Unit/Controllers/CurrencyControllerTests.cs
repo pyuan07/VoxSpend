@@ -48,16 +48,16 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.GetExchangeRate(currency, currency);
 
             // Assert
-            Assert.IsInstanceOf<OkObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
             var response = (ApiResponse<ExchangeRateResponse>)okResult.Value!;
             
-            Assert.IsTrue(response.Success);
-            Assert.AreEqual(1.0m, response.Data!.Rate);
-            Assert.IsTrue(response.Data.IsAvailable);
-            Assert.AreEqual(currency, response.Data.FromCurrency);
-            Assert.AreEqual(currency, response.Data.ToCurrency);
-            Assert.AreEqual("Same currency", response.Data.Source);
+            Assert.That(response.Success, Is.True);
+            Assert.That(response.Data!.Rate, Is.EqualTo(1.0m));
+            Assert.That(response.Data.IsAvailable, Is.True);
+            Assert.That(response.Data.FromCurrency, Is.EqualTo(currency));
+            Assert.That(response.Data.ToCurrency, Is.EqualTo(currency));
+            Assert.That(response.Data.Source, Is.EqualTo("Same currency"));
         }
 
         [Test]
@@ -76,16 +76,16 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.GetExchangeRate(fromCurrency, toCurrency);
 
             // Assert
-            Assert.IsInstanceOf<OkObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
             var response = (ApiResponse<ExchangeRateResponse>)okResult.Value!;
             
-            Assert.IsTrue(response.Success);
-            Assert.AreEqual(expectedRate, response.Data!.Rate);
-            Assert.IsTrue(response.Data.IsAvailable);
-            Assert.AreEqual(fromCurrency, response.Data.FromCurrency);
-            Assert.AreEqual(toCurrency, response.Data.ToCurrency);
-            Assert.AreEqual("fixer.io", response.Data.Source);
+            Assert.That(response.Success, Is.True);
+            Assert.That(response.Data!.Rate, Is.EqualTo(expectedRate));
+            Assert.That(response.Data.IsAvailable, Is.True);
+            Assert.That(response.Data.FromCurrency, Is.EqualTo(fromCurrency));
+            Assert.That(response.Data.ToCurrency, Is.EqualTo(toCurrency));
+            Assert.That(response.Data.Source, Is.EqualTo("fixer.io"));
         }
 
         [Test]
@@ -103,14 +103,14 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.GetExchangeRate(fromCurrency, toCurrency);
 
             // Assert
-            Assert.IsInstanceOf<OkObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
             var response = (ApiResponse<ExchangeRateResponse>)okResult.Value!;
             
-            Assert.IsTrue(response.Success);
-            Assert.IsNull(response.Data!.Rate);
-            Assert.IsFalse(response.Data.IsAvailable);
-            Assert.AreEqual("Not available", response.Data.Source);
+            Assert.That(response.Success, Is.True);
+            Assert.That(response.Data!.Rate, Is.Null);
+            Assert.That(response.Data.IsAvailable, Is.False);
+            Assert.That(response.Data.Source, Is.EqualTo("Not available"));
         }
 
         [Test]
@@ -124,12 +124,12 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.GetExchangeRate(invalidCurrency, validCurrency);
 
             // Assert
-            Assert.IsInstanceOf<BadRequestObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<BadRequestObjectResult>());
             var badResult = (BadRequestObjectResult)result.Result!;
             var response = (ApiResponse<ExchangeRateResponse>)badResult.Value!;
             
-            Assert.IsFalse(response.Success);
-            Assert.AreEqual("Invalid currency codes provided", response.Message);
+            Assert.That(response.Success, Is.False);
+            Assert.That(response.Message, Is.EqualTo("Invalid currency codes provided"));
         }
 
         [Test]
@@ -147,13 +147,13 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.GetExchangeRate(fromCurrency, toCurrency);
 
             // Assert
-            Assert.IsInstanceOf<ObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<ObjectResult>());
             var objectResult = (ObjectResult)result.Result!;
-            Assert.AreEqual(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status500InternalServerError));
             var response = (ApiResponse)objectResult.Value!;
 
-            Assert.IsFalse(response.Success);
-            Assert.AreEqual("Failed to retrieve exchange rate", response.Message);
+            Assert.That(response.Success, Is.False);
+            Assert.That(response.Message, Is.EqualTo("Failed to retrieve exchange rate"));
         }
 
         [Test]
@@ -168,14 +168,14 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.UpdateExchangeRates();
 
             // Assert
-            Assert.IsInstanceOf<OkObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
             var response = (ApiResponse<ExchangeRateUpdateResult>)okResult.Value!;
             
-            Assert.IsTrue(response.Success);
-            Assert.IsFalse(response.Data!.Updated);
-            Assert.AreEqual(0, response.Data.RatesCount);
-            Assert.IsTrue(response.Data.Message.Contains("no update needed"));
+            Assert.That(response.Success, Is.True);
+            Assert.That(response.Data!.Updated, Is.False);
+            Assert.That(response.Data.RatesCount, Is.EqualTo(0));
+            Assert.That(response.Data.Message.Contains("no update needed"), Is.True);
         }
 
         [Test]
@@ -194,13 +194,13 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.UpdateExchangeRates();
 
             // Assert
-            Assert.IsInstanceOf<OkObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
             var response = (ApiResponse<ExchangeRateUpdateResult>)okResult.Value!;
             
-            Assert.IsTrue(response.Success);
-            Assert.IsTrue(response.Data!.Updated);
-            Assert.IsTrue(response.Data.Message.Contains("updated successfully"));
+            Assert.That(response.Success, Is.True);
+            Assert.That(response.Data!.Updated, Is.True);
+            Assert.That(response.Data.Message.Contains("updated successfully"), Is.True);
             
             // Verify service calls
             _mockCurrencyRateService.Verify(s => s.ShouldUpdateRatesAsync(), Times.Once);
@@ -223,13 +223,13 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.UpdateExchangeRates();
 
             // Assert
-            Assert.IsInstanceOf<OkObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
             var response = (ApiResponse<ExchangeRateUpdateResult>)okResult.Value!;
             
-            Assert.IsFalse(response.Success);
-            Assert.IsFalse(response.Data!.Updated);
-            Assert.IsTrue(response.Data.Message.Contains("Failed to update"));
+            Assert.That(response.Success, Is.False);
+            Assert.That(response.Data!.Updated, Is.False);
+            Assert.That(response.Data.Message.Contains("Failed to update"), Is.True);
         }
 
         [Test]
@@ -244,13 +244,13 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.UpdateExchangeRates();
 
             // Assert
-            Assert.IsInstanceOf<ObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<ObjectResult>());
             var objectResult = (ObjectResult)result.Result!;
-            Assert.AreEqual(StatusCodes.Status500InternalServerError, objectResult.StatusCode);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status500InternalServerError));
             var response = (ApiResponse)objectResult.Value!;
 
-            Assert.IsFalse(response.Success);
-            Assert.AreEqual("Failed to update exchange rates", response.Message);
+            Assert.That(response.Success, Is.False);
+            Assert.That(response.Message, Is.EqualTo("Failed to update exchange rates"));
         }
 
         [Test]
@@ -260,18 +260,18 @@ namespace VoxSpend.Tests.Unit.Controllers
             var result = await _controller.GetSupportedCurrencies();
 
             // Assert
-            Assert.IsInstanceOf<OkObjectResult>(result.Result);
+            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
             var response = (ApiResponse<SupportedCurrenciesResponse>)okResult.Value!;
             
-            Assert.IsTrue(response.Success);
-            Assert.IsNotNull(response.Data!.Currencies);
-            Assert.Greater(response.Data.Currencies.Length, 0);
+            Assert.That(response.Success, Is.True);
+            Assert.That(response.Data!.Currencies, Is.Not.Null);
+            Assert.That(response.Data.Currencies.Length, Is.GreaterThan(0));
             Assert.Contains("USD", response.Data.Currencies);
             Assert.Contains("EUR", response.Data.Currencies);
             Assert.Contains("SGD", response.Data.Currencies);
             Assert.Contains("MYR", response.Data.Currencies);
-            Assert.AreEqual(response.Data.Currencies.Length, response.Data.TotalCount);
+            Assert.That(response.Data.TotalCount, Is.EqualTo(response.Data.Currencies.Length));
         }
 
     }
