@@ -228,8 +228,8 @@ const TransactionForm = ({
 
   // Load tags and default account when component mounts
   useEffect(() => {
-    getTags();
-    fetchDefaultAccount();
+    void getTags();
+    void fetchDefaultAccount();
   }, [getTags, fetchDefaultAccount]);
 
   // Set default account and currency when default account is loaded
@@ -564,7 +564,7 @@ const TransactionForm = ({
                 </div>
 
                 {/* Transaction Preview */}
-                {currentAmount && currentAmount > 0 && (
+                {!!currentAmount && currentAmount > 0 && (
                   <div className="bg-card p-3 rounded border">
                     <div className="text-sm font-medium text-foreground mb-1">
                       {t('transactionPreview')}:
@@ -624,7 +624,7 @@ const TransactionForm = ({
                 validate: (value) => {
                   if (!value) return t('dateRequired');
                   // Ensure the date string is in correct format and valid
-                  if (!value.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
                     return 'Invalid date format';
                   }
                   const [year] = value.split('-').map(Number);
