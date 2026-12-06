@@ -4,7 +4,6 @@
  */
 import { DateRange } from "react-day-picker";
 import { format, isValid } from "date-fns";
-import i18n from "./i18n";
 import { formatDate } from "./dateLocale";
 
 /**
@@ -69,19 +68,6 @@ export const formatDisplayDate = (dateString: string): string => {
 };
 
 /**
- * Formats date range for display
- */
-export const formatDateRange = (range: DateRange | undefined): string => {
-  if (!range?.from) return i18n.t("ui.common.allDates");
-
-  const fromStr = formatDate(range.from, { dateStyle: "medium" });
-  if (!range.to) return fromStr;
-
-  const toStr = formatDate(range.to, { dateStyle: "medium" });
-  return `${fromStr} – ${toStr}`;
-};
-
-/**
  * Converts DateRange to filter parameters
  */
 export const dateRangeToFilterParams = (range: DateRange | undefined): {
@@ -111,16 +97,9 @@ export const toLocalISOString = (date: Date): string => {
 };
 
 /**
- * Creates local midnight date
- */
-export const createLocalMidnightDate = (year: number, month: number, day: number): Date => {
-  return new Date(year, month, day, 0, 0, 0, 0);
-};
-
-/**
  * Gets today's date in user timezone
  */
 export const getTodayInUserTimezone = (): Date => {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-}; 
+};
