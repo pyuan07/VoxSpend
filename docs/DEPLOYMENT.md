@@ -1,282 +1,139 @@
 # VoxSpend Deployment Guide
 
-This guide covers deploying VoxSpend to production using:
-- **Azure Container Instances** (API) — *or see [AZURE-WEBAPP-SETUP.md](AZURE-WEBAPP-SETUP.md) for deploying to Azure App Service*
-- **Supabase** (PostgreSQL Database) 
-- **Cloudflare Pages** (Frontend)
-
-## 🏗️ Architecture Overview
+How production is set up today:
 
 ```
-Frontend (Cloudflare Pages) ← HTTPS → API (Azure Container) ← PostgreSQL → Supabase
+Browser ──HTTPS──▶ Cloudflare Worker (voxspend.client/worker)          ──▶ Azure Web App "voxspend" ──▶ Supabase PostgreSQL
+                   ├─ serves the built SPA (dist/)                          (.NET 10 API)                 (session pooler)
+                   └─ forwards /api/* and /healthcheck to the API ─────────┘
 ```
 
-## 📋 Prerequisites
+- **API**: Azure Web App `voxspend` (`https://voxspend.azurewebsites.net`), deployed by GitHub Actions (`.github/workflows/voxspend.yml`) on every push to `master` once the backend and frontend jobs pass.
+- **Frontend**: a Cloudflare Worker with static assets (`voxspend.client/wrangler.jsonc`, `voxspend.client/worker/index.ts`), on a custom domain such as `voxspend.pyuan07.com`.
+- **Database**: Supabase PostgreSQL.
 
-1. **Azure Account** with free subscription
-2. **Supabase Account** (free tier)
-3. **Cloudflare Account** (free tier)
-4. **GitHub Repository** (for Cloudflare Pages deployment)
+Why the Worker forwards `/api`: the SPA keeps the access token in memory and restores the session on reload from an HTTP-only refresh cookie. If the browser called `*.azurewebsites.net` directly, that cookie would be third-party and Safari (and any browser that blocks third-party cookies) would sign users out on every reload. Through the Worker the API is on the frontend's own origin, so the cookie is first-party. The web build therefore calls the relative `/api` (`src/config/mobile.config.ts`) and needs no `VITE_API_BASE_URL`.
 
-## 🗄️ Step 1: Set up Supabase Database
+For a checklist of every setting (including Android), see [SETUP_CHECKLIST.md](SETUP_CHECKLIST.md). Secrets and security settings: [SECURITY-CONFIGURATION.md](SECURITY-CONFIGURATION.md).
 
-1. **Create Project**:
-   - Go to [supabase.com](https://supabase.com)
-   - Click "New Project"
-   - Choose organization and create project
-   - Wait for database to initialize (2-3 minutes)
+## 1. Database (Supabase)
 
-2. **Get Connection Details**:
-   - Go to Settings → Database
-   - Copy the connection string:
+1. Create a project and note the database password (shown once).
+2. Project → **Connect** → use the **Session pooler** connection (`aws-0-<region>.pooler.supabase.com:5432`, user `postgres.<project-ref>`). The direct connection (`db.<ref>.supabase.co`) is IPv6-only and Azure Web Apps connect over IPv4. In Npgsql format:
    ```
-   postgresql://postgres:[YOUR-PASSWORD]@[PROJECT-REF].supabase.co:5432/postgres
+   Host=aws-0-<region>.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<ref>;Password=<password>;SSL Mode=Require;Trust Server Certificate=true
    ```
-
-3. **Configure Database** (Optional):
-   - Go to SQL Editor
-   - Run any custom schemas if needed
-   - The app will auto-create tables on first run
-
-## 🐳 Step 2: Deploy API to Azure Container Instances
-
-### 2.1 Build and Push Docker Image
-
-1. **Login to Azure CLI**:
+   With the transaction pooler (port 6543) add `No Reset On Close=true;Max Auto Prepare=0`.
+3. Apply the migrations. The API does **not** create tables on its own (`DatabaseSettings:AutoMigrate` is `false` outside Development); run this after every release that adds a migration:
    ```bash
-   az login
-   az acr login --name voxspendregistry
+   ConnectionStrings__DefaultConnection="<connection string>" dotnet ef database update -p VoxSpend.Data -s VoxSpend.WebApi
    ```
+   Setting `DatabaseSettings__AutoMigrate=true` on the Web App also works, but then every start migrates the production database.
+4. Keep `DatabaseSettings:SeedDemoData` off in production: the demo account's password is public.
 
-2. **Create Container Registry** (if needed):
+## 2. API (Azure Web App)
+
+### 2.1 Create the resources (once)
+
+```bash
+az login
+az group create --name voxspend-rg --location eastus
+az appservice plan create --name voxspend-plan --resource-group voxspend-rg --sku F1
+az webapp create --name voxspend --resource-group voxspend-rg --plan voxspend-plan --runtime "DOTNET|10.0"
+az webapp update --name voxspend --resource-group voxspend-rg --https-only true
+```
+
+The F1 (free) plan sleeps when idle and has no Always On: background jobs (recurring transactions, exchange rates) don't run while it sleeps and the first request is slow. Use B1 with Always On once real users depend on it.
+
+### 2.2 App settings
+
+Set these under Settings → Environment variables (or `az webapp config appsettings set --name voxspend --resource-group voxspend-rg --settings NAME=value ...`). Names with `__` override any `appsettings.json` key; the short names (`DATABASE_URL`, …) are the `${...}` placeholders in `appsettings.Production.json`.
+
+| Name | Value |
+|------|-------|
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
+| `DATABASE_URL` | the Supabase connection string from step 1 |
+| `JWT_SECRET` | at least 32 bytes, e.g. `openssl rand -base64 48` |
+| `FRONTEND_URL` | the frontend origin, e.g. `https://voxspend.pyuan07.com` (CORS and the links in password-reset emails) |
+| `OAuth__AllowedRedirectHosts__0` | the frontend host, e.g. `voxspend.pyuan07.com` (no scheme) |
+| `Auth__RefreshCookieSameSite` | `Lax` (the cookie is first-party through the Worker) |
+| `OPENROUTER_API_KEY` | default AI provider. Others: `AiSettings__OpenAI__ApiKey`, `AiSettings__Anthropic__ApiKey`, `AiSettings__Gemini__ApiKey` |
+| `AZURE_SPEECH_KEY` | default speech provider (region `southeastasia`, override with `AzureSpeechSettings__Region`) |
+| `DEEPGRAM_API_KEY` | optional second speech provider |
+| `FIXER_IO_API_KEY` | exchange rates |
+| `API_KEY_ENCRYPTION_KEY` | `openssl rand -base64 32`; lets users save their own AI keys. Never change it afterwards: saved keys become unreadable |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in (section 4) |
+| `Authentication__Microsoft__ClientId`, `Authentication__Microsoft__ClientSecret` | Microsoft sign-in (section 4) |
+| `Email__SendGrid__ApiKey`, `Email__FromAddress` | password-reset emails (the sender must be verified in SendGrid) |
+| `FFMpeg__BinaryFolder` | folder holding `ffmpeg` (section 2.4) |
+| `Sentry__Dsn` | optional error monitoring |
+
+### 2.3 Deploy from GitHub Actions
+
+1. Create a service principal:
    ```bash
-   az group create --name voxspend-rg --location eastus
-   az acr create --resource-group voxspend-rg --name voxspendregistry --sku Basic
+   az ad sp create-for-rbac --name voxspend-github --role contributor --scopes /subscriptions/<subscription-id>/resourceGroups/voxspend-rg --sdk-auth
    ```
+2. GitHub → Settings → Secrets and variables → Actions → add `VOXSPEND_SPN` with the JSON output (the workflow reads `secrets.voxspend_SPN`; secret names are case-insensitive).
+3. Push to `master`. The workflow builds, runs the tests and the frontend lint/test/build, then deploys `VoxSpend.WebApi`.
 
-3. **Build and Push Image**:
-   ```bash
-   # Build the image
-   docker build -t voxspend-api .
-   
-   # Tag for Azure Container Registry
-   docker tag voxspend-api voxspendregistry.azurecr.io/voxspend-api:latest
-   
-   # Push to registry
-   docker push voxspendregistry.azurecr.io/voxspend-api:latest
-   ```
+### 2.4 FFmpeg for Azure Speech
 
-### 2.2 Create Container Instance
+Azure Speech's REST API accepts only WAV or Ogg/Opus, but Chrome and Android record WebM and Safari records MP4, so the API converts recordings with FFmpeg. The zip deployment has no FFmpeg:
 
-1. **Create container instance**:
-   ```bash
-   az container create \
-     --resource-group voxspend-rg \
-     --name voxspend-api \
-     --image voxspendregistry.azurecr.io/voxspend-api:latest \
-     --cpu 1 \
-     --memory 1 \
-     --registry-login-server voxspendregistry.azurecr.io \
-     --registry-username voxspendregistry \
-     --registry-password <ACR_PASSWORD> \
-     --dns-name-label voxspend-demo \
-     --ports 8080 \
-     --environment-variables \
-       DATABASE_URL="postgresql://postgres:[PASSWORD]@[PROJECT-REF].supabase.co:5432/postgres" \
-       JWT_SECRET="your-super-secret-jwt-key-at-least-32-characters-long" \
-       OPENROUTER_API_KEY="your-openrouter-api-key" \
-       DEEPGRAM_API_KEY="your-deepgram-api-key" \
-       GOOGLE_CLIENT_ID="your-google-client-id" \
-       GOOGLE_CLIENT_SECRET="your-google-client-secret" \
-       MICROSOFT_CLIENT_ID="your-microsoft-client-id" \
-       MICROSOFT_CLIENT_SECRET="your-microsoft-client-secret" \
-       FRONTEND_URL="https://voxspend.pages.dev" \
-       ASPNETCORE_ENVIRONMENT="Production"
-   ```
+- Linux Web App: in Kudu SSH (`https://voxspend.scm.azurewebsites.net/webssh/host`) put a static `ffmpeg` build in `/home/site/ffmpeg/` and set `FFMpeg__BinaryFolder=/home/site/ffmpeg`.
+- Windows Web App: put `ffmpeg.exe` in `D:\home\site\ffmpeg\` and set `FFMpeg__BinaryFolder=D:\home\site\ffmpeg`.
+- Or deploy the `Dockerfile`, which installs FFmpeg.
 
-2. **Get Public URL**:
-   ```bash
-   az container show --resource-group voxspend-rg --name voxspend-api --query ipAddress.fqdn
-   ```
-   
-   Your API will be available at: `https://voxspend-demo.eastus.azurecontainer.io:8080`
+Without it only Firefox recordings (Ogg) work; the others fail with "Could not convert the recording".
 
-## 🌐 Step 3: Deploy Frontend to Cloudflare Pages
+## 3. Frontend (Cloudflare Worker)
 
-### 3.1 Create the Pages project
+`voxspend.client/wrangler.jsonc` defines the Worker: it serves `dist/` (with single-page-app fallback, so `/login` etc. survive a reload) and runs `worker/index.ts` first for `/api/*` and `/healthcheck`. `public/_headers` sets caching and security headers.
 
-1. **Connect Repository**:
-   - In the [Cloudflare dashboard](https://dash.cloudflare.com), go to Workers & Pages → Create → Pages → Connect to Git
-   - Select this GitHub repository and the production branch (`master`)
-
-2. **Build settings**:
+1. Cloudflare dashboard → Workers & Pages → Create → **Import a repository** → this repository, production branch `master`.
+2. Build settings:
 
    | Setting | Value |
    |---------|-------|
-   | Framework preset | `React (Vite)` |
    | Root directory | `voxspend.client` |
    | Build command | `npm run build` |
-   | Build output directory | `dist` |
+   | Deploy command | `npx wrangler deploy` |
 
-3. **Environment variables** (Settings → Variables and Secrets, Production). Vite inlines `VITE_*` values at build time, so redeploy after changing them:
+3. Build variables: `NODE_VERSION=22`, optionally `VITE_SENTRY_DSN`. Leave `VITE_API_BASE_URL` unset. `VITE_*` values are baked in at build time, so redeploy after changing them.
+4. Runtime variable `API_ORIGIN` (already in `wrangler.jsonc`): the API origin the Worker forwards to, `https://voxspend.azurewebsites.net`.
+5. Settings → Domains & Routes → add the custom domain (e.g. `voxspend.pyuan07.com`), then make sure the API's `FRONTEND_URL` and `OAuth__AllowedRedirectHosts__0` (section 2.2) and the OAuth apps (section 4) use it.
 
-   | Name | Value |
-   |------|-------|
-   | `VITE_API_BASE_URL` | `https://voxspend-demo.eastus.azurecontainer.io:8080/api` |
-   | `NODE_VERSION` | `22` |
-   | `VITE_SENTRY_DSN` | *(optional)* |
+A new frontend origin always needs those three updates. Preview URLs are deliberately not allowed as OAuth redirect targets.
 
-4. **Deploy**:
-   - Click "Save and Deploy"
-   - Your app will be available at: `https://voxspend.pages.dev` (or `https://<project-name>.pages.dev`)
+## 4. OAuth (Google, Microsoft)
 
-### 3.2 Routing and headers
+The SPA's redirect URI is `<frontend origin>/login`, so register `https://<frontend host>/login` (and `http://localhost:5173/login` for local development).
 
-- `voxspend.client/public/_redirects` sends every path to `index.html` so client-side routes (e.g. `/login`, `/assistant`) survive a reload
-- `voxspend.client/public/_headers` caches the fingerprinted `/assets/*` files forever and adds basic security headers
+- **Google** (Cloud Console → APIs & Services → Credentials): consent screen with scopes `openid`, `email`, `profile` (publish it, or only test users can sign in); a **Web application** client with the frontend origin as an authorized JavaScript origin and `/login` as redirect URI. Put the client ID and secret in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`.
+- **Microsoft** (Entra ID → App registrations): account types "any organizational directory and personal Microsoft accounts"; platform **Web** with the `/login` redirect URI; a client secret (it expires: renew it in time); delegated Graph permissions `User.Read`, `openid`, `profile`, `email`. Put the values in `Authentication__Microsoft__ClientId` / `Authentication__Microsoft__ClientSecret`.
 
-### 3.3 Point the API at the new origin
+## 5. Check the deployment
 
-The API only accepts the frontend origins it knows about. If the Pages URL is not `voxspend.pages.dev` / `voxspend-demo.pages.dev`, or you add a custom domain:
-- Set `FRONTEND_URL` on the API (added to the CORS allow-list)
-- Add the host to `OAuth:AllowedRedirectHosts` and the origin to `Cors:AllowedOrigins` (e.g. `OAuth__AllowedRedirectHosts__0`, `Cors__AllowedOrigins__0` env vars)
-- Add the new URL as an authorized origin / redirect URI in the Google and Microsoft OAuth apps
+- `https://<frontend host>/healthcheck` and `https://voxspend.azurewebsites.net/healthcheck` return 200.
+- The Web App's log stream shows no configuration errors and no pending-migration warning.
+- Register, sign in, then **reload the page in Safari**: you stay signed in (this proves the cookie is first-party).
+- Add a transaction by text and by voice (Chrome, so FFmpeg is exercised).
+- Request a password reset: the email arrives and links to the frontend.
+- Sign in with Google and Microsoft.
 
-Preview deployments (`<hash>.voxspend.pages.dev`) are deliberately **not** allowed: a wildcard origin combined with credentialed CORS would let anyone's deployment call the API as a signed-in user.
+## Troubleshooting
 
-## 🔐 Step 4: Configure API Keys
-
-### 4.1 Required API Keys
-
-1. **OpenRouter** (Free tier available):
-   - Sign up at [openrouter.ai](https://openrouter.ai)
-   - Get API key from dashboard
-   - Free models available (like `deepseek/deepseek-r1:free`)
-
-2. **Deepgram** (Optional - for voice features):
-   - Sign up at [deepgram.com](https://deepgram.com)
-   - Get API key from dashboard
-   - $200 free credits included
-
-3. **Google OAuth** (Optional - for social login):
-   - Go to [Google Cloud Console](https://console.cloud.google.com)
-   - Create a **Web application** OAuth 2.0 Client ID
-   - Add authorized JavaScript origins: `https://<your-frontend-domain>` (e.g. `https://voxspend.pages.dev`)
-   - Add authorized redirect URI: `https://<your-frontend-domain>/login`
-   - Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the API
-
-4. **Microsoft OAuth** (Optional - for social login):
-   - Go to [Microsoft Entra ID → App registrations](https://portal.azure.com/) and create a new registration
-   - Supported account types: **Accounts in any organizational directory (Multitenant) and personal Microsoft accounts**
-   - Platform / Redirect URI: **Web** → `https://<your-frontend-domain>/login`
-   - Create a client secret under **Certificates & secrets** (copy the **Value**)
-   - Ensure Microsoft Graph **Delegated** permissions include `User.Read`, `openid`, `profile`, `email`
-   - Set `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET` on the API
-
-### 4.2 Update Container Environment Variables
+| Symptom | Check |
+|---------|-------|
+| Signed out on every reload | The site must call `/api` on its own origin (no `VITE_API_BASE_URL` in the web build) and the API should have `Auth__RefreshCookieSameSite=Lax` |
+| `/api` returns 404 from the Worker | `API_ORIGIN` in `wrangler.jsonc` / the dashboard; `run_worker_first` must list `/api/*` |
+| OAuth fails with "redirect URI not allowed" | `OAuth__AllowedRedirectHosts__*` and the OAuth app's redirect URIs |
+| API fails at startup | Log stream: missing `DATABASE_URL`, a JWT secret shorter than 32 bytes, or an unresolved `${...}` placeholder |
+| Database connection fails | Use the Supabase session pooler (IPv4), not the direct connection |
 
 ```bash
-az container update \
-  --resource-group voxspend-rg \
-  --name voxspend-api \
-  --set environmentVariables[0].name=OPENROUTER_API_KEY \
-  --set environmentVariables[0].value="your-actual-api-key"
+az webapp log tail --name voxspend --resource-group voxspend-rg
+az webapp config appsettings list --name voxspend --resource-group voxspend-rg
+az webapp restart --name voxspend --resource-group voxspend-rg
 ```
-
-## 🎯 Step 5: Test Deployment
-
-1. **Test API Health**:
-   ```bash
-   curl https://voxspend-demo.eastus.azurecontainer.io:8080/healthcheck
-   ```
-
-2. **Test Frontend**:
-   - Visit your Cloudflare Pages URL
-   - Try creating an account
-   - Test basic functionality
-
-3. **Test Database Connection**:
-   - Check Supabase logs for connections
-   - Verify demo data was seeded
-
-## 💰 Cost Breakdown (Free Tiers)
-
-- **Azure Container Instances**: 60 vCPU-minutes/day free
-- **Supabase**: 500MB database, 2 concurrent connections
-- **Cloudflare Pages**: Unlimited bandwidth and requests for static assets, 500 builds/month
-- **Total Monthly Cost**: $0 (within free tier limits)
-
-## 🔧 Maintenance & Monitoring
-
-### Update Deployment
-```bash
-# Rebuild and push new image
-docker build -t voxspend-api .
-docker tag voxspend-api voxspendregistry.azurecr.io/voxspend-api:latest
-docker push voxspendregistry.azurecr.io/voxspend-api:latest
-
-# Restart container to pull latest image
-az container restart --resource-group voxspend-rg --name voxspend-api
-```
-
-### Monitor Resources
-```bash
-# Check container status
-az container show --resource-group voxspend-rg --name voxspend-api
-
-# View logs
-az container logs --resource-group voxspend-rg --name voxspend-api
-```
-
-### Database Monitoring
-- Monitor database usage in Supabase dashboard
-- Set up alerts for connection limits
-- Review query performance
-
-## 🚨 Troubleshooting
-
-### Common Issues
-
-1. **Container not starting**:
-   - Check environment variables are set correctly
-   - Verify database connection string
-   - Check container logs: `az container logs --resource-group voxspend-rg --name voxspend-api`
-
-2. **Frontend can't connect to API**:
-   - Verify CORS settings in API allow your Cloudflare Pages domain (`FRONTEND_URL` / `Cors:AllowedOrigins`)
-   - Check `VITE_API_BASE_URL` in the Pages project variables (and redeploy after changing it)
-   - Ensure container is running and healthy
-
-3. **Users are signed out on every page reload (Safari, or browsers blocking third-party cookies)**:
-   - The SPA keeps the access token in memory only and restores it on reload from the HTTP-only refresh cookie
-   - With the frontend on Cloudflare Pages and the API on Azure, that cookie belongs to another site (`SameSite=None`), and Safari ITP / third-party-cookie blocking drops it
-   - Fix: serve the API from a subdomain of the frontend's domain (e.g. `api.example.com` next to `app.example.com`) and set `Auth:RefreshCookieSameSite=Lax`
-
-4. **Database connection failed**:
-   - Verify Supabase project is active
-   - Check connection string format
-   - Ensure IP isn't blocked (Supabase allows all by default)
-
-### Useful Commands
-
-```bash
-# View container details
-az container show --resource-group voxspend-rg --name voxspend-api
-
-# Update environment variables
-az container update --resource-group voxspend-rg --name voxspend-api --set environmentVariables[0].name=NEW_VAR --set environmentVariables[0].value=new_value
-
-# Delete resources (cleanup)
-az group delete --name voxspend-rg --yes
-```
-
-## 🎉 Demo Access
-
-Once deployed, you can access the demo with:
-- **URL**: Your Cloudflare Pages URL
-- **Demo Account**: The app auto-creates demo data on first run
-- **Login**: Use the demo@voxspend.com account or create new accounts
-
----
-
-**Need help?** Check the logs, verify environment variables, and ensure all services are running healthy.

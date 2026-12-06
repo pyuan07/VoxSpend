@@ -429,7 +429,7 @@ VoxSpend features industry-standard natural language date processing that unders
 
 ## 📖 More Documentation
 
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [docs/AZURE-WEBAPP-SETUP.md](docs/AZURE-WEBAPP-SETUP.md): production hosting
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): production hosting (Azure Web App, Cloudflare Worker, Supabase)
 - [docs/SETUP_CHECKLIST.md](docs/SETUP_CHECKLIST.md): every setting needed for a full deployment
 - [docs/SECURITY-CONFIGURATION.md](docs/SECURITY-CONFIGURATION.md): secrets and security settings
 - [docs/MOBILE_SETUP.md](docs/MOBILE_SETUP.md): Android/iOS app (Capacitor)
