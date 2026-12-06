@@ -32,6 +32,8 @@ public class OAuthAccountResolverTests
         _users.Setup(u => u.GetUserByEmailAsync(It.IsAny<string>()))
             .ReturnsAsync((string email) => _store.FirstOrDefault(u => u.Email == email)!);
         _users.Setup(u => u.UpdateUser(It.IsAny<User>())).ReturnsAsync(true);
+        _users.Setup(u => u.IsUsernameTakenAsync(It.IsAny<string>()))
+            .ReturnsAsync((string name) => _store.Any(u => string.Equals(u.Username, name, StringComparison.OrdinalIgnoreCase)));
         _users.Setup(u => u.LinkExternalLoginAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>()))
             .Callback((Guid userId, string provider, string providerUserId) =>
             {
@@ -215,6 +217,75 @@ public class OAuthAccountResolverTests
 
         _users.Verify(u => u.ExecuteInTransactionAsync(It.IsAny<Func<Task<(User, bool)>>>()), Times.Once);
         writesOutsideTransaction.Should().Be(0);
+    }
+
+    [Test]
+    public async Task NewAccount_WithAFreeName_UsesTheProviderName()
+    {
+        var (user, _) = await _resolver.ResolveAsync(Info("google-1", "a@gmail.com", true), "Google", null);
+
+        user.Username.Should().Be("Someone");
+    }
+
+    [Test]
+    public async Task NewAccount_WhoseNameIsTaken_GetsAUniqueUsernameInsteadOfFailing()
+    {
+        var first = AddUser("first@gmail.com");
+        first.Username = "someone"; // taken regardless of case
+
+        var (user, isNew) = await _resolver.ResolveAsync(Info("google-2", "second@gmail.com", true), "Google", null);
+
+        isNew.Should().BeTrue();
+        user.Username.Should().MatchRegex("^Someone-[0-9a-f]{4}$");
+    }
+
+    [TestCase(null)]
+    [TestCase("   ")]
+    public async Task NewAccount_WithoutAName_UsesTheEmailLocalPart(string? name)
+    {
+        var info = Info("google-3", "jane.doe@gmail.com", true);
+        info.Name = name;
+
+        var (user, _) = await _resolver.ResolveAsync(info, "Google", null);
+
+        user.Username.Should().Be("jane.doe");
+    }
+
+    [Test]
+    public async Task NewAccount_WithNeitherNameNorEmailLocalPart_IsCalledUser()
+    {
+        var info = Info("google-6", "@gmail.com", true);
+        info.Name = null;
+
+        var (user, _) = await _resolver.ResolveAsync(info, "Google", null);
+
+        user.Username.Should().Be("user");
+    }
+
+    [Test]
+    public async Task NewAccount_WithAVeryLongName_StaysWithinTheColumnLength()
+    {
+        var info = Info("google-4", "long@gmail.com", true);
+        info.Name = new string('x', 150);
+        AddUser("other@gmail.com").Username = new string('x', 95);
+
+        var (user, _) = await _resolver.ResolveAsync(info, "Google", null);
+
+        user.Username.Length.Should().BeLessThanOrEqualTo(100);
+        user.Username.Should().StartWith(new string('x', 95) + "-");
+    }
+
+    [Test]
+    public async Task NewAccount_WhenEveryShortSuffixIsTaken_FallsBackToAUniqueLongSuffix()
+    {
+        // Only the plain name and its "-xxxx" variants count as taken
+        _users.Setup(u => u.IsUsernameTakenAsync(It.IsAny<string>()))
+            .ReturnsAsync((string name) => name == "Someone" || System.Text.RegularExpressions.Regex.IsMatch(name, "^Someone-[0-9a-f]{4}$"));
+
+        var (user, _) = await _resolver.ResolveAsync(Info("google-5", "busy@gmail.com", true), "Google", null);
+
+        user.Username.Should().MatchRegex("^Someone-[0-9a-f]{32}$");
+        _users.Verify(u => u.IsUsernameTakenAsync(It.IsAny<string>()), Times.Exactly(6));
     }
 
     private static DbUpdateException DbException(string sqlState) =>
