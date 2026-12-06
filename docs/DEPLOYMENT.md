@@ -14,7 +14,7 @@ Browser ──HTTPS──▶ Cloudflare Worker (voxspend.client/worker)         
 
 Why the Worker forwards `/api`: the SPA keeps the access token in memory and restores the session on reload from an HTTP-only refresh cookie. If the browser called `*.azurewebsites.net` directly, that cookie would be third-party and Safari (and any browser that blocks third-party cookies) would sign users out on every reload. Through the Worker the API is on the frontend's own origin, so the cookie is first-party. The web build therefore calls the relative `/api` (`src/config/mobile.config.ts`) and needs no `VITE_API_BASE_URL`.
 
-For a checklist of every setting (including Android), see [SETUP_CHECKLIST.md](SETUP_CHECKLIST.md). Secrets and security settings: [SECURITY-CONFIGURATION.md](SECURITY-CONFIGURATION.md).
+Android/iOS: [MOBILE_SETUP.md](MOBILE_SETUP.md). Secrets and security settings: [SECURITY-CONFIGURATION.md](SECURITY-CONFIGURATION.md).
 
 ## 1. Database (Supabase)
 

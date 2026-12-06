@@ -25,6 +25,8 @@ if (!isProduction) {
   keyFilePath = path.join(baseFolder, `${certificateName}.key`);
 
   if (!fs.existsSync(certFilePath) || !fs.existsSync(keyFilePath)) {
+    // `dotnet dev-certs` won't create the folder, which doesn't exist on a fresh machine
+    fs.mkdirSync(baseFolder, { recursive: true });
     if (
       0 !==
       child_process.spawnSync(

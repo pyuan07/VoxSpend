@@ -4,6 +4,9 @@
 
 set -e
 
+# Run from the repository root (docker-compose.yml and ./backups live there)
+cd "$(dirname "$0")/.."
+
 # Check if backup file is provided
 if [ $# -eq 0 ]; then
     echo "Usage: $0 <backup_file>"

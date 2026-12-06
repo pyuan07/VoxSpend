@@ -1,471 +1,119 @@
-# VoxSpend - Voice-Based Expense Tracker
+# VoxSpend
 
-A modern expense tracking application that allows users to record transactions via voice input, powered by AI for automatic categorization and data extraction.
+**Say what you spent and VoxSpend records it.** "Lunch chicken rice 12.50, Grab home 8" becomes two categorised transactions ready to save. Speech is transcribed, then an LLM turns the sentence into structured transactions you can review before saving.
 
-## 🏗️ Architecture
+[![CI](https://github.com/pyuan07/VoxSpend/actions/workflows/voxspend.yml/badge.svg)](https://github.com/pyuan07/VoxSpend/actions/workflows/voxspend.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
+![React 18](https://img.shields.io/badge/React-18-61DAFB)
 
-- **Backend**: .NET 10 Web API with PostgreSQL
-- **Frontend**: React + TypeScript with Vite
-- **Voice Processing**: Vosk (offline) + Deepgram (cloud) 
-- **AI Services**: OpenRouter, OpenAI, Anthropic, Gemini (pick with `AI_DEFAULT_PROVIDER`)
-- **Natural Language Processing**: Advanced date parsing with 20+ patterns
-- **Authentication**: JWT with Google & Microsoft OAuth
+<p align="center">
+  <img src="docs/images/add-transaction.png" alt="One sentence parsed into two transactions in the add sheet" width="760">
+</p>
 
-## 🚀 Quick Start
+<p align="center">
+  <img src="docs/images/dashboard.png" alt="Dashboard" width="49%">
+  <img src="docs/images/reports.png" alt="Reports" width="49%">
+</p>
 
-### Prerequisites
+<p align="center">
+  <img src="docs/images/mobile-dashboard.png" alt="Dashboard on a phone" width="240">
+  &nbsp;&nbsp;
+  <img src="docs/images/mobile-add-transaction.png" alt="Add sheet on a phone" width="240">
+</p>
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- [Node.js 18+](https://nodejs.org/)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- [Git](https://git-scm.com/)
+## Features
 
-### 1. Clone the Repository
+- **Voice or text entry.** One sentence can hold several transactions. You check each draft (amount, category, account, date) before saving, and uncertain ones are highlighted.
+- **English, Simplified and Traditional Chinese**, for both speech and the UI.
+- **Multi-currency.** Each transaction keeps the currency paid, the account's currency and your report currency. Conversions use the exchange rate of the transaction's own date, so past totals don't drift.
+- **Ask your data.** Ask questions like "How much did I spend on food last month compared with this month?" and get an answer, plus a chart when useful.
+- **Accounts and transfers, budgets, recurring transactions, tags, calendar, and reports.**
+- **Bring your own AI key.** Users can use their own OpenRouter, OpenAI, Anthropic or Gemini key instead of the server's.
+- **Installable PWA and Android/iOS app** (Capacitor), with a phone layout that has a bottom navigation bar.
+
+## Architecture
+
+```
+React 18 + TypeScript (Vite, Zustand, Radix UI, Tailwind)
+   │   PWA · Capacitor (Android/iOS)
+   ▼
+Cloudflare Worker ── serves the SPA, forwards /api (keeps the refresh cookie first-party)
+   ▼
+ASP.NET Core Web API (.NET 10)
+   ├── VoxSpend.Core   services, DTOs, AI prompts, domain exceptions
+   ├── VoxSpend.Data   EF Core, repositories, migrations
+   └── Speech: Azure Speech | Deepgram | Vosk (offline)
+       LLM:    OpenRouter | OpenAI | Anthropic | Gemini
+   ▼
+PostgreSQL (Supabase in production)
+```
+
+## Engineering highlights
+
+- **Provider-neutral AI pipeline.** Speech and LLM providers sit behind interfaces and can be picked per request. Invalid AI output is retried once, and an evaluation suite (`VoxSpend.Tests/AiEval`) measures extraction accuracy per provider and model.
+- **The AI never writes SQL.** "Ask your data" lets the model call only a fixed set of read-only query tools. Every query is filtered by the signed-in user's id, and the model never sees a user id. Tool results are encoded so transaction text can't inject instructions into the model.
+- **Secure sessions.** Access tokens are kept in memory only. Refresh tokens live in an HTTP-only cookie, are stored hashed, and rotate on every use. If an already-used token comes back, all of that user's sessions are revoked, with a grace period for responses the browser lost. Passwords are hashed with PBKDF2-SHA512, and old hashes are upgraded on login. OAuth (Google, Microsoft) is protected with a `state` check and only merges accounts on a provider-verified email.
+- **User API keys encrypted with AES-GCM**, bound to the user and provider. They are write-only: the API only ever returns the last 4 characters.
+- **Correct balances under concurrency.** Balance changes are single atomic SQL updates, and a transfer only debits an account when funds suffice.
+- **Privacy-aware monitoring.** Sentry is off by default. When on, it strips request bodies, cookies, query strings and user fields other than the id. Audio and transcripts are never sent.
+- **Tested.** NUnit unit tests and PostgreSQL integration tests on the backend; Vitest and Playwright end-to-end tests on the frontend. CI runs them on every pull request, and SonarCloud tracks coverage.
+
+## Quick start
+
+Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Node.js 20+](https://nodejs.org/), [Docker](https://www.docker.com/).
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/pyuan07/VoxSpend.git
 cd VoxSpend
 ```
 
-### 2. Start PostgreSQL Database
-
-The `db` service in `docker-compose.yml` matches the development connection string (`localhost:5434`, database and user `voxspend`).
+**1. Database** (PostgreSQL on `localhost:5434`):
 
 ```bash
-# Copy the template and set POSTGRES_PASSWORD (keep POSTGRES_DB/POSTGRES_USER as voxspend)
-cp .env.template .env
-
-# Start only the database
+cp .env.template .env          # set POSTGRES_PASSWORD
 docker compose up -d db
-
-# Give the API the same password (the dev connection string has none)
-cd VoxSpend.WebApi
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=<POSTGRES_PASSWORD>;Pooling=true;"
-cd ..
 ```
 
-### 3. Backend Setup
+**2. API** (http://localhost:5298). In Development it applies migrations and seeds a demo account on startup:
 
 ```bash
-# Navigate to API project
-cd VoxSpend.WebApi
-
-# Restore NuGet packages
-dotnet restore
-
-# Run database migrations
-dotnet ef database update -p ../VoxSpend.Data -s .
-
-# Start the API server
-dotnet run
-```
-
-The API will be available at: `http://localhost:5298`
-
-### 4. Frontend Setup
-
-```bash
-# Navigate to client project
-cd voxspend.client
-
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
-```
-
-The frontend will be available at: `https://localhost:5173`
-
-## 🔧 Configuration
-
-### Backend Configuration
-
-Non-secret defaults live in `VoxSpend.WebApi/appsettings.json` and `VoxSpend.WebApi/appsettings.Development.json`. For local development secrets (recommended — avoids committing keys and `dotnet run` does not auto-load `.env` files), use **.NET User Secrets**:
-
-```bash
-dotnet user-secrets --project VoxSpend.WebApi set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=your-db-password;Pooling=true;"
-dotnet user-secrets --project VoxSpend.WebApi set "JwtSettings:Secret" "your-super-secure-256-bit-jwt-secret"
-dotnet user-secrets --project VoxSpend.WebApi set "AiSettings:OpenRouter:ApiKey" "your-openrouter-api-key"
-dotnet user-secrets --project VoxSpend.WebApi set "DeepgramSettings:ApiKey" "your-deepgram-api-key"
-dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Google:ClientId" "your-google-client-id"
-dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Google:ClientSecret" "your-google-client-secret"
-dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Microsoft:ClientId" "your-microsoft-client-id"
-dotnet user-secrets --project VoxSpend.WebApi set "Authentication:Microsoft:ClientSecret" "your-microsoft-client-secret"
-```
-
-If you prefer overriding via `appsettings.Development.json`, the relevant configuration structure is:
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=your-db-password;Pooling=true;"
-  },
-  "JwtSettings": {
-    "Secret": "your-super-secret-jwt-key-at-least-32-bytes",
-    "Issuer": "VoxSpend",
-    "Audience": "VoxSpendClient"
-  },
-  "VoiceSettings": {
-    "DefaultProvider": "deepgram"
-  },
-  "Authentication": {
-    "Google": {
-      "ClientId": "your-google-client-id",
-      "ClientSecret": "your-google-client-secret"
-    },
-    "Microsoft": {
-      "ClientId": "your-microsoft-client-id",
-      "ClientSecret": "your-microsoft-client-secret"
-    }
-  },
-  "DeepgramSettings": {
-    "ApiKey": "your-deepgram-api-key"
-  },
-  "AiSettings": {
-    "DefaultProvider": "openrouter",
-    "OpenRouter": {
-      "ApiKey": "your-openrouter-api-key",
-      "Endpoint": "https://openrouter.ai/api/v1/chat/completions"
-    }
-  }
-}
-```
-
-### OAuth Setup (Google & Microsoft)
-
-OAuth token exchange is handled by `VoxSpend.WebApi` (no frontend OAuth env vars are required). Both providers always redirect back to `<frontend-origin>/login`:
-- **Local dev**: `https://localhost:5173/login`
-- **Production**: `https://<your-frontend-domain>/login`
-
-1. **Google (Google Cloud Console)**: Create a **Web application** OAuth 2.0 Client ID with authorized origin `https://localhost:5173` (and your production origin) and redirect URI `<origin>/login`.
-2. **Microsoft (Microsoft Entra ID → App registrations)**: Register an app with supported account types **Accounts in any organizational directory and personal Microsoft accounts**, add a **Web** redirect URI `<origin>/login`, create a client secret, and ensure Microsoft Graph delegated permissions include `User.Read`, `openid`, `profile`, and `email`.
-3. **Production custom domains**: Add your frontend hostname to `OAuth:AllowedRedirectHosts` (or env var `OAuth__AllowedRedirectHosts__0`) and set `FRONTEND_URL=https://<your-frontend-domain>`.
-
-### Environment Variables (Optional)
-
-```bash
-# Database
-ConnectionStrings__DefaultConnection="Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=your-db-password;Pooling=true;"
-
-# JWT
-JwtSettings__Secret="your-super-secret-jwt-key-at-least-32-bytes"
-
-# AI & Voice Services
-AiSettings__OpenRouter__ApiKey="your-openrouter-api-key"
-DeepgramSettings__ApiKey="your-deepgram-api-key"
-VoiceSettings__DefaultProvider="deepgram"
-
-# OAuth (Google & Microsoft)
-Authentication__Google__ClientId="your-google-client-id"
-Authentication__Google__ClientSecret="your-google-client-secret"
-Authentication__Microsoft__ClientId="your-microsoft-client-id"
-Authentication__Microsoft__ClientSecret="your-microsoft-client-secret"
-```
-
-## 🗄️ Database Management
-
-### Database Migrations
-
-```bash
-# Create new migration
-dotnet ef migrations add MigrationName -p VoxSpend.Data -s VoxSpend.WebApi
-
-# Apply migrations
-dotnet ef database update -p VoxSpend.Data -s VoxSpend.WebApi
-
-# Remove last migration (if not applied)
-dotnet ef migrations remove -p VoxSpend.Data -s VoxSpend.WebApi
-```
-
-### Database Schema
-
-The database contains these main tables:
-
-- **Users**: User accounts and authentication
-- **Categories**: Transaction categories (Food, Transportation, etc.)
-- **Transactions**: Main transaction records with voice processing metadata
-- **Budgets**: Budget management and tracking
-
-### Reset Database
-
-```bash
-# Reset PostgreSQL database
-docker exec voxspend-postgres psql -U voxspend_user -d VoxSpendDb_Dev -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-
-# Re-run migrations
-dotnet ef database update -p VoxSpend.Data -s VoxSpend.WebApi
-```
-
-## 🐳 Docker Commands
-
-### PostgreSQL Container Management
-
-```bash
-# Start existing container
-docker start voxspend-postgres
-
-# Stop container
-docker stop voxspend-postgres
-
-# View container logs
-docker logs voxspend-postgres
-
-# Access PostgreSQL shell
-docker exec -it voxspend-postgres psql -U voxspend_user -d VoxSpendDb_Dev
-
-# Remove container (data will be lost)
-docker rm -f voxspend-postgres
-```
-
-### Useful PostgreSQL Commands
-
-```sql
--- List all tables
-\dt
-
--- Describe table structure
-\d table_name
-
--- View table data
-SELECT * FROM "Users" LIMIT 10;
-SELECT * FROM "Categories";
-SELECT * FROM "Transactions" LIMIT 5;
-
--- Exit PostgreSQL shell
-\q
-```
-
-## 🔨 Development Commands
-
-### Backend (.NET)
-
-```bash
-# Build solution
-dotnet build
-
-# Run specific project
+dotnet user-secrets --project VoxSpend.WebApi set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=<POSTGRES_PASSWORD>"
+dotnet user-secrets --project VoxSpend.WebApi set "JwtSettings:Secret" "$(openssl rand -base64 48)"
+dotnet user-secrets --project VoxSpend.WebApi set "AiSettings:OpenRouter:ApiKey" "<your OpenRouter key>"   # for voice/text entry
 dotnet run --project VoxSpend.WebApi
-
-# Watch for changes (hot reload)
-dotnet watch run --project VoxSpend.WebApi
-
-# Run tests
-dotnet test
-
-# Clean build artifacts
-dotnet clean
 ```
 
-### Frontend (React)
+**3. Frontend** (https://localhost:5173):
 
 ```bash
-# Install dependencies
+cd voxspend.client
 npm install
-
-# Start development server
 npm run dev
-
-# Build for production
-npm run build
-
-# Preview production build
-npm run preview
-
-# Lint code
-npm run lint
-
-# Type check
-npm run type-check
 ```
 
-## 🧪 Testing the Application
+Sign in with the demo account `demo@voxspend.com` / `DemoPassword123!`. It exists only in local Development.
 
-### 1. API Health Check
+Speech providers (Azure Speech, Deepgram), OAuth and the other settings are described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md); secrets in [docs/SECURITY-CONFIGURATION.md](docs/SECURITY-CONFIGURATION.md). Vosk works offline once you put a [Vosk model](https://alphacephei.com/vosk/models) in `VoxSpend.WebApi/VoskModels/`.
 
-Visit: `http://localhost:5298/healthcheck` or `http://localhost:5298/swagger`
-
-### 2. Test Voice Processing
+## Tests
 
 ```bash
-# Example: Upload audio file for transaction extraction
-curl -X POST "http://localhost:5298/api/voice/voice-to-transaction" \
-  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  -F "audioFile=@path/to/audio.wav"
+dotnet test VoxSpend.Tests --filter "Category!=AiEval"   # backend (AiEval calls a paid LLM API)
+cd voxspend.client && npm test                           # frontend unit tests
+cd voxspend.client && npm run test:e2e                   # Playwright, needs the API running
 ```
 
-### 3. Test Voice-to-Transaction Processing
+PostgreSQL integration tests run when `VOXSPEND_TEST_POSTGRES` holds a connection string to a throwaway database. See [docs/TESTING.md](docs/TESTING.md).
 
-```bash
-# Test natural language date processing via voice
-curl -X POST "http://localhost:5298/api/voice/voice-to-transaction" \
-  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  -F "audioFile=@path/to/audio.wav"
-
-# Example voice inputs that work:
-# "Yesterday I spent twelve dollars on coffee"
-# "Last Friday I had lunch for fifteen dollars" 
-# "Two days ago I bought groceries for forty-five dollars"
-# "On March 15th I paid rent twelve hundred dollars"
-```
-
-### 4. Test Transaction Creation
-
-```bash
-# Create a transaction
-curl -X POST "http://localhost:5298/api/transactions" \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer YOUR_JWT_TOKEN" \
-  -d '{
-    "description": "Lunch at McDonalds",
-    "amount": 12.50,
-    "currency": "USD",
-    "type": 0,
-    "categoryId": 1,
-    "merchantName": "McDonalds"
-  }'
-```
-
-## 🔍 Troubleshooting
-
-### Common Issues
-
-**1. Database Connection Failed**
-```bash
-# Check if PostgreSQL container is running
-docker ps
-
-# Check connection string in appsettings.json
-# Ensure PostgreSQL is accessible on localhost:5432
-```
-
-**2. Migration Errors**
-```bash
-# Reset database and re-run migrations
-docker exec voxspend-postgres psql -U voxspend_user -d VoxSpendDb_Dev -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-dotnet ef database update -p VoxSpend.Data -s VoxSpend.WebApi
-```
-
-**3. Docker Issues**
-```bash
-# Ensure Docker Desktop is running
-docker version
-
-# Remove and recreate PostgreSQL container
-docker rm -f voxspend-postgres
-# Then run the docker run command again
-```
-
-**4. Frontend CORS Issues**
-- Ensure the backend API is running on the expected port
-- Check vite.config.ts proxy settings
-
-**5. Build Errors**
-```bash
-# Clean and restore
-dotnet clean
-dotnet restore
-dotnet build
-```
-
-## 📚 API Documentation
-
-Once the application is running, visit:
-- **Swagger UI**: `http://localhost:5298/swagger`
-- **API Endpoints**: `http://localhost:5298/api/`
-
-### Key Endpoints
-
-- `POST /api/auth/login` - User authentication
-- `GET /api/transactions` - Get transactions
-- `POST /api/transactions` - Create transaction
-- `POST /api/voice/voice-to-transaction` - Voice-to-transaction conversion
-- `GET /api/categories` - Get categories
-- `POST /api/budgets` - Create budget
-
-## 🧠 Enhanced Natural Language Processing
-
-VoxSpend features industry-standard natural language date processing that understands 20+ date patterns:
-
-### Supported Date Expressions
-
-**Relative Dates**
-- "today", "yesterday", "tomorrow"
-- "2 days ago", "3 weeks ago", "last month"
-
-**Weekday References** 
-- "last Monday", "next Friday", "this Tuesday"
-- "Monday" (assumes this week)
-
-**Specific Dates**
-- "January 15th", "March 3rd", "on the 25th"
-- "2024-03-15", "03/15/2024", "March 15, 2024"
-
-**Intelligent Time Assignment**
-- Breakfast → 8:00 AM
-- Lunch → 12:00 PM  
-- Dinner → 7:00 PM
-- Coffee (morning) → 8:00 AM
-- Shopping → 2:00 PM
-
-### Processing Flow
-1. **Enhanced AI Prompts** with comprehensive date examples
-2. **Date Context Extraction** from original voice text
-3. **Natural Language Parsing** using advanced algorithms  
-4. **Smart Time Assignment** based on transaction context
-5. **Validation & Fallback** for edge cases
-
-### Example Voice Inputs
-```
-"Yesterday I spent twelve dollars on coffee" 
-→ Date: [Yesterday] 8:00 AM, Amount: $12.00, Category: Food & Dining
-
-"Last Friday I had lunch for fifteen dollars"
-→ Date: [Last Friday] 12:00 PM, Amount: $15.00, Category: Food & Dining
-
-"Two weeks ago I paid rent twelve hundred dollars"  
-→ Date: [14 days ago] 12:00 PM, Amount: $1200.00, Category: Housing
-```
-
-## 📖 More Documentation
+## Documentation
 
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): production hosting (Azure Web App, Cloudflare Worker, Supabase)
-- [docs/SETUP_CHECKLIST.md](docs/SETUP_CHECKLIST.md): every setting needed for a full deployment
 - [docs/SECURITY-CONFIGURATION.md](docs/SECURITY-CONFIGURATION.md): secrets and security settings
 - [docs/MOBILE_SETUP.md](docs/MOBILE_SETUP.md): Android/iOS app (Capacitor)
 - [docs/TESTING.md](docs/TESTING.md): manual and end-to-end testing
+- [CLAUDE.md](CLAUDE.md): detailed architecture and conventions
 
-## 🤝 Contributing
+## License
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/amazing-feature`
-3. Commit changes: `git commit -m 'Add amazing feature'`
-4. Push to branch: `git push origin feature/amazing-feature`
-5. Open a Pull Request
-
-## 📝 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
----
-
-## 🎯 Next Steps for Production
-
-1. **Environment Variables**: Use proper secret management
-2. **SSL/HTTPS**: Configure certificates for production
-3. **Monitoring**: Add logging and monitoring (e.g., Serilog, Application Insights)
-4. **Docker Compose**: Container orchestration for production deployment
-5. **CI/CD**: GitHub Actions for automated testing and deployment
-6. **Performance**: Add caching, connection pooling, and optimization
-
-
-☐ Enhance transaction confirmation UI with better editing capabilities
-     ☐ Implement spending analytics and reporting dashboard
-     ☐ Add export functionality (CSV/Excel)
-     ☐ Implement budget management system
-     ☐ Add merchant recognition database
-     ☐ Create voice command interface for queries
-     ☐ Implement confidence score display and low-confidence handling
-     ☐ Add advanced error handling and offline support
-     ☐ Implement transaction search and filtering
-     ☐ Add spending pattern analysis
+[MIT](LICENSE.txt)
