@@ -1,17 +1,7 @@
-/**
- * Utility functions for formatting values
- * Updated to use standardized currency system
- */
+/** Formatting helpers for amounts. */
 
 import { CurrencyCode, CurrencyCodeType, getCurrencySymbol, getCurrencyDecimalPlaces } from "../types/currency";
 
-/**
- * Format a number as currency with the specified currency code
- * @param amount The amount to format
- * @param currencyCode The currency code (e.g., 'USD', 'EUR')
- * @param includeSymbol Whether to include the currency symbol (default: true)
- * @returns Formatted currency string
- */
 /**
  * The prefix to show before an amount: the currency's symbol, unless it is a bare "$" that could be
  * several currencies (ARS, CLP, …), where the code is clearer ("ARS 1,200.00"). "$" alone means USD.
@@ -22,6 +12,13 @@ export const currencyPrefix = (currencyCode: CurrencyCodeType): string => {
   return symbol;
 };
 
+/**
+ * Format a number as currency with the specified currency code
+ * @param amount The amount to format
+ * @param currencyCode The currency code (e.g., 'USD', 'EUR')
+ * @param includeSymbol Whether to include the currency symbol (default: true)
+ * @returns Formatted currency string
+ */
 export const formatCurrency = (
   amount: number, 
   currencyCode: CurrencyCodeType = CurrencyCode.USD,
@@ -47,46 +44,3 @@ export const formatCurrency = (
 
   return includeSymbol ? `${sign}${symbol}${formattedAmount}` : `${sign}${formattedAmount}`;
 };
-
-/**
- * Get currency symbol from currency code
- * @param currencyCode The currency code (e.g., "USD")
- * @returns The currency symbol (e.g., "$")
- */
-export const getCurrencySymbolFromCode = (currencyCode: CurrencyCodeType = CurrencyCode.USD): string => {
-  const currency = currencyCode as CurrencyCode;
-  return getCurrencySymbol(currency);
-};
-
-/**
- * Formats a percentage
- * @param value The value as a decimal (e.g., 0.15 for 15%)
- * @param decimals Number of decimal places
- * @returns Formatted percentage string
- */
-export const formatPercentage = (value: number, decimals: number = 1): string => {
-  const safeValue = (value && !isNaN(value)) ? value : 0;
-  return `${(safeValue * 100).toFixed(decimals)}%`;
-};
-
-/**
- * Truncates a string to a specified length and adds ellipsis if needed
- * @param text - The string to truncate
- * @param maxLength - Maximum length before truncation
- * @returns Truncated string
- */
-export const truncateText = (text: string, maxLength: number = 30): string => {
-  if (!text) return '';
-  return text.length > maxLength 
-    ? `${text.substring(0, maxLength)}...` 
-    : text;
-};
-
-/**
- * Formats a number with thousand separators
- * @param value - The number to format
- * @returns Formatted number string
- */
-export const formatNumber = (value: number): string => {
-  return new Intl.NumberFormat().format(value);
-}; 

@@ -30,37 +30,6 @@ export function debounce<T extends (...args: never[]) => unknown>(
 }
 
 /**
- * Generates a random color in hex format
- * @returns Random hex color string
- */
-export function generateRandomColor(): string {
-  return `#${Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0')}`
-}
-
-/**
- * Creates a unique ID with an optional prefix
- * @param prefix - Optional prefix for the ID
- * @returns Unique ID string
- */
-export function generateId(prefix = 'id'): string {
-  return `${prefix}-${Math.random().toString(36).substring(2, 9)}`
-}
-
-/**
- * Safely parses JSON with error handling
- * @param json - JSON string to parse
- * @param fallback - Default value to return if parsing fails
- * @returns Parsed object or fallback value
- */
-export function safeJsonParse<T>(json: string, fallback: T): T {
-  try {
-    return JSON.parse(json) as T
-  } catch {
-    return fallback
-  }
-}
-
-/**
  * Text colour that stays readable on a user-chosen background (tags, categories).
  * Picks near-black or white, whichever contrasts more with `hex` (WCAG relative luminance).
  * Falls back to white for anything that isn't a #rgb / #rrggbb colour.

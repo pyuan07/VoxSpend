@@ -54,19 +54,3 @@ export const renderAccountIcon = (
     'aria-label': `Account type icon`
   });
 };
-
-/**
- * Get account type display name
- */
-export const getAccountTypeName = (accountType: AccountType): string => {
-  switch (accountType) {
-    case AccountType.Checking: return 'Checking';
-    case AccountType.Savings: return 'Savings';
-    case AccountType.CreditCard: return 'Credit Card';
-    case AccountType.Cash: return 'Cash';
-    case AccountType.Investment: return 'Investment';
-    case AccountType.Loan: return 'Loan';
-    case AccountType.Other: return 'Other';
-    default: return 'Unknown';
-  }
-};

@@ -7,7 +7,6 @@
 export const MOBILE_CONFIG = {
   // API Configuration
   API_BASE_URL: import.meta.env.VITE_API_BASE_URL || '/api',
-  USE_HTTPS: import.meta.env.VITE_USE_HTTPS === 'true',
   
   // Determine if we're in mobile environment
   IS_MOBILE: typeof window !== 'undefined' && 
@@ -38,27 +37,3 @@ export const getBackendUrl = (): string => {
   // Production fallback to your deployed API
   return 'https://voxspend.pyuan07.online/api';
 };
-
-/**
- * Check if HTTPS should be enforced
- */
-export const shouldUseHttps = (): boolean => {
-  if (MOBILE_CONFIG.IS_DEV) {
-    return MOBILE_CONFIG.USE_HTTPS;
-  }
-  
-  // Production should always use HTTPS
-  return true;
-};
-
-/**
- * Mobile configuration summary for debugging
- */
-export const getMobileConfigSummary = () => ({
-  isMobile: MOBILE_CONFIG.IS_MOBILE,
-  isDev: MOBILE_CONFIG.IS_DEV,
-  apiBaseUrl: MOBILE_CONFIG.API_BASE_URL,
-  useHttps: MOBILE_CONFIG.USE_HTTPS,
-  backendUrl: getBackendUrl(),
-  shouldUseHttps: shouldUseHttps(),
-});
