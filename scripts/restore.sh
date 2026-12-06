@@ -8,7 +8,7 @@ set -e
 cd "$(dirname "$0")/.."
 
 # Check if backup file is provided
-if [ $# -eq 0 ]; then
+if [[ $# -eq 0 ]]; then
     echo "Usage: $0 <backup_file>"
     echo "Available backups:"
     ls -la ./backups/voxspend_backup_*.sql 2>/dev/null || echo "No backups found"
@@ -18,7 +18,7 @@ fi
 BACKUP_FILE="$1"
 
 # Check if backup file exists
-if [ ! -f "$BACKUP_FILE" ]; then
+if [[ ! -f "$BACKUP_FILE" ]]; then
     echo "❌ Backup file not found: $BACKUP_FILE"
     exit 1
 fi
@@ -35,7 +35,7 @@ if [[ $REPLY =~ ^[Yy]$ ]]; then
     # Restore database
     docker-compose exec -T db psql -U voxspend -d voxspend < "$BACKUP_FILE"
     
-    if [ $? -eq 0 ]; then
+    if [[ $? -eq 0 ]]; then
         echo "✅ Database restored successfully!"
     else
         echo "❌ Restore failed!"

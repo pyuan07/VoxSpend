@@ -19,7 +19,7 @@ echo "Backup file: $BACKUP_FILE"
 # Create database backup
 docker-compose exec -T db pg_dump -U voxspend -d voxspend --clean --if-exists > "$BACKUP_FILE"
 
-if [ $? -eq 0 ]; then
+if [[ $? -eq 0 ]]; then
     echo "✅ Backup created successfully: $BACKUP_FILE"
     
     # Keep only last 7 backups
