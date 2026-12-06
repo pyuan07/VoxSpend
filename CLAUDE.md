@@ -185,10 +185,10 @@ Key `appsettings.json` sections:
 - **DI Registration**: `VoxSpend.WebApi/Extensions/` (composed in `Program.cs`)
 - **DB Context**: `VoxSpend.Data/AppDbContext.cs`
 - **Seed Data**: `VoxSpend.Data/SeedData.cs`
-- **AI Prompts**: `VoxSpend.Core/AiPrompts/AiTransactionPrompts.cs`
+- **AI Prompts**: `VoxSpend.Core/Services/TransactionExtraction/TransactionExtractionPrompt.cs`, `VoxSpend.Core/Services/Assistant/AssistantPrompt.cs`
 - **Voice Pipeline**: `VoxSpend.Core/Services/TransactionProcessingService.cs`
 - **Voice Store (Frontend)**: `voxspend.client/src/stores/voiceStore.ts`
-- **Voice Recorder Component**: `voxspend.client/src/components/transactions/TransactionModal/VoiceRecorder.tsx`
+- **Voice Recorder Component**: `voxspend.client/src/components/transactions/TransactionModal/QuickEntry.tsx`
 - **Security Constants**: `VoxSpend.Core/Constants/SecurityConstants.cs`
 - **URI Validation**: `VoxSpend.Core/Services/UriValidationService.cs`
 - **Vosk Models**: `VoxSpend.WebApi/VoskModels/`
