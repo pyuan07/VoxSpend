@@ -7,9 +7,9 @@ import { Transaction } from "@/types";
 import { useTransactionModals } from "@/hooks/useTransactionModals";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useJustSaved } from "@/hooks/useJustSaved";
 import { TransactionRow } from "@/components/transactions/TransactionRow";
 import TransactionDetail from "@/components/transactions/TransactionDetail";
-import EditTransactionModal from "@/components/transactions/EditTransactionModal";
 
 const RECENT_COUNT = 6;
 
@@ -28,6 +28,7 @@ export const RecentTransactions = ({ refreshKey, onChanged }: RecentTransactions
   const { t } = useTranslation();
   const [items, setItems] = useState<Transaction[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const justSaved = useJustSaved();
 
   const load = useCallback(async () => {
     try {
@@ -58,6 +59,8 @@ export const RecentTransactions = ({ refreshKey, onChanged }: RecentTransactions
     handleEditTransaction,
     handleDeleteTransaction,
     handleUpdateTransaction,
+    handleCancelEdit,
+    editFromDetails,
   } = useTransactionModals({
     onTransactionChange: async () => {
       await load();
@@ -100,7 +103,7 @@ export const RecentTransactions = ({ refreshKey, onChanged }: RecentTransactions
     return (
       <ul className="divide-y divide-border">
         {items.map((tx) => (
-          <TransactionRow key={tx.id} transaction={tx} onClick={handleTransactionClick} showDate />
+          <TransactionRow key={tx.id} transaction={tx} onClick={handleTransactionClick} showDate highlight={justSaved.has(tx.id)} />
         ))}
       </ul>
     );
@@ -125,12 +128,10 @@ export const RecentTransactions = ({ refreshKey, onChanged }: RecentTransactions
         onClose={handleCloseModals}
         onEdit={handleEditTransaction}
         onDelete={handleDeleteTransaction}
-      />
-      <EditTransactionModal
-        isOpen={isEditModalOpen}
-        onClose={handleCloseModals}
-        transaction={selectedTransaction || undefined}
-        onSubmit={handleUpdateTransaction}
+        editing={isEditModalOpen}
+        editFromDetails={editFromDetails}
+        onSubmitEdit={handleUpdateTransaction}
+        onCancelEdit={handleCancelEdit}
         isSubmitting={isSubmitting}
       />
     </Card>

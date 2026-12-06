@@ -4,7 +4,7 @@ import { useQuickAddStore } from "@/stores/quickAddStore";
 /** Key that opens the add-transaction sheet from anywhere in the app ("N" for new). */
 export const QUICK_ADD_KEY = "n";
 
-const isTypingTarget = (target: EventTarget | null): boolean => {
+export const isTypingTarget = (target: EventTarget | null): boolean => {
   if (!(target instanceof HTMLElement)) return false;
   return target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName);
 };

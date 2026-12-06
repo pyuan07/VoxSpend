@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -21,6 +22,7 @@ interface DashboardChartsProps {
   currency: CurrencyCodeType;
   /** Changes when a transaction is added, so the trend reloads. */
   refreshKey?: number;
+  className?: string;
 }
 
 /**
@@ -28,7 +30,7 @@ interface DashboardChartsProps {
  * Uses the same charts as the Reports page. The trend comes from the report endpoint, because the
  * dashboard's monthly analytics only cover the selected month.
  */
-export const DashboardCharts = ({ year, month, categories, totalExpenses, currency, refreshKey }: DashboardChartsProps) => {
+export const DashboardCharts = ({ year, month, categories, totalExpenses, currency, refreshKey, className }: DashboardChartsProps) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [trend, setTrend] = useState<ReportMonth[] | null>(null);
@@ -76,7 +78,7 @@ export const DashboardCharts = ({ year, month, categories, totalExpenses, curren
   );
 
   return (
-    <div className="mb-6 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
+    <div className={cn("mb-6 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2", className)}>
       <Card>
         <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-2">
           <CardTitle className="text-base">{t("reports.expenseByCategory")}</CardTitle>

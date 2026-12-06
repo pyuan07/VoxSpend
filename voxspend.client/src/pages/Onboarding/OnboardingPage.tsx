@@ -13,6 +13,7 @@ import { AiKeySettings } from "@/components/settings/AiKeySettings";
 import { useUserStore } from "@/stores/userStore";
 import accountService from "@/services/api/accountService";
 import voiceService from "@/services/api/voiceService";
+import type { UserProfile } from "@/services/api/userService";
 import { UserAiSettings } from "@/services/api/userAiService";
 import { Account, AccountType, CreateTransactionRequest } from "@/types";
 import { CurrencyCode, CurrencyCodeType } from "@/types/currency";
@@ -20,10 +21,13 @@ import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/formatters";
 import { NativeSelect } from "@/components/ui/native-select";
 
-const STEPS = ["welcome", "account", "voice", "ai", "tryIt"] as const;
+// "Try it" comes right after the welcome: seeing a sentence turn into a transaction is the point of the app,
+// so it comes before the settings. AI setup is last (most people keep the built-in AI).
+const STEPS = ["welcome", "tryIt", "account", "voice", "ai"] as const;
 type Step = (typeof STEPS)[number];
 
-const STEP_STORAGE_KEY = "onboarding-step";
+// v2: the steps were reordered, so an index saved under the old key would point at the wrong step
+const STEP_STORAGE_KEY = "onboarding-step-v2";
 const ACCOUNT_TYPES = [AccountType.Checking, AccountType.Savings, AccountType.Cash, AccountType.CreditCard, AccountType.Other];
 
 
@@ -47,8 +51,8 @@ const storeStep = (index: number | null) => {
 
 type MicState = "idle" | "checking" | "ok" | "denied" | "unsupported";
 
-const toBackendLanguage = (lang: string): string =>
-  lang === "zh-CN" ? "cn" : lang === "zh-TW" ? "tw" : "en";
+const BACKEND_LANGUAGES: Record<string, string> = { "zh-CN": "cn", "zh-TW": "tw" };
+const toBackendLanguage = (lang: string): string => BACKEND_LANGUAGES[lang] ?? "en";
 
 /**
  * Saves the onboarding account: updates the "Default Account" registration created, or creates one.
@@ -72,6 +76,39 @@ async function saveFirstAccount(
   return existing
     ? accountService.updateAccount(existing.id, { ...fields, isActive: true })
     : accountService.createAccount(fields);
+}
+
+/** The footer's forward button: finish on the last step, next/skip on the try-it step, else save and continue. */
+function NextButton({
+  step,
+  busy,
+  tried,
+  onFinish,
+  onSkip,
+  onSave,
+}: Readonly<{ step: Step; busy: boolean; tried: boolean; onFinish: () => void; onSkip: () => void; onSave: () => void }>) {
+  const { t } = useTranslation();
+  if (step === "ai") {
+    // Last step: finish whether the user keeps the built-in AI or adds a key later
+    return (
+      <Button onClick={onFinish} disabled={busy}>
+        {t("onboarding.finish")}
+      </Button>
+    );
+  }
+  if (step === "tryIt") {
+    return (
+      <Button onClick={onSkip} disabled={busy} variant={tried ? "default" : "outline"}>
+        {tried ? t("onboarding.next") : t("onboarding.skip")}
+      </Button>
+    );
+  }
+  return (
+    <Button onClick={onSave} disabled={busy}>
+      {busy && <Loader2 className="animate-spin" />}
+      {busy ? t("onboarding.saving") : t("onboarding.next")}
+    </Button>
+  );
 }
 
 /**
@@ -158,35 +195,46 @@ export default function OnboardingPage() {
     }
   };
 
+  const saveAccountStep = async (): Promise<boolean> => {
+    const name = accountName.trim();
+    if (!name) {
+      setError(t("onboarding.account.nameRequired"));
+      return false;
+    }
+    setAccount(await saveFirstAccount(account, { name, type: accountType, balance, currency: accountCurrency }));
+    return true;
+  };
+
+  /** Saves what the current step collected; false when the user still has to fix something. */
+  const saveStep = async (current: UserProfile): Promise<boolean> => {
+    switch (step) {
+      case "welcome":
+        await updatePreferences({ defaultCurrency: currency, defaultLanguage: toBackendLanguage(i18n.language) });
+        // A new account still holds the registration default; follow the chosen currency
+        if (account && Number(balance) === 0) setAccountCurrency(currency);
+        return true;
+      case "account":
+        return saveAccountStep();
+      case "voice":
+        await updatePreferences({
+          defaultCurrency: current.defaultCurrency,
+          defaultLanguage: current.defaultLanguage || toBackendLanguage(i18n.language),
+          voiceLanguage: voiceLanguage ?? "cn",
+        });
+        return true;
+      default:
+        return true;
+    }
+  };
+
   /** Saves the current step, then moves on */
   const saveAndContinue = async () => {
     if (!profile) return;
     setBusy(true);
     setError(null);
     try {
-      if (step === "welcome") {
-        await updatePreferences({
-          defaultCurrency: currency,
-          defaultLanguage: toBackendLanguage(i18n.language),
-        });
-        // A new account still holds the registration default; follow the chosen currency
-        if (account && Number(balance) === 0) setAccountCurrency(currency);
-      } else if (step === "account") {
-        const name = accountName.trim();
-        if (!name) {
-          setError(t("onboarding.account.nameRequired"));
-          return;
-        }
-        setAccount(await saveFirstAccount(account, { name, type: accountType, balance, currency: accountCurrency }));
-      } else if (step === "voice") {
-        await updatePreferences({
-          defaultCurrency: profile.defaultCurrency,
-          defaultLanguage: profile.defaultLanguage || toBackendLanguage(i18n.language),
-          voiceLanguage: voiceLanguage ?? "cn",
-        });
-      }
-
-      if (stepIndex < STEPS.length - 1) goTo(stepIndex + 1);
+      const saved = await saveStep(profile);
+      if (saved && stepIndex < STEPS.length - 1) goTo(stepIndex + 1);
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -223,7 +271,6 @@ export default function OnboardingPage() {
     }
   };
 
-  const aiUsable = !!aiSettings && (aiSettings.serverAiAvailable || aiSettings.keys.length > 0);
 
   if (!profile) {
     return (
@@ -463,27 +510,14 @@ export default function OnboardingPage() {
               {t("onboarding.back")}
             </Button>
             <div className="flex flex-wrap gap-2">
-              {step === "ai" && !aiUsable && (
-                <Button variant="outline" onClick={() => goTo(stepIndex + 1)} disabled={busy}>
-                  {t("onboarding.skip")}
-                </Button>
-              )}
-              {step === "tryIt" ? (
-                <Button onClick={finish} disabled={busy}>
-                  {t("onboarding.finish")}
-                </Button>
-              ) : step === "ai" ? (
-                aiUsable && (
-                  <Button onClick={() => goTo(stepIndex + 1)} disabled={busy}>
-                    {t("onboarding.next")}
-                  </Button>
-                )
-              ) : (
-                <Button onClick={saveAndContinue} disabled={busy}>
-                  {busy && <Loader2 className="animate-spin" />}
-                  {busy ? t("onboarding.saving") : t("onboarding.next")}
-                </Button>
-              )}
+              <NextButton
+                step={step}
+                busy={busy}
+                tried={!!tryResult?.length}
+                onFinish={finish}
+                onSkip={() => goTo(stepIndex + 1)}
+                onSave={saveAndContinue}
+              />
             </div>
           </footer>
         </main>

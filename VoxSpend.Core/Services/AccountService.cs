@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
@@ -47,7 +48,19 @@ namespace VoxSpend.Core.Services
         public async Task<IEnumerable<AccountDto>> GetUserAccountsAsync(Guid userId)
         {
             var accounts = await _accountRepository.GetActiveAccountsAsync(userId);
-            return accounts.Select(a => a.ToDto()).ToList();
+            var ids = accounts.Select(a => a.Id).ToList();
+            var used = (await _transactionRepository.GetQueryable()
+                    .Where(t => ids.Contains(t.AccountId))
+                    .Select(t => t.AccountId)
+                    .Distinct()
+                    .ToListAsync())
+                .ToHashSet();
+            return accounts.Select(a =>
+            {
+                var dto = a.ToDto();
+                dto.CurrencyLocked = used.Contains(a.Id);
+                return dto;
+            }).ToList();
         }
 
         public async Task<IEnumerable<AccountDto>> GetAccountsByTypeAsync(Guid userId, AccountType accountType)
@@ -75,6 +88,16 @@ namespace VoxSpend.Core.Services
 
         public async Task<Account> UpdateAccountAsync(int accountId, UpdateAccountDto updateAccountDto, Guid userId)
         {
+            // An account's balance and history are in its currency: once used, the currency is fixed.
+            // (To switch, create an account in the new currency and transfer the balance.)
+            var existing = await _accountRepository.GetByIdAsync(accountId);
+            if (existing != null && existing.UserId == userId && existing.Currency != updateAccountDto.Currency
+                && await _transactionRepository.AnyAsync(t => t.AccountId == accountId))
+            {
+                throw new ValidationException(
+                    $"This account already has transactions in {existing.Currency}, so its currency can't change. Create a new account in {updateAccountDto.Currency} and transfer the balance.");
+            }
+
             // If this is being set as default, ensure no other accounts are default
             if (updateAccountDto.IsDefault)
             {

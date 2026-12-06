@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Account, AccountType } from '../../types';
+import { accountTypeKey } from '@/lib/money';
 import { Card, CardContent, CardHeader, CardTitle, Badge, Button } from '../ui';
 import { formatCurrency } from '../../lib/formatters';
 import { CurrencyCode } from "@/types/currency";
-import accountService from '../../services/api/accountService';
 import { renderAccountIcon } from '../../lib/accountSymbolMapping';
 import { 
   DropdownMenu, 
@@ -108,7 +108,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
             <div>
               <CardTitle className="text-lg font-semibold">{account.name}</CardTitle>
               <p className="text-sm text-muted-foreground">
-                {accountService.getAccountTypeDisplayName(account.type)}
+                {t(`accountTypes.${accountTypeKey(account.type)}`)}
               </p>
             </div>
           </div>

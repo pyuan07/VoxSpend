@@ -111,8 +111,12 @@ export async function signIn(page: Page, user: Pick<TestUser, "email" | "passwor
 
 /** The logout button sits in the sidebar, which phones open from the header menu. */
 export async function signOut(page: Page) {
+  // Wait for the page to render either the phone menu or the desktop sidebar: isVisible() doesn't wait,
+  // so checking it straight away could miss the menu and then look for a Logout button that is hidden.
   const menu = page.getByTestId("open-mobile-menu");
+  const logout = page.getByRole("button", { name: "Logout", exact: true });
+  await expect(menu.or(logout).first()).toBeVisible();
   if (await menu.isVisible()) await menu.click();
-  await page.getByRole("button", { name: "Logout", exact: true }).click();
+  await logout.click();
   await expect(page).toHaveURL(/\/login$/);
 }

@@ -1,6 +1,8 @@
-import { ChevronLeft, ChevronRight, CircleUser, LogOut, Mic } from "lucide-react";
+import { ChevronLeft, ChevronRight, Keyboard, LogOut, Mic, Settings } from "lucide-react";
 import { ReactNode, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import { ShortcutsDialog } from "./ShortcutsDialog";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { ThemeToggle } from "../ui/theme-toggle";
@@ -47,8 +49,11 @@ const MainLayout = ({ children }: MainLayoutProps) => {
   const openQuickAdd = useQuickAddStore((state) => state.open);
   const groups = useNavGroups();
   useQuickAddShortcut();
+  const navigate = useNavigate();
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  useKeyboardShortcuts({ navigate, showHelp: () => setShortcutsOpen(true) });
 
-  const profileItem: NavItem = { label: t("profile"), href: "/profile", icon: CircleUser };
+  const profileItem: NavItem = { label: t("ux.settings"), href: "/profile", icon: Settings };
 
   return (
     <div className="min-h-screen bg-background">
@@ -139,10 +144,19 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         {/* Desktop header */}
         <div className="hidden h-16 items-center justify-end border-b border-border bg-card px-4 lg:flex">
           <div className="flex items-center gap-1">
-            <Button onClick={openQuickAdd} className="mr-2 gap-2" title={t("ux.recordShortcut")}>
+            <Button onClick={openQuickAdd} className="mr-2 gap-2" title={t("ux.recordShortcut")} data-testid="header-record">
               <Mic className="h-4 w-4" aria-hidden />
               {t("nav.record")}
               <kbd className="ml-1 rounded border border-primary-foreground/30 px-1 text-[10px] font-normal opacity-80">N</kbd>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShortcutsOpen(true)}
+              aria-label={t("ux.shortcutsTitle")}
+              title={`${t("ux.shortcutsTitle")} (?)`}
+            >
+              <Keyboard className="h-5 w-5" aria-hidden />
             </Button>
             <ThemeToggle />
             <LanguageSwitcher />
@@ -157,6 +171,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
       </div>
 
       <MobileNav />
+      <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <QuickAddTransaction />
     </div>
   );

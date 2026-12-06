@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { CalendarDaysIcon, Loader2Icon, PlusIcon, SparklesIcon } from "lucide-react";
-import { Link } from "react-router-dom";
+import { CalendarDaysIcon, Loader2Icon, PlaneIcon, PlusIcon, SparklesIcon, XIcon } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { formatDate } from "@/lib/dateLocale";
-import { CreateTransactionRequest, CurrencyCode, CurrencyCodeType, TransactionType } from "@/types";
+import { CreateTransactionRequest, CurrencyCode, CurrencyCodeType } from "@/types";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/formatters";
+import { amountSign, amountTone } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useVoiceStore } from "@/stores/voiceStore";
 import { useUserStore } from "@/stores/userStore";
@@ -16,8 +18,16 @@ import { useCategoryStore } from "@/stores/categoryStore";
 import { useAccountStore } from "@/stores/accountStore";
 import QuickEntry from "./QuickEntry";
 import DraftCard from "./DraftCard";
+import currencyService from "@/services/api/currencyService";
+import { readPayWith, writePayWith } from "@/lib/payWith";
+import { currencyName, travelHint } from "@/lib/travelHint";
 import {
   TransactionDraft,
+  accountCurrencyOf,
+  accountTotals,
+  hasCharged,
+  needsConversion,
+  withRate,
   blankDraft,
   datePart,
   fromExtracted,
@@ -42,6 +52,11 @@ interface TransactionModalProps {
   defaultDate?: string;
 }
 
+/** Per-device memory of the "Pay with" account. */
+const PAY_WITH_KEY = "voxspend.payWithAccount";
+/** The travel hint's currency once dismissed (per browser session). */
+const TRAVEL_HINT_KEY = "voxspend.travelHintDismissed";
+
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /**
@@ -60,8 +75,10 @@ const TransactionModal = ({
   pendingTransactions = [],
   defaultDate,
 }: TransactionModalProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { profile, fetchProfile } = useUserStore();
   const { categories, fetchCategories } = useCategoryStore();
   const { accounts, fetchAccounts } = useAccountStore();
@@ -74,6 +91,11 @@ const TransactionModal = ({
   const [saving, setSaving] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const entryRef = useRef<HTMLTextAreaElement>(null);
+  /** "Pay with": the account new and spoken drafts use when none is named (remembered on this device). */
+  const [payWithId, setPayWithId] = useState<number | undefined>(undefined);
+  const rateTried = useRef(new Set<string>());
+  const listRef = useRef<HTMLDivElement>(null);
+  const draftCount = useRef(0);
 
   const currency = (profile?.defaultCurrency as CurrencyCodeType) || defaultCurrency;
   const activeAccounts = useMemo(() => accounts.filter((a) => a.isActive), [accounts]);
@@ -145,7 +167,99 @@ const TransactionModal = ({
   );
 
   const addBlank = () =>
-    setDrafts((current) => [...current, blankDraft(categories, activeAccounts, currency, defaultDate)]);
+    setDrafts((current) => [...current, blankDraft(categories, activeAccounts, currency, defaultDate, payWithId)]);
+
+  // Each time the sheet opens: the "Pay with" account still remembered (lib/payWith: same day, used in
+  // the last few hours), else the default account
+  const payWithPicked = useRef(false);
+  useEffect(() => {
+    if (!isOpen) {
+      payWithPicked.current = false;
+      return;
+    }
+    if (payWithPicked.current || activeAccounts.length === 0) return;
+    payWithPicked.current = true;
+    let remembered: number | undefined;
+    try {
+      remembered = readPayWith(localStorage.getItem(PAY_WITH_KEY));
+    } catch {
+      remembered = undefined;
+    }
+    const start =
+      activeAccounts.find((a) => a.id === remembered) ?? activeAccounts.find((a) => a.isDefault) ?? activeAccounts[0];
+    setPayWithId(start.id);
+  }, [isOpen, activeAccounts]);
+
+  const rememberPayWith = (id: number | undefined) => {
+    if (!id) return;
+    try {
+      localStorage.setItem(PAY_WITH_KEY, writePayWith(id));
+    } catch {
+      // storage blocked: the choice lasts while the sheet is open
+    }
+  };
+
+  const choosePayWith = (id: number) => {
+    setPayWithId(id);
+    rememberPayWith(id);
+  };
+
+  // Abroad (by the device's time zone): offer an account in the local currency, or say to name it
+  const [travelDismissed, setTravelDismissed] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem(TRAVEL_HINT_KEY);
+    } catch {
+      return null;
+    }
+  });
+  const payWithAccount = activeAccounts.find((a) => a.id === payWithId);
+  const hint = useMemo(() => {
+    let zone: string | undefined;
+    try {
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      zone = undefined;
+    }
+    return travelHint(zone, profile?.defaultCurrency, payWithAccount?.currency, activeAccounts);
+  }, [profile?.defaultCurrency, payWithAccount?.currency, activeAccounts]);
+  const showHint = !!hint && travelDismissed !== hint.currency;
+  const dismissHint = () => {
+    if (!hint) return;
+    setTravelDismissed(hint.currency);
+    try {
+      sessionStorage.setItem(TRAVEL_HINT_KEY, hint.currency);
+    } catch {
+      // shown again next time the sheet mounts
+    }
+  };
+
+  // A draft in another currency than its account: fetch a rate so it shows (and saves) what the account is
+  // charged. No rate: the card asks for the amount instead; it is never saved 1:1.
+  useEffect(() => {
+    for (const draft of drafts) {
+      if (!needsConversion(draft, activeAccounts) || hasCharged(draft, activeAccounts)) continue;
+      const accountCurrency = accountCurrencyOf(draft, activeAccounts)!;
+      const attempt = `${draft.key}:${accountCurrency}:${draft.currency}`;
+      if (rateTried.current.has(attempt)) continue;
+      rateTried.current.add(attempt);
+      currencyService
+        .getExchangeRate(accountCurrency, draft.currency)
+        .then((result) => {
+          if (!result.isAvailable || !result.rate) return;
+          setDrafts((current) =>
+            current.map((d) =>
+              d.key === draft.key &&
+              d.currency === draft.currency &&
+              accountCurrencyOf(d, activeAccounts) === accountCurrency &&
+              !hasCharged(d, activeAccounts)
+                ? withRate(d, result.rate as number, accountCurrency)
+                : d
+            )
+          );
+        })
+        .catch(() => undefined);
+    }
+  }, [drafts, activeAccounts]);
   const forPastDay = !!defaultDate && defaultDate !== todayLocal();
 
   const requestClose = () => {
@@ -159,16 +273,38 @@ const TransactionModal = ({
 
   const saveAll = async () => {
     if (drafts.length === 0 || isBusy) return;
-    if (drafts.some((d) => !isValidDraft(d))) {
+    if (drafts.some((d) => !isValidDraft(d, activeAccounts))) {
       setShowErrors(true);
       toast({ variant: "destructive", title: t("fixHighlightedItems") });
+      // Take the user to the first card to fix, with its first missing field focused
+      requestAnimationFrame(() => {
+        const card = listRef.current?.querySelector<HTMLElement>("[data-invalid]");
+        card?.scrollIntoView({ behavior: "smooth", block: "center" });
+        card?.querySelector<HTMLElement>("[aria-invalid]")?.focus({ preventScroll: true });
+      });
       return;
     }
     setSaving(true);
     try {
       const requests = drafts.map((d) => toRequest(d, categories));
       await onSubmit(requests.length === 1 ? requests[0] : requests);
-      toast({ variant: "success", title: t("success"), description: t("transactionsSubmittedSuccessfully") });
+      // Used just now: keep "Pay with" for the next few hours
+      rememberPayWith(payWithId);
+      // Say what was saved (count and net), and offer a way to it unless the list is already on screen.
+      const summary = totals
+        .map(([code, amount]) => `${amount >= 0 ? "+" : "−"}${formatCurrency(Math.abs(amount), code)}`)
+        .join(" · ");
+      toast({
+        variant: "success",
+        title: t("ux.savedCount", { count: requests.length }),
+        description: summary || undefined,
+        action:
+          pathname === "/transactions" || pathname === "/dashboard" ? undefined : (
+            <ToastAction altText={t("ux.view")} onClick={() => navigate("/transactions")}>
+              {t("ux.view")}
+            </ToastAction>
+          ),
+      });
       setDrafts([]);
       onClose();
     } catch (error) {
@@ -185,16 +321,24 @@ const TransactionModal = ({
     }
   };
 
-  const totals = useMemo(() => {
-    const byCurrency = new Map<CurrencyCodeType, number>();
-    for (const d of drafts) {
-      const signed = d.type === TransactionType.Income ? d.amount : -d.amount;
-      byCurrency.set(d.currency, (byCurrency.get(d.currency) ?? 0) + signed);
-    }
-    return [...byCurrency.entries()];
-  }, [drafts]);
+  // What leaves (or reaches) each account, in the account's own currency
+  const totals = useMemo(() => accountTotals(drafts, activeAccounts), [drafts, activeAccounts]);
 
   const reviewCount = drafts.filter(needsReview).length;
+
+  // When new drafts arrive, bring them into view: the first one the AI was unsure about, else the newest.
+  useEffect(() => {
+    const previous = draftCount.current;
+    draftCount.current = drafts.length;
+    if (drafts.length <= previous) return;
+    const added = drafts.slice(previous);
+    const target = added.find(needsReview) ?? added[added.length - 1];
+    requestAnimationFrame(() =>
+      listRef.current
+        ?.querySelector<HTMLElement>(`[data-key="${target.key}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    );
+  }, [drafts]);
 
   return (
     <>
@@ -208,7 +352,7 @@ const TransactionModal = ({
         }}
         // The shared DialogContent already makes this a bottom sheet on phones; this layout keeps
         // the drafts scrolling between a fixed header and a fixed input + save bar.
-        className="flex flex-col gap-0 overflow-hidden border-border bg-card p-0 sm:max-w-2xl"
+        className="flex flex-col gap-0 overflow-hidden border-border bg-card p-0 sm:p-0 sm:max-w-2xl"
       >
         <DialogHeader className="order-0 space-y-1 px-4 pb-3 pt-6 text-left sm:px-6 sm:pt-5">
           <DialogTitle className="text-lg text-foreground">{title || t("addNewTransaction")}</DialogTitle>
@@ -222,10 +366,53 @@ const TransactionModal = ({
         </DialogHeader>
 
         <div className="order-3 border-t border-border px-4 pb-2 pt-3 sm:order-1 sm:border-b sm:border-t-0 sm:px-6 sm:pb-4 sm:pt-0">
-          <QuickEntry ref={entryRef} onExtracted={addExtracted} onError={showError} />
+          {activeAccounts.length > 1 && payWithId !== undefined && (
+            <label className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-muted/50 py-1 pl-3 pr-1 text-xs text-muted-foreground">
+              <span className="shrink-0">{t("ux.payWith")}</span>
+              <select
+                value={payWithId}
+                onChange={(e) => choosePayWith(Number(e.target.value))}
+                className="min-w-0 truncate rounded-full border-0 bg-transparent py-0.5 pl-1 pr-7 text-xs font-medium text-foreground focus:ring-2 focus:ring-ring"
+              >
+                {activeAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} ({a.currency})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {showHint && hint && (
+            <div className="mb-2 flex items-center gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-1.5 text-xs" aria-live="polite">
+              <PlaneIcon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
+              <p className="min-w-0 flex-1 text-foreground">
+                {hint.kind === "switch"
+                  ? t("ux.travelSwitch", { currency: currencyName(hint.currency, i18n.language), account: hint.accountName })
+                  : t("ux.travelSay", { currency: currencyName(hint.currency, i18n.language) })}
+              </p>
+              {hint.kind === "switch" && (
+                <button
+                  type="button"
+                  onClick={() => choosePayWith(hint.accountId)}
+                  className="min-h-0 shrink-0 rounded px-1 py-1 font-medium text-primary hover:underline"
+                >
+                  {t("ux.travelSwitchAction")}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={dismissHint}
+                aria-label={t("ux.travelDismiss")}
+                className="min-h-0 shrink-0 rounded p-1 text-muted-foreground hover:text-foreground"
+              >
+                <XIcon className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            </div>
+          )}
+          <QuickEntry ref={entryRef} onExtracted={addExtracted} onError={showError} accountId={payWithId} />
         </div>
 
-        <div className="order-2 min-h-[8rem] flex-1 overflow-y-auto overscroll-contain bg-muted/30 px-4 py-3 sm:px-6 sm:py-4">
+        <div ref={listRef} className="order-2 min-h-[8rem] flex-1 overflow-y-auto overscroll-contain bg-muted/30 px-4 py-3 sm:px-6 sm:py-4">
           {submitError && (
             <div className="mb-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {submitError}
@@ -284,8 +471,14 @@ const TransactionModal = ({
               <span className="text-muted-foreground">{t("noPendingTransactions")}</span>
             ) : (
               totals.map(([code, amount]) => (
-                <div key={code} className={cn("truncate font-semibold tabular-nums", amount >= 0 ? "text-income" : "text-expense")}>
-                  {amount >= 0 ? "+" : "−"}
+                <div
+                  key={code}
+                  className={cn(
+                    "truncate font-semibold tabular-nums",
+                    amountTone(amount)
+                  )}
+                >
+                  {amountSign(amount)}
                   {formatCurrency(Math.abs(amount), code)}
                 </div>
               ))

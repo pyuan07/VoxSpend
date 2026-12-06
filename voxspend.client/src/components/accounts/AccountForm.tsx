@@ -209,7 +209,11 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 value={watch('currency') as CurrencyCode}
                 onValueChange={(value) => setValue('currency', value)}
                 showCommonOnly={true}
+                disabled={!!account?.currencyLocked}
               />
+              {account?.currencyLocked && (
+                <p className="text-xs text-muted-foreground">{t('ux.currencyLocked')}</p>
+              )}
               {errors.currency && (
                 <p className="text-sm text-destructive">{String(errors.currency.message || errors.currency)}</p>
               )}

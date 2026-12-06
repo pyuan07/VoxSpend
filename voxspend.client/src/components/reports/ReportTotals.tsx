@@ -30,8 +30,28 @@ export const ReportTotals = ({ income, expenses, net, transactionCount, currency
     },
   ];
 
+  const [incomeItem, expenseItem, netItem] = items;
+
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+    <>
+    {/* Phones: one card, net large with income and expenses under it (as on the dashboard) */}
+    <Card className="sm:hidden">
+      <CardContent className="p-4">
+        <p className="text-sm text-muted-foreground">{netItem.label}</p>
+        <p className={cn("truncate text-3xl font-semibold tabular-nums", netItem.tone)}>{formatCurrency(net, currency)}</p>
+        <p className="text-xs text-muted-foreground">{netItem.hint}</p>
+        <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3">
+          {[incomeItem, expenseItem].map(({ key, label, value, tone }) => (
+            <div key={key} className="min-w-0">
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className={cn("truncate font-semibold tabular-nums", tone)}>{formatCurrency(value, currency)}</dd>
+            </div>
+          ))}
+        </dl>
+      </CardContent>
+    </Card>
+
+    <div className="hidden gap-4 sm:grid sm:grid-cols-3">
       {items.map(({ key, label, value, icon: Icon, tone, bg, hint }) => (
         <Card key={key}>
           <CardContent className="flex items-center gap-3 p-4 sm:flex-col sm:items-start sm:gap-2 sm:p-5">
@@ -49,5 +69,6 @@ export const ReportTotals = ({ income, expenses, net, transactionCount, currency
         </Card>
       ))}
     </div>
+    </>
   );
 };

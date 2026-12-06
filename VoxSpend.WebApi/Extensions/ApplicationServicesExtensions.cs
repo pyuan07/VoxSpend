@@ -51,6 +51,7 @@ public static class ApplicationServicesExtensions
         services.AddScoped<IBudgetService, BudgetService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ICurrencyRateService, CurrencyRateService>();
+        services.AddScoped<VoxSpend.Core.Services.Currency.ITransactionCurrencyConverter, VoxSpend.Core.Services.Currency.TransactionCurrencyConverter>();
         services.AddScoped<ITransferService, TransferService>();
 
         // AI: AiSettings:DefaultProvider picks the provider; each AiSettings:<Provider> section with an ApiKey can be chosen per request.

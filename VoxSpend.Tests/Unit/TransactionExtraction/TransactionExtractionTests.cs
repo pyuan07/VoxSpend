@@ -42,9 +42,9 @@ public class TransactionExtractionPromptTests
         prompt.Should().Contain("This week starts on Monday 2026-11-16");
         prompt.Should().Contain("- 101: Food & Dining");
         prompt.Should().Contain("- 201: Salary");
-        prompt.Should().Contain("- 1: Maybank Debit (default)");
-        prompt.Should().Contain("- 2: Cash");
-        prompt.Should().Contain("Default currency: MYR");
+        prompt.Should().Contain("- 1: Maybank Debit (MYR, default)");
+        prompt.Should().Contain("- 2: Cash (MYR)");
+        prompt.Should().Contain("Report currency: MYR");
     }
 }
 

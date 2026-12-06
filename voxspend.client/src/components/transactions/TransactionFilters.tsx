@@ -45,10 +45,22 @@ export const TransactionFilters = ({
   const activeFilterCount = (categoryCount > 0 ? 1 : 0) + (dateRange?.from || dateRange?.to ? 1 : 0);
   const hasActiveFilters = activeFilterCount > 0;
 
+  const fieldProps = { filter, onFilterChange, onDateRangeChange, dateRange, onOpenCategoryModal, categoryCount };
+
   return (
+    <>
+    {/* Desktop: the filters sit in the page header, no dialog to open */}
+    <fieldset className="m-0 hidden min-w-0 items-center gap-2 border-0 p-0 xl:flex" aria-label={t("ui.common.filters")}>
+      <FilterFields idPrefix="bar" inline {...fieldProps} />
+      {onClearFilters && hasActiveFilters && (
+        <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
+          {t("ux.clearFilters")}
+        </Button>
+      )}
+    </fieldset>
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2">
+        <Button variant="outline" className="gap-2 xl:hidden">
           <Filter className="h-4 w-4" aria-hidden />
           {t("ui.common.filters")}
           {hasActiveFilters && (
@@ -64,57 +76,7 @@ export const TransactionFilters = ({
           <DialogDescription className="sr-only">{t("adjustFiltersToFindTransactions")}</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4">
-          {/* Buttons: named "<label> <current value>" via aria-labelledby, since <label for> would hide the value */}
-          <div>
-            <span id="transaction-category-label" className="mb-2 block text-sm font-medium text-foreground">
-              {t("category")}
-            </span>
-            <Button
-              id="transaction-category-filter"
-              aria-labelledby="transaction-category-label transaction-category-filter"
-              variant="outline"
-              className="w-full justify-between"
-              onClick={onOpenCategoryModal}
-            >
-              <span>{categoryCount > 0 ? `${categoryCount} ${t("selected")}` : t("selectCategories")}</span>
-              <Filter className="ml-2 h-4 w-4" aria-hidden />
-            </Button>
-          </div>
-
-          <div>
-            <span id="transaction-date-label" className="mb-2 block text-sm font-medium text-foreground">
-              {t("dateRange")}
-            </span>
-            <DateRangePicker
-              triggerId="transaction-date-filter"
-              labelId="transaction-date-label"
-              dateRange={dateRange}
-              onRangeChange={onDateRangeChange}
-              className="w-full"
-            />
-          </div>
-
-          <div>
-            <span id="transaction-sort-label" className="mb-2 block text-sm font-medium text-foreground">
-              {t("orderByDate")}
-            </span>
-            <Button
-              id="transaction-sort"
-              aria-labelledby="transaction-sort-label transaction-sort"
-              variant="outline"
-              onClick={() => onFilterChange("sortDescending", !filter.sortDescending)}
-              className="w-full justify-center"
-            >
-              {filter.sortDescending ? t("descending") : t("ascending")}
-              {filter.sortDescending ? (
-                <ArrowDown className="ml-1.5 h-4 w-4" aria-hidden="true" />
-              ) : (
-                <ArrowUp className="ml-1.5 h-4 w-4" aria-hidden="true" />
-              )}
-            </Button>
-          </div>
-        </div>
+        <FilterFields idPrefix="sheet" {...fieldProps} />
 
         <DialogFooter>
           {onClearFilters && (
@@ -128,5 +90,89 @@ export const TransactionFilters = ({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </>
+  );
+};
+
+interface FilterFieldsProps {
+  idPrefix: string;
+  /** One row of compact controls without visible labels (desktop header) instead of a labelled column. */
+  inline?: boolean;
+  filter: TransactionFilter;
+  onFilterChange: TransactionFiltersProps["onFilterChange"];
+  onDateRangeChange: TransactionFiltersProps["onDateRangeChange"];
+  dateRange: DateRange | undefined;
+  onOpenCategoryModal: () => void;
+  categoryCount: number;
+}
+
+/** Category, date range and sort order: in the filter sheet (phones) or inline in the page header (desktop). */
+const FilterFields = ({
+  idPrefix,
+  inline = false,
+  filter,
+  onFilterChange,
+  onDateRangeChange,
+  dateRange,
+  onOpenCategoryModal,
+  categoryCount,
+}: FilterFieldsProps) => {
+  const { t } = useTranslation();
+  const id = (name: string) => `${idPrefix}-transaction-${name}`;
+  const labelClass = inline ? "sr-only" : "mb-2 block text-sm font-medium text-foreground";
+
+  return (
+        <div className={inline ? "flex items-center gap-2" : "flex flex-col gap-4"}>
+      {/* Buttons: named "<label> <current value>" via aria-labelledby, since <label for> would hide the value */}
+          <div>
+            <span id={id("category-label")} className={labelClass}>
+              {t("category")}
+            </span>
+            <Button
+              id={id("category-filter")}
+              aria-labelledby={`${id("category-label")} ${id("category-filter")}`}
+              variant="outline"
+              className={inline ? "gap-2" : "w-full justify-between"}
+              onClick={onOpenCategoryModal}
+            >
+              <span>{categoryCount > 0 ? `${categoryCount} ${t("selected")}` : t("selectCategories")}</span>
+              <Filter className="ml-2 h-4 w-4" aria-hidden />
+            </Button>
+          </div>
+
+          <div>
+            <span id={id("date-label")} className={labelClass}>
+              {t("dateRange")}
+            </span>
+            <DateRangePicker
+              triggerId={id("date-filter")}
+              labelId={id("date-label")}
+              dateRange={dateRange}
+              onRangeChange={onDateRangeChange}
+              className={inline ? "w-56" : "w-full"}
+            />
+          </div>
+
+          <div>
+            <span id={id("sort-label")} className={labelClass}>
+              {t("orderByDate")}
+            </span>
+            <Button
+              id={id("sort")}
+              aria-labelledby={`${id("sort-label")} ${id("sort")}`}
+              variant="outline"
+              onClick={() => onFilterChange("sortDescending", !filter.sortDescending)}
+              className={inline ? "" : "w-full justify-center"}
+            >
+              {filter.sortDescending ? t("ux.newestFirst") : t("ux.oldestFirst")}
+              {filter.sortDescending ? (
+                <ArrowDown className="ml-1.5 h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ArrowUp className="ml-1.5 h-4 w-4" aria-hidden="true" />
+              )}
+            </Button>
+          </div>
+        </div>
+
   );
 };

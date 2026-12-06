@@ -20,8 +20,12 @@ test.describe("authentication", () => {
     await page.goto("/transactions");
     await expect(page).toHaveURL(/\/onboarding$/);
 
-    // Step 1 → 2 saves the currency; the account step needs a name.
+    // Step 1 → 2 saves the currency and goes straight to trying a sentence (optional, so it can be skipped).
     await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { name: "Try your first transaction" })).toBeVisible();
+    await page.getByRole("button", { name: "Skip for now" }).click();
+
+    // The account step needs a name.
     await expect(page.getByRole("heading", { name: "Your first account" })).toBeVisible();
     await page.getByLabel("Account name").fill("Wallet");
     await page.getByRole("button", { name: "Continue" }).click();

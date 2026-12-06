@@ -32,8 +32,8 @@ public class TransactionsController : BaseController
     public async Task<IActionResult> GetTransactions(
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
-        [FromQuery] List<int> categoryIds = null,
-        [FromQuery] string searchTerm = null,
+        [FromQuery] List<int>? categoryIds = null,
+        [FromQuery] string? searchTerm = null,
         [FromQuery] string sortBy = "date",
         [FromQuery] bool sortDescending = true,
         [FromQuery] int page = 1,
@@ -55,6 +55,62 @@ public class TransactionsController : BaseController
         catch (Exception ex)
         {
             return HandleException(ex, "Error retrieving transactions");
+        }
+    }
+
+    /// <summary>Totals for everything the list filters match (same filters as GET /transactions, no paging).</summary>
+    [HttpGet("totals")]
+    public async Task<IActionResult> GetTransactionTotals(
+        [FromQuery] DateTime? startDate = null,
+        [FromQuery] DateTime? endDate = null,
+        [FromQuery] List<int>? categoryIds = null,
+        [FromQuery] string? searchTerm = null)
+    {
+        try
+        {
+            var filter = new TransactionFilterSpecification(GetCurrentUserId())
+                .WithDateRange(startDate, endDate)
+                .WithCategories(categoryIds)
+                .WithSearchTerm(searchTerm);
+
+            return SuccessResponse(await _transactionService.GetTotalsAsync(filter));
+        }
+        catch (Exception ex)
+        {
+            return HandleException(ex, "Error getting transaction totals");
+        }
+    }
+
+    /// <summary>Transactions in a foreign currency whose amount was applied to the account 1:1, for review.</summary>
+    [HttpGet("currency-review")]
+    public async Task<IActionResult> GetCurrencyReview()
+    {
+        try
+        {
+            return SuccessResponse(await _transactionService.FindCurrencyMismatchesAsync(GetCurrentUserId()));
+        }
+        catch (Exception ex)
+        {
+            return HandleException(ex, "Error finding currency mismatches");
+        }
+    }
+
+    public record CurrencyReviewFixRequest(List<long> TransactionIds);
+
+    /// <summary>Converts the given reviewed transactions at their day's rate and corrects the balances.</summary>
+    [HttpPost("currency-review/fix")]
+    public async Task<IActionResult> FixCurrencyReview([FromBody] CurrencyReviewFixRequest request)
+    {
+        if (request?.TransactionIds == null || request.TransactionIds.Count == 0)
+            return ErrorResponse("No transactions selected");
+        try
+        {
+            var fixedCount = await _transactionService.FixCurrencyMismatchesAsync(GetCurrentUserId(), request.TransactionIds);
+            return SuccessResponse(new { Fixed = fixedCount });
+        }
+        catch (Exception ex)
+        {
+            return HandleException(ex, "Error fixing currency mismatches");
         }
     }
 
@@ -250,8 +306,8 @@ public class TransactionsController : BaseController
     public async Task<IActionResult> ExportTransactionsCsv(
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
-        [FromQuery] List<int> categoryIds = null,
-        [FromQuery] string searchTerm = null)
+        [FromQuery] List<int>? categoryIds = null,
+        [FromQuery] string? searchTerm = null)
     {
         try
         {
@@ -275,8 +331,8 @@ public class TransactionsController : BaseController
     public async Task<IActionResult> ExportTransactionsExcel(
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
-        [FromQuery] List<int> categoryIds = null,
-        [FromQuery] string searchTerm = null)
+        [FromQuery] List<int>? categoryIds = null,
+        [FromQuery] string? searchTerm = null)
     {
         try
         {

@@ -1,10 +1,12 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "react-i18next";
 import { DateRange } from "react-day-picker";
-import { Loader2, Mic, Receipt } from "lucide-react";
+import { Loader2, Mic, Receipt, X } from "lucide-react";
 import { useTransactionStore } from "../../stores/transactionStore";
 import { useCategoryStore } from "../../stores/categoryStore";
 import { useQuickAddStore } from "../../stores/quickAddStore";
+import { useJustSaved } from "../../hooks/useJustSaved";
 import { useTransactionModals } from "../../hooks/useTransactionModals";
 import { Transaction, CurrencyCodeType, TransactionType } from "../../types";
 import { PageWrapper } from "../../components/common";
@@ -17,11 +19,15 @@ import { PageHeader } from "@/components/ui/page-header";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
 import TransactionDetail from "../../components/transactions/TransactionDetail";
-import EditTransactionModal from "../../components/transactions/EditTransactionModal";
 import CategorySelectModal from "../../components/categories/CategorySelectModal";
 import { TransactionFilters } from "../../components/transactions/TransactionFilters";
 import { TransactionSearch } from "../../components/transactions/TransactionSearch";
 import { TransactionRow } from "../../components/transactions/TransactionRow";
+import { TransactionSidePanel } from "../../components/transactions/TransactionSidePanel";
+import { CurrencyReviewBanner } from "../../components/transactions/CurrencyReviewBanner";
+import TransactionService, { TransactionTotals } from "../../services/api/transactionService";
+import { filterChips, nonEmptyTotals } from "@/lib/transactionFilterChips";
+import { categoryDisplayName } from "@/lib/categoryName";
 
 interface DayGroup {
   key: string;
@@ -66,11 +72,14 @@ const TransactionListPage = () => {
     loadMoreTransactions,
     setFilter,
     addCategoryFilter,
+    removeCategoryFilter,
     clearCategoryFilter,
   } = useTransactionStore();
   const { categories, fetchCategories, filterByType } = useCategoryStore();
   const openQuickAdd = useQuickAddStore((state) => state.open);
   const savedAt = useQuickAddStore((state) => state.savedAt);
+  const markSaved = useQuickAddStore((state) => state.markSaved);
+  const justSaved = useJustSaved();
 
   const {
     selectedTransaction,
@@ -82,6 +91,10 @@ const TransactionListPage = () => {
     handleEditTransaction,
     handleDeleteTransaction,
     handleUpdateTransaction,
+    handleCancelEdit,
+    editFromDetails,
+    deleteTransaction,
+    editTransaction,
   } = useTransactionModals();
 
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -175,22 +188,70 @@ const TransactionListPage = () => {
 
   const hasMore = transactions.length < pagination.totalCount;
 
+  // Totals for everything the filters match (not just the loaded page)
+  const [totals, setTotals] = useState<TransactionTotals | null>(null);
+  const categoryKey = (filter.categoryIds ?? []).join(",");
+  useEffect(() => {
+    let current = true;
+    TransactionService.getTotals(filter)
+      .then((result) => current && setTotals(result))
+      .catch(() => current && setTotals(null));
+    return () => {
+      current = false;
+    };
+    // Only the filters the server applies
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter.startDate, filter.endDate, categoryKey, filter.searchTerm, savedAt]);
+  const totalLines = nonEmptyTotals(totals);
+
+  // Load the next page when the end of the list scrolls into view (the button stays as a fallback)
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore || isLoadingMore || error || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void loadMoreTransactions();
+      },
+      { rootMargin: "400px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, isLoadingMore, error, loadMoreTransactions, transactions.length]);
+
+  // Side panel: a category click shows only that category; clicking the only one shown shows all again
+  const toggleCategory = (categoryId: number) => {
+    const current = filter.categoryIds ?? [];
+    clearCategoryFilter();
+    if (!(current.length === 1 && current[0] === categoryId)) addCategoryFilter(categoryId);
+  };
+
+  const chips = filterChips(filter);
+  const chipLabel = (chip: (typeof chips)[number]) => {
+    if (chip.kind === "category") {
+      const category = categories.find((c) => c.id === chip.categoryId);
+      return category ? categoryDisplayName(t, category.name) : `#${chip.categoryId}`;
+    }
+    const fmt = (d?: string) => (d ? formatDate(parseDate(d), { month: "short", day: "numeric", year: "numeric" }) : "…");
+    return `${fmt(chip.startDate)} – ${fmt(chip.endDate)}`;
+  };
+  const removeChip = (chip: (typeof chips)[number]) => {
+    if (chip.kind === "date") handleDateRangeChange(undefined);
+    else removeCategoryFilter(chip.categoryId);
+  };
+
   const renderBody = () => {
     if (isLoading && transactions.length === 0) return <LoadingState message={t("loadingTransactions")} />;
     if (error && transactions.length === 0) return <ErrorState message={error} onRetry={fetchTransactions} />;
 
     if (transactions.length === 0) {
       return (
-        <div className="flex flex-col items-center rounded-xl border border-dashed border-border px-6 py-12 text-center">
-          <Receipt className="mb-3 h-10 w-10 text-muted-foreground" aria-hidden />
-          <h2 className="text-lg font-medium text-foreground">
-            {hasActiveFilters ? t("noTransactionsFound") : t("noTransactionsYet")}
-          </h2>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {hasActiveFilters ? t("adjustFiltersToFindTransactions") : t("noTransactionsYetHint")}
-          </p>
-          <div className="mt-5">
-            {hasActiveFilters ? (
+        <EmptyState
+          icon={Receipt}
+          title={hasActiveFilters ? t("noTransactionsFound") : t("noTransactionsYet")}
+          description={hasActiveFilters ? t("adjustFiltersToFindTransactions") : t("noTransactionsYetHint")}
+          action={
+            hasActiveFilters ? (
               <Button variant="outline" onClick={clearFilters}>
                 {t("ux.clearFilters")}
               </Button>
@@ -199,9 +260,9 @@ const TransactionListPage = () => {
                 <Mic className="h-4 w-4" aria-hidden />
                 {t("nav.record")}
               </Button>
-            )}
-          </div>
-        </div>
+            )
+          }
+        />
       );
     }
 
@@ -228,13 +289,21 @@ const TransactionListPage = () => {
               </div>
               <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-sm">
                 {group.transactions.map((transaction) => (
-                  <TransactionRow key={transaction.id} transaction={transaction} onClick={handleTransactionClick} />
+                  <TransactionRow
+                    key={transaction.id}
+                    transaction={transaction}
+                    onClick={handleTransactionClick}
+                    highlight={justSaved.has(transaction.id)}
+                    onEdit={editTransaction}
+                    onDelete={deleteTransaction}
+                  />
                 ))}
               </ul>
             </section>
           ))}
         </div>
 
+        <div ref={sentinelRef} aria-hidden />
         <div className="mt-6 flex flex-col items-center gap-3">
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {t("ux.showingCount", { shown: transactions.length, total: pagination.totalCount })}
@@ -255,6 +324,7 @@ const TransactionListPage = () => {
     <PageWrapper>
       <PageHeader
         title={t("transactions")}
+        description={t("ux.transactionsDescription")}
         actions={
           <>
             <TransactionFilters
@@ -267,19 +337,78 @@ const TransactionListPage = () => {
               onOpenChange={setIsFilterModalOpen}
               onClearFilters={clearFilters}
             />
-            <Button onClick={openQuickAdd} className="gap-2" title={t("ux.recordShortcut")}>
-              <Mic className="h-4 w-4" aria-hidden />
-              {t("nav.record")}
-            </Button>
+            {/* No page-level Record button: the header (desktop) and the bottom bar (phones) already have one */}
           </>
         }
       />
 
-      <div className="mb-5">
+      <CurrencyReviewBanner
+        refreshKey={savedAt}
+        onFixed={() => {
+          void fetchTransactions();
+          markSaved();
+        }}
+      />
+
+      <div className="mb-5 space-y-3">
         <TransactionSearch value={filter.searchTerm || ""} onSearch={(term) => setFilter({ searchTerm: term })} />
+
+        {/* What's filtered, each removable in one tap */}
+        {chips.length > 0 && (
+          <ul className="flex flex-wrap items-center gap-2" aria-label={t("ui.common.filters")}>
+            {chips.map((chip) => (
+              <li key={chip.key}>
+                <button
+                  type="button"
+                  onClick={() => removeChip(chip)}
+                  aria-label={t("ux.removeFilter", { name: chipLabel(chip) })}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full border border-primary/30 bg-primary/10 py-1 pl-3 pr-2 text-xs font-medium text-primary hover:bg-primary/15"
+                >
+                  {chipLabel(chip)}
+                  <X className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              </li>
+            ))}
+            {chips.length > 1 && (
+              <li>
+                <button type="button" onClick={clearFilters} className="px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+                  {t("ux.clearFilters")}
+                </button>
+              </li>
+            )}
+          </ul>
+        )}
+
+        {/* Totals for everything matched, so a filtered list answers "how much?" */}
+        {totals && totals.count > 0 && (
+          <p className="xl:hidden flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground" aria-live="polite">
+            <span>{t("ux.transactionCount", { count: totals.count })}</span>
+            {totalLines.map((line) => (
+              <span key={line.currency} className="tabular-nums">
+                {line.expense > 0 && (
+                  <span className="font-semibold text-expense">−{formatCurrency(line.expense, line.currency as CurrencyCodeType)}</span>
+                )}
+                {line.expense > 0 && line.income > 0 && " · "}
+                {line.income > 0 && (
+                  <span className="font-semibold text-income">+{formatCurrency(line.income, line.currency as CurrencyCodeType)}</span>
+                )}
+              </span>
+            ))}
+          </p>
+        )}
       </div>
 
-      {renderBody()}
+      {/* Wide screens: the list plus a summary panel in the space to its right */}
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-6">
+        <div className="min-w-0">{renderBody()}</div>
+        <aside className="sticky top-6 hidden xl:block" aria-label={t("ux.thisView")}>
+          <TransactionSidePanel
+            totals={totals}
+            selectedCategoryIds={filter.categoryIds ?? []}
+            onToggleCategory={toggleCategory}
+          />
+        </aside>
+      </div>
 
       <CategorySelectModal
         isOpen={isCategoryModalOpen}
@@ -289,20 +418,17 @@ const TransactionListPage = () => {
         multiple={true}
       />
 
-      <EditTransactionModal
-        isOpen={isEditModalOpen}
-        onClose={handleCloseModals}
-        transaction={selectedTransaction || undefined}
-        onSubmit={handleUpdateTransaction}
-        isSubmitting={isSubmitting}
-      />
-
       <TransactionDetail
         transaction={selectedTransaction || undefined}
         isOpen={isViewModalOpen}
         onClose={handleCloseModals}
         onEdit={handleEditTransaction}
         onDelete={handleDeleteTransaction}
+        editing={isEditModalOpen}
+        editFromDetails={editFromDetails}
+        onSubmitEdit={handleUpdateTransaction}
+        onCancelEdit={handleCancelEdit}
+        isSubmitting={isSubmitting}
       />
     </PageWrapper>
   );

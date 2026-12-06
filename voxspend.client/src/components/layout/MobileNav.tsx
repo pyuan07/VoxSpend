@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CircleUser, CreditCard, LayoutDashboard, LogOut, Menu, Mic, Moon, PieChart } from "lucide-react";
+import { CreditCard, LayoutDashboard, LogOut, Menu, Mic, PieChart, Settings, SunMoon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useTheme } from "@/contexts/ThemeContext";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useQuickAddStore } from "@/stores/quickAddStore";
 import { cn } from "@/lib/utils";
-import { APP_LANGUAGES, setAppLanguage } from "@/lib/appLanguage";
 import { isNavActive, useNavGroups, type NavItem } from "./navigation";
 
 
@@ -36,14 +34,13 @@ const MoreLink = ({ item, active }: Readonly<{ item: NavItem; active: boolean }>
 /**
  * Phone navigation (below `lg`): a bottom tab bar with the four most-used places, a raised
  * "Record" button in the middle that opens the add-transaction sheet, and a "More" sheet with
- * everything else, including theme, language and logout.
+ * the other pages and logout. Theme and language live in Profile → Preferences.
  */
 export const MobileNav = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const location = useLocation();
   const openQuickAdd = useQuickAddStore((s) => s.open);
   const navGroups = useNavGroups();
-  const { theme, toggleTheme } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
 
   // Close the sheet once a link in it has navigated.
@@ -61,10 +58,8 @@ export const MobileNav = () => {
   const moreGroups = navGroups
     .map((group) => ({ ...group, items: group.items.filter((item) => !inBar.has(item.href)) }))
     .filter((group) => group.items.length > 0);
-  const profileItem: NavItem = { label: t("profile"), href: "/profile", icon: CircleUser };
+  const profileItem: NavItem = { label: t("ux.settings"), href: "/profile", icon: Settings };
   const moreActive = [...moreGroups.flatMap((group) => group.items), profileItem].some((item) => isActive(item.href));
-
-  const changeLanguage = (code: string) => setAppLanguage(i18n, code);
 
   const tab = (item: NavItem) => {
     const active = isActive(item.href);
@@ -150,48 +145,14 @@ export const MobileNav = () => {
           </div>
 
           <div className="divide-y divide-border rounded-xl border border-border">
-            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 py-2 text-sm">
-              <span className="flex items-center gap-3">
-                <Moon className="h-5 w-5 text-muted-foreground" aria-hidden />
-                {t("nav.appearance")}
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={theme === "dark"}
-                onChange={toggleTheme}
-                className="peer sr-only"
-              />
-              <span
-                aria-hidden
-                className="relative h-6 w-11 rounded-full bg-muted transition-colors peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-background after:shadow after:transition-transform peer-checked:after:translate-x-5"
-              />
-            </label>
-
-            <div className="space-y-2 px-4 py-3 text-sm">
-              <span className="text-muted-foreground">{t("nav.language")}</span>
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1" role="radiogroup" aria-label={t("nav.language")}>
-                {APP_LANGUAGES.map((lang) => {
-                  const selected = i18n.language === lang.code;
-                  return (
-                    <button
-                      key={lang.code}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => changeLanguage(lang.code)}
-                      className={cn(
-                        "min-h-9 rounded-md px-2 text-xs font-medium",
-                        selected ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
-                      )}
-                    >
-                      {lang.nativeName}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
+            {/* Theme and language moved to Profile; keep them one tap away from here */}
+            <Link
+              to="/profile"
+              className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left text-sm text-foreground hover:bg-muted/50"
+            >
+              <SunMoon className="h-5 w-5 text-muted-foreground" aria-hidden />
+              {t("ux.appearanceAndLanguage")}
+            </Link>
             <button
               type="button"
               onClick={() => useAuthStore.getState().logout()}

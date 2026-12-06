@@ -17,7 +17,6 @@ import MainLayout from "@/components/layout/MainLayout";
 import { transactionService } from "@/services/api";
 import { Transaction, TransactionType } from "@/types";
 import TransactionDetail from "@/components/transactions/TransactionDetail";
-import EditTransactionModal from "@/components/transactions/EditTransactionModal";
 import { CurrencyCode } from "@/types/currency";
 import { useTransactionModals } from "@/hooks/useTransactionModals";
 import { renderIcon } from "@/lib/iconRenderer";
@@ -91,6 +90,8 @@ const CalendarPage: React.FC = () => {
     handleEditTransaction,
     handleDeleteTransaction,
     handleUpdateTransaction,
+    handleCancelEdit,
+    editFromDetails,
   } = useTransactionModals({
     onTransactionChange: loadMonth,
     onRemoved: (id) => setTransactions((current) => current.filter((tx) => tx.id !== id)),
@@ -153,11 +154,11 @@ const CalendarPage: React.FC = () => {
 
   return (
     <MainLayout>
-      <PageHeader title={t("calendar")} />
+      <PageHeader title={t("calendar")} description={t("ux.calendarDescription")} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-6">
         {/* Month */}
-        <section className="rounded-lg border border-border bg-card shadow-sm" aria-label={t("calendar")}>
+        <section className="rounded-xl border border-border bg-card shadow-sm" aria-label={t("calendar")}>
           <div className="flex items-center gap-2 border-b border-border p-3 sm:p-4">
             <h2 className="min-w-0 flex-1 truncate text-lg font-semibold text-foreground sm:text-xl">
               {formatDate(month, { year: "numeric", month: "long" })}
@@ -286,7 +287,7 @@ const CalendarPage: React.FC = () => {
         </section>
 
         {/* Selected day */}
-        <section className="rounded-lg border border-border bg-card shadow-sm lg:sticky lg:top-20" aria-live="polite">
+        <section className="rounded-xl border border-border bg-card shadow-sm lg:sticky lg:top-20" aria-live="polite">
           <div className="flex items-start justify-between gap-3 border-b border-border p-4">
             <div className="min-w-0">
               <h3 className="font-semibold text-foreground">
@@ -367,12 +368,10 @@ const CalendarPage: React.FC = () => {
         onClose={handleCloseModals}
         onEdit={handleEditTransaction}
         onDelete={handleDeleteTransaction}
-      />
-      <EditTransactionModal
-        isOpen={isEditModalOpen}
-        onClose={handleCloseModals}
-        transaction={selectedTransaction || undefined}
-        onSubmit={handleUpdateTransaction}
+        editing={isEditModalOpen}
+        editFromDetails={editFromDetails}
+        onSubmitEdit={handleUpdateTransaction}
+        onCancelEdit={handleCancelEdit}
         isSubmitting={isSubmitting}
       />
     </MainLayout>

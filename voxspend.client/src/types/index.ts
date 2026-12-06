@@ -408,6 +408,8 @@ export interface Account {
   isDefault: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Has transactions, so the currency can no longer change. */
+  currencyLocked?: boolean;
 }
 
 /**
