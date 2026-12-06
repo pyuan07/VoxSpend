@@ -49,9 +49,9 @@ export function formatCrossCurrencyDisplay(
   } = options;
 
   // Validate and sanitize inputs
-  const safeAmount = isNaN(amount) || amount === null || amount === undefined ? 0 : amount;
-  const safeOriginalAmount = isNaN(originalAmount as number) || originalAmount === null || originalAmount === undefined ? 0 : originalAmount;
-  const safeExchangeRate = isNaN(exchangeRate as number) || exchangeRate === null || exchangeRate === undefined ? 0 : exchangeRate;
+  const safeAmount = Number.isNaN(amount) || amount === null || amount === undefined ? 0 : amount;
+  const safeOriginalAmount = Number.isNaN(originalAmount as number) || originalAmount === null || originalAmount === undefined ? 0 : originalAmount;
+  const safeExchangeRate = Number.isNaN(exchangeRate as number) || exchangeRate === null || exchangeRate === undefined ? 0 : exchangeRate;
 
   // Primary display: Transaction currency (what user actually paid)
   const primary = withPrefix(safeAmount, currency);

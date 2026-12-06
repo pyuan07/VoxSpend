@@ -57,7 +57,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   // Load available accounts when modal opens
   const onOpen = useLatestCallback(() => {
     if (isOpen && sourceAccount) {
-      loadAvailableAccounts();
+      void loadAvailableAccounts();
     }
   });
   useEffect(() => { onOpen(); }, [isOpen, sourceAccount, onOpen]);
@@ -68,7 +68,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
     if (sourceAccount && selectedAccount) {
       if (sourceAccount.currency !== selectedAccount.currency) {
         // Different currencies - fetch real rate from API
-        fetchExchangeRateForDefault(sourceAccount.currency, selectedAccount.currency);
+        void fetchExchangeRateForDefault(sourceAccount.currency, selectedAccount.currency);
       } else {
         // Same currency - set 1:1 rate
         setExchangeRate('1.0');
@@ -206,7 +206,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
       // Create transfer request
       const request: TransferRequest = {
         fromAccountId: sourceAccount.id,
-        toAccountId: parseInt(selectedAccountId),
+        toAccountId: Number.parseInt(selectedAccountId),
         amount: transferAmount,
         customExchangeRate: finalExchangeRate,
         description: description || undefined,
