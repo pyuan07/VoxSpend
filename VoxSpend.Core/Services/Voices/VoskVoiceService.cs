@@ -78,12 +78,7 @@ namespace VoxSpend.Core.Services.Voices
 
                 // Use the specified language or fall back to default ("small" is the internal fallback model).
                 // Normalizing also keeps the code safe to use as a folder name below.
-                language = string.Equals(language, "small", StringComparison.OrdinalIgnoreCase)
-                    ? "small"
-                    : SpeechLanguages.Resolve(language, _defaultLanguage);
-                // Vosk has no Traditional Chinese model; the Mandarin model is the closest
-                if (language == SpeechLanguages.ChineseTraditional)
-                    language = SpeechLanguages.ChineseSimplified;
+                language = ResolveModelLanguage(language, _defaultLanguage);
 
                 // Get the appropriate model path for the language
                 string modelPath = Path.Combine(_modelsBasePath, language);
@@ -386,6 +381,19 @@ namespace VoxSpend.Core.Services.Voices
                 public double Start { get; set; }
                 public string Word { get; set; } = string.Empty;
             }
+        }
+
+        /// <summary>
+        /// The model folder for a requested language: "small" (the fallback model) as is, otherwise the
+        /// resolved app code. Vosk has no Traditional Chinese model, so "tw" uses the Mandarin one.
+        /// </summary>
+        internal static string ResolveModelLanguage(string? language, string defaultLanguage)
+        {
+            if (string.Equals(language, "small", StringComparison.OrdinalIgnoreCase))
+                return "small";
+
+            var resolved = SpeechLanguages.Resolve(language, defaultLanguage);
+            return resolved == SpeechLanguages.ChineseTraditional ? SpeechLanguages.ChineseSimplified : resolved;
         }
     }
 }
