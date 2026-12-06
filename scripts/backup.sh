@@ -4,6 +4,9 @@
 
 set -e
 
+# Run from the repository root (docker-compose.yml and ./backups live there)
+cd "$(dirname "$0")/.."
+
 # Create backups directory if it doesn't exist
 mkdir -p ./backups
 
