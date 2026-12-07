@@ -60,7 +60,7 @@ namespace VoxSpend.Data.Configurations
         /// <summary>
         /// Seeds default categories
         /// </summary>
-        private void SeedDefaultCategories(EntityTypeBuilder<Category> builder)
+        private static void SeedDefaultCategories(EntityTypeBuilder<Category> builder)
         {
             builder.HasData(DefaultCategories.GetSeedData());
         }
