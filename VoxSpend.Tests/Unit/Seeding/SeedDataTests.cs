@@ -38,6 +38,18 @@ public class SeedDataTests
         db.RecurringTransactions.Should().OnlyContain(r => builtInIds.Contains(r.CategoryId));
     }
 
+    [Test]
+    public async Task SeedDemoDataAsync_AccountBalanceIncludesTheDemoTransactions()
+    {
+        await using var db = await CreateDatabaseAsync();
+
+        await SeedData.SeedDemoDataAsync(db, "hash");
+
+        var account = db.Accounts.Single();
+        var net = db.Transactions.Sum(t => t.Type == VoxSpend.Data.Enums.TransactionType.Income ? t.Amount : -t.Amount);
+        account.Balance.Should().Be(5000m + net);
+    }
+
     /// <summary>An in-memory database with the model's seed data (the built-in categories).</summary>
     private static async Task<AppDbContext> CreateDatabaseAsync()
     {
