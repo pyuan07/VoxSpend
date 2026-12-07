@@ -20,6 +20,7 @@ import { CurrencyCode, CurrencyCodeType } from "@/types/currency";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/formatters";
 import { NativeSelect } from "@/components/ui/native-select";
+import { toBackendLanguage } from "@/lib/appLanguage";
 
 // "Try it" comes right after the welcome: seeing a sentence turn into a transaction is the point of the app,
 // so it comes before the settings. AI setup is last (most people keep the built-in AI).
@@ -51,8 +52,6 @@ const storeStep = (index: number | null) => {
 
 type MicState = "idle" | "checking" | "ok" | "denied" | "unsupported";
 
-const BACKEND_LANGUAGES: Record<string, string> = { "zh-CN": "cn", "zh-TW": "tw" };
-const toBackendLanguage = (lang: string): string => BACKEND_LANGUAGES[lang] ?? "en";
 
 /**
  * Saves the onboarding account: updates the "Default Account" registration created, or creates one.

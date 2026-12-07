@@ -611,6 +611,12 @@ const uxStrings: LocaleTable = {
     "按今天汇率换算成 {{currency}}",
     "按今天匯率換算成 {{currency}}",
   ],
+  currencyAndVoice: ["Currency and voice", "币种和语音", "幣種和語音"],
+  voiceLanguageHint: [
+    "The language you usually speak when you record. Choosing it gives better results.",
+    "你录音时通常说的语言。选好它，识别会更准确。",
+    "你錄音時通常說的語言。選好它，辨識會更準確。",
+  ],
   settingsDescription: [
     "Display, currency, sign-in, AI and your data",
     "显示、币种、登录、AI 和数据导出",
