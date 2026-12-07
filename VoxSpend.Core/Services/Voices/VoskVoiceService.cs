@@ -201,7 +201,7 @@ namespace VoxSpend.Core.Services.Voices
                     catch (Exception modelEx)
                     {
                         _logger.Error(modelEx, $"Error during speech recognition: {modelEx.Message}");
-                        return SpeechTranscriptionResult.Failed($"Error during transcription: {modelEx.Message}");
+                        return SpeechTranscriptionResult.Failed(SpeechTranscriptionResult.UnexpectedErrorMessage);
                     }
                 }
             }
