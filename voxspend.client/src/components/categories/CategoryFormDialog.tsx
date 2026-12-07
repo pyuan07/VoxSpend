@@ -127,6 +127,13 @@ export const CategoryFormDialog = ({
     }
   };
 
+  let submitLabel = t("categoriesPage.form.create");
+  if (submitting) {
+    submitLabel = t("categoriesPage.form.saving");
+  } else if (isEdit) {
+    submitLabel = t("categoriesPage.form.save");
+  }
+
   return (
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
       <DialogContent className="sm:max-w-lg">
@@ -246,9 +253,7 @@ export const CategoryFormDialog = ({
               {t("cancel")}
             </Button>
             <Button type="submit" disabled={submitting || duplicate}>
-              {submitting
-                ? t("categoriesPage.form.saving")
-                : t(isEdit ? "categoriesPage.form.save" : "categoriesPage.form.create")}
+              {submitLabel}
             </Button>
           </DialogFooter>
         </form>

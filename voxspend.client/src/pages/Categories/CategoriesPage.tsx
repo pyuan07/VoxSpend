@@ -90,9 +90,11 @@ const CategoriesPage = () => {
   const [deleting, setDeleting] = useState<Category | null>(null);
 
   // Always reload here: usage counts change whenever transactions are added elsewhere
-  const refresh = () => fetchCategories(true);
+  const refresh = () => {
+    void fetchCategories(true);
+  };
   useEffect(() => {
-    fetchCategories(true);
+    void fetchCategories(true);
   }, [fetchCategories]);
 
   const { own, builtIn } = useMemo(
