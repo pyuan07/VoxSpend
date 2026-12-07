@@ -57,6 +57,17 @@ namespace VoxSpend.Core.Services.UserAi
             if (!_allowServerKey)
                 throw new AiProviderUnavailableException("Add your own AI API key in Settings → AI to use this feature.");
 
+            var serverProvider = NormalizeProvider(selection?.Provider) ?? _aiProvider.DefaultProvider;
+            if (AiProviders.All.Contains(serverProvider)
+                && !_aiProvider.GetAvailableProviders().Any(p => p.Name == serverProvider))
+            {
+                // The provider's own message names configuration keys: for the operator's log, not the user
+                Log.Warn("No server API key for AI provider {Provider}; the user has no key of their own", serverProvider);
+                throw new AiProviderUnavailableException(_protector.IsConfigured
+                    ? "AI isn't set up on this server yet. Add your own API key in Settings → AI."
+                    : "AI isn't set up on this server yet. You can still add transactions manually.");
+            }
+
             return _aiProvider.Get(selection?.Provider, selection?.Model);
         }
 
