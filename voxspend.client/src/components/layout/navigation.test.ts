@@ -16,6 +16,7 @@ describe("navigation", () => {
       "/budgets",
       "/reports",
       "/accounts",
+      "/categories",
       "/tags",
       "/assistant",
     ]);

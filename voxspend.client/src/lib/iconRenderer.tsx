@@ -1,70 +1,11 @@
 /**
- * Direct mapping from Lucide icon names to React components
- * Maps database icon names (e.g., "utensils") to actual Lucide components
+ * Renders a category's stored Lucide icon name (e.g. "utensils") as an icon.
+ * The names live in ./categoryIcons.
  */
 
 import React from 'react';
-import {
-  type LucideIcon,
-  Utensils,
-  CarFront,
-  House,
-  Clapperboard,
-  Gamepad2,
-  ShoppingCart,
-  UtilityPole,
-  HeartHandshake,
-  BaggageClaim,
-  GraduationCap,
-  Gift,
-  Smile,
-  CircleDollarSign,
-  BriefcaseBusiness,
-  Briefcase,
-  TrendingUp,
-  TicketCheck,
-  ArrowDownToLine,
-  PiggyBank,
-  HousePlus,
-  ArrowUpFromLine,
-  Shield,
-  Smartphone,
-  Receipt,
-  CreditCard,
-  Landmark,
-} from 'lucide-react';
-
-/**
- * Map Lucide icon names (as stored in database) to React components
- */
-const iconMap: Record<string, LucideIcon> = {
-  'utensils': Utensils,
-  'car-front': CarFront,
-  'house': House,
-  'clapperboard': Clapperboard,
-  'gamepad-2': Gamepad2,
-  'shopping-cart': ShoppingCart,
-  'utility-pole': UtilityPole,
-  'heart-handshake': HeartHandshake,
-  'baggage-claim': BaggageClaim,
-  'graduation-cap': GraduationCap,
-  'gift': Gift,
-  'smile': Smile,
-  'circle-dollar-sign': CircleDollarSign,
-  'briefcase-business': BriefcaseBusiness,
-  'briefcase': Briefcase,
-  'trending-up': TrendingUp,
-  'ticket-check': TicketCheck,
-  'arrow-down-to-line': ArrowDownToLine,
-  'piggy-bank': PiggyBank,
-  'house-plus': HousePlus,
-  'arrow-up-from-line': ArrowUpFromLine,
-  'shield': Shield,
-  'smartphone': Smartphone,
-  'receipt': Receipt,
-  'credit-card': CreditCard,
-  'landmark': Landmark,
-};
+import { ArrowUpFromLine, CircleDollarSign } from 'lucide-react';
+import { categoryIconFor } from './categoryIcons';
 
 /**
  * Render a Lucide icon from database icon name
@@ -78,7 +19,7 @@ export const renderIcon = (
   className: string = "w-6 h-6"
 ): React.ReactElement => {
   // Try to get the icon component from the map
-  const IconComponent = iconMap[iconName?.toLowerCase()];
+  const IconComponent = categoryIconFor(iconName);
   
   if (IconComponent) {
     return React.createElement(IconComponent, { 
