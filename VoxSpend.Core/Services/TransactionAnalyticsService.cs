@@ -203,6 +203,7 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         var monthBoundaries = monthStarts.Skip(1).Select(month => UserTimeZone.StartOfDayUtc(month, timeZone)).ToList();
 
         var transactions = _transactionRepository.GetQueryable()
+            .AsNoTracking()
             .Where(t => t.UserId == userId
                         && t.TransactionDate >= from
                         && t.TransactionDate < to
