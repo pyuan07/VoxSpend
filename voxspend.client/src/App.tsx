@@ -23,9 +23,9 @@ const ReportsPage = lazy(() => import("./pages/Reports/ReportsPage"));
 const OnboardingPage = lazy(() => import("./pages/Onboarding/OnboardingPage"));
 
 const PageFallback = (
-  <div className="flex min-h-screen items-center justify-center" role="status" aria-label="Loading">
+  <output className="flex min-h-screen items-center justify-center" aria-label="Loading">
     <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-  </div>
+  </output>
 );
 
 import { Toaster } from "@/components/ui/toaster";

@@ -233,12 +233,12 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     }));
 
     // Automatically fetch with new filter
-    get().fetchTransactions();
+    void get().fetchTransactions();
   },
 
   resetFilter: () => {
     set({ filter: { ...defaultFilter }, loadedPages: 1 });
-    get().fetchTransactions();
+    void get().fetchTransactions();
   },
 
   hideTransaction: (id: number) => {
@@ -299,7 +299,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     });
     
     // Fetch transactions with the updated filter
-    get().fetchTransactions();
+    void get().fetchTransactions();
   },
   
   removeCategoryFilter: (categoryId: number) => {
@@ -319,7 +319,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     });
     
     // Fetch transactions with the updated filter
-    get().fetchTransactions();
+    void get().fetchTransactions();
   },
   
   clearCategoryFilter: () => {
@@ -333,6 +333,6 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
     }));
     
     // Fetch transactions with the updated filter
-    get().fetchTransactions();
+    void get().fetchTransactions();
   },
 }));

@@ -281,7 +281,7 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
     /// in the period. The index is a CASE over the month boundaries so the database can group by it;
     /// the user's time zone can't be applied in SQL portably.
     /// </summary>
-    private static Expression<Func<Transaction, ReportRow>> ReportRowProjection(IReadOnlyList<DateTimeOffset> monthBoundaries)
+    private static Expression<Func<Transaction, ReportRow>> ReportRowProjection(List<DateTimeOffset> monthBoundaries)
     {
         Expression<Func<Transaction, int, ReportRow>> template = (t, monthIndex) => new ReportRow
         {
