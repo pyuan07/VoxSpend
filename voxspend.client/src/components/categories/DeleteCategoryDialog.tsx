@@ -57,6 +57,7 @@ export const DeleteCategoryDialog = ({ category, onClose, onDeleted }: Readonly<
     category.transactionCount > 0 && t("categoriesPage.usage", { count: category.transactionCount }),
     (category.recurringTransactionCount ?? 0) > 0 &&
       t("categoriesPage.recurringUsage", { count: category.recurringTransactionCount }),
+    (category.budgetCount ?? 0) > 0 && t("categoriesPage.budgetUsage", { count: category.budgetCount }),
   ].filter(Boolean);
 
   const handleDelete = async () => {

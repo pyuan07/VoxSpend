@@ -21,6 +21,7 @@ import {
 import { useCategoryStore } from "@/stores/categoryStore";
 import { Category, TransactionType } from "@/types";
 import { CategoryIconTile } from "./CategoryIconTile";
+import { CategoryKindToggle } from "./CategoryKindToggle";
 
 interface CategoryFormDialogProps {
   open: boolean;
@@ -126,11 +127,6 @@ export const CategoryFormDialog = ({
     }
   };
 
-  const kinds: { value: CategoryKind; label: string }[] = [
-    { value: TransactionType.Expense, label: t("categoriesPage.expense") },
-    { value: TransactionType.Income, label: t("categoriesPage.income") },
-  ];
-
   return (
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
       <DialogContent className="sm:max-w-lg">
@@ -182,25 +178,7 @@ export const CategoryFormDialog = ({
 
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">{t("categoriesPage.form.type")}</legend>
-            <div className="inline-flex rounded-md bg-muted p-1">
-              {kinds.map((kind) => (
-                <button
-                  key={kind.value}
-                  type="button"
-                  disabled={typeLocked}
-                  aria-pressed={form.type === kind.value}
-                  onClick={() => update({ type: kind.value })}
-                  className={cn(
-                    "rounded px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed",
-                    form.type === kind.value
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground"
-                  )}
-                >
-                  {kind.label}
-                </button>
-              ))}
-            </div>
+            <CategoryKindToggle value={form.type} onChange={(type) => update({ type })} disabled={typeLocked} />
             {typeLocked && (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Lock className="h-3.5 w-3.5" aria-hidden />

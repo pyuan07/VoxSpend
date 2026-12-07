@@ -11,7 +11,7 @@ namespace VoxSpend.Core.Interfaces
         Task<IEnumerable<CategoryDto>> GetCategoriesAsync(Guid userId);
 
         /// <summary>
-        /// Same list with the user's usage filled in (TransactionCount, RecurringTransactionCount, TypeLocked).
+        /// Same list with the user's usage filled in (TransactionCount, RecurringTransactionCount, BudgetCount, TypeLocked).
         /// Counts are read fresh on every call; use it for the category management screen only.
         /// </summary>
         Task<IEnumerable<CategoryDto>> GetCategoriesWithUsageAsync(Guid userId);

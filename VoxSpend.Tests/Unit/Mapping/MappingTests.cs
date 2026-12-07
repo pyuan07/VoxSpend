@@ -159,6 +159,33 @@ public class MappingTests
     }
 
     [Test]
+    public void CategoryDtoWithUsage_CopiesEveryFieldAndSetsUsageWithoutMutatingSource()
+    {
+        var source = _fixture.Create<Category>().ToDto();
+
+        var withUsage = source.WithUsage(2, 3, 4);
+
+        AssertCopiesMatchingProperties(
+            source,
+            withUsage,
+            nameof(CategoryDto.TransactionCount),
+            nameof(CategoryDto.RecurringTransactionCount),
+            nameof(CategoryDto.BudgetCount),
+            nameof(CategoryDto.TypeLocked));
+        withUsage.TransactionCount.Should().Be(2);
+        withUsage.RecurringTransactionCount.Should().Be(3);
+        withUsage.BudgetCount.Should().Be(4);
+        withUsage.TypeLocked.Should().BeTrue();
+
+        source.TransactionCount.Should().Be(0);
+        source.RecurringTransactionCount.Should().Be(0);
+        source.BudgetCount.Should().Be(0);
+        source.TypeLocked.Should().BeFalse();
+
+        source.WithUsage(0, 0, 0).TypeLocked.Should().BeFalse();
+    }
+
+    [Test]
     public void TagToDto_CopiesEveryMatchingProperty()
     {
         var tag = _fixture.Create<Tag>();

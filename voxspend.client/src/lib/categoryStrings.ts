@@ -33,6 +33,9 @@ export const categoryStrings: LocaleTable = {
   usage_other: ["{{count}} transactions", "{{count}} 笔交易", "{{count}} 筆交易"],
   recurringUsage_one: ["{{count}} recurring", "{{count}} 个定期", "{{count}} 個定期"],
   recurringUsage_other: ["{{count}} recurring", "{{count}} 个定期", "{{count}} 個定期"],
+  budgetUsage_one: ["{{count}} budget", "{{count}} 个预算", "{{count}} 個預算"],
+  budgetUsage_other: ["{{count}} budgets", "{{count}} 个预算", "{{count}} 個預算"],
+  refreshFailed: ["Couldn't refresh categories", "无法刷新分类", "無法重新整理分類"],
   editLabel: ["Edit {{name}}", "编辑 {{name}}", "編輯 {{name}}"],
   removeLabel: ["Delete {{name}}", "删除 {{name}}", "刪除 {{name}}"],
 

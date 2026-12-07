@@ -175,6 +175,8 @@ export interface Category {
   transactionCount: number;
   /** The signed-in user's recurring rules in this category (from the category list). */
   recurringTransactionCount?: number;
+  /** The signed-in user's budgets in this category (from the category list). */
+  budgetCount?: number;
   /** Expense/income can't change any more: something already uses the category. */
   typeLocked?: boolean;
 }
