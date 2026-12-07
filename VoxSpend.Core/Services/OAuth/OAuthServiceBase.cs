@@ -159,21 +159,22 @@ public abstract class OAuthServiceBase : IOAuthService
         var clientSecret = ClientSecret;
         if (string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(clientSecret))
         {
-            Log.Error("{Provider} sign-in is not configured (Authentication:{Provider}:ClientId / ClientSecret)", Name, Name);
+            Log.Error("{Provider} sign-in is not configured (set its ClientId and ClientSecret under Authentication)", Name);
             throw new OAuthProviderException($"{Name} sign-in isn't available right now.");
         }
 
         try
         {
             using var client = _httpClientFactory.CreateClient();
-            using var response = await client.PostAsync(TokenEndpoint, new FormUrlEncodedContent(new Dictionary<string, string>
+            using var form = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["client_id"] = clientId,
                 ["client_secret"] = clientSecret,
                 ["code"] = code,
                 ["redirect_uri"] = redirectUri,
                 ["grant_type"] = "authorization_code",
-            }));
+            });
+            using var response = await client.PostAsync(TokenEndpoint, form);
 
             if (!response.IsSuccessStatusCode)
             {
