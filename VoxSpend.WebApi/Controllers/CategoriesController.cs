@@ -22,7 +22,7 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet]
         public async Task<IActionResult> GetCategories()
         {
-            var categories = await _categoryService.GetCategoriesAsync(GetCurrentUserId());
+            var categories = await _categoryService.GetCategoriesWithUsageAsync(GetCurrentUserId());
             return Ok(ApiResponse<IEnumerable<CategoryDto>>.IsSuccess(categories, "Categories retrieved successfully"));
         }
 
@@ -69,10 +69,14 @@ namespace VoxSpend.WebApi.Controllers
             return Ok(ApiResponse<CategoryDto>.IsSuccess(updatedCategory, "Category updated successfully"));
         }
 
+        /// <summary>
+        /// Deletes one of the user's categories. <paramref name="moveTo"/> (a category id of the same type)
+        /// moves its transactions, recurring rules and budgets there first; without it a used category is a 400.
+        /// </summary>
         [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteCategory(int id)
+        public async Task<IActionResult> DeleteCategory(int id, [FromQuery] int? moveTo = null)
         {
-            var deleted = await _categoryService.DeleteCategoryAsync(id, GetCurrentUserId());
+            var deleted = await _categoryService.DeleteCategoryAsync(id, GetCurrentUserId(), moveTo);
             if (!deleted)
             {
                 return NotFound(ApiResponse.IsError("Category not found or cannot be deleted"));

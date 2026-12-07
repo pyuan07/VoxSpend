@@ -28,6 +28,7 @@
 - **English, Simplified and Traditional Chinese**, for both speech and the UI.
 - **Multi-currency.** Each transaction keeps the currency paid, the account's currency and your report currency. Conversions use the exchange rate of the transaction's own date, so past totals don't drift.
 - **Ask your data.** Ask questions like "How much did I spend on food last month compared with this month?" and get an answer, plus a chart when useful.
+- **Your own categories** next to the built-in ones, each with an icon, a colour and a description the AI uses when it files voice and text entries.
 - **Accounts and transfers, budgets, recurring transactions, tags, calendar, and reports.**
 - **Bring your own AI key.** Users can use their own OpenRouter, OpenAI, Anthropic or Gemini key instead of the server's.
 - **Installable PWA and Android/iOS app** (Capacitor), with a phone layout that has a bottom navigation bar.

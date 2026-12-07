@@ -62,6 +62,7 @@ jobs:
             /d:sonar.javascript.lcov.reportPaths="voxspend.client/coverage/lcov.info" \
             /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
             /d:sonar.test.inclusions="voxspend.client/src/**/*.test.ts,voxspend.client/e2e/**" \
+            /d:sonar.exclusions="VoxSpend.Data/Migrations/**" \
             /d:sonar.coverage.exclusions="voxspend.client/src/**/*.tsx,voxspend.client/src/**/index.ts,voxspend.client/src/**/*.test.ts,voxspend.client/e2e/**,voxspend.client/*.config.ts,voxspend.client/worker/**"
 
       - name: Build

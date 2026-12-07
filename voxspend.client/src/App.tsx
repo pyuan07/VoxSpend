@@ -16,6 +16,7 @@ const CalendarPage = lazy(() => import("./pages/Calendar/CalendarPage"));
 const AssistantPage = lazy(() => import("./pages/Assistant/AssistantPage"));
 const TransactionListPage = lazy(() => import("./pages/Transactions/TransactionListPage"));
 const TagManagementPage = lazy(() => import("./pages/Tags/TagManagementPage"));
+const CategoriesPage = lazy(() => import("./pages/Categories/CategoriesPage"));
 const AccountManagementPage = lazy(() => import("./pages/Accounts/AccountManagementPage"));
 const RecurringTransactionsPage = lazy(() => import("./pages/RecurringTransactions/RecurringTransactionsPage"));
 const BudgetsPage = lazy(() => import("./pages/Budgets/BudgetsPage"));
@@ -67,6 +68,7 @@ function App() {
           <Route path="/accounts" element={<ProtectedRoute><ErrorBoundary><AccountManagementPage /></ErrorBoundary></ProtectedRoute>} />
 
           {/* Tag Routes */}
+          <Route path="/categories" element={<ProtectedRoute><ErrorBoundary><CategoriesPage /></ErrorBoundary></ProtectedRoute>} />
           <Route path="/tags" element={<ProtectedRoute><ErrorBoundary><TagManagementPage /></ErrorBoundary></ProtectedRoute>} />
 
           {/* Budget Routes */}

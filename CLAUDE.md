@@ -138,6 +138,13 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 - Tool results go back to the model JSON-encoded inside `<tool_result>` tags (the encoder escapes `<`/`>`, so transaction text cannot break out). Limits: `Assistant:MaxToolCalls` (4), `Assistant:TimeoutSeconds` (45). Tool calls are logged with tool and argument names only (no values, questions or answers)
 - To add a tool: add a `ToolDefinition` in `AssistantQueryTools` (it must go through `LoadAsync`), and its column keys to `voxspend.client/src/lib/assistantStrings.ts` (one row per string: en / zh-CN / zh-TW)
 
+### Categories
+- Shared built-in categories (`UserId == null`, `IsSystem`, seeded in `VoxSpend.Data/Configurations/CategoryConfiguration.cs`, names translated through `categoryNames.*`) plus each user's own. Users can change only their own (`CategoryService`); names are unique per user. Page: `pages/Categories/CategoriesPage.tsx` (`/categories`, Organise group)
+- `Icon` is a kebab-case Lucide name rendered through `voxspend.client/src/lib/categoryIcons.ts` (`categoryIconMap`, also the picker's choices). Never rename or remove an entry: stored categories use them, and `categoryIcons.test.ts` checks every seeded icon resolves. Keep `CategoryConfiguration` seed data equal to what the migrations wrote, or the next migration will overwrite it
+- `GetCategoriesAsync` is cached per user and has no usage counts (the transaction and extraction paths use it). `GET /api/categories` uses `GetCategoriesWithUsageAsync`, which adds the user's own `TransactionCount` / `RecurringTransactionCount` / `BudgetCount` / `TypeLocked` fresh on every call
+- A used category can't switch between expense and income. `DELETE /api/categories/{id}?moveTo=` moves its transactions, recurring rules and budgets to a same-type category the user can see, then deletes it, in one database transaction (`ICategoryRepository.ReassignAsync`); without `moveTo` a used category is a 400
+- The description goes into the extraction prompt, so the form asks for what belongs in the category
+
 ### Authentication Flow
 - JWT access tokens in `Authorization` header (`JwtSettings:AccessTokenExpirationMinutes`: 10 by default, 60 in `appsettings.Production.json`)
 - Refresh tokens in HTTP-only `Secure` cookie (7-day expiry) scoped to `/api/auth`
