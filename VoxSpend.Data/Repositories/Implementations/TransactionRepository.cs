@@ -52,7 +52,7 @@ namespace VoxSpend.Data.Repositories.Implementations
                     .GroupBy(e => e.TransactionDate.AddDays(-(int)e.TransactionDate.DayOfWeek).DateTime.Date)
                     .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount)),
                 "monthly" => transactions
-                    .GroupBy(e => new DateTime(e.TransactionDate.Year, e.TransactionDate.Month, 1))
+                    .GroupBy(e => new DateTime(e.TransactionDate.Year, e.TransactionDate.Month, 1, 0, 0, 0, DateTimeKind.Unspecified))
                     .ToDictionary(g => g.Key, g => g.Sum(e => e.Amount)),
                 _ => transactions // daily
                     .GroupBy(e => e.TransactionDate.DateTime.Date)
