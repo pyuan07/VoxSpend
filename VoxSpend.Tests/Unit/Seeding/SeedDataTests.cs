@@ -13,11 +13,7 @@ public class SeedDataTests
     [Test]
     public async Task SeedDemoDataAsync_StoresPositiveAmounts_LikeTheApi()
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options;
-        await using var db = new AppDbContext(options, Mock.Of<IHttpContextAccessor>());
+        await using var db = await CreateDatabaseAsync();
 
         await SeedData.SeedDemoDataAsync(db, "hash");
 
@@ -26,5 +22,31 @@ public class SeedDataTests
         db.Transactions.Should().NotBeEmpty();
         db.Transactions.Should().OnlyContain(t => t.Amount > 0);
         db.RecurringTransactions.Should().OnlyContain(r => r.Amount > 0);
+    }
+
+    [Test]
+    public async Task SeedDemoDataAsync_UsesOnlyTheBuiltInCategories()
+    {
+        await using var db = await CreateDatabaseAsync();
+
+        await SeedData.SeedDemoDataAsync(db, "hash");
+
+        // Own copies would show up under "Your categories" with icons the app can't draw
+        db.Categories.Should().OnlyContain(c => c.UserId == null);
+        var builtInIds = db.Categories.Select(c => c.Id).ToHashSet();
+        db.Transactions.Should().OnlyContain(t => builtInIds.Contains(t.CategoryId));
+        db.RecurringTransactions.Should().OnlyContain(r => builtInIds.Contains(r.CategoryId));
+    }
+
+    /// <summary>An in-memory database with the model's seed data (the built-in categories).</summary>
+    private static async Task<AppDbContext> CreateDatabaseAsync()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+        var db = new AppDbContext(options, Mock.Of<IHttpContextAccessor>());
+        await db.Database.EnsureCreatedAsync();
+        return db;
     }
 }
