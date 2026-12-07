@@ -67,7 +67,9 @@ const ReportsPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [range.startDate, range.endDate, accountId, rangeInvalid, reloadToken, t]);
+    // `t` is intentionally omitted so switching UI language does not refetch report data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range.startDate, range.endDate, accountId, rangeInvalid, reloadToken]);
 
   /** Open the transaction list filtered to one category over the same period. */
   const openCategory = useCallback(

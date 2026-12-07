@@ -30,11 +30,10 @@ import { useTagStore } from "../../../stores/tagStore";
 import { useTranslation } from "react-i18next";
 import { AccountSelect } from "../../accounts/AccountSelect";
 import { useAccountStore } from "../../../stores/accountStore";
-import currencyService from "../../../services/api/currencyService";
 import { formatCrossCurrencyDisplay } from "../../../lib/currencyDisplay";
 import { categoryDisplayName } from "@/lib/categoryName";
 import { isPositive } from "@/lib/money";
-import { useLatestCallback } from "@/hooks/useLatestCallback";
+import { useExchangeRateConversion } from "@/hooks/useExchangeRateConversion";
 
 interface TransactionFormProps {
   transaction?: Transaction | CreateTransactionRequest;
@@ -84,11 +83,6 @@ const TransactionForm = ({
     transaction?.categoryId?.toString()
   );
   
-  // Exchange rate state for cross-currency transactions
-  const [exchangeRate, setExchangeRate] = useState<string>('');
-  const [accountAmount, setAccountAmount] = useState<string>('');
-  const [rateMode, setRateMode] = useState<'rate' | 'amount'>('rate');
-  
   // Local state for tags
   const [selectedTags, setSelectedTags] = useState<Tag[]>(
     (transaction as Transaction)?.tags || []
@@ -123,85 +117,32 @@ const TransactionForm = ({
   const currentType = watch("type");
   const currentAccountId = watch("accountId");
   const currentCurrency = watch("currency");
-  // Another currency than the account, and no amount charged to it yet: can't be saved (never 1:1)
+  const currentAmount = watch("amount");
   const conversionAccount = accounts.find((acc) => acc.id.toString() === currentAccountId);
+
+  const {
+    exchangeRate,
+    targetAmount: accountAmount,
+    rateMode,
+    setRateMode,
+    handleRateChange: handleTransactionRateChange,
+    handleTargetAmountChange: handleAccountAmountChange,
+    syncWithPrimaryAmount,
+  } = useExchangeRateConversion({
+    fromCurrency: conversionAccount?.currency,
+    toCurrency: currentCurrency,
+    primaryAmount: currentAmount?.toString() || '',
+    direction: 'divide',
+  });
+
+  // Another currency than the account, and no amount charged to it yet: can't be saved (never 1:1)
   const conversionIncomplete =
     !!conversionAccount && !!currentCurrency && conversionAccount.currency !== currentCurrency && !isPositive(Number.parseFloat(accountAmount));
-  const currentAmount = watch("amount");
-
-  // Fetch exchange rate when account and transaction currencies differ
-  const onCurrencyPairChanged = useLatestCallback(() => {
-    const selectedAccount = accounts.find(acc => acc.id.toString() === currentAccountId);
-    if (selectedAccount && currentCurrency && selectedAccount.currency !== currentCurrency) {
-      // Different currencies - fetch real rate from API
-      void fetchExchangeRateForTransaction(selectedAccount.currency, currentCurrency);
-    } else if (selectedAccount && currentCurrency && selectedAccount.currency === currentCurrency) {
-      // Same currency - clear exchange rate
-      setExchangeRate('');
-      setAccountAmount('');
-    }
-  });
-  useEffect(() => { onCurrencyPairChanged(); }, [currentAccountId, currentCurrency, accounts, onCurrencyPairChanged]);
-
-  const fetchExchangeRateForTransaction = async (accountCurrency: string, transactionCurrency: string) => {
-    try {
-      // Get rate in the direction: 1 accountCurrency = X transactionCurrency
-      // This matches our UI input format: "1 SGD = ? TWD"
-      const rateData = await currencyService.getExchangeRate(accountCurrency, transactionCurrency);
-      if (rateData.isAvailable && rateData.rate) {
-        setExchangeRate(rateData.rate.toFixed(4));
-        updateTransactionCalculatedValues(currentAmount?.toString() || '', rateData.rate.toFixed(4), '');
-      } else {
-        // No rate: never assume 1:1. Ask for the amount the account was charged instead.
-        setExchangeRate('');
-        setAccountAmount('');
-        setRateMode('amount');
-      }
-    } catch (error) {
-      console.error('Error fetching exchange rate for transaction:', error);
-      setExchangeRate('');
-      setAccountAmount('');
-      setRateMode('amount');
-    }
-  };
-
-  // Update calculated values based on current mode
-  const updateTransactionCalculatedValues = (transactionAmount: string, rate: string, accAmount: string) => {
-    const amountNum = Number.parseFloat(transactionAmount) || 0;
-    const rateNum = Number.parseFloat(rate) || 0;
-    const accAmountNum = Number.parseFloat(accAmount) || 0;
-
-    if (rateMode === 'rate' && amountNum > 0 && rateNum > 0) {
-      // Calculate account amount from rate: account_amount = transaction_amount / rate
-      // If 1 SGD = 125 JPY, then SGD amount = JPY amount / 125
-      setAccountAmount((amountNum / rateNum).toFixed(2));
-    } else if (rateMode === 'amount' && amountNum > 0 && accAmountNum > 0) {
-      // Calculate rate from account amount: rate = transaction_amount / account_amount
-      // If 5000 JPY costs 40 SGD, then 1 SGD = 5000/40 = 125 JPY
-      const calculatedRate = amountNum / accAmountNum;
-      setExchangeRate(calculatedRate.toFixed(4));
-    }
-  };
-
-  // Handle rate input changes
-  const handleTransactionRateChange = (value: string) => {
-    setExchangeRate(value);
-    updateTransactionCalculatedValues(currentAmount?.toString() || '', value, accountAmount);
-  };
-
-  // Handle account amount input changes
-  const handleAccountAmountChange = (value: string) => {
-    setAccountAmount(value);
-    updateTransactionCalculatedValues(currentAmount?.toString() || '', exchangeRate, value);
-  };
 
   // Update calculations when transaction amount changes
-  const onAmountChanged = useLatestCallback(() => {
-    if (exchangeRate && currentAmount) {
-      updateTransactionCalculatedValues(currentAmount.toString(), exchangeRate, accountAmount);
-    }
-  });
-  useEffect(() => { onAmountChanged(); }, [currentAmount, onAmountChanged]);
+  useEffect(() => {
+    syncWithPrimaryAmount(currentAmount?.toString() || '');
+  }, [currentAmount, syncWithPrimaryAmount]);
 
   // Handle category selection from modal
   const handleCategorySelected = (categoryIds: number[]) => {

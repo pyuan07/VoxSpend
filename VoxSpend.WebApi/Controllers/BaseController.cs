@@ -126,6 +126,12 @@ namespace VoxSpend.WebApi.Controllers
         /// <returns>Error API response</returns>
         protected ActionResult HandleException(Exception exception, string defaultMessage = "An error occurred")
         {
+            if (exception is OperationCanceledException && HttpContext?.RequestAborted.IsCancellationRequested == true)
+            {
+                // Let ExceptionHandlingMiddleware handle client disconnects without logging a 500 error
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception).Throw();
+            }
+
             var error = ExceptionMapper.Map(exception, defaultMessage);
 
             if (error.StatusCode == HttpStatusCode.InternalServerError)

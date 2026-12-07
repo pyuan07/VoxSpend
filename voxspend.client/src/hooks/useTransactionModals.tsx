@@ -146,8 +146,8 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
       handleCloseModals();
       
       // Call refresh callback if provided
-      if (options.onTransactionChange) {
-        await options.onTransactionChange();
+      if (optionsRef.current.onTransactionChange) {
+        await optionsRef.current.onTransactionChange();
       }
     } catch (err) {
       console.error("Failed to update transaction:", err);
@@ -155,7 +155,7 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
     } finally {
       setIsSubmitting(false);
     }
-  }, [updateTransaction, handleCloseModals, options]);
+  }, [updateTransaction, handleCloseModals]);
 
   return {
     // State

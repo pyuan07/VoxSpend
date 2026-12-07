@@ -71,9 +71,7 @@ const TransactionListPage = () => {
     fetchTransactions,
     loadMoreTransactions,
     setFilter,
-    addCategoryFilter,
     removeCategoryFilter,
-    clearCategoryFilter,
   } = useTransactionStore();
   const { categories, fetchCategories, filterByType } = useCategoryStore();
   const openQuickAdd = useQuickAddStore((state) => state.open);
@@ -137,10 +135,9 @@ const TransactionListPage = () => {
 
   const handleCategoriesSelected = useCallback(
     (categoryIds: number[]) => {
-      clearCategoryFilter();
-      categoryIds.forEach((id) => addCategoryFilter(id));
+      setFilter({ categoryIds, categoryId: undefined });
     },
-    [clearCategoryFilter, addCategoryFilter]
+    [setFilter]
   );
 
   const hasActiveFilters = !!(
@@ -222,8 +219,8 @@ const TransactionListPage = () => {
   // Side panel: a category click shows only that category; clicking the only one shown shows all again
   const toggleCategory = (categoryId: number) => {
     const current = filter.categoryIds ?? [];
-    clearCategoryFilter();
-    if (!(current.length === 1 && current[0] === categoryId)) addCategoryFilter(categoryId);
+    const nextIds = current.length === 1 && current[0] === categoryId ? [] : [categoryId];
+    setFilter({ categoryIds: nextIds, categoryId: undefined });
   };
 
   const chips = filterChips(filter);

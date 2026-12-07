@@ -50,7 +50,6 @@ public static class ApplicationServicesExtensions
         services.AddScoped<ITransactionProcessingService, TransactionProcessingService>();
         services.AddScoped<IBudgetService, BudgetService>();
         services.AddScoped<IAccountService, AccountService>();
-        services.AddScoped<ICurrencyRateService, CurrencyRateService>();
         services.AddScoped<VoxSpend.Core.Services.Currency.ITransactionCurrencyConverter, VoxSpend.Core.Services.Currency.TransactionCurrencyConverter>();
         services.AddScoped<ITransferService, TransferService>();
 
@@ -87,7 +86,7 @@ public static class ApplicationServicesExtensions
         services.AddScoped<IAssistantService, AssistantService>();
 
         // Currency rate HttpClient
-        services.AddHttpClient<CurrencyRateService>(client =>
+        services.AddHttpClient<ICurrencyRateService, CurrencyRateService>(client =>
         {
             client.Timeout = TimeSpan.FromSeconds(30);
             client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
