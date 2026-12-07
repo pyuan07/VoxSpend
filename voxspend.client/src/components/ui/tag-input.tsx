@@ -6,6 +6,8 @@ import { Tag, TagSuggestion } from '../../types';
 import { useTagStore } from '../../stores/tagStore';
 
 interface TagInputProps {
+  /** Id of the text input, for a <Label htmlFor>. */
+  id?: string;
   value?: Tag[];
   onChange: (tags: Tag[]) => void;
   placeholder?: string;
@@ -16,6 +18,7 @@ interface TagInputProps {
 }
 
 export const TagInput: React.FC<TagInputProps> = ({
+  id,
   value = [],
   onChange,
   placeholder = "Add tags...",
@@ -275,6 +278,7 @@ export const TagInput: React.FC<TagInputProps> = ({
         {/* Input field */}
         {!disabled && value.length < maxTags && (
           <input
+            id={id}
             ref={inputRef}
             type="text"
             value={inputValue}
