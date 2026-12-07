@@ -24,6 +24,13 @@ export function readSavedLanguage(): AppLanguageCode | undefined {
   }
 }
 
+/** The code the API stores for an interface language (User.DefaultLanguage): en, cn or tw. */
+export function toBackendLanguage(code: string): string {
+  if (code === "zh-CN") return "cn";
+  if (code === "zh-TW") return "tw";
+  return "en";
+}
+
 /** Switch the interface language and remember it. Unknown codes are ignored. */
 export function setAppLanguage(i18n: I18n, code: string): void {
   if (!isAppLanguage(code)) return;

@@ -7,7 +7,7 @@ import MainLayout from "../../components/layout/MainLayout";
 import { useUserStore } from "@/stores/userStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { CurrencyCode, getCurrencySymbol, getCommonCurrencies } from "../../types/currency";
-import userService, { UpdateUserPreferencesRequest, Language } from "@/services/api/userService";
+import { UpdateUserPreferencesRequest } from "@/services/api/userService";
 import authService from "@/services/api/authService";
 import { TransactionExport } from "../../components/transactions/TransactionExport";
 import { DisplaySettings } from "@/components/settings/DisplaySettings";
@@ -22,10 +22,10 @@ import { AiKeySettings } from "@/components/settings/AiKeySettings";
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { passwordMeetsRules } from "@/lib/passwordRules";
 import { VOICE_LANGUAGES } from "@/lib/voiceLanguages";
+import { toBackendLanguage } from "@/lib/appLanguage";
 
 interface PreferencesFormData {
   defaultCurrency: string;
-  defaultLanguage: string;
   /** "auto" = server default */
   voiceLanguage: string;
 }
@@ -57,14 +57,12 @@ const ErrorBanner = ({ message }: { message: string }) => (
 );
 
 const ProfilePage: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const navigate = useNavigate();
   const { profile, error: userError, fetchProfile, updatePreferences } = useUserStore();
   const [activeTab, setActiveTab] = useState<ProfileTab>("preferences");
   const [errorMessage, setErrorMessage] = useState("");
-  const [languages, setLanguages] = useState<Language[]>([]);
-  const [isLanguagesLoading, setIsLanguagesLoading] = useState(false);
 
   // Password change needs a current password, which OAuth-only accounts don't have.
   // Default to showing it while the profile loads (hasPassword undefined).
@@ -84,21 +82,6 @@ const ProfilePage: React.FC = () => {
     });
   }, [fetchProfile, t]);
 
-  useEffect(() => {
-    const fetchLanguages = async () => {
-      setIsLanguagesLoading(true);
-      try {
-        setLanguages(await userService.getSupportedLanguages());
-      } catch (err) {
-        setErrorMessage(err instanceof Error ? err.message : t("noLanguagesAvailable"));
-      } finally {
-        setIsLanguagesLoading(false);
-      }
-    };
-
-    void fetchLanguages();
-  }, [t]);
-
   const {
     register: preferencesRegister,
     handleSubmit: handlePreferencesSubmit,
@@ -107,7 +90,6 @@ const ProfilePage: React.FC = () => {
   } = useForm<PreferencesFormData>({
     defaultValues: {
       defaultCurrency: profile?.defaultCurrency || "USD",
-      defaultLanguage: profile?.defaultLanguage || "en",
       voiceLanguage: profile?.voiceLanguage || "auto",
     },
   });
@@ -131,7 +113,6 @@ const ProfilePage: React.FC = () => {
     if (profile) {
       resetPreferencesForm({
         defaultCurrency: profile.defaultCurrency || "USD",
-        defaultLanguage: profile.defaultLanguage || "en",
         voiceLanguage: profile.voiceLanguage || "auto",
       });
     }
@@ -153,7 +134,8 @@ const ProfilePage: React.FC = () => {
     try {
       const preferences: UpdateUserPreferencesRequest = {
         defaultCurrency: data.defaultCurrency,
-        defaultLanguage: data.defaultLanguage,
+        // Stored for the account; the interface language itself is the Display setting above
+        defaultLanguage: toBackendLanguage(i18n.language),
         voiceLanguage: data.voiceLanguage,
       };
 
@@ -179,17 +161,6 @@ const ProfilePage: React.FC = () => {
       setErrorMessage(err instanceof Error && err.message ? err.message : t("failedToUpdatePassword"));
     }
   };
-
-  const renderLanguageOptions = () => {
-    if (isLanguagesLoading) return <option value="">{t("loadingLanguages")}</option>;
-    if (languages.length === 0) return <option value="">{t("noLanguagesAvailable")}</option>;
-    return languages.map((language) => (
-      <option key={language.code} value={language.code}>
-        {language.name}
-      </option>
-    ));
-  };
-  const languageOptions = renderLanguageOptions();
 
   const tabTriggerClass =
     "shrink-0 rounded-none border-b-2 border-transparent px-1 pb-2.5 pt-2 text-sm text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none sm:text-base";
@@ -228,7 +199,7 @@ const ProfilePage: React.FC = () => {
               <DisplaySettings />
             </Section>
 
-            <Section title={t("userPreferences")}>
+            <Section title={t("ux.currencyAndVoice")}>
               <form onSubmit={handlePreferencesSubmit(onPreferencesSubmit)} className="space-y-4">
                 <FormField
                   id="defaultCurrency"
@@ -245,16 +216,7 @@ const ProfilePage: React.FC = () => {
                   </NativeSelect>
                 </FormField>
 
-                <FormField id="defaultLanguage" label={t("defaultLanguage")} error={preferencesErrors.defaultLanguage?.message}>
-                  <NativeSelect
-                    {...preferencesRegister("defaultLanguage", { required: t("languageRequired") })}
-                    disabled={isLanguagesLoading}
-                  >
-                    {languageOptions}
-                  </NativeSelect>
-                </FormField>
-
-                <FormField id="voiceLanguage" label={t("onboarding.voice.settingsLabel")}>
+                <FormField id="voiceLanguage" label={t("onboarding.voice.settingsLabel")} hint={t("ux.voiceLanguageHint")}>
                   <NativeSelect {...preferencesRegister("voiceLanguage")}>
                     <option value="auto">{t("onboarding.voice.serverDefault")}</option>
                     {VOICE_LANGUAGES.map((code) => (
@@ -265,7 +227,7 @@ const ProfilePage: React.FC = () => {
                   </NativeSelect>
                 </FormField>
 
-                <Button type="submit" disabled={isSavingPreferences || isLanguagesLoading}>
+                <Button type="submit" disabled={isSavingPreferences}>
                   {isSavingPreferences && <Loader2 className="animate-spin" aria-hidden />}
                   {isSavingPreferences ? t("saving") : t("saveChanges")}
                 </Button>
