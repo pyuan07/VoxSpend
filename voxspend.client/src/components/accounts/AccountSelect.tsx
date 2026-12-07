@@ -9,6 +9,8 @@ import { CurrencyCode } from "@/types/currency";
 import { renderAccountIcon } from '../../lib/accountSymbolMapping';
 
 interface AccountSelectProps {
+  /** Id of the trigger, for a <Label htmlFor>. */
+  id?: string;
   value?: number | string;
   onValueChange: (value: string) => void;
   placeholder?: string;
@@ -18,6 +20,7 @@ interface AccountSelectProps {
 }
 
 export const AccountSelect: React.FC<AccountSelectProps> = ({
+  id,
   value,
   onValueChange,
   placeholder = "Select account",
@@ -47,7 +50,7 @@ export const AccountSelect: React.FC<AccountSelectProps> = ({
       onValueChange={onValueChange}
       disabled={disabled || isLoading}
     >
-      <SelectTrigger className={className}>
+      <SelectTrigger id={id} className={className}>
         <SelectValue placeholder={isLoading ? t('loadingAccounts', 'Loading accounts...') : placeholder}>
           {selectedAccount && (
             <div className="flex items-center gap-2">

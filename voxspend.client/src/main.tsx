@@ -9,18 +9,11 @@ import { initMonitoring } from "./lib/monitoring";
 
 initMonitoring();
 
-// Check backend health in development mode
+// In development, say so in the console when the API isn't running (silent when it is)
 if (import.meta.env.DEV) {
-  const checkBackendConnection = async () => {
-    try {
-      await axios.get("/healthcheck", { timeout: 3000 });
-      console.log("Backend connection successful!");
-    } catch (error) {
-      console.error("Cannot connect to backend server!", error);
-    }
-  };
-
-  void checkBackendConnection();
+  axios.get("/healthcheck", { timeout: 3000 }).catch((error: unknown) => {
+    console.error("Cannot connect to backend server!", error);
+  });
 }
 
 createRoot(document.getElementById("root")!).render(
