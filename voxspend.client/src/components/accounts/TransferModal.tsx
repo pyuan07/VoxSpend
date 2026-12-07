@@ -18,7 +18,7 @@ import { formatCurrency } from '../../lib/formatters';
 import { CurrencyCode } from "@/types/currency";
 import { toLocalISOString, getTodayInUserTimezone } from '../../lib/dateUtils';
 import transferService, { TransferRequest } from '../../services/api/transferService';
-import currencyService from '../../services/api/currencyService';
+import { useExchangeRateConversion } from '@/hooks/useExchangeRateConversion';
 import accountService from '../../services/api/accountService';
 import { useToast } from '../ui';
 import { getErrorMessage } from "@/lib/errors";
@@ -44,11 +44,26 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState<string>('');
   
-  // Exchange rate/amount mode state
-  const [exchangeRate, setExchangeRate] = useState<string>('');
-  const [convertedAmount, setConvertedAmount] = useState<string>('');
-  const [rateMode, setRateMode] = useState<'rate' | 'amount'>('rate'); // 'rate' or 'amount'
-  
+  const selectedTargetAccount = availableAccounts.find(acc => acc.id.toString() === selectedAccountId);
+  const {
+    exchangeRate,
+    setExchangeRate,
+    targetAmount: convertedAmount,
+    setTargetAmount: setConvertedAmount,
+    rateMode,
+    setRateMode,
+    handleRateChange,
+    handleTargetAmountChange: handleConvertedAmountChange,
+    syncWithPrimaryAmount,
+  } = useExchangeRateConversion({
+    fromCurrency: sourceAccount?.currency,
+    toCurrency: selectedTargetAccount?.currency,
+    primaryAmount: amount,
+    direction: 'multiply',
+    sameCurrencyRate: '1.0',
+    fallbackRateOnUnavailable: '1.0',
+  });
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   /** 1: pick where the money goes; 2: how much (and the rate, across currencies). */
   const [step, setStep] = useState<1 | 2>(1);
@@ -62,74 +77,10 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   });
   useEffect(() => { onOpen(); }, [isOpen, sourceAccount, onOpen]);
 
-  // Fetch exchange rate from API when currencies change
-  const onAccountsChanged = useLatestCallback(() => {
-    const selectedAccount = availableAccounts.find(acc => acc.id.toString() === selectedAccountId);
-    if (sourceAccount && selectedAccount) {
-      if (sourceAccount.currency !== selectedAccount.currency) {
-        // Different currencies - fetch real rate from API
-        void fetchExchangeRateForDefault(sourceAccount.currency, selectedAccount.currency);
-      } else {
-        // Same currency - set 1:1 rate
-        setExchangeRate('1.0');
-      }
-    } else {
-      setExchangeRate('');
-    }
-  });
-  useEffect(() => { onAccountsChanged(); }, [selectedAccountId, sourceAccount, availableAccounts, onAccountsChanged]);
-
-  const fetchExchangeRateForDefault = async (fromCurrency: string, toCurrency: string) => {
-    try {
-      const rateData = await currencyService.getExchangeRate(fromCurrency, toCurrency);
-      if (rateData.isAvailable && rateData.rate) {
-        setExchangeRate(rateData.rate.toFixed(4));
-        updateCalculatedValues(amount, rateData.rate.toFixed(4), '');
-      } else {
-        // Fallback to 1.0 if API rate not available
-        setExchangeRate('1.0');
-        updateCalculatedValues(amount, '1.0', '');
-      }
-    } catch (error) {
-      console.error('Error fetching default exchange rate:', error);
-      // Fallback to 1.0 if API fails
-      setExchangeRate('1.0');
-      updateCalculatedValues(amount, '1.0', '');
-    }
-  };
-
-  // Update calculated values based on current mode
-  const updateCalculatedValues = (transferAmount: string, rate: string, convAmount: string) => {
-    const amountNum = Number.parseFloat(transferAmount) || 0;
-    const rateNum = Number.parseFloat(rate) || 0;
-    const convAmountNum = Number.parseFloat(convAmount) || 0;
-
-    if (rateMode === 'rate' && amountNum > 0 && rateNum > 0) {
-      // Calculate converted amount from rate
-      setConvertedAmount((amountNum * rateNum).toFixed(2));
-    } else if (rateMode === 'amount' && amountNum > 0 && convAmountNum > 0) {
-      // Calculate rate from converted amount
-      const calculatedRate = convAmountNum / amountNum;
-      setExchangeRate(calculatedRate.toFixed(4));
-    }
-  };
-
-  // Handle rate input changes
-  const handleRateChange = (value: string) => {
-    setExchangeRate(value);
-    updateCalculatedValues(amount, value, convertedAmount);
-  };
-
-  // Handle converted amount input changes
-  const handleConvertedAmountChange = (value: string) => {
-    setConvertedAmount(value);
-    updateCalculatedValues(amount, exchangeRate, value);
-  };
-
   // Handle transfer amount changes
   const handleAmountChange = (value: string) => {
     setAmount(value);
-    updateCalculatedValues(value, exchangeRate, convertedAmount);
+    syncWithPrimaryAmount(value);
   };
 
   const loadAvailableAccounts = async () => {
