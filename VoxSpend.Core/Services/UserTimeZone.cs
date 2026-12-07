@@ -12,26 +12,16 @@ namespace VoxSpend.Core.Services
         private static readonly Logger Log = LogManager.GetCurrentClassLogger();
 
         public static TimeZoneInfo Find(string? timeZoneId)
-        {
-            if (string.IsNullOrWhiteSpace(timeZoneId))
-                return Fallback;
-
-            try
-            {
-                return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-            }
-            catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-            {
-                Log.Warn(ex, "Unknown time zone from client, using UTC+8");
-                return Fallback;
-            }
-        }
+            => FindOrFallback(timeZoneId, Fallback, logOnUnknown: true);
 
         /// <summary>Resolves an IANA/system time zone ID, falling back to UTC when missing or unknown.</summary>
         public static TimeZoneInfo FindOrUtc(string? timeZoneId)
+            => FindOrFallback(timeZoneId, TimeZoneInfo.Utc, logOnUnknown: false);
+
+        private static TimeZoneInfo FindOrFallback(string? timeZoneId, TimeZoneInfo fallback, bool logOnUnknown)
         {
             if (string.IsNullOrWhiteSpace(timeZoneId))
-                return TimeZoneInfo.Utc;
+                return fallback;
 
             try
             {
@@ -39,7 +29,9 @@ namespace VoxSpend.Core.Services
             }
             catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
             {
-                return TimeZoneInfo.Utc;
+                if (logOnUnknown)
+                    Log.Warn(ex, "Unknown time zone from client, using UTC+8");
+                return fallback;
             }
         }
 

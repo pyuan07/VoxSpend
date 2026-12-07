@@ -50,6 +50,10 @@ export function useExchangeRateConversion({
   primaryAmountRef.current = primaryAmount;
   const rateModeRef = useRef(rateMode);
   rateModeRef.current = rateMode;
+  const exchangeRateRef = useRef(exchangeRate);
+  exchangeRateRef.current = exchangeRate;
+  const targetAmountRef = useRef(targetAmount);
+  targetAmountRef.current = targetAmount;
 
   const recalculate = useCallback(
     (nextPrimary: string, nextRate: string, nextTarget: string, mode: RateMode = rateModeRef.current) => {
@@ -72,19 +76,22 @@ export function useExchangeRateConversion({
     if (!fromCurrency || !toCurrency) {
       setExchangeRate('');
       setTargetAmount('');
+      setRateMode('rate');
       return;
     }
 
     if (fromCurrency === toCurrency) {
       setExchangeRate(sameCurrencyRate);
       setTargetAmount('');
+      setRateMode('rate');
       return;
     }
 
     const applyUnavailableFallback = () => {
       if (fallbackRateOnUnavailable !== undefined) {
         setExchangeRate(fallbackRateOnUnavailable);
-        recalculate(primaryAmountRef.current, fallbackRateOnUnavailable, '');
+        setRateMode('rate');
+        recalculate(primaryAmountRef.current, fallbackRateOnUnavailable, '', 'rate');
       } else {
         setExchangeRate('');
         setTargetAmount('');
@@ -100,7 +107,8 @@ export function useExchangeRateConversion({
         if (rateData.isAvailable && rateData.rate) {
           const formatted = rateData.rate.toFixed(4);
           setExchangeRate(formatted);
-          recalculate(primaryAmountRef.current, formatted, '');
+          setRateMode('rate');
+          recalculate(primaryAmountRef.current, formatted, '', 'rate');
         } else {
           applyUnavailableFallback();
         }
@@ -117,26 +125,26 @@ export function useExchangeRateConversion({
   const handleRateChange = useCallback(
     (value: string) => {
       setExchangeRate(value);
-      recalculate(primaryAmountRef.current, value, targetAmount);
+      recalculate(primaryAmountRef.current, value, targetAmountRef.current);
     },
-    [recalculate, targetAmount]
+    [recalculate]
   );
 
   const handleTargetAmountChange = useCallback(
     (value: string) => {
       setTargetAmount(value);
-      recalculate(primaryAmountRef.current, exchangeRate, value);
+      recalculate(primaryAmountRef.current, exchangeRateRef.current, value);
     },
-    [recalculate, exchangeRate]
+    [recalculate]
   );
 
   const syncWithPrimaryAmount = useCallback(
     (nextPrimary: string) => {
-      if (exchangeRate && nextPrimary) {
-        recalculate(nextPrimary, exchangeRate, targetAmount);
+      if (nextPrimary && (exchangeRateRef.current || (rateModeRef.current === 'amount' && targetAmountRef.current))) {
+        recalculate(nextPrimary, exchangeRateRef.current, targetAmountRef.current);
       }
     },
-    [exchangeRate, targetAmount, recalculate]
+    [recalculate]
   );
 
   return {
