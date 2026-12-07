@@ -104,6 +104,8 @@ public static class SeedData
         }
 
         context.Transactions.AddRange(transactions);
+        // The account started at 5,000 a month ago; its balance includes the demo transactions, as the app's would
+        defaultAccount.Balance += transactions.Sum(t => t.Type == TransactionType.Income ? t.Amount : -t.Amount);
         await context.SaveChangesAsync();
 
         // Create some recurring transactions
