@@ -25,4 +25,11 @@ describe("formatCrossCurrencyDisplay", () => {
     expect(full.secondary).toContain("from SGD Account");
     expect(full.rate).toBe("Rate: 1 SGD = 30.0000 TWD");
   });
+
+  it("sanitizes NaN, null, and undefined numeric inputs", () => {
+    const result = formatCrossCurrencyDisplay(Number.NaN, "USD", null, "SGD", undefined);
+    expect(result.primary).toBe("$0.00");
+    expect(result.secondary).toBeUndefined();
+    expect(result.rate).toBeUndefined();
+  });
 });
