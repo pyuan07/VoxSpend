@@ -153,7 +153,8 @@ namespace VoxSpend.Core.Services
 
             if (!oauthResult.Success)
             {
-                throw new InvalidOperationException($"{provider} authentication failed: {oauthResult.ErrorMessage}");
+                // The message is written for the user (OAuthServiceBase logs the details)
+                throw new InvalidOperationException(oauthResult.ErrorMessage ?? $"{provider} sign-in could not be completed. Please try again.");
             }
 
             return (oauthResult.AccessToken!, oauthResult.RefreshToken!);
