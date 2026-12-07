@@ -154,6 +154,10 @@ public class PostgresCategoryTests : TestBase
                 UserId = _otherUserId, Description = "x", Amount = 1m, Currency = CurrencyCode.MYR,
                 Type = TransactionType.Expense, TransactionDate = DateTimeOffset.UtcNow, CategoryId = FoodAndDining, AccountId = otherAccount.Id
             });
+            other.Budgets.Add(new Budget
+            {
+                UserId = _otherUserId, CategoryId = FoodAndDining, Amount = 150m, StartDate = DateTime.UtcNow.Date
+            });
             await other.SaveChangesAsync();
         }
 
@@ -162,7 +166,47 @@ public class PostgresCategoryTests : TestBase
 
         food.TransactionCount.Should().Be(1);
         food.RecurringTransactionCount.Should().Be(1);
+        food.BudgetCount.Should().Be(1);
         food.TypeLocked.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task DeleteWithoutMoveTo_BudgetOnlyCategory_IsRefusedAndKeepsBudget()
+    {
+        var coffee = AddCategory("Coffee");
+        await using (var db = NewContext())
+        {
+            db.Budgets.Add(new Budget { UserId = _userId, CategoryId = coffee, Amount = 200m, StartDate = DateTime.UtcNow.Date });
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = NewContext())
+        {
+            var act = () => NewService(db).DeleteCategoryAsync(coffee, _userId);
+            await act.Should().ThrowAsync<ValidationException>();
+        }
+
+        await using var check = NewContext();
+        (await check.Categories.AnyAsync(c => c.Id == coffee)).Should().BeTrue();
+        (await check.Budgets.CountAsync(b => b.CategoryId == coffee && b.UserId == _userId)).Should().Be(1);
+    }
+
+    [Test]
+    public async Task DeleteWithMoveTo_BudgetOnlyCategory_MovesBudgetThenDeletes()
+    {
+        var coffee = AddCategory("Coffee");
+        await using (var db = NewContext())
+        {
+            db.Budgets.Add(new Budget { UserId = _userId, CategoryId = coffee, Amount = 200m, StartDate = DateTime.UtcNow.Date });
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = NewContext())
+            (await NewService(db).DeleteCategoryAsync(coffee, _userId, moveToCategoryId: FoodAndDining)).Should().BeTrue();
+
+        await using var check = NewContext();
+        (await check.Categories.AnyAsync(c => c.Id == coffee)).Should().BeFalse();
+        (await check.Budgets.Where(b => b.UserId == _userId).Select(b => b.CategoryId).SingleAsync()).Should().Be(FoodAndDining);
     }
 
     [Test]

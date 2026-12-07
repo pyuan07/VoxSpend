@@ -212,6 +212,20 @@ public class CategoryServiceTests : TestBase
     }
 
     [Test]
+    public async Task GetCategoriesWithUsage_CountsBudgetsAndLocksTypeWhenOnlyBudgetExists()
+    {
+        AddBudget(_aliceOwn.Id, _alice);
+        AddBudget(_aliceOwn.Id, _bob);
+
+        var list = (await _service.GetCategoriesWithUsageAsync(_alice)).ToDictionary(c => c.Id);
+
+        list[_aliceOwn.Id].TransactionCount.Should().Be(0);
+        list[_aliceOwn.Id].RecurringTransactionCount.Should().Be(0);
+        list[_aliceOwn.Id].BudgetCount.Should().Be(1);
+        list[_aliceOwn.Id].TypeLocked.Should().BeTrue();
+    }
+
+    [Test]
     public async Task GetCategoriesWithUsage_IsFreshAndLeavesTheCachedListCountFree()
     {
         await _service.GetCategoriesWithUsageAsync(_alice); // cached with no usage
@@ -245,6 +259,18 @@ public class CategoryServiceTests : TestBase
     }
 
     [Test]
+    public async Task Update_TypeChangeOnCategoryWithOnlyBudget_IsRefused()
+    {
+        AddBudget(_aliceOwn.Id, _alice);
+
+        var act = () => _service.UpdateCategoryAsync(_aliceOwn.Id,
+            new CategoryDto { Name = "Alice Hobbies", Type = TransactionType.Income }, _alice);
+
+        await act.Should().ThrowAsync<ValidationException>();
+        _context.Categories.Single(c => c.Id == _aliceOwn.Id).Type.Should().Be(TransactionType.Expense);
+    }
+
+    [Test]
     public async Task Delete_UsedCategoryWithoutTarget_IsRefused()
     {
         AddTransaction(_aliceOwn.Id, _alice);
@@ -253,6 +279,32 @@ public class CategoryServiceTests : TestBase
 
         await act.Should().ThrowAsync<ValidationException>();
         _context.Categories.Should().Contain(c => c.Id == _aliceOwn.Id);
+    }
+
+    [Test]
+    public async Task Delete_CategoryWithOnlyBudgetWithoutTarget_IsRefused()
+    {
+        AddBudget(_aliceOwn.Id, _alice);
+
+        var act = () => _service.DeleteCategoryAsync(_aliceOwn.Id, _alice);
+
+        await act.Should().ThrowAsync<ValidationException>();
+        _context.Categories.Should().Contain(c => c.Id == _aliceOwn.Id);
+        _context.Budgets.Should().OnlyContain(b => b.CategoryId == _aliceOwn.Id);
+    }
+
+    [Test]
+    public async Task Delete_CategoryWithOnlyBudgetWithTarget_MovesBudgetThenDeletes()
+    {
+        AddBudget(_aliceOwn.Id, _alice);
+
+        (await _service.DeleteCategoryAsync(_aliceOwn.Id, _alice, moveToCategoryId: _system.Id)).Should().BeTrue();
+
+        _context.Categories.Should().NotContain(c => c.Id == _aliceOwn.Id);
+        _context.Budgets.Should().OnlyContain(b => b.CategoryId == _system.Id);
+        var systemWithUsage = (await _service.GetCategoriesWithUsageAsync(_alice)).Single(c => c.Id == _system.Id);
+        systemWithUsage.BudgetCount.Should().Be(1);
+        systemWithUsage.TypeLocked.Should().BeTrue();
     }
 
     [Test]

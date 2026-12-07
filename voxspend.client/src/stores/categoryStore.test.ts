@@ -67,4 +67,23 @@ describe("category store", () => {
     expect(state().error).toContain("still used");
     expect(state().isLoading).toBe(false);
   });
+
+  it("preserves existing categories and sets error when forced refresh fails", async () => {
+    const existing = [category(1, 2), category(2, 0)];
+    useCategoryStore.setState({
+      categories: existing,
+      filteredCategories: existing,
+      isInitialized: true,
+      isLoading: false,
+      error: null,
+    });
+    getCategories.mockRejectedValue(new Error("Network down"));
+
+    await state().fetchCategories(true);
+
+    expect(state().categories).toEqual(existing);
+    expect(state().filteredCategories).toEqual(existing);
+    expect(state().error).toBe("Network down");
+    expect(state().isLoading).toBe(false);
+  });
 });

@@ -69,10 +69,12 @@ describe("moving a deleted category's records", () => {
 });
 
 describe("usageCount", () => {
-  it("adds transactions and recurring rules", () => {
+  it("adds transactions, recurring rules, and budgets", () => {
     expect(usageCount(coffee)).toBe(3);
     expect(usageCount(pets)).toBe(1);
-    expect(usageCount({ transactionCount: 2, recurringTransactionCount: 4 })).toBe(6);
+    expect(usageCount(category(3, "Groceries", { budgetCount: 2 }))).toBe(2);
+    expect(usageCount({ transactionCount: 0, budgetCount: 2 })).toBe(2);
+    expect(usageCount({ transactionCount: 2, recurringTransactionCount: 4, budgetCount: 1 })).toBe(7);
   });
 });
 

@@ -55,21 +55,8 @@ namespace VoxSpend.Core.Services
             // Copies: the cached DTOs are shared and must stay count-free
             return categories.Select(c =>
             {
-                var used = usage.GetValueOrDefault(c.Id) ?? new CategoryUsage(0, 0);
-                return new CategoryDto
-                {
-                    Id = c.Id,
-                    Name = c.Name,
-                    Description = c.Description,
-                    Icon = c.Icon,
-                    Color = c.Color,
-                    Symbol = c.Symbol,
-                    Type = c.Type,
-                    IsSystem = c.IsSystem,
-                    TransactionCount = used.Transactions,
-                    RecurringTransactionCount = used.RecurringTransactions,
-                    TypeLocked = used.Transactions + used.RecurringTransactions > 0
-                };
+                var used = usage.GetValueOrDefault(c.Id) ?? new CategoryUsage(0, 0, 0);
+                return c.WithUsage(used.Transactions, used.RecurringTransactions, used.Budgets);
             }).ToList();
         }
 
@@ -115,7 +102,7 @@ namespace VoxSpend.Core.Services
 
             if (categoryDto.Type != existingCategory.Type && await _categoryRepository.IsInUseAsync(id))
                 throw new ValidationException(
-                    $"Category '{existingCategory.Name}' already has transactions, so it can't switch between expense and income.");
+                    $"Category '{existingCategory.Name}' is already used by transactions, recurring rules, or budgets, so it can't switch between expense and income.");
 
             existingCategory.Name = categoryDto.Name;
             existingCategory.Description = categoryDto.Description;
@@ -142,9 +129,10 @@ namespace VoxSpend.Core.Services
                 return false;
             }
 
-            // Transactions and recurring transactions reference categories with ON DELETE RESTRICT
+            // Transactions and recurring transactions reference categories with ON DELETE RESTRICT;
+            // budgets use ON DELETE SET NULL so deleting without reassignment would drop their category link.
             var inUse = new ValidationException(
-                $"Category '{category.Name}' is still used by transactions. Move them to another category before deleting it.");
+                $"Category '{category.Name}' is still used by transactions, recurring rules, or budgets. Move them to another category before deleting it.");
 
             if (moveToCategoryId is { } targetId)
             {

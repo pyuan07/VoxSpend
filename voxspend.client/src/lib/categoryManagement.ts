@@ -23,9 +23,11 @@ export type CategoryKind = TransactionType.Expense | TransactionType.Income;
 export const NAME_MAX_LENGTH = 100;
 export const DESCRIPTION_MAX_LENGTH = 200;
 
-/** Transactions plus recurring rules that use the category for the signed-in user. */
-export const usageCount = (category: Pick<Category, "transactionCount" | "recurringTransactionCount">): number =>
-  (category.transactionCount ?? 0) + (category.recurringTransactionCount ?? 0);
+/** Transactions, recurring rules and budgets that use the category for the signed-in user. */
+export const usageCount = (
+  category: Pick<Category, "transactionCount" | "recurringTransactionCount" | "budgetCount">
+): number =>
+  (category.transactionCount ?? 0) + (category.recurringTransactionCount ?? 0) + (category.budgetCount ?? 0);
 
 const matches = (category: Category, displayName: string, query: string): boolean =>
   !query ||

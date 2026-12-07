@@ -20,6 +20,8 @@ namespace VoxSpend.Core.DTOs
         public int TransactionCount { get; set; }
         /// <summary>The signed-in user's recurring rules in this category (filled only by the category list).</summary>
         public int RecurringTransactionCount { get; set; }
+        /// <summary>The signed-in user's budgets in this category (filled only by the category list).</summary>
+        public int BudgetCount { get; set; }
         /// <summary>Expense/income can no longer change: something already uses the category.</summary>
         public bool TypeLocked { get; set; }
     }

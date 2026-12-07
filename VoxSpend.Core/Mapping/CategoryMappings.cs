@@ -30,4 +30,28 @@ public static class CategoryMappings
         Symbol = dto.Symbol,
         Type = dto.Type
     };
+
+    /// <summary>
+    /// Returns a copy of <paramref name="dto"/> with per-user usage counts and <see cref="CategoryDto.TypeLocked"/>
+    /// filled in, leaving the source instance (e.g. a cached list entry) untouched.
+    /// </summary>
+    public static CategoryDto WithUsage(
+        this CategoryDto dto,
+        int transactionCount,
+        int recurringTransactionCount,
+        int budgetCount = 0) => new()
+    {
+        Id = dto.Id,
+        Name = dto.Name,
+        Description = dto.Description,
+        Icon = dto.Icon,
+        Color = dto.Color,
+        Symbol = dto.Symbol,
+        Type = dto.Type,
+        IsSystem = dto.IsSystem,
+        TransactionCount = transactionCount,
+        RecurringTransactionCount = recurringTransactionCount,
+        BudgetCount = budgetCount,
+        TypeLocked = transactionCount + recurringTransactionCount + budgetCount > 0
+    };
 }

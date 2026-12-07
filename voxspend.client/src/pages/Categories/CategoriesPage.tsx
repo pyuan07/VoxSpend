@@ -1,32 +1,37 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Edit2, Plus, Search, Shapes, Trash2 } from "lucide-react";
+import { AlertCircle, Edit2, Plus, Search, Shapes, Trash2 } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { CategoryIconTile } from "@/components/categories/CategoryIconTile";
+import { CategoryKindToggle } from "@/components/categories/CategoryKindToggle";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
 import { DeleteCategoryDialog } from "@/components/categories/DeleteCategoryDialog";
 import { categoryDisplayName } from "@/lib/categoryName";
-import { CategoryKind, categorySections } from "@/lib/categoryManagement";
-import { cn } from "@/lib/utils";
+import { CategoryKind, categorySections, usageCount } from "@/lib/categoryManagement";
 import { useCategoryStore } from "@/stores/categoryStore";
 import { Category, TransactionType } from "@/types";
 
 const UsageLine = ({ category }: Readonly<{ category: Category }>) => {
   const { t } = useTranslation();
+  if (usageCount(category) === 0) {
+    return <span className="text-xs tabular-nums text-muted-foreground">{t("categoriesPage.usage", { count: 0 })}</span>;
+  }
   const recurring = category.recurringTransactionCount ?? 0;
-  return (
-    <span className="text-xs tabular-nums text-muted-foreground">
-      {t("categoriesPage.usage", { count: category.transactionCount })}
-      {recurring > 0 && ` · ${t("categoriesPage.recurringUsage", { count: recurring })}`}
-    </span>
-  );
+  const budgets = category.budgetCount ?? 0;
+  const parts = [
+    category.transactionCount > 0 && t("categoriesPage.usage", { count: category.transactionCount }),
+    recurring > 0 && t("categoriesPage.recurringUsage", { count: recurring }),
+    budgets > 0 && t("categoriesPage.budgetUsage", { count: budgets }),
+  ].filter(Boolean);
+  return <span className="text-xs tabular-nums text-muted-foreground">{parts.join(" · ")}</span>;
 };
 
 interface CategoryRowProps {
@@ -112,11 +117,6 @@ const CategoriesPage = () => {
     </Button>
   );
 
-  const kinds: { value: CategoryKind; label: string }[] = [
-    { value: TransactionType.Expense, label: t("categoriesPage.expense") },
-    { value: TransactionType.Income, label: t("categoriesPage.income") },
-  ];
-
   const renderBody = () => {
     if (!isInitialized && isLoading) return <LoadingState message={t("categoriesPage.loading")} />;
     if (error && categories.length === 0) return <ErrorState message={error} onRetry={refresh} />;
@@ -145,11 +145,13 @@ const CategoriesPage = () => {
               />
             )
           ) : (
-            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-              {own.map((c) => (
-                <CategoryRow key={c.id} category={c} onEdit={openEdit} onDelete={setDeleting} />
-              ))}
-            </ul>
+            <Card className="overflow-hidden">
+              <ul className="divide-y divide-border">
+                {own.map((c) => (
+                  <CategoryRow key={c.id} category={c} onEdit={openEdit} onDelete={setDeleting} />
+                ))}
+              </ul>
+            </Card>
           )}
         </section>
 
@@ -162,11 +164,13 @@ const CategoriesPage = () => {
               <Badge variant="secondary">{builtIn.length}</Badge>
             </div>
             <p className="mb-2 text-xs text-muted-foreground">{t("categoriesPage.builtInHint")}</p>
-            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-              {builtIn.map((c) => (
-                <CategoryRow key={c.id} category={c} />
-              ))}
-            </ul>
+            <Card className="overflow-hidden">
+              <ul className="divide-y divide-border">
+                {builtIn.map((c) => (
+                  <CategoryRow key={c.id} category={c} />
+                ))}
+              </ul>
+            </Card>
           </section>
         )}
       </div>
@@ -179,22 +183,12 @@ const CategoriesPage = () => {
         <PageHeader title={t("categoriesPage.title")} description={t("categoriesPage.description")} />
 
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="inline-flex self-start rounded-md bg-muted p-1" role="group" aria-label={t("categoriesPage.form.type")}>
-            {kinds.map((k) => (
-              <button
-                key={k.value}
-                type="button"
-                aria-pressed={kind === k.value}
-                onClick={() => setKind(k.value)}
-                className={cn(
-                  "rounded px-4 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  kind === k.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {k.label}
-              </button>
-            ))}
-          </div>
+          <CategoryKindToggle
+            value={kind}
+            onChange={setKind}
+            ariaLabel={t("categoriesPage.form.type")}
+            className="self-start"
+          />
           <div className="relative flex-1">
             <Search
               className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -211,6 +205,22 @@ const CategoriesPage = () => {
           </div>
           <div className="shrink-0">{addButton}</div>
         </div>
+
+        {error && categories.length > 0 && (
+          <div
+            role="alert"
+            className="mb-6 flex flex-col gap-3 rounded-xl border border-destructive/40 bg-destructive/10 p-4 sm:flex-row sm:items-center"
+          >
+            <AlertCircle className="h-5 w-5 shrink-0 text-destructive" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-foreground">{t("categoriesPage.refreshFailed")}</p>
+              <p className="text-xs text-muted-foreground">{error}</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={refresh} className="shrink-0 self-start sm:self-auto">
+              {t("ui.common.tryAgain")}
+            </Button>
+          </div>
+        )}
 
         {renderBody()}
 
