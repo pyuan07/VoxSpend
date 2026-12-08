@@ -1,5 +1,4 @@
 import apiClient from './apiClient';
-import type { Account } from '../../types';
 
 export interface TransferRequest {
   fromAccountId: number;
@@ -24,75 +23,9 @@ export interface TransferResult {
 }
 
 
-export interface TransferPreview {
-  fromAccount: Account;
-  toAccount: Account;
-  transactionCount: number;
-  fromBalance: number;
-  fromCurrency: string;
-  convertedBalance: number;
-  toCurrency: string;
-  exchangeRate: number;
-  requiresCurrencyConversion: boolean;
-  isDefaultRate: boolean;
-  rateLastUpdated: string;
-}
-
-export interface ExchangeRateResponse {
-  fromCurrency: string;
-  toCurrency: string;
-  rate?: number;
-  isAvailable: boolean;
-  lastUpdated: string;
-}
-
-export interface TransactionDto {
-  id: number;
-  description: string;
-  amount: number;
-  currency: string;
-  type: number; // TransactionType enum value
-  transactionDate: string;
-  categoryId: number;
-  categoryName: string;
-  accountId: number;
-  accountName: string;
-  notes?: string;
-  transferPairId?: string;
-  exchangeRate?: number;
-  originalAmount?: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface TransferSummary {
-  transferPairId?: string;
-  outgoingTransaction?: TransactionDto;
-  incomingTransaction?: TransactionDto;
-  transferDate: string;
-  fromAmount: number;
-  toAmount: number;
-  fromCurrency: string;
-  toCurrency: string;
-  exchangeRate?: number;
-  description?: string;
-}
-
 class TransferService {
   async executeTransfer(request: TransferRequest): Promise<TransferResult> {
     const response = await apiClient.post<TransferResult>('/transfer/execute', request);
-    return response.data;
-  }
-
-  /** @deprecated Compute previews client-side with currencyService.getExchangeRate() instead. */
-  async getTransferPreview(request: TransferRequest): Promise<TransferPreview> {
-    console.warn('getTransferPreview is deprecated. Use Currency API + local calculations instead.');
-    const response = await apiClient.post<TransferPreview>('/transfer/preview', request);
-    return response.data;
-  }
-
-  async getTransferHistory(): Promise<TransferSummary[]> {
-    const response = await apiClient.get<TransferSummary[]>('/transfer/history');
     return response.data;
   }
 }
