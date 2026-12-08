@@ -105,7 +105,11 @@ export const DashboardCharts = ({ year, month, categories, totalExpenses, curren
             <CardTitle className="text-base">{t("dashboardSummary.lastMonths", { count: TREND_MONTHS })}</CardTitle>
           </CardHeader>
           <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
-            <MonthlyBarChart months={trend} currency={currency} />
+            {trend.some((m) => m.transactionCount > 0) ? (
+              <MonthlyBarChart months={trend} currency={currency} />
+            ) : (
+              <p className="py-8 text-center text-sm text-muted-foreground">{t("dashboardSummary.noTrend")}</p>
+            )}
           </CardContent>
         </Card>
       )}
