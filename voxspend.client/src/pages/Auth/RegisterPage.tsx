@@ -4,12 +4,10 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { getCommonCurrencies, getCurrencyInfo } from "@/types/currency";
 import { guessCurrency } from "@/lib/guessCurrency";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
 import { FormField } from "@/components/ui/form-field";
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { passwordMeetsRules } from "@/lib/passwordRules";
@@ -21,7 +19,7 @@ const RegisterPage = () => {
     email: "",
     password: "",
     confirmPassword: "",
-    // Pre-selected from the time zone / language; the user can still change it below.
+    // Guessed from the time zone / language; the first onboarding step asks the user to confirm it.
     defaultCurrency: guessCurrency() as string,
   });
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -52,14 +50,6 @@ const RegisterPage = () => {
     if (name === "password" || name === "confirmPassword") {
       setPasswordError(null);
     }
-  };
-
-  const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
   };
 
   const validateForm = () => {
@@ -190,25 +180,6 @@ const RegisterPage = () => {
             value={formData.confirmPassword}
             onChange={handleChange}
           />
-        </FormField>
-
-        <FormField id="defaultCurrency" label={t("defaultCurrency")}>
-          <NativeSelect
-            name="defaultCurrency"
-            required
-            className="[&>select]:h-11"
-            value={formData.defaultCurrency}
-            onChange={handleSelectChange}
-          >
-            {getCommonCurrencies().map((currency) => {
-              const currencyInfo = getCurrencyInfo(currency);
-              return (
-                <option key={currency} value={currency}>
-                  {currency} - {currencyInfo.name}
-                </option>
-              );
-            })}
-          </NativeSelect>
         </FormField>
 
         <div className="flex items-start gap-2">
