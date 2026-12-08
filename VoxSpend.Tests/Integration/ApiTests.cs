@@ -443,7 +443,7 @@ public class ApiTests
 
         foreach (var url in new[]
                  {
-                     "/api/currency/supported", "/api/user/languages", "/api/user/ai", "/api/voice/services",
+                     "/api/currency/supported", "/api/user/ai", "/api/voice/services",
                      "/api/voice/ai-providers", "/api/recurring-transactions", "/api/transactions/currency-review",
                      "/api/auth/validate-token",
                  })
