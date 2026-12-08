@@ -1,10 +1,8 @@
 import { 
   Account, 
   AccountType, 
-  AccountWithStats, 
   CreateAccountRequest, 
-  UpdateAccountRequest, 
-  UpdateBalanceRequest
+  UpdateAccountRequest
 } from '../../types';
 import apiClient from './apiClient';
 
@@ -14,40 +12,6 @@ const accountService = {
    */
   getAccounts: async (): Promise<Account[]> => {
     const response = await apiClient.get<Account[]>('/accounts');
-    return response.data || [];
-  },
-
-  /**
-   * Get account by ID
-   */
-  getAccount: async (id: number): Promise<Account | null> => {
-    try {
-      const response = await apiClient.get<Account>(`/accounts/${id}`);
-      return response.data || null;
-    } catch (error) {
-      console.error('Error fetching account:', error);
-      return null;
-    }
-  },
-
-  /**
-   * Get account with transaction statistics
-   */
-  getAccountWithStats: async (id: number): Promise<AccountWithStats | null> => {
-    try {
-      const response = await apiClient.get<AccountWithStats>(`/accounts/${id}/stats`);
-      return response.data || null;
-    } catch (error) {
-      console.error('Error fetching account stats:', error);
-      return null;
-    }
-  },
-
-  /**
-   * Get accounts by type
-   */
-  getAccountsByType: async (type: AccountType): Promise<Account[]> => {
-    const response = await apiClient.get<Account[]>(`/accounts/type/${type}`);
     return response.data || [];
   },
 
@@ -85,20 +49,6 @@ const accountService = {
    */
   setDefaultAccount: async (id: number): Promise<void> => {
     await apiClient.put(`/accounts/${id}/set-default`);
-  },
-
-  /**
-   * Update account balance
-   */
-  updateBalance: async (id: number, request: UpdateBalanceRequest): Promise<void> => {
-    await apiClient.put(`/accounts/${id}/balance`, request);
-  },
-
-  /**
-   * Deactivate an account (soft delete)
-   */
-  deactivateAccount: async (id: number): Promise<void> => {
-    await apiClient.delete(`/accounts/${id}`);
   },
 
   /**
