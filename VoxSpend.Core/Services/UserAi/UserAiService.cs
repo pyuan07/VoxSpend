@@ -57,7 +57,7 @@ namespace VoxSpend.Core.Services.UserAi
             if (!_allowServerKey)
                 throw new AiProviderUnavailableException("Add your own AI API key in Settings → AI to use this feature.");
 
-            var serverProvider = NormalizeProvider(selection?.Provider) ?? _aiProvider.DefaultProvider;
+            var serverProvider = requested ?? _aiProvider.DefaultProvider;
             if (AiProviders.All.Contains(serverProvider)
                 && !_aiProvider.GetAvailableProviders().Any(p => p.Name == serverProvider))
             {
