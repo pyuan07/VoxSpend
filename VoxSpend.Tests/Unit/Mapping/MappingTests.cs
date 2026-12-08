@@ -42,7 +42,7 @@ public class MappingTests
         // DTOs carry [Range] on money fields, which AutoFixture can't satisfy for decimals by default
         decimal Money() => Random.Shared.Next(1, 999_999) / 100m;
         _fixture.Customize<CreateAccountDto>(c => c.With(x => x.Balance, Money));
-        _fixture.Customize<UpdateAccountDto>(c => c.With(x => x.Balance, Money));
+        _fixture.Customize<UpdateAccountDto>(c => c.With(x => x.Balance, () => (decimal?)Money()));
         _fixture.Customize<CreateTransactionDto>(c => c.With(x => x.Amount, Money));
         _fixture.Customize<CreateRecurringTransactionDto>(c => c.With(x => x.Amount, Money));
         _fixture.Customize<UpdateRecurringTransactionDto>(c => c.With(x => x.Amount, Money));
@@ -301,12 +301,13 @@ public class MappingTests
     public void UpdateAccountDtoApplyTo_CopiesEditableFieldsAndKeepsIdentity()
     {
         var account = _fixture.Create<Account>();
-        var (id, userId, createdAt) = (account.Id, account.UserId, account.CreatedAt);
+        var (id, userId, createdAt, balance) = (account.Id, account.UserId, account.CreatedAt, account.Balance);
         var dto = _fixture.Create<UpdateAccountDto>();
 
         dto.ApplyTo(account);
 
-        AssertCopiesMatchingProperties(dto, account);
-        (account.Id, account.UserId, account.CreatedAt).Should().Be((id, userId, createdAt));
+        // The balance is applied separately (AccountService.UpdateAccountAsync), only when the user corrected it.
+        AssertCopiesMatchingProperties(dto, account, nameof(Account.Balance));
+        (account.Id, account.UserId, account.CreatedAt, account.Balance).Should().Be((id, userId, createdAt, balance));
     }
 }

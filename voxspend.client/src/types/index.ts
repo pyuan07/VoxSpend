@@ -440,7 +440,8 @@ export interface UpdateAccountRequest {
   name: string;
   description?: string;
   type: AccountType;
-  balance: number;
+  /** Only when the user corrected it; left out, the stored balance stays. */
+  balance?: number;
   currency: CurrencyCodeType;
   icon: string;
   color: string;
