@@ -24,8 +24,10 @@ export function readSavedLanguage(): AppLanguageCode | undefined {
   }
 }
 
+export type BackendLanguage = "en" | "cn" | "tw";
+
 /** The code the API stores for an interface language (User.DefaultLanguage): en, cn or tw. */
-export function toBackendLanguage(code: string): string {
+export function toBackendLanguage(code: string): BackendLanguage {
   if (code === "zh-CN") return "cn";
   if (code === "zh-TW") return "tw";
   return "en";
