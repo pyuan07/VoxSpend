@@ -151,8 +151,9 @@ const TransactionModal = ({
     [toast, t, defaultDate]
   );
 
-  const showError = useCallback(
-    (message: string) => toast({ variant: "destructive", title: t("error"), description: message }),
+  // Reading a note and saving fail for different reasons, so the title says which one it was
+  const showReadError = useCallback(
+    (message: string) => toast({ variant: "destructive", title: t("ux.couldNotRead"), description: message }),
     [toast, t]
   );
 
@@ -308,7 +309,11 @@ const TransactionModal = ({
       setDrafts([]);
       onClose();
     } catch (error) {
-      showError(error instanceof Error ? error.message : t("failedToSubmitTransactions"));
+      toast({
+        variant: "destructive",
+        title: t("ux.couldNotSave"),
+        description: error instanceof Error ? error.message : t("failedToSubmitTransactions"),
+      });
     } finally {
       setSaving(false);
     }
@@ -409,7 +414,7 @@ const TransactionModal = ({
               </button>
             </div>
           )}
-          <QuickEntry ref={entryRef} onExtracted={addExtracted} onError={showError} accountId={payWithId} />
+          <QuickEntry ref={entryRef} onExtracted={addExtracted} onError={showReadError} accountId={payWithId} />
         </div>
 
         <div ref={listRef} className="order-2 min-h-[8rem] flex-1 overflow-y-auto overscroll-contain bg-muted/30 px-4 py-3 sm:px-6 sm:py-4">
