@@ -52,7 +52,6 @@ const storeStep = (index: number | null) => {
 
 type MicState = "idle" | "checking" | "ok" | "denied" | "unsupported";
 
-
 /**
  * Saves the onboarding account: updates the "Default Account" registration created, or creates one.
  * It becomes the default account either way.
