@@ -64,7 +64,9 @@ public class PostgresReportTests : TestBase
         var users = new Mock<IUserService>();
         users.Setup(u => u.GetUserByIdAsync(userId)).ReturnsAsync(user);
         var rates = new Mock<ICurrencyRateService>(MockBehavior.Strict);
-        rates.Setup(r => r.GetExchangeRateAsync("CNY", "USD")).ReturnsAsync(0.14m);
+        // Each month converts at its last day's rate; the CNY expense falls in February in Shanghai.
+        rates.Setup(r => r.GetRateOnAsync("CNY", "USD", new DateOnly(2026, 2, 28)))
+            .ReturnsAsync(new VoxSpend.Core.Models.RateQuote(0.14m, DateTimeOffset.UtcNow));
         var service = new TransactionAnalyticsService(repository.Object, users.Object, rates.Object);
 
         var report = await service.GetReportAsync(userId,
