@@ -5,7 +5,6 @@ import {
   CreateTagRequest, 
   UpdateTagRequest
 } from '../../types';
-import { getErrorStatus } from "@/lib/errors";
 
 class TagService {
   private readonly baseUrl = '/tags';
@@ -32,22 +31,6 @@ class TagService {
       `${this.baseUrl}/suggestions?${params.toString()}`
     );
     return response.data || [];
-  }
-
-  /**
-   * Get a specific tag by ID
-   * @param id Tag ID
-   */
-  async getTagById(id: number): Promise<Tag | null> {
-    try {
-      const response = await apiClient.get<Tag>(`${this.baseUrl}/${id}`);
-      return response.data || null;
-    } catch (error: unknown) {
-      if (getErrorStatus(error) === 404) {
-        return null;
-      }
-      throw error;
-    }
   }
 
   /**
