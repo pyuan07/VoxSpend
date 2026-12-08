@@ -129,20 +129,6 @@ class VoiceService {
       throw error;
     }
   }
-  
-  /**
-   * Get supported languages for voice recognition
-   * @returns List of supported languages
-   */
-  async getSupportedLanguages() {
-    try {
-      const response = await apiClient.get('/voice/languages');
-      return response.data;
-    } catch (error) {
-      console.error('Error getting supported languages:', error);
-      throw error;
-    }
-  }
 }
 
 const voiceService = new VoiceService();
