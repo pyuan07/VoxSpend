@@ -228,6 +228,32 @@ public class OAuthServiceTests
         result.ErrorMessage.Should().Be("Microsoft sign-in could not be completed. Please try again.");
     }
 
+    [TestCase("\"not-a-jwt\"")]
+    [TestCase("42")]
+    public async Task MicrosoftMalformedIdToken_ShowsAGenericMessage(string idToken)
+    {
+        _http.Respond(MicrosoftToken, HttpStatusCode.OK, $$"""{"access_token":"ms-access","id_token":{{idToken}}}""");
+
+        var result = await Microsoft().HandleCallbackAsync("code", "https://app.example/login");
+
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Be("Microsoft sign-in could not be completed. Please try again.");
+    }
+
+    [Test]
+    public async Task Linking_MalformedIdToken_ThrowsTheGenericMessage_NotTheParserError()
+    {
+        _http.Respond(MicrosoftToken, HttpStatusCode.OK, """{"access_token":"ms-access","id_token":"not-a-jwt"}""");
+        var me = Guid.NewGuid();
+        _users.Setup(u => u.GetUserByIdAsync(me)).ReturnsAsync(NewUser(me));
+
+        var act = () => Microsoft().LinkAccountAsync(me, "code", "https://app.example/profile");
+
+        await act.Should().ThrowAsync<OAuthProviderException>()
+            .WithMessage("Microsoft sign-in could not be completed. Please try again.");
+        _users.Verify(u => u.LinkExternalLoginAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
     [Test]
     public async Task Linking_AddsTheIdentityToTheSignedInUser()
     {

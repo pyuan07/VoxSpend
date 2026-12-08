@@ -196,6 +196,13 @@ public abstract class OAuthServiceBase : IOAuthService
             Log.Warn(ex, "Could not reach {Provider} to complete sign-in", Name);
             throw new OAuthProviderException($"Couldn't reach {Name}. Please try again.", ex);
         }
+        catch (Exception ex)
+        {
+            // A response we couldn't read (e.g. a malformed ID token). Linking passes this exception's
+            // message to the client, so the original one must not escape.
+            Log.Warn(ex, "Unusable {Provider} sign-in response", Name);
+            throw new OAuthProviderException(SignInFailedMessage, ex);
+        }
     }
 
     /// <summary>The access token from a token response; throws when there is none.</summary>
