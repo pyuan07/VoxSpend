@@ -13,6 +13,22 @@ const keysOf = (value: unknown, prefix = ""): string[] =>
 
 const bundle = (lng: string) => i18n.getResourceBundle(lng, "translation") as Record<string, unknown>;
 
+/** Key path -> string, for every leaf of a resource bundle. */
+const stringsOf = (lng: string): Map<string, unknown> => {
+  const root = bundle(lng);
+  return new Map(keysOf(root).map((key) => [key, key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], root)]));
+};
+
+// i18next always passes `count` to plural keys, so a plural form may leave it out ("Last month").
+const isPluralKey = (key: string) => /_(zero|one|two|few|many|other)$/.test(key);
+
+const placeholders = (key: string, text: unknown) =>
+  [...String(text).matchAll(/\{\{\s*(\w+)[^}]*\}\}/g)]
+    .map((m) => m[1])
+    .filter((name) => !(name === "count" && isPluralKey(key)))
+    .sort()
+    .join();
+
 describe("translations", () => {
   it("every language has the same keys (nothing shows up as a raw key in one language)", () => {
     const english = new Set(keysOf(bundle("en")));
@@ -21,6 +37,18 @@ describe("translations", () => {
       expect([...english].filter((k) => !other.has(k)), `missing in ${lng}`).toEqual([]);
       expect([...other].filter((k) => !english.has(k)), `only in ${lng}`).toEqual([]);
     }
+  });
+
+  it.each(LOCALES)("every %s string is non-empty text", (lng) => {
+    const bad = [...stringsOf(lng)].filter(([, value]) => typeof value !== "string" || value.trim() === "");
+    expect(bad.map(([key]) => key)).toEqual([]);
+  });
+
+  it.each(LOCALES.slice(1))("%s uses the same {{placeholders}} as English", (lng) => {
+    const english = stringsOf("en");
+    const other = stringsOf(lng);
+    const mismatched = [...english].filter(([key, text]) => placeholders(key, text) !== placeholders(key, other.get(key)));
+    expect(mismatched.map(([key]) => key)).toEqual([]);
   });
 
   it.each(LOCALES)("has the strings added for this PR in %s", (lng) => {
