@@ -149,7 +149,8 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(ApiResponse.IsError($"{provider} OAuth error: {ex.Message}"));
+                // Already a user-facing message: OAuth services never put provider responses in it
+                return BadRequest(ApiResponse.IsError(ex.Message));
             }
         }
 
