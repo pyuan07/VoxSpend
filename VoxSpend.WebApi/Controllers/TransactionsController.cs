@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Mapping;
 using VoxSpend.Data.Filters;
 using VoxSpend.WebApi.Models.Common;
 
@@ -141,7 +142,7 @@ public class TransactionsController : BaseController
             return CreatedAtAction(
                 nameof(GetTransaction),
                 new { id = createdTransaction.Id },
-                SuccessResponse(createdTransaction, "Transaction created successfully"));
+                ApiResponse<TransactionDto>.IsSuccess(createdTransaction.ToDto(), "Transaction created successfully"));
         }
         catch (Exception ex)
         {
@@ -157,7 +158,8 @@ public class TransactionsController : BaseController
             if (!ModelState.IsValid) return ValidationErrorResponse();
             var userId = GetCurrentUserId();
             var createdTransactions = await _transactionService.CreateTransactionByBatchAsync(createTransactionDtos, userId);
-            return StatusCode(StatusCodes.Status201Created, SuccessResponse(createdTransactions, "Transactions created successfully"));
+            return StatusCode(StatusCodes.Status201Created,
+                ApiResponse<List<TransactionDto>>.IsSuccess(createdTransactions.Select(t => t.ToDto()).ToList(), "Transactions created successfully"));
         }
         catch (Exception ex)
         {
