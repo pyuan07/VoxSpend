@@ -611,6 +611,8 @@ const uxStrings: LocaleTable = {
     "按今天汇率换算成 {{currency}}",
     "按今天匯率換算成 {{currency}}",
   ],
+  couldNotRead: ["Couldn't read that", "没能识别这段内容", "沒能辨識這段內容"],
+  couldNotSave: ["Couldn't save", "保存失败", "儲存失敗"],
   settingsDescription: [
     "Display, currency, sign-in, AI and your data",
     "显示、币种、登录、AI 和数据导出",
