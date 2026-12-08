@@ -88,7 +88,7 @@ export const onboardingStrings: LocaleTable = {
       "這個瀏覽器無法錄音。你仍然可以用文字記帳。",
     ],
     settingsLabel: ["Voice recognition language", "语音识别语言", "語音辨識語言"],
-    serverDefault: ["Server default", "使用服务器默认", "使用伺服器預設"],
+    serverDefault: ["Not set (app default)", "未设置（使用应用默认）", "未設定（使用應用程式預設）"],
   },
 
   ai: {

@@ -123,15 +123,6 @@ namespace VoxSpend.WebApi.Controllers
                 return HandleException(ex, "Error completing onboarding");
             }
         }
-
-        /// <summary>
-        /// Get available languages
-        /// </summary>
-        [HttpGet("languages")]
-        public IActionResult GetSupportedLanguages()
-        {
-            return SuccessResponse(_availableLanguages);
-        }
     }
 
     public class Language
