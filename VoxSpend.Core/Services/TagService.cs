@@ -216,8 +216,9 @@ namespace VoxSpend.Core.Services
                 // Remove existing associations
                 await RemoveTagsFromTransactionAsync(transactionId);
 
-                // Add new associations
-                var transactionTags = tagIds.Select(tagId => new TransactionTag
+                // Add new associations (once per tag: the database has a unique index on transaction + tag)
+                var distinctTagIds = tagIds.Distinct().ToList();
+                var transactionTags = distinctTagIds.Select(tagId => new TransactionTag
                 {
                     TransactionId = transactionId,
                     TagId = tagId
@@ -227,7 +228,7 @@ namespace VoxSpend.Core.Services
                 await _context.SaveChangesAsync();
 
                 _logger.LogInformation("Associated {TagCount} tags with transaction {TransactionId}", 
-                    tagIds.Count(), transactionId);
+                    distinctTagIds.Count, transactionId);
             }
             catch (Exception ex)
             {
