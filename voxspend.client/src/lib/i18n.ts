@@ -299,6 +299,11 @@ const dashboardStrings: LocaleTable = {
   // Chinese has no plural forms; i18next only uses the _other key for zh.
   lastMonths_one: ["Last month", "最近 {{count}} 个月", "最近 {{count}} 個月"],
   lastMonths_other: ["Last {{count}} months", "最近 {{count}} 个月", "最近 {{count}} 個月"],
+  noTrend: [
+    "Nothing recorded in these months yet.",
+    "这几个月还没有记录。",
+    "這幾個月還沒有記錄。",
+  ],
 };
 
 // Google / Microsoft sign-in buttons (login and register pages).
