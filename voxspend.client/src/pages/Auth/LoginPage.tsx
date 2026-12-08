@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FormField } from "@/components/ui/form-field";
 import { useState, useEffect, useRef } from "react";
-import { useNavigate, Link, useSearchParams, useLocation } from "react-router-dom";
+import { useNavigate, Link, useSearchParams, useLocation, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AuthAlert, AuthLayout } from "../../components/auth/AuthLayout";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -22,6 +22,7 @@ const LoginPage = () => {
   const handleGoogleCallback = useAuthStore((state) => state.handleGoogleCallback);
   const handleMicrosoftCallback = useAuthStore((state) => state.handleMicrosoftCallback);
   const isLoading = useAuthStore((state) => state.isLoading);
+  const signedIn = useAuthStore((state) => state.isAuthenticated && !!state.token);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -128,19 +129,30 @@ const LoginPage = () => {
     });
   };
 
+  // ProtectedRoute sends signed-out visitors here with the page they asked for; go back there after signing in.
+  // It is a router location, so it can only be a path inside the app.
+  const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  const returnTo = from?.pathname && from.pathname !== "/login" ? `${from.pathname}${from.search ?? ""}` : "/dashboard";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccessMessage(null);
     try {
       await login({ email: formData.email, password: formData.password });
-      navigate("/dashboard");
+      navigate(returnTo, { replace: true });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : t("ui.auth.signInFailed");
       // Shown inline above the form (role="alert"); a toast as well would announce it twice.
       setError(errorMessage);
     }
   };
+
+  // Already signed in (the site's address, a bookmark, the back button): skip the form.
+  // An OAuth return (?code=) is still being handled by the effect above.
+  if (signedIn && !isLoading && !searchParams.get("code")) {
+    return <Navigate to={returnTo} replace />;
+  }
 
   return (
     <AuthLayout
