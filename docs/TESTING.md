@@ -5,7 +5,7 @@ This document provides instructions for agents and developers to test the VoxSpe
 ## Prerequisites
 
 - **Docker Desktop**: Required to run the PostgreSQL database.
-- **.NET 9 SDK**: Required to run the Web API backend.
+- **.NET 10 SDK**: Required to run the Web API backend (`global.json` pins the version).
 - **Node.js & npm**: Required to run the React frontend.
 
 ## 1. Environment Setup
@@ -45,12 +45,13 @@ The frontend will be available at `https://localhost:5173/`.
 ### 3.1 Registration Flow
 1. Navigate to `https://localhost:5173/register`.
 2. Fill in the following fields:
-   - **Name**: `Test User`
+   - **Username**: `testuser` (or any unique name)
    - **Email**: `testuser@example.com` (or any unique email)
    - **Password**: `Password123!`
    - **Confirm Password**: `Password123!`
-3. Click "Register".
-4. **Expected Result**: Redirect to the login page or dashboard with a success message.
+   - Tick **I agree to the Terms of Service and Privacy Policy**.
+3. Click "Create Account".
+4. **Expected Result**: You are signed in and taken to first-run onboarding (`/onboarding`, "Welcome to VoxSpend"). Finish or skip it to reach the Dashboard.
 
 ### 3.2 Login Flow
 1. Navigate to `https://localhost:5173/login`.
@@ -67,9 +68,11 @@ When using the `browser_subagent` or `playwright`, follow these steps:
 1. **Handle SSL Certificate Warnings**: The dev server uses a self-signed certificate. You must click "Advanced" and "Proceed to localhost (unsafe)" if prompted.
 2. **Waiting for API**: Ensure the backend has finished applying migrations before attempting registration.
 3. **Selectors**:
-   - Register Name: `input[name="name"]`
+   - Register Username: `input[name="username"]`
    - Register Email: `input[name="email"]`
    - Register Password: `input[name="password"]`
+   - Register Confirm Password: `input[name="confirmPassword"]`
+   - Register Terms: `input[name="agree-terms"]`
    - Submit: `button[type="submit"]`
 
 ## 5. End-to-end tests (Playwright)
