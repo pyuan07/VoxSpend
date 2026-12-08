@@ -140,7 +140,7 @@ const LoginPage = () => {
     setSuccessMessage(null);
     try {
       await login({ email: formData.email, password: formData.password });
-      navigate(returnTo, { replace: true });
+      void navigate(returnTo, { replace: true });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : t("ui.auth.signInFailed");
       // Shown inline above the form (role="alert"); a toast as well would announce it twice.
