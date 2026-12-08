@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using VoxSpend.Data.Enums;
 using VoxSpend.Core.Services;
 
 namespace VoxSpend.Tests.Integration;
@@ -449,6 +450,123 @@ public class ApiTests
         {
             var response = await client.GetAsync(url);
             response.StatusCode.Should().Be(HttpStatusCode.OK, url);
+        }
+    }
+
+    [Test]
+    public async Task RecurringRule_CreatePauseResumeAndDelete()
+    {
+        var session = await SignUpAsync();
+        var client = session.Client;
+        var accountId = await DefaultAccountIdAsync(client);
+        var categoryId = await CategoryIdAsync(client, type: 0);
+
+        var created = await SendAsync(client, HttpMethod.Post, "/api/recurring-transactions", new
+        {
+            name = "Rent", amount = 900m, currency = "USD", type = 0, categoryId, accountId,
+            pattern = 30, recurrenceInterval = 1, startDate = DateTimeOffset.UtcNow.AddDays(3), timeZoneId = "UTC",
+        }, HttpStatusCode.Created);
+        var id = created.GetProperty("data").GetProperty("id").GetInt64();
+
+        (await GetDataAsync(client, "/api/recurring-transactions")).ToString().Should().Contain("Rent");
+        await SendAsync(client, HttpMethod.Post, $"/api/recurring-transactions/{id}/pause");
+        (await GetDataAsync(client, $"/api/recurring-transactions/{id}")).GetProperty("status").GetString().Should().Be(nameof(RecurringTransactionStatus.Paused));
+        await SendAsync(client, HttpMethod.Post, $"/api/recurring-transactions/{id}/resume");
+        (await GetDataAsync(client, $"/api/recurring-transactions/{id}")).GetProperty("status").GetString().Should().Be(nameof(RecurringTransactionStatus.Active));
+        (await client.GetAsync($"/api/recurring-transactions/{id}/executions")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/api/recurring-transactions/pending-approval")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        await SendAsync(client, HttpMethod.Delete, $"/api/recurring-transactions/{id}");
+        (await client.GetAsync($"/api/recurring-transactions/{id}")).IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task DeleteAccount_MovesItsBalanceIntoTheChosenAccount()
+    {
+        var session = await SignUpAsync();
+        var client = session.Client;
+        var keep = await DefaultAccountIdAsync(client);
+        var created = await SendAsync(client, HttpMethod.Post, "/api/accounts", new { name = "Old card", type = 1, balance = 0m, currency = "USD" });
+        var old = created.GetProperty("data").GetProperty("id").GetInt32();
+        await SendAsync(client, HttpMethod.Put, $"/api/accounts/{old}/balance", new { balance = 25m });
+
+        await SendAsync(client, HttpMethod.Delete, $"/api/accounts/{old}/delete-with-transfer?transferToAccountId={keep}");
+
+        (await BalanceAsync(client, keep)).Should().Be(25m);
+        (await GetDataAsync(client, "/api/accounts")).EnumerateArray()
+            .Select(a => a.GetProperty("id").GetInt32()).Should().NotContain(old);
+    }
+
+    [Test]
+    public async Task DeleteUsedCategory_NeedsMoveTo_AndMovesItsTransactions()
+    {
+        var session = await SignUpAsync();
+        var client = session.Client;
+        var accountId = await DefaultAccountIdAsync(client);
+        var target = await CategoryIdAsync(client, type: 0);
+        var created = await SendAsync(client, HttpMethod.Post, "/api/categories", new
+        {
+            name = "Hobbies", description = "Games and books", icon = "gamepad-2", color = "#22c55e", type = 0,
+        }, HttpStatusCode.Created);
+        var category = created.GetProperty("data").GetProperty("id").GetInt32();
+        var transaction = await SendAsync(client, HttpMethod.Post, "/api/transactions", Expense(accountId, category, 8m, "Book"), HttpStatusCode.Created);
+        var transactionId = transaction.GetProperty("data").GetProperty("id").GetInt64();
+
+        (await client.DeleteAsync($"/api/categories/{category}")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        await SendAsync(client, HttpMethod.Delete, $"/api/categories/{category}?moveTo={target}");
+        (await GetDataAsync(client, $"/api/transactions/{transactionId}")).GetProperty("categoryId").GetInt32().Should().Be(target);
+    }
+
+    [Test]
+    public async Task Summaries_AndExcelExport_Respond()
+    {
+        var session = await SignUpAsync();
+        var client = session.Client;
+        var accountId = await DefaultAccountIdAsync(client);
+        var categoryId = await CategoryIdAsync(client, type: 0);
+        await SendAsync(client, HttpMethod.Post, "/api/transactions", Expense(accountId, categoryId, 7m), HttpStatusCode.Created);
+        var now = DateTime.UtcNow;
+
+        foreach (var url in new[]
+                 {
+                     "/api/transactions/totals", "/api/transactions/summary",
+                     $"/api/transactions/analytics/monthly?year={now.Year}&month={now.Month}", $"/api/accounts/{accountId}/stats",
+                     "/api/accounts/type/0", "/api/tags/suggestions?query=wo",
+                 })
+        {
+            var response = await client.GetAsync(url);
+            response.StatusCode.Should().Be(HttpStatusCode.OK, url);
+        }
+
+        var excel = await client.GetAsync("/api/transactions/export/excel");
+        excel.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await excel.Content.ReadAsByteArrayAsync()).Should().NotBeEmpty();
+    }
+
+    [Test]
+    public async Task SetDefaultAccount_MovesTheDefault()
+    {
+        var session = await SignUpAsync();
+        var client = session.Client;
+        var created = await SendAsync(client, HttpMethod.Post, "/api/accounts", new { name = "Savings", type = 1, balance = 0m, currency = "USD" });
+        var savings = created.GetProperty("data").GetProperty("id").GetInt32();
+
+        await SendAsync(client, HttpMethod.Put, $"/api/accounts/{savings}/set-default");
+
+        (await DefaultAccountIdAsync(client)).Should().Be(savings);
+    }
+
+    [Test]
+    public async Task UnknownIds_Return404()
+    {
+        var session = await SignUpAsync();
+        var client = session.Client;
+
+        foreach (var url in new[] { "/api/transactions/999999", "/api/tags/999999", "/api/budgets/999999", "/api/categories/999999" })
+        {
+            var response = await client.GetAsync(url);
+            response.StatusCode.Should().Be(HttpStatusCode.NotFound, url);
         }
     }
 }
