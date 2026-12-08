@@ -77,7 +77,7 @@ describe("tag store", () => {
 
   it("rejects an invalid tag without calling the API", async () => {
     await expect(state().createTag({ name: "  " })).rejects.toThrow("Tag name is required");
-    await expect(state().updateTag(1, { name: "x".repeat(51) })).rejects.toThrow("50 characters");
+    await expect(state().updateTag(1, { name: "x".repeat(51), color: "#3B82F6" })).rejects.toThrow("50 characters");
     expect(createTag).not.toHaveBeenCalled();
     expect(updateTag).not.toHaveBeenCalled();
   });
@@ -86,8 +86,8 @@ describe("tag store", () => {
     updateTag.mockResolvedValue({ id: 1, name: "home" });
     getTags.mockResolvedValue([tag(1, "home")]);
 
-    await state().updateTag(1, { name: "home" });
-    expect(updateTag).toHaveBeenCalledWith(1, { name: "home" });
+    await state().updateTag(1, { name: "home", color: "#3B82F6" });
+    expect(updateTag).toHaveBeenCalledWith(1, { name: "home", color: "#3B82F6" });
     expect(state().tags[0].name).toBe("home");
   });
 
