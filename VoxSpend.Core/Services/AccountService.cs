@@ -104,7 +104,16 @@ namespace VoxSpend.Core.Services
                 await ClearExistingDefaultAccount(userId, accountId);
             }
 
-            return await UpdateEntityAsync(accountId, updateAccountDto, userId);
+            var account = await UpdateEntityAsync(accountId, updateAccountDto, userId);
+
+            // Only a balance the user corrected is written; the form sends none otherwise.
+            if (updateAccountDto.Balance is { } correctedBalance && correctedBalance != account.Balance)
+            {
+                await _accountRepository.UpdateBalanceAsync(accountId, correctedBalance);
+                account.Balance = correctedBalance;
+            }
+
+            return account;
         }
 
         /// <summary>

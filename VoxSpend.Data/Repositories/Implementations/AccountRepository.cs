@@ -14,6 +14,19 @@ namespace VoxSpend.Data.Repositories.Implementations
         {
         }
 
+        /// <summary>
+        /// Saves an account without its balance, which changes only through <see cref="AdjustBalanceAsync"/>,
+        /// <see cref="TryDebitAsync"/> and <see cref="UpdateBalanceAsync"/>: an account loaded before a concurrent
+        /// transaction must not write its old balance back.
+        /// </summary>
+        public override async Task UpdateAsync(Account entity)
+        {
+            var entry = _dbContext.Entry(entity);
+            entry.State = EntityState.Modified;
+            entry.Property(a => a.Balance).IsModified = false;
+            await _dbContext.SaveChangesAsync();
+        }
+
         public async Task<IReadOnlyList<Account>> GetActiveAccountsAsync(Guid userId)
         {
             return await _dbSet
