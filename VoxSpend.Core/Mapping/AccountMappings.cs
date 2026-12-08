@@ -55,7 +55,6 @@ public static class AccountMappings
         account.Name = dto.Name;
         account.Description = dto.Description;
         account.Type = dto.Type;
-        account.Balance = dto.Balance;
         account.Currency = dto.Currency;
         account.Icon = dto.Icon;
         account.Color = dto.Color;

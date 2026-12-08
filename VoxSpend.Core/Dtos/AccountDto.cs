@@ -46,7 +46,11 @@ public class UpdateAccountDto
     public required string Name { get; set; }
     public string? Description { get; set; }
     public AccountType Type { get; set; }
-    public decimal Balance { get; set; }
+    /// <summary>
+    /// A corrected balance the user typed in, or null to leave the balance alone. Balances otherwise change
+    /// only through transactions and transfers, so an edit form loaded earlier can't overwrite them.
+    /// </summary>
+    public decimal? Balance { get; set; }
     public CurrencyCode Currency { get; set; }
     public required string Icon { get; set; }
     public required string Color { get; set; }
