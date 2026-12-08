@@ -17,6 +17,22 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      # Throwaway Postgres for VoxSpend.Tests/Integration (atomic balance SQL, migrations, FK errors).
+      # The tests drop and re-create the database; it only exists for this job and only listens on the runner.
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: voxspend_test
+          POSTGRES_USER: voxspend
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U voxspend -d voxspend_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
     - uses: actions/checkout@v4
     - name: Setup .NET SDK
@@ -32,6 +48,8 @@ jobs:
       # A failing test stops the workflow before Publish and deploy.
       # AiEval tests call a paid LLM API and are run manually, not in CI.
       run: dotnet test VoxSpend.Tests --configuration ${{ env.CONFIGURATION }} --no-build --filter "Category!=AiEval"
+      env:
+        VOXSPEND_TEST_POSTGRES: Host=localhost;Port=5434;Database=voxspend_test;Username=voxspend
     - name: Publish
       run: dotnet publish "${{ env.WORKING_DIRECTORY }}" --configuration ${{ env.CONFIGURATION }} --no-build --output "${{ env.AZURE_WEBAPP_PACKAGE_PATH }}"
     - name: Publish Artifacts

@@ -59,7 +59,7 @@ dotnet test VoxSpend.Tests --filter "Name=MethodName"                      # one
 ```
 Tests tagged `Category=AiEval` call a paid LLM API; exclude them with `--filter "Category!=AiEval"` unless you mean to run the evaluation suite.
 
-Tests in `VoxSpend.Tests/Integration` run against real PostgreSQL (atomic balance SQL, migrations, FK errors) and are skipped unless `VOXSPEND_TEST_POSTGRES` holds a connection string to a throwaway database: they drop and re-create it.
+Tests in `VoxSpend.Tests/Integration` run against real PostgreSQL (atomic balance SQL, migrations, FK errors) and are skipped unless `VOXSPEND_TEST_POSTGRES` holds a connection string to a throwaway database: they drop and re-create it. CI sets it (a Postgres service in the build and SonarCloud jobs), so they run on every PR.
 
 Front-end unit tests: Vitest (`voxspend.client/vitest.config.ts`, files `src/**/*.test.ts`, jsdom). `npm test` runs them; `npm run test:coverage` writes `coverage/lcov.info`. They cover logic in `.ts` files (stores, hooks, `lib/`); UI components (`.tsx`) are covered by the Playwright e2e suite (`npm run test:e2e`) instead. SonarCloud (`.github/workflows/sonarcloud.yml`) uploads that coverage and excludes `.tsx`, barrel `index.ts`, tests and config from the coverage condition (≥ 80% on new code), so new logic in `.ts` files needs unit tests.
 
