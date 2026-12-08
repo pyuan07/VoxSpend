@@ -20,11 +20,6 @@ export interface UpdateUserPreferencesRequest {
   voiceLanguage?: string;
 }
 
-export interface Language {
-  code: string;
-  name: string;
-}
-
 const userService = {
   /**
    * Get current user profile
@@ -49,14 +44,6 @@ const userService = {
   completeOnboarding: async (): Promise<void> => {
     await apiClient.post("/user/onboarding/complete");
   },
-
-  /**
-   * Get supported languages from the API
-   */
-  getSupportedLanguages: async (): Promise<Language[]> => {
-    const response = await apiClient.get<Language[]>("/user/languages");
-    return response.data;
-  }
 };
 
 export default userService;
