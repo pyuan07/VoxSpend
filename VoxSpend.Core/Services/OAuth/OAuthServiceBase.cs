@@ -226,7 +226,8 @@ public abstract class OAuthServiceBase : IOAuthService
 
         if (!response.IsSuccessStatusCode)
         {
-            Log.Warn("{Provider} user info request failed: {Status}", Name, (int)response.StatusCode);
+            Log.Warn("{Provider} user info request failed: {Status} {Body}", Name, (int)response.StatusCode,
+                Truncate(await response.Content.ReadAsStringAsync(), 500));
             throw new OAuthProviderException(SignInFailedMessage);
         }
 
