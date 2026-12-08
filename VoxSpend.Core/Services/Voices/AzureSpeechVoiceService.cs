@@ -133,7 +133,7 @@ namespace VoxSpend.Core.Services.Voices
             catch (Exception ex)
             {
                 _logger.Error(ex, $"Error in Azure Speech transcription: {ex.Message}");
-                return SpeechTranscriptionResult.Failed($"Error during speech recognition: {ex.Message}");
+                return SpeechTranscriptionResult.Failed(SpeechTranscriptionResult.UnexpectedErrorMessage);
             }
             finally
             {

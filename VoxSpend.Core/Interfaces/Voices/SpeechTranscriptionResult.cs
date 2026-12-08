@@ -22,6 +22,9 @@ namespace VoxSpend.Core.Interfaces.Voices
         public static SpeechTranscriptionResult NoSpeechDetected() =>
             new(SpeechTranscriptionStatus.NoSpeech, ErrorMessage: "No speech detected in the audio.");
 
+        /// <summary>Shown to the user when transcription throws; the exception itself is only logged.</summary>
+        public const string UnexpectedErrorMessage = "Speech recognition failed. Please try again.";
+
         public static SpeechTranscriptionResult Failed(string errorMessage) =>
             new(SpeechTranscriptionStatus.Error, ErrorMessage: errorMessage);
     }
