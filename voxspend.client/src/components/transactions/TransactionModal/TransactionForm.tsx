@@ -294,9 +294,9 @@ const TransactionForm = ({
           <div className="grid grid-cols-2 gap-4">
             {/* Transaction Type */}
             <div className="space-y-2">
-              <Label className="text-foreground">{t('type')}</Label>
+              <Label id="type-label" className="text-foreground">{t('type')}</Label>
               {/* Expense / income as a two-way switch rather than a red/green dropdown */}
-              <div id="type" role="radiogroup" aria-label={t('type')} className="grid h-10 grid-cols-2 gap-1 rounded-md border border-input bg-background p-1">
+              <div id="type" role="radiogroup" aria-labelledby="type-label" className="grid h-10 grid-cols-2 gap-1 rounded-md border border-input bg-background p-1">
                 {[TransactionType.Expense, TransactionType.Income].map((type) => {
                   const checked = watch("type") === type;
                   return (
@@ -321,7 +321,7 @@ const TransactionForm = ({
 
             {/* Category */}
             <div className="space-y-2">
-              <Label htmlFor="category" className="text-foreground">{t('category')}</Label>
+              <Label id="category-label" className="text-foreground">{t('category')}</Label>
               <Input 
                 type="hidden" 
                 {...register("categoryId", { 
@@ -329,7 +329,9 @@ const TransactionForm = ({
                 })} 
               />
               <button
+                id="category"
                 type="button"
+                aria-labelledby="category-label category"
                 className={`flex items-center w-full h-10 px-3 py-2 border border-border bg-background rounded-md text-left cursor-pointer hover:bg-muted/50 ${errors.categoryId ? "border-destructive" : ""}`}
                 onClick={() => setIsCategoryModalOpen(true)}
               >
@@ -363,6 +365,7 @@ const TransactionForm = ({
               })} 
             />
             <AccountSelect
+              id="account"
               value={watch("accountId")}
               onValueChange={handleAccountChange}
               placeholder={t('selectAccount')}
@@ -556,7 +559,7 @@ const TransactionForm = ({
 
           {/* Date */}
           <div className="space-y-2">
-            <Label htmlFor="transactionDate" className="text-foreground">{t('date')}</Label>
+            <Label id="transactionDate-label" className="text-foreground">{t('date')}</Label>
             <Input
               type="hidden"
               id="transactionDate"
@@ -577,7 +580,9 @@ const TransactionForm = ({
               })}
             />
             <div className={errors.transactionDate ? "border-destructive" : ""}>
-              <DatePicker 
+              <DatePicker
+                id="transactionDatePicker"
+                aria-labelledby="transactionDate-label transactionDatePicker"
                 date={parseDate(watch("transactionDate"))}
                 onSelect={(date: Date) => {
                   if (date && !Number.isNaN(date.getTime())) {
@@ -609,8 +614,9 @@ const TransactionForm = ({
 
           {/* Tags */}
           <div className="space-y-2">
-            <Label className="text-foreground">{t("ui.tags.label")} ({t('optional')})</Label>
+            <Label htmlFor="transactionTags" className="text-foreground">{t("ui.tags.label")} ({t('optional')})</Label>
             <TagInput
+              id="transactionTags"
               value={selectedTags}
               onChange={setSelectedTags}
               placeholder={t("ui.tags.addPlaceholder")}
