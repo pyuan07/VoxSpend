@@ -1,63 +1,87 @@
-###############################################################################
-# Set default behavior to automatically normalize line endings.
-###############################################################################
-* text=auto
+# Default: normalize text files to LF in repo and working tree
+* text=auto eol=lf
 
-###############################################################################
-# Set default behavior for command prompt diff.
-#
-# This is need for earlier builds of msysgit that does not have it on by
-# default for csharp files.
-# Note: This is only used by command line
-###############################################################################
-#*.cs     diff=csharp
+# .NET / C#
+*.cs       text eol=lf diff=csharp
+*.csproj   text eol=lf
+*.sln      text eol=lf
+*.props    text eol=lf
+*.targets  text eol=lf
+*.config   text eol=lf
+*.runsettings text eol=lf
+*.http     text eol=lf
 
-###############################################################################
-# Set the merge driver for project and solution files
-#
-# Merging from the command prompt will add diff markers to the files if there
-# are conflicts (Merging from VS is not affected by the settings below, in VS
-# the diff markers are never inserted). Diff markers may cause the following 
-# file extensions to fail to load in VS. An alternative would be to treat
-# these files as binary and thus will always conflict and require user
-# intervention with every merge. To do so, just uncomment the entries below
-###############################################################################
-#*.sln       merge=binary
-#*.csproj    merge=binary
-#*.vbproj    merge=binary
-#*.vcxproj   merge=binary
-#*.vcproj    merge=binary
-#*.dbproj    merge=binary
-#*.fsproj    merge=binary
-#*.lsproj    merge=binary
-#*.wixproj   merge=binary
-#*.modelproj merge=binary
-#*.sqlproj   merge=binary
-#*.wwaproj   merge=binary
+# Collapse auto-generated EF Core snapshot/designer files in GitHub PR diffs
+**/Migrations/*Designer.cs     linguist-generated=true
+**/Migrations/*ModelSnapshot.cs linguist-generated=true
 
-###############################################################################
-# behavior for image files
-#
-# image files are treated as binary by default.
-###############################################################################
-#*.jpg   binary
-#*.png   binary
-#*.gif   binary
+# Frontend (TypeScript / React / Web / Cloudflare Worker)
+*.ts       text eol=lf
+*.tsx      text eol=lf
+*.js       text eol=lf
+*.mjs      text eol=lf
+*.cjs      text eol=lf
+*.css      text eol=lf
+*.html     text eol=lf
+*.json     text eol=lf
+*.jsonc    text eol=lf
+*.svg      text eol=lf
+_headers   text eol=lf
 
-###############################################################################
-# diff behavior for common document formats
-# 
-# Convert binary document formats to text before diffing them. This feature
-# is only available from the command line. Turn it on by uncommenting the 
-# entries below.
-###############################################################################
-#*.doc   diff=astextplain
-#*.DOC   diff=astextplain
-#*.docx  diff=astextplain
-#*.DOCX  diff=astextplain
-#*.dot   diff=astextplain
-#*.DOT   diff=astextplain
-#*.pdf   diff=astextplain
-#*.PDF   diff=astextplain
-#*.rtf   diff=astextplain
-#*.RTF   diff=astextplain
+# Collapse lockfile diffs on GitHub
+package-lock.json text eol=lf -diff linguist-generated=true
+
+# Scripts & Containers (LF required for Linux/Docker/Git Bash)
+*.sh         text eol=lf
+gradlew      text eol=lf
+Dockerfile   text eol=lf
+.dockerignore text eol=lf
+
+# Windows batch scripts (CRLF required)
+*.bat      text eol=crlf
+*.cmd      text eol=crlf
+
+# Android / Gradle
+*.gradle     text eol=lf
+*.properties text eol=lf
+*.java       text eol=lf
+*.pro        text eol=lf
+*.xml        text eol=lf
+
+# Documentation & Config
+*.md       text eol=lf diff=markdown
+*.txt      text eol=lf
+*.yml      text eol=lf
+*.yaml     text eol=lf
+*.toml     text eol=lf
+*.template text eol=lf
+*.example  text eol=lf
+
+# Binary assets (do not normalize line endings or diff)
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.gif      binary
+*.ico      binary
+*.webp     binary
+*.woff     binary
+*.woff2    binary
+*.ttf      binary
+*.jar      binary
+*.keystore binary
+*.jks      binary
+*.apk      binary
+*.aab      binary
+*.wav      binary
+*.mp3      binary
+*.ogg      binary
+*.webm     binary
+*.pdf      binary
+
+# Exclude repo meta-files from git archive exports
+.gitattributes export-ignore
+.gitignore     export-ignore
+.gitleaks.toml export-ignore
+.githooks      export-ignore
+.github        export-ignore
+.claude        export-ignore
