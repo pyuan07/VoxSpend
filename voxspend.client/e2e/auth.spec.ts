@@ -47,7 +47,19 @@ test.describe("authentication", () => {
     await page.goto("/transactions");
     await expect(page).toHaveURL(/\/login$/);
 
+    // Signing in again returns to the page that asked for it.
+    await submitLogin(page, account.user);
+    await expect(page).toHaveURL(/\/transactions$/);
+  });
+
+  test("a signed-in user opening the site or the login page goes to the dashboard", async ({ page, account }) => {
     await signIn(page, account.user);
+
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    await page.goto("/login");
+    await expect(page).toHaveURL(/\/dashboard$/);
   });
 
   test("reloading the page keeps the user signed in with a single token refresh", async ({ page, account }) => {
