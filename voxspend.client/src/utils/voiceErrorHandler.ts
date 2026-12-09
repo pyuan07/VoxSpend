@@ -35,8 +35,11 @@ export class VoiceErrorHandler {
   static getProcessingError(error: Error | string): string {
     const errorMessage = typeof error === 'string' ? error : error.message;
     
-    if (errorMessage.includes("Could not understand") || 
-        errorMessage.includes("No speech detected")) {
+    // Nothing was heard: a microphone or voice-language problem, not something the AI misread
+    if (errorMessage.includes("No speech detected")) {
+      return i18n.t('noSpeechDetected');
+    }
+    if (errorMessage.includes("Could not understand")) {
       return i18n.t('couldNotUnderstandRecording');
     }
     

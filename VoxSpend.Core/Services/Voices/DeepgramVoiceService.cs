@@ -80,10 +80,7 @@ namespace VoxSpend.Core.Services.Voices
 
                 string? deepgramLanguage = ToDeepgramLanguage(language);
 
-                // Reset stream position to beginning
                 audioStream.Position = 0;
-
-                // Convert audio stream to byte array
                 byte[] audioData;
                 using (MemoryStream memoryStream = new MemoryStream())
                 {
@@ -91,88 +88,101 @@ namespace VoxSpend.Core.Services.Voices
                     audioData = memoryStream.ToArray();
                 }
 
-                // Create HTTP client with configured timeout
-                using var httpClient = _httpClientFactory.CreateClient("Deepgram");
-                httpClient.Timeout = TimeSpan.FromSeconds(_timeout);
+                var result = await TranscribeAsync(audioData, deepgramLanguage);
 
-                // Set up request headers
-                httpClient.DefaultRequestHeaders.Add("Authorization", $"Token {_apiKey}");
-
-                // Best Practice: For containerized audio (like WebM from browser), do NOT specify encoding/sample_rate.
-                // Deepgram will auto-detect from the file header.
-                // NOTE: do NOT set language= and detect_language=true together — they conflict.
-                var queryParams = new List<string>
+                // Auto-detection often picks the wrong language for a short Mandarin clip and then hears nothing.
+                // Try once more in the configured default language before telling the user no speech was found.
+                if (deepgramLanguage == null && result.Status == SpeechTranscriptionStatus.NoSpeech)
                 {
-                    $"model={_model}",
-                    "punctuate=true",
-                    "diarize=true",
-                    "smart_format=true"
-                };
-
-                if (deepgramLanguage == null)
-                {
-                    queryParams.Add("detect_language=true");
-                }
-                else
-                {
-                    queryParams.Add($"language={deepgramLanguage}");
+                    var fallbackLanguage = ToDeepgramLanguage(_defaultLanguage) ?? "en-US";
+                    _logger.Info("Deepgram auto-detect returned no speech; retrying with default language {Language}", fallbackLanguage);
+                    result = await TranscribeAsync(audioData, fallbackLanguage);
                 }
 
-                // Build the URL with query parameters
-                string url = $"{_deepgramEndpoint}?{string.Join("&", queryParams)}";
-
-                // Create content with appropriate headers
-                var content = new ByteArrayContent(audioData);
-                // Use application/octet-stream and let Deepgram inspect the file header (WebM/WAV)
-                content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream"); 
-
-                _logger.Info($"Sending request to Deepgram API (language: {deepgramLanguage ?? "auto-detect"}), model: {_model}, size: {audioData.Length} bytes");
-
-                // Send request
-                var response = await httpClient.PostAsync(url, content);
-
-                // Process response
-                if (response.IsSuccessStatusCode)
-                {
-                    string responseJson = await response.Content.ReadAsStringAsync();
-                    _logger.Debug($"Deepgram response: {responseJson}");
-
-                    // Parse the JSON response
-                    using var responseDoc = JsonDocument.Parse(responseJson);
-
-                    // Navigate to find the transcript
-                    if (responseDoc.RootElement.TryGetProperty("results", out var results) &&
-                        results.TryGetProperty("channels", out var channels) &&
-                        channels.GetArrayLength() > 0 &&
-                        channels[0].TryGetProperty("alternatives", out var alternatives) &&
-                        alternatives.GetArrayLength() > 0 &&
-                        alternatives[0].TryGetProperty("transcript", out var transcript))
-                    {
-                        string? transcriptionText = transcript.GetString();
-
-                        // Log success
-                        _logger.Info("Transcription successful, {Length} characters", transcriptionText?.Length ?? 0);
-
-                        return SpeechTranscriptionResult.Succeeded(transcriptionText);
-                    }
-                    else
-                    {
-                        _logger.Warn("Could not parse transcript from Deepgram response");
-                        return SpeechTranscriptionResult.Failed("Could not parse transcription result. The response format was unexpected.");
-                    }
-                }
-                else
-                {
-                    string errorContent = await response.Content.ReadAsStringAsync();
-                    _logger.Error($"Deepgram API error: {response.StatusCode}, {errorContent}");
-                    return SpeechTranscriptionResult.Failed($"Error from speech recognition service: {response.StatusCode}");
-                }
+                return result;
             }
             catch (Exception ex)
             {
                 _logger.Error(ex, $"Error in Deepgram transcription: {ex.Message}");
                 return SpeechTranscriptionResult.Failed(SpeechTranscriptionResult.UnexpectedErrorMessage);
             }
+        }
+
+        /// <summary>One Deepgram request: in <paramref name="deepgramLanguage"/>, or detecting the language when null.</summary>
+        private async Task<SpeechTranscriptionResult> TranscribeAsync(byte[] audioData, string? deepgramLanguage)
+        {
+            using var httpClient = _httpClientFactory.CreateClient("Deepgram");
+            httpClient.Timeout = TimeSpan.FromSeconds(_timeout);
+            httpClient.DefaultRequestHeaders.Add("Authorization", $"Token {_apiKey}");
+
+            // For containerized audio (WebM from the browser) do NOT specify encoding/sample_rate:
+            // Deepgram detects them from the file header.
+            // Do NOT set language= and detect_language=true together; they conflict.
+            var queryParams = new List<string>
+            {
+                $"model={_model}",
+                "punctuate=true",
+                "diarize=true",
+                "smart_format=true",
+                deepgramLanguage == null ? "detect_language=true" : $"language={deepgramLanguage}"
+            };
+            string url = $"{_deepgramEndpoint}?{string.Join("&", queryParams)}";
+
+            var content = new ByteArrayContent(audioData);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+
+            _logger.Info($"Sending request to Deepgram API (language: {deepgramLanguage ?? "auto-detect"}), model: {_model}, size: {audioData.Length} bytes");
+
+            var response = await httpClient.PostAsync(url, content);
+            if (!response.IsSuccessStatusCode)
+            {
+                string errorContent = await response.Content.ReadAsStringAsync();
+                _logger.Error($"Deepgram API error: {response.StatusCode}, {errorContent}");
+                return SpeechTranscriptionResult.Failed($"Error from speech recognition service: {response.StatusCode}");
+            }
+
+            string responseJson = await response.Content.ReadAsStringAsync();
+            using var responseDoc = JsonDocument.Parse(responseJson);
+
+            if (responseDoc.RootElement.TryGetProperty("results", out var results) &&
+                results.TryGetProperty("channels", out var channels) &&
+                channels.GetArrayLength() > 0 &&
+                channels[0].TryGetProperty("alternatives", out var alternatives) &&
+                alternatives.GetArrayLength() > 0 &&
+                alternatives[0].TryGetProperty("transcript", out var transcript))
+            {
+                string? transcriptionText = transcript.GetString();
+                _logger.Info("Transcription successful, {Length} characters", transcriptionText?.Length ?? 0);
+
+                if (string.IsNullOrWhiteSpace(transcriptionText))
+                    LogEmptyTranscript(responseDoc.RootElement, channels[0]);
+
+                return SpeechTranscriptionResult.Succeeded(transcriptionText);
+            }
+
+            _logger.Warn("Could not parse transcript from Deepgram response");
+            return SpeechTranscriptionResult.Failed("Could not parse transcription result. The response format was unexpected.");
+        }
+
+        /// <summary>
+        /// Why Deepgram heard nothing: the language it detected, how sure it was and how long the audio was.
+        /// Never the transcript or audio (personal financial data).
+        /// </summary>
+        private void LogEmptyTranscript(JsonElement root, JsonElement channel)
+        {
+            string detected = channel.TryGetProperty("detected_language", out var lang) && lang.ValueKind == JsonValueKind.String
+                ? lang.GetString() ?? "?"
+                : "n/a";
+            string languageConfidence = channel.TryGetProperty("language_confidence", out var lc) && lc.ValueKind == JsonValueKind.Number
+                ? lc.GetDouble().ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+                : "n/a";
+            string duration = root.TryGetProperty("metadata", out var metadata)
+                && metadata.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number
+                ? d.GetDouble().ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
+                : "n/a";
+
+            _logger.Warn("Deepgram returned an empty transcript (detected language: {Language}, language confidence: {Confidence}, audio duration: {Duration}s)",
+                detected, languageConfidence, duration);
         }
 
         /// <summary>
