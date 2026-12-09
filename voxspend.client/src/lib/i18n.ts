@@ -972,7 +972,7 @@ const translationTable: LocaleTable = {
 
   // Pending transactions
   pendingTransactions: ["Pending Transactions", "待处理交易", "待處理交易"],
-  noPendingTransactions: ["No Pending Transactions", "无待处理交易", "無待處理交易"],
+  noPendingTransactions: ["No pending transactions", "无待处理交易", "無待處理交易"],
   expandFirst: ["Expand First", "展开首项", "展開首項"],
   collapseAll: ["Collapse All", "收起全部", "收起全部"],
   noCategory: ["No category", "无分类", "無分類"],
