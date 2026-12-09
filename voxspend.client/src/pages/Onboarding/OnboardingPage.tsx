@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/formatters";
 import { NativeSelect } from "@/components/ui/native-select";
 import { toBackendLanguage } from "@/lib/appLanguage";
+import { onboardingCurrency } from "@/lib/guessCurrency";
 
 // "Try it" comes right after the welcome: seeing a sentence turn into a transaction is the point of the app,
 // so it comes before the settings. AI setup is last (most people keep the built-in AI).
@@ -151,7 +152,7 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     if (profile) {
-      setCurrency((profile.defaultCurrency as CurrencyCodeType) || CurrencyCode.USD);
+      setCurrency(onboardingCurrency(profile.defaultCurrency) as CurrencyCodeType);
       setVoiceLanguage((prev) => prev ?? profile.voiceLanguage ?? "cn");
     }
   }, [profile]);

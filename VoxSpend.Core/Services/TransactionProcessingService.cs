@@ -57,7 +57,7 @@ namespace VoxSpend.Core.Services
                 throw new InvalidOperationException(result.ErrorMessage ?? "Speech recognition failed");
 
             if (result.Status == SpeechTranscriptionStatus.NoSpeech || string.IsNullOrWhiteSpace(result.Transcript))
-                throw new InvalidOperationException("Speech not detected");
+                throw new InvalidOperationException(SpeechTranscriptionResult.NoSpeechMessage);
 
             var transactions = await ExtractAsync(extractor, result.Transcript, userId, timeZoneId, accountId, user);
             foreach (var transaction in transactions)
