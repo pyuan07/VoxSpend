@@ -449,23 +449,6 @@ export interface UpdateAccountRequest {
   isDefault: boolean;
 }
 
-/**
- * Account with transaction statistics matching AccountWithStatsDto
- */
-export interface AccountWithStats extends Account {
-  transactionCount: number;
-  totalIncome: number;
-  totalExpenses: number;
-  lastTransactionDate?: string;
-}
-
-/**
- * Update balance request
- */
-export interface UpdateBalanceRequest {
-  balance: number;
-}
-
 // ==================== Recurring Transaction Types ====================
 /** How often a recurring transaction repeats (RecurrencePattern, serialized by name). */
 export type RecurrencePattern = 'Daily' | 'Weekly' | 'Monthly' | 'Quarterly' | 'Annually';
