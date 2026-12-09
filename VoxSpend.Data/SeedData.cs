@@ -25,7 +25,9 @@ public static class SeedData
             Username = "demouser",
             PasswordHash = demoPasswordHash,
             IsEmailVerified = true,
-            CreatedAt = DateTimeOffset.UtcNow.AddDays(-30)
+            CreatedAt = DateTimeOffset.UtcNow.AddDays(-30),
+            // The demo account comes with data, so it opens the dashboard rather than first-run onboarding
+            OnboardingCompletedAt = DateTimeOffset.UtcNow.AddDays(-30)
         };
 
         context.Users.Add(demoUser);

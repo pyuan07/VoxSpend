@@ -50,6 +50,17 @@ public class SeedDataTests
         account.Balance.Should().Be(5000m + net);
     }
 
+    [Test]
+    public async Task SeedDemoDataAsync_DemoUserSkipsOnboarding()
+    {
+        await using var db = await CreateDatabaseAsync();
+
+        await SeedData.SeedDemoDataAsync(db, "hash");
+
+        // Signing in as the demo user should open the dashboard with its data, not first-run setup
+        db.Users.Single().OnboardingCompletedAt.Should().NotBeNull();
+    }
+
     /// <summary>An in-memory database with the model's seed data (the built-in categories).</summary>
     private static async Task<AppDbContext> CreateDatabaseAsync()
     {
