@@ -17,12 +17,6 @@ export interface ExchangeRateUpdateResult {
   lastUpdate: string;
 }
 
-export interface SupportedCurrenciesResponse {
-  currencies: string[];
-  lastUpdated: string;
-  totalCount: number;
-}
-
 /**
  * Service for currency and exchange rate operations
  * Provides clean separation from transfer logic
@@ -85,76 +79,11 @@ class CurrencyService {
   }
 
   /**
-   * Get list of supported currencies
-   */
-  async getSupportedCurrencies(): Promise<SupportedCurrenciesResponse> {
-    try {
-      const response = await apiClient.get<SupportedCurrenciesResponse>('/currency/supported');
-      
-      // The API client already unwraps the response, so response.data is the SupportedCurrenciesResponse directly
-      return response.data;
-    } catch (error: unknown) {
-      console.error('Error getting supported currencies:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Calculate converted amount locally (no API call)
-   * Used for real-time calculations in the UI
-   */
-  calculateConversion(amount: number, exchangeRate: number): number {
-    return Math.round(amount * exchangeRate * 100) / 100; // Round to 2 decimal places
-  }
-
-  /**
-   * Format exchange rate age for display
-   */
-  formatRateAge(lastUpdated: string): string {
-    const now = new Date();
-    const updated = new Date(lastUpdated);
-    const diffMs = now.getTime() - updated.getTime();
-    const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-    
-    if (diffHours === 0) {
-      const diffMinutes = Math.floor(diffMs / (1000 * 60));
-      return `${diffMinutes} minute${diffMinutes !== 1 ? 's' : ''} ago`;
-    } else if (diffHours < 24) {
-      return `${diffHours} hour${diffHours !== 1 ? 's' : ''} ago`;
-    } else {
-      const diffDays = Math.floor(diffHours / 24);
-      return `${diffDays} day${diffDays !== 1 ? 's' : ''} ago`;
-    }
-  }
-
-  /**
-   * Check if exchange rate is stale and needs refresh
-   */
-  isRateStale(lastUpdated: string, maxAgeHours: number = 24): boolean {
-    const now = new Date();
-    const updated = new Date(lastUpdated);
-    const diffMs = now.getTime() - updated.getTime();
-    const diffHours = diffMs / (1000 * 60 * 60);
-    
-    return diffHours > maxAgeHours;
-  }
-
-  /**
    * Clear exchange rate cache
    * Called after successful rate updates
    */
   clearCache(): void {
     this.rateCache.clear();
-  }
-
-  /**
-   * Get cache status for debugging
-   */
-  getCacheStatus(): { size: number; keys: string[] } {
-    return {
-      size: this.rateCache.size,
-      keys: Array.from(this.rateCache.keys())
-    };
   }
 }
 
