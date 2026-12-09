@@ -72,6 +72,39 @@ public class UserAiServiceTests : TestBase
     }
 
     [Test]
+    public async Task NoUserKey_ServerHasNoKey_AsksForOwnKeyWithoutNamingConfiguration()
+    {
+        _provider.Setup(p => p.GetAvailableProviders()).Returns(Array.Empty<AiProviderInfo>());
+
+        var act = () => Create().GetAsync(_alice);
+
+        (await act.Should().ThrowAsync<AiProviderUnavailableException>().WithMessage("*Settings → AI*"))
+            .Which.Message.Should().NotContain("AiSettings");
+        _provider.Verify(p => p.Get(It.IsAny<string?>(), It.IsAny<string?>()), Times.Never);
+    }
+
+    [Test]
+    public async Task NoUserKey_ServerHasNoKey_UserKeysOff_SaysToAddManually()
+    {
+        _provider.Setup(p => p.GetAvailableProviders()).Returns(Array.Empty<AiProviderInfo>());
+
+        var act = () => Create(encryptionKey: "").GetAsync(_alice);
+
+        await act.Should().ThrowAsync<AiProviderUnavailableException>().WithMessage("*add transactions manually*");
+    }
+
+    [Test]
+    public async Task NoUserKey_ServerHasNoKey_UnknownProviderRequested_KeepsTheProviderError()
+    {
+        _provider.Setup(p => p.GetAvailableProviders()).Returns(Array.Empty<AiProviderInfo>());
+        _provider.Setup(p => p.Get("nope", null)).Throws(new AiProviderUnavailableException("Unknown AI provider 'nope'."));
+
+        var act = () => Create().GetAsync(_alice, new AiSelection("nope", null));
+
+        await act.Should().ThrowAsync<AiProviderUnavailableException>().WithMessage("Unknown AI provider*");
+    }
+
+    [Test]
     public async Task NoUserKey_ServerKeyNotAllowed_AsksForOwnKey()
     {
         var act = () => Create(allowServerKey: false).GetAsync(_alice);
@@ -108,6 +141,8 @@ public class UserAiServiceTests : TestBase
     [Test]
     public async Task RequestedProviderWithoutUserKey_FallsBackToServer()
     {
+        _provider.Setup(p => p.GetAvailableProviders())
+            .Returns(new[] { new AiProviderInfo("openrouter", "m"), new AiProviderInfo("anthropic", "m") });
         var service = Create();
         await service.SaveKeyAsync(_alice, "openai", new SaveUserAiKeyDto("sk-alice-0000-1234", null));
 

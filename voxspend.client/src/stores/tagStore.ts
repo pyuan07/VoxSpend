@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import { Tag, TagSuggestion, CreateTagRequest, UpdateTagRequest } from '../types';
 import tagService from '../services/api/tagService';
 import { getErrorMessage } from "@/lib/errors";
@@ -24,8 +23,9 @@ interface TagState {
   searchTags: (searchTerm: string) => Tag[];
 }
 
+// Tags are personal data and are fetched where they are used (tag page, transaction form), so they are kept in
+// memory only: nothing about them is left in the browser after the user signs out.
 export const useTagStore = create<TagState>()(
-  persist(
     (set, get) => ({
       tags: [],
       suggestions: [],
@@ -156,13 +156,10 @@ export const useTagStore = create<TagState>()(
           (tag.description && tag.description.toLowerCase().includes(term))
         );
       },
-    }),
-    {
-      name: 'voxspend-tag-store',
-      // Only persist tags, not loading states or errors
-      partialize: (state) => ({
-        tags: state.tags,
-      }),
-    }
-  )
+    })
 );
+
+// Earlier versions kept the tag list in localStorage, where it outlived sign-out; remove that copy.
+if (typeof window !== "undefined") {
+  window.localStorage.removeItem("voxspend-tag-store");
+}

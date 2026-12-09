@@ -279,7 +279,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(ApiResponse.IsError($"Google OAuth error: {ex.Message}"));
+                return BadRequest(ApiResponse.IsError(ex.Message));
             }
         }
 
@@ -357,7 +357,7 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(ApiResponse.IsError($"Microsoft OAuth error: {ex.Message}"));
+                return BadRequest(ApiResponse.IsError(ex.Message));
             }
         }
 

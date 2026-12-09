@@ -18,7 +18,9 @@ function parseRate(value: string | undefined, fallback: number): number {
 
 /** Drops query string and hash, which can carry reset tokens or OAuth codes. */
 export function stripUrlSecrets(url: string): string {
-  return url.replace(/[?#].*$/, (match) => (match.length > 1 ? `?${FILTERED}` : ""));
+  const start = url.search(/[?#]/);
+  if (start < 0) return url;
+  return url.slice(0, start) + (url.length - start > 1 ? `?${FILTERED}` : "");
 }
 
 function scrubEvent(event: ErrorEvent): ErrorEvent {

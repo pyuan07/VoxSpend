@@ -112,14 +112,14 @@ namespace VoxSpend.Core.Services
             var user = await _userService.GetUserByIdAsync(userId)
                 ?? throw new ArgumentException($"User with ID {userId} not found");
             var targetCurrency = user.DefaultCurrency.ToString();
-            var timeZone = ResolveTimeZone(timeZoneId);
+            var timeZone = UserTimeZone.FindOrUtc(timeZoneId);
 
             // The month runs from local midnight on the 1st to local midnight on the 1st of the next
             // month in the user's time zone, expressed in UTC (Npgsql only accepts UTC offsets for
             // timestamptz parameters). The end is exclusive.
             var monthStart = new DateOnly(year, month, 1);
-            var from = StartOfDayUtc(monthStart, timeZone);
-            var to = StartOfDayUtc(monthStart.AddMonths(1), timeZone);
+            var from = UserTimeZone.StartOfDayUtc(monthStart, timeZone);
+            var to = UserTimeZone.StartOfDayUtc(monthStart.AddMonths(1), timeZone);
 
             var budgets = await GetMonthlyBudgetsAsync(userId);
             var categoryIds = budgets.Select(b => b.CategoryId!.Value).Distinct().ToList();
@@ -222,35 +222,6 @@ namespace VoxSpend.Core.Services
 
         private static string? NormalizeNotes(string? notes)
             => string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
-
-        private static TimeZoneInfo ResolveTimeZone(string? timeZoneId)
-        {
-            if (string.IsNullOrWhiteSpace(timeZoneId))
-                return TimeZoneInfo.Utc;
-            try
-            {
-                return TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-            }
-            catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-            {
-                return TimeZoneInfo.Utc;
-            }
-        }
-
-        /// <summary>
-        /// UTC instant at which <paramref name="date"/> begins in <paramref name="timeZone"/>.
-        /// If local midnight is skipped by a DST change, the standard offset yields the first valid instant of the day.
-        /// If it occurs twice, the larger (daylight) offset picks the earlier occurrence, so the first hour of the
-        /// day is not counted in the previous month.
-        /// </summary>
-        private static DateTimeOffset StartOfDayUtc(DateOnly date, TimeZoneInfo timeZone)
-        {
-            var localMidnight = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
-            var offset = timeZone.IsAmbiguousTime(localMidnight)
-                ? timeZone.GetAmbiguousTimeOffsets(localMidnight).Max()
-                : timeZone.GetUtcOffset(localMidnight);
-            return new DateTimeOffset(localMidnight, offset).ToUniversalTime();
-        }
 
         private async Task<decimal> ConvertAmountAsync(decimal amount, CurrencyCode currency, string targetCurrency)
         {

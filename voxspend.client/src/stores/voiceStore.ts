@@ -11,7 +11,6 @@ interface VoiceState {
   /** While processing: "uploading" the audio, then "reading" (server transcribes and extracts). */
   processingStage: "uploading" | "reading" | null;
   recordingTime: number;
-  supportedLanguages: Array<{ code: string; name: string; flag: string }>;
   selectedLanguage: string;
   setSelectedLanguage: (language: string) => void;
   error: string | null;
@@ -30,7 +29,6 @@ interface VoiceState {
   cancelRecording: () => void;
   /** accountId: the add sheet's "Pay with" account, used for items that name none. */
   extractTransactions: (accountId?: number) => Promise<CreateTransactionRequest[]>;
-  getSupportedLanguages: () => Promise<void>;
   resetState: () => void;
   incrementRecordingTime: () => void;
   clearError: () => void;
@@ -42,7 +40,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   isProcessing: false,
   processingStage: null,
   recordingTime: 0,
-  supportedLanguages: [],
   selectedLanguage: "auto", // Default to auto-detect
   error: null,
   audioBlob: null,
@@ -52,6 +49,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   
   // Start recording
   startRecording: async (deviceId?: string) => {
+    let stream: MediaStream | null = null;
     try {
       // Reset any previous error
       set({ error: null });
@@ -66,7 +64,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         } 
       };
 
-      const stream = await navigator.mediaDevices.getUserMedia(constraints).catch((err) => {
+      stream = await navigator.mediaDevices.getUserMedia(constraints).catch((err) => {
         console.error("Microphone access error:", err);
         throw new Error(VoiceErrorHandler.getMicrophoneError(err));
       });
@@ -131,6 +129,9 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       
     } catch (error) {
       console.error("startRecording error:", error);
+      // The microphone may already be open (the recorder failed after access was granted): release it, or the
+      // browser keeps recording and shows the microphone as in use
+      stream?.getTracks().forEach((track) => track.stop());
       set({ 
         error: error instanceof Error 
           ? error.message 
@@ -267,23 +268,6 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         processingStage: null
       });
       return [];
-    }
-  },
-  
-  // Get supported languages for voice recognition
-  getSupportedLanguages: async () => {
-    try {
-      set({ error: null });
-      
-      const response = await voiceService.getSupportedLanguages();
-      
-      set({
-        supportedLanguages: response.SupportedLanguages || [],
-        selectedLanguage: response.DefaultLanguage || "en"
-      });
-    } catch (error) {
-      const errorMessage = handleApiError(error);
-      set({ error: errorMessage });
     }
   },
   

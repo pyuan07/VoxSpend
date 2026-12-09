@@ -201,7 +201,7 @@ namespace VoxSpend.Core.Services.Voices
                     catch (Exception modelEx)
                     {
                         _logger.Error(modelEx, $"Error during speech recognition: {modelEx.Message}");
-                        return SpeechTranscriptionResult.Failed($"Error during transcription: {modelEx.Message}");
+                        return SpeechTranscriptionResult.Failed(SpeechTranscriptionResult.UnexpectedErrorMessage);
                     }
                 }
             }
@@ -209,13 +209,13 @@ namespace VoxSpend.Core.Services.Voices
             {
                 _logger.Error(ex, $"Error in ConvertSpeechToTextAsync: {ex.Message}");
 
-                // In case of error, return a fallback response
+                // The exception text stays in the log: it can name server paths or the FFmpeg setup
                 if (ex.Message.Contains("model"))
                 {
                     return SpeechTranscriptionResult.Failed("Speech recognition model is missing or invalid. Please try again later.");
                 }
 
-                throw;
+                return SpeechTranscriptionResult.Failed(SpeechTranscriptionResult.UnexpectedErrorMessage);
             }
             finally
             {

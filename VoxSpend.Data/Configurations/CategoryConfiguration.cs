@@ -60,7 +60,7 @@ namespace VoxSpend.Data.Configurations
         /// <summary>
         /// Seeds default categories
         /// </summary>
-        private void SeedDefaultCategories(EntityTypeBuilder<Category> builder)
+        private static void SeedDefaultCategories(EntityTypeBuilder<Category> builder)
         {
             builder.HasData(DefaultCategories.GetSeedData());
         }
@@ -76,7 +76,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 101,
                     Name = "Food & Dining",
-                    Icon = "restaurant",
+                    Icon = "utensils",
                     Color = "#FF5733",
                     Symbol = "🍽️",
                     Description = "Restaurants, groceries, and food delivery",
@@ -86,7 +86,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 102,
                     Name = "Transportation",
-                    Icon = "directions_car",
+                    Icon = "car-front",
                     Color = "#33A8FF",
                     Symbol = "🚗",
                     Description = "Car expenses, public transit, and ride sharing",
@@ -96,7 +96,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 103,
                     Name = "Housing",
-                    Icon = "home",
+                    Icon = "house",
                     Color = "#33FF57",
                     Symbol = "🏠",
                     Description = "Rent, mortgage, and home maintenance",
@@ -106,7 +106,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 104,
                     Name = "Entertainment",
-                    Icon = "movie",
+                    Icon = "clapperboard",
                     Color = "#D133FF",
                     Symbol = "🎬",
                     Description = "Movies, events, and leisure activities",
@@ -116,7 +116,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 105,
                     Name = "Gaming",
-                    Icon = "sports_esports",
+                    Icon = "gamepad-2",
                     Color = "#FF33E9",
                     Symbol = "🎮",
                     Description = "Video games and gaming equipment",
@@ -126,7 +126,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 106,
                     Name = "Shopping",
-                    Icon = "shopping_cart",
+                    Icon = "shopping-cart",
                     Color = "#33FFE3",
                     Symbol = "🛒",
                     Description = "Clothing, electronics, and personal items",
@@ -136,7 +136,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 107,
                     Name = "Utilities",
-                    Icon = "power",
+                    Icon = "utility-pole",
                     Color = "#FFD133",
                     Symbol = "⚡",
                     Description = "Electricity, water, internet, and phone bills",
@@ -146,7 +146,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 108,
                     Name = "Health",
-                    Icon = "local_hospital",
+                    Icon = "heart-handshake",
                     Color = "#FF3352",
                     Symbol = "🏥",
                     Description = "Medical expenses, insurance, and fitness",
@@ -156,7 +156,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 109,
                     Name = "Travel",
-                    Icon = "flight",
+                    Icon = "baggage-claim",
                     Color = "#3352FF",
                     Symbol = "✈️",
                     Description = "Vacations, flights, and hotels",
@@ -166,7 +166,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 110,
                     Name = "Education",
-                    Icon = "school",
+                    Icon = "graduation-cap",
                     Color = "#52FF33",
                     Symbol = "📚",
                     Description = "Tuition, books, and courses",
@@ -176,7 +176,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 111,
                     Name = "Gifts & Donations",
-                    Icon = "card_giftcard",
+                    Icon = "gift",
                     Color = "#FF9933",
                     Symbol = "🎁",
                     Description = "Presents, charity, and donations",
@@ -186,7 +186,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 112,
                     Name = "Personal Care",
-                    Icon = "spa",
+                    Icon = "smile",
                     Color = "#FF33A8",
                     Symbol = "💅",
                     Description = "Haircuts, cosmetics, and self-care items",
@@ -196,7 +196,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 113,
                     Name = "Insurance",
-                    Icon = "security",
+                    Icon = "shield",
                     Color = "#4A90E2",
                     Symbol = "🛡️",
                     Description = "Health, auto, life, and other insurance premiums",
@@ -206,7 +206,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 114,
                     Name = "Subscriptions",
-                    Icon = "subscriptions",
+                    Icon = "smartphone",
                     Color = "#9013FE",
                     Symbol = "📱",
                     Description = "Netflix, Spotify, software subscriptions",
@@ -216,7 +216,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 115,
                     Name = "Taxes",
-                    Icon = "receipt_long",
+                    Icon = "receipt",
                     Color = "#FF6D00",
                     Symbol = "📄",
                     Description = "Income tax, property tax, and other taxes",
@@ -226,7 +226,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 116,
                     Name = "Debt Payments",
-                    Icon = "payment",
+                    Icon = "credit-card",
                     Color = "#D32F2F",
                     Symbol = "💳",
                     Description = "Loan payments, credit card payments",
@@ -236,7 +236,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 117,
                     Name = "Savings",
-                    Icon = "savings",
+                    Icon = "landmark",
                     Color = "#388E3C",
                     Symbol = "🏦",
                     Description = "Emergency fund, retirement contributions",
@@ -246,7 +246,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 199,
                     Name = "Other Expenses",
-                    Icon = "more_horiz",
+                    Icon = "circle-dollar-sign",
                     Color = "#BBBBBB",
                     Symbol = "📦",
                     Description = "Miscellaneous expenses",
@@ -258,7 +258,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 201,
                     Name = "Salary",
-                    Icon = "work",
+                    Icon = "briefcase-business",
                     Color = "#4CAF50",
                     Symbol = "💼",
                     Description = "Regular employment income",
@@ -268,7 +268,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 202,
                     Name = "Freelance",
-                    Icon = "computer",
+                    Icon = "briefcase",
                     Color = "#009688",
                     Symbol = "💻",
                     Description = "Contract work and freelance projects",
@@ -278,7 +278,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 203,
                     Name = "Investments",
-                    Icon = "trending_up",
+                    Icon = "trending-up",
                     Color = "#9C27B0",
                     Symbol = "📈",
                     Description = "Dividends, interest, and capital gains",
@@ -288,7 +288,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 204,
                     Name = "Gifts",
-                    Icon = "redeem",
+                    Icon = "gift",
                     Color = "#E91E63",
                     Symbol = "🎉",
                     Description = "Money received as gifts",
@@ -298,7 +298,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 205,
                     Name = "Refunds",
-                    Icon = "assignment_return",
+                    Icon = "arrow-down-to-line",
                     Color = "#03A9F4",
                     Symbol = "💸",
                     Description = "Returns and reimbursements",
@@ -308,7 +308,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 206,
                     Name = "Bonus",
-                    Icon = "star",
+                    Icon = "ticket-check",
                     Color = "#FFC107",
                     Symbol = "⭐",
                     Description = "Work bonuses and incentives",
@@ -318,7 +318,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 207,
                     Name = "Rental Income",
-                    Icon = "apartment",
+                    Icon = "house-plus",
                     Color = "#795548",
                     Symbol = "🏢",
                     Description = "Income from property rentals",
@@ -328,7 +328,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 208,
                     Name = "Business Income",
-                    Icon = "business",
+                    Icon = "briefcase-business",
                     Color = "#607D8B",
                     Symbol = "🏪",
                     Description = "Income from business operations",
@@ -338,7 +338,7 @@ namespace VoxSpend.Data.Configurations
                 new Category {
                     Id = 299,
                     Name = "Other Income",
-                    Icon = "attach_money",
+                    Icon = "arrow-up-from-line",
                     Color = "#607D8B",
                     Symbol = "💰",
                     Description = "Miscellaneous income sources",

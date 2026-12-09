@@ -305,8 +305,8 @@ const TagManagementPage: React.FC = () => {
       </div>
 
       <div className="space-y-2">
-        <Label>{t('tagColor', 'Tag Color')}</Label>
-        <div className="grid grid-cols-6 justify-items-center gap-2">
+        <Label id="tag-color-label">{t('tagColor', 'Tag Color')}</Label>
+        <div className="grid grid-cols-6 justify-items-center gap-2" role="group" aria-labelledby="tag-color-label">
           {colorOptions.map((color) => (
             <button
               key={color}

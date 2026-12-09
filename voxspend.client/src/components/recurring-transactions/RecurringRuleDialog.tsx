@@ -213,8 +213,12 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>{t('recurring.form.type')}</Label>
-                <div className="grid grid-cols-2 gap-1 rounded-md border border-input p-1" role="radiogroup">
+                <Label id="recurring-type-label">{t('recurring.form.type')}</Label>
+                <div
+                  className="grid grid-cols-2 gap-1 rounded-md border border-input p-1"
+                  role="radiogroup"
+                  aria-labelledby="recurring-type-label"
+                >
                   {[TransactionType.Expense, TransactionType.Income].map((type) => (
                     <button
                       key={type}
@@ -252,8 +256,9 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
             </div>
 
             <div className="space-y-2">
-              <Label>{t('recurring.form.account')}</Label>
+              <Label htmlFor="recurring-account">{t('recurring.form.account')}</Label>
               <AccountSelect
+                id="recurring-account"
                 value={form.accountId ? String(form.accountId) : ''}
                 onValueChange={(value) => set('accountId', Number(value))}
                 placeholder={t('recurring.form.selectAccount')}
@@ -263,9 +268,11 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
             </div>
 
             <div className="space-y-2">
-              <Label>{t('recurring.form.category')}</Label>
+              <Label id="recurring-category-label">{t('recurring.form.category')}</Label>
               <button
+                id="recurring-category"
                 type="button"
+                aria-labelledby="recurring-category-label recurring-category"
                 onClick={() => setCategoryPickerOpen(true)}
                 className={cn(
                   'flex h-10 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm hover:bg-muted/50',
@@ -292,9 +299,9 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
 
             <div className="grid grid-cols-[1fr_6rem] gap-4">
               <div className="space-y-2">
-                <Label>{t('recurring.form.frequency')}</Label>
+                <Label htmlFor="recurring-frequency">{t('recurring.form.frequency')}</Label>
                 <Select value={form.pattern} onValueChange={(value) => set('pattern', value as RecurrencePattern)}>
-                  <SelectTrigger>
+                  <SelectTrigger id="recurring-frequency">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -323,7 +330,7 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>{t('recurring.form.startDate')}</Label>
+                <Label id="recurring-start-label">{t('recurring.form.startDate')}</Label>
                 {isEdit && rule ? (
                   <>
                     <p className="flex h-10 items-center rounded-md border border-input bg-muted/40 px-3 text-sm">
@@ -333,18 +340,25 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
                   </>
                 ) : (
                   <>
-                    <DatePicker date={form.startDate} onSelect={(date) => set('startDate', date)} />
+                    <DatePicker
+                      id="recurring-start"
+                      aria-labelledby="recurring-start-label recurring-start"
+                      date={form.startDate}
+                      onSelect={(date) => set('startDate', date)}
+                    />
                     <p className="text-xs text-muted-foreground">{t('recurring.form.startDateHint')}</p>
                   </>
                 )}
               </div>
 
               <div className="space-y-2">
-                <Label>{t('recurring.form.endDate')}</Label>
+                <Label id="recurring-end-label">{t('recurring.form.endDate')}</Label>
                 <div className="flex items-center gap-1">
                   <div className="min-w-0 flex-1">
                     <DatePicker
                       key={endPickerKey}
+                      id="recurring-end"
+                      aria-labelledby="recurring-end-label recurring-end"
                       date={form.endDate ?? undefined}
                       onSelect={(date) => set('endDate', date)}
                     />

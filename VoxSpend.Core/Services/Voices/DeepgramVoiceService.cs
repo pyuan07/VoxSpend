@@ -171,8 +171,7 @@ namespace VoxSpend.Core.Services.Voices
             catch (Exception ex)
             {
                 _logger.Error(ex, $"Error in Deepgram transcription: {ex.Message}");
-                // More helpful error if ffmpeg is somehow still involved or if network fails
-                return SpeechTranscriptionResult.Failed($"Error during speech recognition: {ex.Message}");
+                return SpeechTranscriptionResult.Failed(SpeechTranscriptionResult.UnexpectedErrorMessage);
             }
         }
 

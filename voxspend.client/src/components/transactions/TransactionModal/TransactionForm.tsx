@@ -30,11 +30,10 @@ import { useTagStore } from "../../../stores/tagStore";
 import { useTranslation } from "react-i18next";
 import { AccountSelect } from "../../accounts/AccountSelect";
 import { useAccountStore } from "../../../stores/accountStore";
-import currencyService from "../../../services/api/currencyService";
 import { formatCrossCurrencyDisplay } from "../../../lib/currencyDisplay";
 import { categoryDisplayName } from "@/lib/categoryName";
 import { isPositive } from "@/lib/money";
-import { useLatestCallback } from "@/hooks/useLatestCallback";
+import { useExchangeRateConversion } from "@/hooks/useExchangeRateConversion";
 
 interface TransactionFormProps {
   transaction?: Transaction | CreateTransactionRequest;
@@ -84,11 +83,6 @@ const TransactionForm = ({
     transaction?.categoryId?.toString()
   );
   
-  // Exchange rate state for cross-currency transactions
-  const [exchangeRate, setExchangeRate] = useState<string>('');
-  const [accountAmount, setAccountAmount] = useState<string>('');
-  const [rateMode, setRateMode] = useState<'rate' | 'amount'>('rate');
-  
   // Local state for tags
   const [selectedTags, setSelectedTags] = useState<Tag[]>(
     (transaction as Transaction)?.tags || []
@@ -123,85 +117,32 @@ const TransactionForm = ({
   const currentType = watch("type");
   const currentAccountId = watch("accountId");
   const currentCurrency = watch("currency");
-  // Another currency than the account, and no amount charged to it yet: can't be saved (never 1:1)
+  const currentAmount = watch("amount");
   const conversionAccount = accounts.find((acc) => acc.id.toString() === currentAccountId);
+
+  const {
+    exchangeRate,
+    targetAmount: accountAmount,
+    rateMode,
+    setRateMode,
+    handleRateChange: handleTransactionRateChange,
+    handleTargetAmountChange: handleAccountAmountChange,
+    syncWithPrimaryAmount,
+  } = useExchangeRateConversion({
+    fromCurrency: conversionAccount?.currency,
+    toCurrency: currentCurrency,
+    primaryAmount: currentAmount?.toString() || '',
+    direction: 'divide',
+  });
+
+  // Another currency than the account, and no amount charged to it yet: can't be saved (never 1:1)
   const conversionIncomplete =
     !!conversionAccount && !!currentCurrency && conversionAccount.currency !== currentCurrency && !isPositive(Number.parseFloat(accountAmount));
-  const currentAmount = watch("amount");
-
-  // Fetch exchange rate when account and transaction currencies differ
-  const onCurrencyPairChanged = useLatestCallback(() => {
-    const selectedAccount = accounts.find(acc => acc.id.toString() === currentAccountId);
-    if (selectedAccount && currentCurrency && selectedAccount.currency !== currentCurrency) {
-      // Different currencies - fetch real rate from API
-      fetchExchangeRateForTransaction(selectedAccount.currency, currentCurrency);
-    } else if (selectedAccount && currentCurrency && selectedAccount.currency === currentCurrency) {
-      // Same currency - clear exchange rate
-      setExchangeRate('');
-      setAccountAmount('');
-    }
-  });
-  useEffect(() => { onCurrencyPairChanged(); }, [currentAccountId, currentCurrency, accounts, onCurrencyPairChanged]);
-
-  const fetchExchangeRateForTransaction = async (accountCurrency: string, transactionCurrency: string) => {
-    try {
-      // Get rate in the direction: 1 accountCurrency = X transactionCurrency
-      // This matches our UI input format: "1 SGD = ? TWD"
-      const rateData = await currencyService.getExchangeRate(accountCurrency, transactionCurrency);
-      if (rateData.isAvailable && rateData.rate) {
-        setExchangeRate(rateData.rate.toFixed(4));
-        updateTransactionCalculatedValues(currentAmount?.toString() || '', rateData.rate.toFixed(4), '');
-      } else {
-        // No rate: never assume 1:1. Ask for the amount the account was charged instead.
-        setExchangeRate('');
-        setAccountAmount('');
-        setRateMode('amount');
-      }
-    } catch (error) {
-      console.error('Error fetching exchange rate for transaction:', error);
-      setExchangeRate('');
-      setAccountAmount('');
-      setRateMode('amount');
-    }
-  };
-
-  // Update calculated values based on current mode
-  const updateTransactionCalculatedValues = (transactionAmount: string, rate: string, accAmount: string) => {
-    const amountNum = Number.parseFloat(transactionAmount) || 0;
-    const rateNum = Number.parseFloat(rate) || 0;
-    const accAmountNum = Number.parseFloat(accAmount) || 0;
-
-    if (rateMode === 'rate' && amountNum > 0 && rateNum > 0) {
-      // Calculate account amount from rate: account_amount = transaction_amount / rate
-      // If 1 SGD = 125 JPY, then SGD amount = JPY amount / 125
-      setAccountAmount((amountNum / rateNum).toFixed(2));
-    } else if (rateMode === 'amount' && amountNum > 0 && accAmountNum > 0) {
-      // Calculate rate from account amount: rate = transaction_amount / account_amount
-      // If 5000 JPY costs 40 SGD, then 1 SGD = 5000/40 = 125 JPY
-      const calculatedRate = amountNum / accAmountNum;
-      setExchangeRate(calculatedRate.toFixed(4));
-    }
-  };
-
-  // Handle rate input changes
-  const handleTransactionRateChange = (value: string) => {
-    setExchangeRate(value);
-    updateTransactionCalculatedValues(currentAmount?.toString() || '', value, accountAmount);
-  };
-
-  // Handle account amount input changes
-  const handleAccountAmountChange = (value: string) => {
-    setAccountAmount(value);
-    updateTransactionCalculatedValues(currentAmount?.toString() || '', exchangeRate, value);
-  };
 
   // Update calculations when transaction amount changes
-  const onAmountChanged = useLatestCallback(() => {
-    if (exchangeRate && currentAmount) {
-      updateTransactionCalculatedValues(currentAmount.toString(), exchangeRate, accountAmount);
-    }
-  });
-  useEffect(() => { onAmountChanged(); }, [currentAmount, onAmountChanged]);
+  useEffect(() => {
+    syncWithPrimaryAmount(currentAmount?.toString() || '');
+  }, [currentAmount, syncWithPrimaryAmount]);
 
   // Handle category selection from modal
   const handleCategorySelected = (categoryIds: number[]) => {
@@ -228,8 +169,8 @@ const TransactionForm = ({
 
   // Load tags and default account when component mounts
   useEffect(() => {
-    getTags();
-    fetchDefaultAccount();
+    void getTags();
+    void fetchDefaultAccount();
   }, [getTags, fetchDefaultAccount]);
 
   // Set default account and currency when default account is loaded
@@ -353,9 +294,9 @@ const TransactionForm = ({
           <div className="grid grid-cols-2 gap-4">
             {/* Transaction Type */}
             <div className="space-y-2">
-              <Label className="text-foreground">{t('type')}</Label>
+              <Label id="type-label" className="text-foreground">{t('type')}</Label>
               {/* Expense / income as a two-way switch rather than a red/green dropdown */}
-              <div id="type" role="radiogroup" aria-label={t('type')} className="grid h-10 grid-cols-2 gap-1 rounded-md border border-input bg-background p-1">
+              <div id="type" role="radiogroup" aria-labelledby="type-label" className="grid h-10 grid-cols-2 gap-1 rounded-md border border-input bg-background p-1">
                 {[TransactionType.Expense, TransactionType.Income].map((type) => {
                   const checked = watch("type") === type;
                   return (
@@ -380,7 +321,7 @@ const TransactionForm = ({
 
             {/* Category */}
             <div className="space-y-2">
-              <Label htmlFor="category" className="text-foreground">{t('category')}</Label>
+              <Label id="category-label" className="text-foreground">{t('category')}</Label>
               <Input 
                 type="hidden" 
                 {...register("categoryId", { 
@@ -388,7 +329,9 @@ const TransactionForm = ({
                 })} 
               />
               <button
+                id="category"
                 type="button"
+                aria-labelledby="category-label category"
                 className={`flex items-center w-full h-10 px-3 py-2 border border-border bg-background rounded-md text-left cursor-pointer hover:bg-muted/50 ${errors.categoryId ? "border-destructive" : ""}`}
                 onClick={() => setIsCategoryModalOpen(true)}
               >
@@ -422,6 +365,7 @@ const TransactionForm = ({
               })} 
             />
             <AccountSelect
+              id="account"
               value={watch("accountId")}
               onValueChange={handleAccountChange}
               placeholder={t('selectAccount')}
@@ -564,14 +508,14 @@ const TransactionForm = ({
                 </div>
 
                 {/* Transaction Preview */}
-                {currentAmount && currentAmount > 0 && (
+                {!!currentAmount && currentAmount > 0 && (
                   <div className="bg-card p-3 rounded border">
                     <div className="text-sm font-medium text-foreground mb-1">
                       {t('transactionPreview')}:
                     </div>
                     {(() => {
                       // Safely handle NaN and invalid values
-                      const safeAmount = isNaN(currentAmount) ? 0 : currentAmount;
+                      const safeAmount = Number.isNaN(currentAmount) ? 0 : currentAmount;
                       const safeAccountAmount = Number.parseFloat(accountAmount) || 0;
                       const safeExchangeRate = Number.parseFloat(exchangeRate) || 0;
                       
@@ -615,7 +559,7 @@ const TransactionForm = ({
 
           {/* Date */}
           <div className="space-y-2">
-            <Label htmlFor="transactionDate" className="text-foreground">{t('date')}</Label>
+            <Label id="transactionDate-label" className="text-foreground">{t('date')}</Label>
             <Input
               type="hidden"
               id="transactionDate"
@@ -624,7 +568,7 @@ const TransactionForm = ({
                 validate: (value) => {
                   if (!value) return t('dateRequired');
                   // Ensure the date string is in correct format and valid
-                  if (!value.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
                     return 'Invalid date format';
                   }
                   const [year] = value.split('-').map(Number);
@@ -636,10 +580,12 @@ const TransactionForm = ({
               })}
             />
             <div className={errors.transactionDate ? "border-destructive" : ""}>
-              <DatePicker 
+              <DatePicker
+                id="transactionDatePicker"
+                aria-labelledby="transactionDate-label transactionDatePicker"
                 date={parseDate(watch("transactionDate"))}
                 onSelect={(date: Date) => {
-                  if (date && !isNaN(date.getTime())) {
+                  if (date && !Number.isNaN(date.getTime())) {
                     setValue("transactionDate", getLocalDateString(date), {
                       shouldValidate: true,
                       shouldDirty: true,
@@ -668,8 +614,9 @@ const TransactionForm = ({
 
           {/* Tags */}
           <div className="space-y-2">
-            <Label className="text-foreground">{t("ui.tags.label")} ({t('optional')})</Label>
+            <Label htmlFor="transactionTags" className="text-foreground">{t("ui.tags.label")} ({t('optional')})</Label>
             <TagInput
+              id="transactionTags"
               value={selectedTags}
               onChange={setSelectedTags}
               placeholder={t("ui.tags.addPlaceholder")}
@@ -728,7 +675,7 @@ const TransactionForm = ({
       <CategorySelectModal
         isOpen={isCategoryModalOpen}
         onClose={() => setIsCategoryModalOpen(false)}
-        selectedCategoryIds={selectedCategoryId ? [parseInt(selectedCategoryId)] : []}
+        selectedCategoryIds={selectedCategoryId ? [Number.parseInt(selectedCategoryId)] : []}
         onCategoriesSelected={handleCategorySelected}
         title={t('selectCategory')}
         multiple={false}

@@ -104,4 +104,25 @@ public class DeepgramVoiceServiceTests
 
         result.Status.Should().Be(SpeechTranscriptionStatus.Error);
     }
+
+    private sealed class ThrowingHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new HttpRequestException("connect to 10.0.0.5:443 failed (internal-proxy.local)");
+    }
+
+    [Test]
+    public async Task ConvertSpeechToText_NetworkFailure_ReturnsGenericMessageWithoutExceptionText()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["DeepgramSettings:ApiKey"] = "test-key" })
+            .Build();
+        var factory = new Mock<IHttpClientFactory>();
+        factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient(new ThrowingHandler()));
+
+        var result = await new DeepgramVoiceService(config, factory.Object).ConvertSpeechToTextAsync(Audio(), "en");
+
+        result.Status.Should().Be(SpeechTranscriptionStatus.Error);
+        result.ErrorMessage.Should().Be(SpeechTranscriptionResult.UnexpectedErrorMessage);
+    }
 }

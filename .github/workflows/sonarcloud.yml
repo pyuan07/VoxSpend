@@ -9,6 +9,22 @@ on:
 jobs:
   sonarcloud:
     runs-on: ubuntu-latest
+    services:
+      # Throwaway Postgres for VoxSpend.Tests/Integration (atomic balance SQL, migrations, FK errors).
+      # The tests drop and re-create the database; it only exists for this job and only listens on the runner.
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: voxspend_test
+          POSTGRES_USER: voxspend
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U voxspend -d voxspend_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     permissions:
       id-token: write
       contents: read
@@ -58,9 +74,11 @@ jobs:
             /k:"${{ steps.auth.outputs.project-key }}" \
             /o:"${{ steps.auth.outputs.organization }}" \
             /d:sonar.host.url="https://sonarcloud.io" \
+            /d:sonar.qualitygate.wait=true \
             /d:sonar.javascript.lcov.reportPaths="voxspend.client/coverage/lcov.info" \
             /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
             /d:sonar.test.inclusions="voxspend.client/src/**/*.test.ts,voxspend.client/e2e/**" \
+            /d:sonar.exclusions="VoxSpend.Data/Migrations/**" \
             /d:sonar.coverage.exclusions="voxspend.client/src/**/*.tsx,voxspend.client/src/**/index.ts,voxspend.client/src/**/*.test.ts,voxspend.client/e2e/**,voxspend.client/*.config.ts,voxspend.client/worker/**"
 
       - name: Build
@@ -74,6 +92,8 @@ jobs:
           --filter "Category!=AiEval"
           --results-directory TestResults
           --collect "XPlat Code Coverage;Format=opencover"
+        env:
+          VOXSPEND_TEST_POSTGRES: Host=localhost;Port=5434;Database=voxspend_test;Username=voxspend
 
       - name: End SonarCloud analysis
         run: dotnet sonarscanner end
