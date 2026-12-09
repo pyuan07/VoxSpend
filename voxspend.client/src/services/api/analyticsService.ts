@@ -71,6 +71,56 @@ export interface ExportParams {
   searchTerm?: string;
 }
 
+const EXPORT_FILES = {
+  csv: { path: "csv", extension: "csv" },
+  excel: { path: "excel", extension: "xlsx" },
+} as const;
+
+/** Query string of an export: the same filter the transaction list uses. */
+const exportQuery = (params: ExportParams): string => {
+  const query = new URLSearchParams();
+  if (params.startDate) query.append("startDate", params.startDate);
+  if (params.endDate) query.append("endDate", params.endDate);
+  if (params.searchTerm) query.append("searchTerm", params.searchTerm);
+  params.categoryIds?.forEach((id) => query.append("categoryIds", id.toString()));
+  return query.toString();
+};
+
+/**
+ * Downloads an export file. It uses fetch, not apiClient, because the response is a file rather
+ * than an ApiResponse; so it renews an expired access token itself (single-flight, like apiClient)
+ * and retries once, instead of failing after the user has been idle.
+ */
+async function downloadExport(kind: keyof typeof EXPORT_FILES, params: ExportParams): Promise<void> {
+  const { path, extension } = EXPORT_FILES[kind];
+  const { useAuthStore } = await import("@/stores/useAuthStore");
+  const url = `${apiClient.defaults.baseURL}/transactions/export/${path}?${exportQuery(params)}`;
+  const request = () => {
+    const token = useAuthStore.getState().token;
+    return fetch(url, { method: "GET", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  };
+
+  let response = await request();
+  if (response.status === 401 && (await useAuthStore.getState().refreshTokens())) {
+    response = await request();
+  }
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Export failed: ${response.statusText} - ${errorText}`);
+  }
+
+  const blob = await response.blob();
+  const href = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = `transactions_${new Date().toISOString().slice(0, 10)}.${extension}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(href);
+}
+
 export const analyticsService = {
   // Get dashboard analytics
   getDashboardAnalytics: async (startDate?: string, endDate?: string): Promise<DashboardAnalytics> => {
@@ -104,81 +154,7 @@ export const analyticsService = {
     return response.data;
   },
 
-  // Export transactions to CSV
-  exportToCsv: async (params: ExportParams = {}): Promise<void> => {
-    const urlParams = new URLSearchParams();
-    
-    if (params.startDate) urlParams.append('startDate', params.startDate);
-    if (params.endDate) urlParams.append('endDate', params.endDate);
-    if (params.searchTerm) urlParams.append('searchTerm', params.searchTerm);
-    if (params.categoryIds?.length) {
-      params.categoryIds.forEach(id => urlParams.append('categoryIds', id.toString()));
-    }
+  exportToCsv: (params: ExportParams = {}): Promise<void> => downloadExport("csv", params),
 
-    // Create a separate axios instance for file downloads to bypass JSON processing
-    const { useAuthStore } = await import("@/stores/useAuthStore");
-    const token = useAuthStore.getState().token;
-    
-    const response = await fetch(`${apiClient.defaults.baseURL}/transactions/export/csv?${urlParams.toString()}`, {
-      method: 'GET',
-      headers: {
-        'Authorization': token ? `Bearer ${token}` : '',
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Export failed: ${response.statusText} - ${errorText}`);
-    }
-
-    // Create download
-    const blob = await response.blob();
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `transactions_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
-  },
-
-  // Export transactions to Excel
-  exportToExcel: async (params: ExportParams = {}): Promise<void> => {
-    const urlParams = new URLSearchParams();
-    
-    if (params.startDate) urlParams.append('startDate', params.startDate);
-    if (params.endDate) urlParams.append('endDate', params.endDate);
-    if (params.searchTerm) urlParams.append('searchTerm', params.searchTerm);
-    if (params.categoryIds?.length) {
-      params.categoryIds.forEach(id => urlParams.append('categoryIds', id.toString()));
-    }
-
-    // Create a separate fetch request for file downloads to bypass JSON processing
-    const { useAuthStore } = await import("@/stores/useAuthStore");
-    const token = useAuthStore.getState().token;
-    
-    const response = await fetch(`${apiClient.defaults.baseURL}/transactions/export/excel?${urlParams.toString()}`, {
-      method: 'GET',
-      headers: {
-        'Authorization': token ? `Bearer ${token}` : '',
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Export failed: ${response.statusText} - ${errorText}`);
-    }
-
-    // Create download
-    const blob = await response.blob();
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `transactions_${new Date().toISOString().slice(0, 10)}.xlsx`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
-  },
+  exportToExcel: (params: ExportParams = {}): Promise<void> => downloadExport("excel", params),
 };
