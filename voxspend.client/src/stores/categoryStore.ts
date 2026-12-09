@@ -10,11 +10,12 @@ interface CategoryStore {
   error: string | null;
   isInitialized: boolean;
 
-  fetchCategories: () => Promise<void>;
-  //TODO: Add CRUD operations for customize Category for each user
+  /** Loads the list once per session; `force` reloads it (fresh usage counts for the Categories page). */
+  fetchCategories: (force?: boolean) => Promise<void>;
   createCategory: (data: CreateCategoryRequest) => Promise<Category>;
   updateCategory: (id: number, data: UpdateCategoryRequest) => Promise<Category>;
-  deleteCategory: (id: number) => Promise<void>;
+  /** `moveTo` moves its transactions, recurring rules and budgets to that category first. */
+  deleteCategory: (id: number, moveTo?: number) => Promise<void>;
   filterByType: (type?: number) => void;
   clearError: () => void;
 }
@@ -26,10 +27,10 @@ export const useCategoryStore = create<CategoryStore>((set, get) => ({
   error: null,
   isInitialized: false,
 
-  fetchCategories: async () => {
+  fetchCategories: async (force = false) => {
     // If categories are already fetched and available, don't fetch again
     const { categories, isInitialized, isLoading } = get();
-    if (isInitialized && categories.length > 0 && !isLoading) {
+    if (!force && isInitialized && categories.length > 0 && !isLoading) {
       return;
     }
 
@@ -90,10 +91,10 @@ export const useCategoryStore = create<CategoryStore>((set, get) => ({
     }
   },
 
-  deleteCategory: async (id: number) => {
+  deleteCategory: async (id: number, moveTo?: number) => {
     set({ isLoading: true, error: null });
     try {
-      await categoryService.deleteCategory(id);
+      await categoryService.deleteCategory(id, moveTo);
       set((state) => ({
         categories: state.categories.filter((c) => c.id !== id),
         filteredCategories: state.filteredCategories.filter((c) => c.id !== id),

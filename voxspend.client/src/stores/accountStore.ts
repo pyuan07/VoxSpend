@@ -1,46 +1,32 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import { Account, AccountType, AccountWithStats, CreateAccountRequest, UpdateAccountRequest } from '../types';
+import { Account } from '../types';
 import accountService from '../services/api/accountService';
-import { getApiErrorMessage } from "@/lib/errors";
+import { getErrorMessage } from "@/lib/errors";
 
+// The signed-in user's accounts, shared by the pages and forms that list them. Creating and editing an account go
+// through accountService directly (AccountForm, onboarding), followed by fetchAccounts.
 interface AccountState {
   // State
   accounts: Account[];
-  selectedAccount: Account | null;
   defaultAccount: Account | null;
   isLoading: boolean;
   error: string | null;
 
   // Actions
   fetchAccounts: () => Promise<void>;
-  fetchAccount: (id: number) => Promise<Account | null>;
-  fetchAccountWithStats: (id: number) => Promise<AccountWithStats | null>;
-  fetchAccountsByType: (type: AccountType) => Promise<Account[]>;
   fetchDefaultAccount: () => Promise<void>;
-  createAccount: (account: CreateAccountRequest) => Promise<Account>;
-  updateAccount: (id: number, account: UpdateAccountRequest) => Promise<Account>;
   setDefaultAccount: (id: number) => Promise<void>;
-  updateBalance: (id: number, balance: number) => Promise<void>;
-  deactivateAccount: (id: number) => Promise<void>;
   deleteAccountWithTransfer: (accountId: number, transferToAccountId: number) => Promise<void>;
-  setSelectedAccount: (account: Account | null) => void;
-  clearError: () => void;
-  reset: () => void;
 }
-
-const initialState = {
-  accounts: [],
-  selectedAccount: null,
-  defaultAccount: null,
-  isLoading: false,
-  error: null,
-};
 
 export const useAccountStore = create<AccountState>()(
   devtools(
     (set, get) => ({
-      ...initialState,
+      accounts: [],
+      defaultAccount: null,
+      isLoading: false,
+      error: null,
 
       fetchAccounts: async () => {
         try {
@@ -48,55 +34,10 @@ export const useAccountStore = create<AccountState>()(
           const accounts = await accountService.getAccounts();
           set({ accounts, isLoading: false });
         } catch (error: unknown) {
-          set({ 
-            error: getApiErrorMessage(error, 'Failed to fetch accounts'),
-            isLoading: false 
+          set({
+            error: getErrorMessage(error, 'Failed to fetch accounts'),
+            isLoading: false
           });
-        }
-      },
-
-      fetchAccount: async (id: number) => {
-        try {
-          set({ isLoading: true, error: null });
-          const account = await accountService.getAccount(id);
-          set({ isLoading: false });
-          return account;
-        } catch (error: unknown) {
-          set({ 
-            error: getApiErrorMessage(error, 'Failed to fetch account'),
-            isLoading: false 
-          });
-          return null;
-        }
-      },
-
-      fetchAccountWithStats: async (id: number) => {
-        try {
-          set({ isLoading: true, error: null });
-          const account = await accountService.getAccountWithStats(id);
-          set({ isLoading: false });
-          return account;
-        } catch (error: unknown) {
-          set({ 
-            error: getApiErrorMessage(error, 'Failed to fetch account statistics'),
-            isLoading: false 
-          });
-          return null;
-        }
-      },
-
-      fetchAccountsByType: async (type: AccountType) => {
-        try {
-          set({ isLoading: true, error: null });
-          const accounts = await accountService.getAccountsByType(type);
-          set({ isLoading: false });
-          return accounts;
-        } catch (error: unknown) {
-          set({ 
-            error: getApiErrorMessage(error, 'Failed to fetch accounts by type'),
-            isLoading: false 
-          });
-          return [];
         }
       },
 
@@ -106,66 +47,9 @@ export const useAccountStore = create<AccountState>()(
           const defaultAccount = await accountService.getDefaultAccount();
           set({ defaultAccount });
         } catch (error: unknown) {
-          set({ 
-            error: getApiErrorMessage(error, 'Failed to fetch default account')
+          set({
+            error: getErrorMessage(error, 'Failed to fetch default account')
           });
-        }
-      },
-
-      createAccount: async (accountData: CreateAccountRequest) => {
-        try {
-          set({ isLoading: true, error: null });
-          const newAccount = await accountService.createAccount(accountData);
-          
-          // Add to accounts list
-          const { accounts } = get();
-          set({ accounts: [...accounts, newAccount], isLoading: false });
-          
-          // If this is the default account, update the default account state
-          if (newAccount.isDefault) {
-            set({ defaultAccount: newAccount });
-          }
-          
-          return newAccount;
-        } catch (error: unknown) {
-          set({ 
-            error: getApiErrorMessage(error, 'Failed to create account'),
-            isLoading: false 
-          });
-          throw error;
-        }
-      },
-
-      updateAccount: async (id: number, accountData: UpdateAccountRequest) => {
-        try {
-          set({ isLoading: true, error: null });
-          const updatedAccount = await accountService.updateAccount(id, accountData);
-          
-          // Update in accounts list
-          const { accounts } = get();
-          const updatedAccounts = accounts.map(account => 
-            account.id === id ? updatedAccount : account
-          );
-          set({ accounts: updatedAccounts, isLoading: false });
-          
-          // Update selected account if it's the one being updated
-          const { selectedAccount } = get();
-          if (selectedAccount?.id === id) {
-            set({ selectedAccount: updatedAccount });
-          }
-          
-          // Update default account if it's the one being updated
-          if (updatedAccount.isDefault) {
-            set({ defaultAccount: updatedAccount });
-          }
-          
-          return updatedAccount;
-        } catch (error: unknown) {
-          set({ 
-            error: getApiErrorMessage(error, 'Failed to update account'),
-            isLoading: false 
-          });
-          throw error;
         }
       },
 
@@ -173,87 +57,25 @@ export const useAccountStore = create<AccountState>()(
         try {
           set({ isLoading: true, error: null });
           await accountService.setDefaultAccount(id);
-          
+
           // Update accounts list - unset all defaults and set the new one
           const { accounts } = get();
           const updatedAccounts = accounts.map(account => ({
             ...account,
             isDefault: account.id === id
           }));
-          
+
           const newDefaultAccount = updatedAccounts.find(account => account.id === id);
-          
-          set({ 
+
+          set({
             accounts: updatedAccounts,
             defaultAccount: newDefaultAccount || null,
-            isLoading: false 
+            isLoading: false
           });
         } catch (error: unknown) {
-          set({ 
-            error: getApiErrorMessage(error, 'Failed to set default account'),
-            isLoading: false 
-          });
-          throw error;
-        }
-      },
-
-      updateBalance: async (id: number, balance: number) => {
-        try {
-          set({ isLoading: true, error: null });
-          await accountService.updateBalance(id, { balance });
-          
-          // Update in accounts list
-          const { accounts } = get();
-          const updatedAccounts = accounts.map(account => 
-            account.id === id ? { ...account, balance } : account
-          );
-          set({ accounts: updatedAccounts, isLoading: false });
-          
-          // Update selected account if it's the one being updated
-          const { selectedAccount } = get();
-          if (selectedAccount?.id === id) {
-            set({ selectedAccount: { ...selectedAccount, balance } });
-          }
-          
-          // Update default account if it's the one being updated
-          const { defaultAccount } = get();
-          if (defaultAccount?.id === id) {
-            set({ defaultAccount: { ...defaultAccount, balance } });
-          }
-        } catch (error: unknown) {
-          set({ 
-            error: getApiErrorMessage(error, 'Failed to update account balance'),
-            isLoading: false 
-          });
-          throw error;
-        }
-      },
-
-      deactivateAccount: async (id: number) => {
-        try {
-          set({ isLoading: true, error: null });
-          await accountService.deactivateAccount(id);
-          
-          // Remove from accounts list (or mark as inactive)
-          const { accounts } = get();
-          const updatedAccounts = accounts.filter(account => account.id !== id);
-          set({ accounts: updatedAccounts, isLoading: false });
-          
-          // Clear selected account if it's the one being deactivated
-          const { selectedAccount } = get();
-          if (selectedAccount?.id === id) {
-            set({ selectedAccount: null });
-          }
-          
-          // Clear default account if it's the one being deactivated
-          const { defaultAccount } = get();
-          if (defaultAccount?.id === id) {
-            set({ defaultAccount: null });
-          }
-        } catch (error: unknown) {
-          set({ 
-            error: getApiErrorMessage(error, 'Failed to deactivate account'),
-            isLoading: false 
+          set({
+            error: getErrorMessage(error, 'Failed to set default account'),
+            isLoading: false
           });
           throw error;
         }
@@ -263,45 +85,27 @@ export const useAccountStore = create<AccountState>()(
         try {
           set({ isLoading: true, error: null });
           await accountService.deleteAccountWithTransfer(accountId, transferToAccountId);
-          
+
           // Remove the deleted account from accounts list
           const { accounts } = get();
           const updatedAccounts = accounts.filter(account => account.id !== accountId);
           set({ accounts: updatedAccounts, isLoading: false });
-          
-          // Clear selected account if it's the one being deleted
-          const { selectedAccount } = get();
-          if (selectedAccount?.id === accountId) {
-            set({ selectedAccount: null });
-          }
-          
+
           // Clear default account if it's the one being deleted
           const { defaultAccount } = get();
           if (defaultAccount?.id === accountId) {
             set({ defaultAccount: null });
           }
-          
+
           // Refresh accounts to get updated balances (especially the transfer target account)
-          get().fetchAccounts();
+          await get().fetchAccounts();
         } catch (error: unknown) {
-          set({ 
-            error: getApiErrorMessage(error, 'Failed to delete account'),
-            isLoading: false 
+          set({
+            error: getErrorMessage(error, 'Failed to delete account'),
+            isLoading: false
           });
           throw error;
         }
-      },
-
-      setSelectedAccount: (account: Account | null) => {
-        set({ selectedAccount: account });
-      },
-
-      clearError: () => {
-        set({ error: null });
-      },
-
-      reset: () => {
-        set(initialState);
       },
     }),
     { name: 'account-store' }

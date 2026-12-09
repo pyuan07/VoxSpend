@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Mapping;
 using VoxSpend.WebApi.Models.Common;
 
 namespace VoxSpend.WebApi.Controllers
@@ -111,8 +112,7 @@ namespace VoxSpend.WebApi.Controllers
                 return CreatedAtAction(
                     nameof(GetTag),
                     new { id = createdTag.Id },
-                    new { id = createdTag.Id, name = createdTag.Name }
-                );
+                    ApiResponse<TagDto>.IsSuccess(createdTag.ToDto(), "Tag created successfully"));
             }
             catch (Exception ex)
             {

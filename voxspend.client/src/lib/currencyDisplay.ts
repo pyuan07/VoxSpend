@@ -29,6 +29,10 @@ export interface CurrencyDisplayOptions {
   };
 }
 
+function toSafeNumber(value: number | null | undefined): number {
+  return value !== null && value !== undefined && !Number.isNaN(value) ? value : 0;
+}
+
 /**
  * Format cross-currency transaction display
  * Shows transaction currency primary, account currency secondary
@@ -49,9 +53,9 @@ export function formatCrossCurrencyDisplay(
   } = options;
 
   // Validate and sanitize inputs
-  const safeAmount = isNaN(amount) || amount === null || amount === undefined ? 0 : amount;
-  const safeOriginalAmount = isNaN(originalAmount as number) || originalAmount === null || originalAmount === undefined ? 0 : originalAmount;
-  const safeExchangeRate = isNaN(exchangeRate as number) || exchangeRate === null || exchangeRate === undefined ? 0 : exchangeRate;
+  const safeAmount = toSafeNumber(amount);
+  const safeOriginalAmount = toSafeNumber(originalAmount);
+  const safeExchangeRate = toSafeNumber(exchangeRate);
 
   // Primary display: Transaction currency (what user actually paid)
   const primary = withPrefix(safeAmount, currency);

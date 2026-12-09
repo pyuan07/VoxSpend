@@ -42,7 +42,7 @@ public class MappingTests
         // DTOs carry [Range] on money fields, which AutoFixture can't satisfy for decimals by default
         decimal Money() => Random.Shared.Next(1, 999_999) / 100m;
         _fixture.Customize<CreateAccountDto>(c => c.With(x => x.Balance, Money));
-        _fixture.Customize<UpdateAccountDto>(c => c.With(x => x.Balance, Money));
+        _fixture.Customize<UpdateAccountDto>(c => c.With(x => x.Balance, () => (decimal?)Money()));
         _fixture.Customize<CreateTransactionDto>(c => c.With(x => x.Amount, Money));
         _fixture.Customize<CreateRecurringTransactionDto>(c => c.With(x => x.Amount, Money));
         _fixture.Customize<UpdateRecurringTransactionDto>(c => c.With(x => x.Amount, Money));
@@ -145,7 +145,7 @@ public class MappingTests
     }
 
     [Test]
-    public void CategoryToDto_CopiesEveryMatchingPropertyAndCountsTransactions()
+    public void CategoryToDto_CopiesEveryMatchingPropertyButNoUsage()
     {
         var category = _fixture.Create<Category>();
         category.Transactions = new List<Transaction> { new() { Description = "a" }, new() { Description = "b" } };
@@ -153,7 +153,36 @@ public class MappingTests
         var dto = category.ToDto();
 
         AssertCopiesMatchingProperties(category, dto);
-        dto.TransactionCount.Should().Be(2);
+        // A system category's Transactions are every user's; per-user usage comes from
+        // CategoryService.GetCategoriesWithUsageAsync instead.
+        dto.TransactionCount.Should().Be(0);
+    }
+
+    [Test]
+    public void CategoryDtoWithUsage_CopiesEveryFieldAndSetsUsageWithoutMutatingSource()
+    {
+        var source = _fixture.Create<Category>().ToDto();
+
+        var withUsage = source.WithUsage(2, 3, 4);
+
+        AssertCopiesMatchingProperties(
+            source,
+            withUsage,
+            nameof(CategoryDto.TransactionCount),
+            nameof(CategoryDto.RecurringTransactionCount),
+            nameof(CategoryDto.BudgetCount),
+            nameof(CategoryDto.TypeLocked));
+        withUsage.TransactionCount.Should().Be(2);
+        withUsage.RecurringTransactionCount.Should().Be(3);
+        withUsage.BudgetCount.Should().Be(4);
+        withUsage.TypeLocked.Should().BeTrue();
+
+        source.TransactionCount.Should().Be(0);
+        source.RecurringTransactionCount.Should().Be(0);
+        source.BudgetCount.Should().Be(0);
+        source.TypeLocked.Should().BeFalse();
+
+        source.WithUsage(0, 0, 0).TypeLocked.Should().BeFalse();
     }
 
     [Test]
@@ -272,12 +301,13 @@ public class MappingTests
     public void UpdateAccountDtoApplyTo_CopiesEditableFieldsAndKeepsIdentity()
     {
         var account = _fixture.Create<Account>();
-        var (id, userId, createdAt) = (account.Id, account.UserId, account.CreatedAt);
+        var (id, userId, createdAt, balance) = (account.Id, account.UserId, account.CreatedAt, account.Balance);
         var dto = _fixture.Create<UpdateAccountDto>();
 
         dto.ApplyTo(account);
 
-        AssertCopiesMatchingProperties(dto, account);
-        (account.Id, account.UserId, account.CreatedAt).Should().Be((id, userId, createdAt));
+        // The balance is applied separately (AccountService.UpdateAccountAsync), only when the user corrected it.
+        AssertCopiesMatchingProperties(dto, account, nameof(Account.Balance));
+        (account.Id, account.UserId, account.CreatedAt, account.Balance).Should().Be((id, userId, createdAt, balance));
     }
 }

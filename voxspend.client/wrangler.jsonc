@@ -20,6 +20,11 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
+    // Serve /index.html as is. The default ("auto-trailing-slash") redirects it to "/", and the
+    // PWA service worker falls back to fetching /index.html when its cache is missing; a
+    // redirected response to a page navigation fails with ERR_FAILED ("This site can't be
+    // reached") on every route but "/", e.g. reloading /login or the OAuth /login?code=... return.
+    "html_handling": "none",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/healthcheck"]
   },

@@ -171,7 +171,14 @@ export interface Category {
   symbol: string;
   type: TransactionType;
   isSystem: boolean;
+  /** The signed-in user's transactions in this category (from the category list). */
   transactionCount: number;
+  /** The signed-in user's recurring rules in this category (from the category list). */
+  recurringTransactionCount?: number;
+  /** The signed-in user's budgets in this category (from the category list). */
+  budgetCount?: number;
+  /** Expense/income can't change any more: something already uses the category. */
+  typeLocked?: boolean;
 }
 
 /**
@@ -433,29 +440,13 @@ export interface UpdateAccountRequest {
   name: string;
   description?: string;
   type: AccountType;
-  balance: number;
+  /** Only when the user corrected it; left out, the stored balance stays. */
+  balance?: number;
   currency: CurrencyCodeType;
   icon: string;
   color: string;
   isActive: boolean;
   isDefault: boolean;
-}
-
-/**
- * Account with transaction statistics matching AccountWithStatsDto
- */
-export interface AccountWithStats extends Account {
-  transactionCount: number;
-  totalIncome: number;
-  totalExpenses: number;
-  lastTransactionDate?: string;
-}
-
-/**
- * Update balance request
- */
-export interface UpdateBalanceRequest {
-  balance: number;
 }
 
 // ==================== Recurring Transaction Types ====================

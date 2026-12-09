@@ -6,6 +6,7 @@ import {
   PieChart,
   PiggyBank,
   Repeat,
+  Shapes,
   Sparkles,
   Tag,
   Wallet,
@@ -51,6 +52,7 @@ export function useNavGroups(): NavGroup[] {
       label: t("ux.navGroups.organise"),
       items: [
         { label: t("accounts"), href: "/accounts", icon: Wallet },
+        { label: t("categoriesPage.title"), href: "/categories", icon: Shapes },
         { label: t("tags"), href: "/tags", icon: Tag },
         { label: t("assistant.nav"), href: "/assistant", icon: Sparkles },
       ],

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { i18n as I18n } from "i18next";
-import { APP_LANGUAGES, isAppLanguage, readSavedLanguage, setAppLanguage } from "./appLanguage";
+import { APP_LANGUAGES, isAppLanguage, readSavedLanguage, setAppLanguage, toBackendLanguage } from "./appLanguage";
 
 const fakeI18n = () => ({ changeLanguage: vi.fn(() => Promise.resolve()) }) as unknown as I18n & {
   changeLanguage: ReturnType<typeof vi.fn>;
@@ -47,5 +47,12 @@ describe("app language", () => {
     expect(() => setAppLanguage(i18n, "en")).not.toThrow();
     expect(i18n.changeLanguage).toHaveBeenCalledWith("en");
     expect(readSavedLanguage()).toBeUndefined();
+  });
+
+  it("maps each interface language to the code the API stores", () => {
+    expect(toBackendLanguage("en")).toBe("en");
+    expect(toBackendLanguage("zh-CN")).toBe("cn");
+    expect(toBackendLanguage("zh-TW")).toBe("tw");
+    expect(toBackendLanguage("fr")).toBe("en");
   });
 });

@@ -221,6 +221,110 @@ public class TransactionAnalyticsReportTests : TestBase
         report.Months[1].TotalExpenses.Should().Be(12m);
     }
 
+    [Test]
+    public async Task Dashboard_TotalsOnlyMyTransactionsInThePeriod()
+    {
+        AddTransaction(30m, Utc(2026, 5, 3, 4, 0), TransactionType.Expense, _food);
+        AddTransaction(10m, Utc(2026, 5, 20, 4, 0), TransactionType.Expense, _rent);
+        AddTransaction(10m, Utc(2026, 5, 21, 4, 0), TransactionType.Expense, _food);
+        AddTransaction(200m, Utc(2026, 5, 25, 4, 0), TransactionType.Income, _salary);
+        AddTransaction(999m, Utc(2026, 5, 10, 4, 0), TransactionType.Expense, userId: Guid.NewGuid()); // someone else's
+        AddTransaction(999m, Utc(2026, 6, 1, 0, 0), TransactionType.Expense);                          // after the period
+        await _db.SaveChangesAsync();
+
+        var dashboard = await _service.GetDashboardAnalyticsAsync(_userId, new DateTime(2026, 5, 1), new DateTime(2026, 5, 31));
+
+        dashboard.Currency.Should().Be("USD");
+        dashboard.TotalExpenses.Should().Be(50m);
+        dashboard.TotalIncome.Should().Be(200m);
+        dashboard.NetIncome.Should().Be(150m);
+        dashboard.TransactionCount.Should().Be(4);
+        dashboard.CategoryBreakdown.Select(c => (c.CategoryName, c.TotalAmount, c.Percentage))
+            .Should().Equal(("Food", 40m, 80m), ("Rent", 10m, 20m));
+        dashboard.MonthlyTrends.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new { Year = 2026, TotalExpenses = 50m, TotalIncome = 200m, TransactionCount = 4 });
+        dashboard.RecentTransactions.Select(t => t.Amount).Should().Equal(200m, 10m, 10m, 30m);
+        dashboard.RecentTransactions[0].AccountName.Should().Be("Wallet");
+    }
+
+    [Test]
+    public async Task Dashboard_ConvertsAtEachTransactionsDayRate_LookingEachDayUpOnce()
+    {
+        AddTransaction(10m, Utc(2026, 5, 3, 4, 0), TransactionType.Expense, currency: CurrencyCode.EUR);
+        AddTransaction(20m, Utc(2026, 5, 3, 9, 0), TransactionType.Expense, currency: CurrencyCode.EUR);
+        await _db.SaveChangesAsync();
+        _currencyRates.Setup(c => c.GetRateOnAsync("EUR", "USD", new DateOnly(2026, 5, 3)))
+            .ReturnsAsync(new VoxSpend.Core.Models.RateQuote(1.5m, DateTimeOffset.UtcNow));
+
+        var dashboard = await _service.GetDashboardAnalyticsAsync(_userId, new DateTime(2026, 5, 1), new DateTime(2026, 5, 31));
+
+        dashboard.TotalExpenses.Should().Be(45m);
+        var recent = dashboard.RecentTransactions[0];
+        recent.Amount.Should().Be(30m);
+        recent.Currency.Should().Be(CurrencyCode.USD);
+        recent.OriginalAmount.Should().Be(20m);
+        recent.OriginalCurrency.Should().Be(CurrencyCode.EUR);
+        _currencyRates.Verify(c => c.GetRateOnAsync("EUR", "USD", new DateOnly(2026, 5, 3)), Times.Once);
+    }
+
+    [Test]
+    public async Task Dashboard_WithoutADayRate_UsesTheCurrentConversion()
+    {
+        AddTransaction(1000m, Utc(2026, 5, 3, 4, 0), TransactionType.Income, _salary, currency: CurrencyCode.CNY);
+        await _db.SaveChangesAsync();
+        _currencyRates.Setup(c => c.ConvertCurrencyAsync(1000m, "CNY", "USD")).ReturnsAsync(140m);
+
+        var dashboard = await _service.GetDashboardAnalyticsAsync(_userId, new DateTime(2026, 5, 1), new DateTime(2026, 5, 31));
+
+        dashboard.TotalIncome.Should().Be(140m);
+    }
+
+    [Test]
+    public async Task Dashboard_ComparesExpensesWithThePreviousPeriod()
+    {
+        AddTransaction(40m, Utc(2026, 4, 20, 4, 0), TransactionType.Expense); // previous period
+        AddTransaction(500m, Utc(2026, 4, 21, 4, 0), TransactionType.Income); // income is not compared
+        AddTransaction(50m, Utc(2026, 5, 10, 4, 0), TransactionType.Expense);
+        await _db.SaveChangesAsync();
+
+        var dashboard = await _service.GetDashboardAnalyticsAsync(_userId, new DateTime(2026, 5, 1), new DateTime(2026, 5, 31));
+
+        dashboard.PercentageChange.Should().Be(25m);
+    }
+
+    [Test]
+    public async Task Dashboard_NothingBefore_HasNoPercentageChange()
+    {
+        AddTransaction(50m, Utc(2026, 5, 10, 4, 0), TransactionType.Expense);
+        await _db.SaveChangesAsync();
+
+        var dashboard = await _service.GetDashboardAnalyticsAsync(_userId, new DateTime(2026, 5, 1), new DateTime(2026, 5, 31));
+
+        dashboard.PercentageChange.Should().Be(0m);
+        dashboard.CategoryBreakdown.Should().ContainSingle().Which.Percentage.Should().Be(100m);
+    }
+
+    [Test]
+    public async Task Dashboard_GroupsMonthsInOrder()
+    {
+        AddTransaction(5m, Utc(2026, 3, 2, 4, 0), TransactionType.Expense);
+        AddTransaction(7m, Utc(2026, 1, 2, 4, 0), TransactionType.Expense);
+        AddTransaction(9m, Utc(2026, 2, 2, 4, 0), TransactionType.Expense);
+        await _db.SaveChangesAsync();
+
+        var dashboard = await _service.GetDashboardAnalyticsAsync(_userId, new DateTime(2026, 1, 1), new DateTime(2026, 3, 31));
+
+        dashboard.MonthlyTrends.Select(m => m.TotalExpenses).Should().Equal(7m, 9m, 5m);
+    }
+
+    [Test]
+    public async Task Dashboard_UnknownUser_Throws()
+    {
+        var act = () => _service.GetDashboardAnalyticsAsync(Guid.NewGuid(), new DateTime(2026, 5, 1), new DateTime(2026, 5, 31));
+
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
+
     private static DateTimeOffset Utc(int year, int month, int day, int hour, int minute)
         => new(year, month, day, hour, minute, 0, TimeSpan.Zero);
 

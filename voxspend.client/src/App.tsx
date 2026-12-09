@@ -1,26 +1,33 @@
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import {
   BrowserRouter as Router,
   Routes,
   Route,
   Navigate,
 } from "react-router-dom";
-import LoginPage from "./pages/Auth/LoginPage";
-import RegisterPage from "./pages/Auth/RegisterPage";
-import ForgotPasswordPage from "./pages/Auth/ForgotPasswordPage";
-import ResetPasswordPage from "./pages/Auth/ResetPasswordPage";
-import DashboardPage from "./pages/Dashboard/DashboardPage";
-import ProfilePage from "./pages/Profile/ProfilePage";
 
-import CalendarPage from "./pages/Calendar/CalendarPage";
-import AssistantPage from "./pages/Assistant/AssistantPage";
-import TransactionListPage from "./pages/Transactions/TransactionListPage";
-import TagManagementPage from "./pages/Tags/TagManagementPage";
-import AccountManagementPage from "./pages/Accounts/AccountManagementPage";
-import RecurringTransactionsPage from "./pages/RecurringTransactions/RecurringTransactionsPage";
-import BudgetsPage from "./pages/Budgets/BudgetsPage";
-import ReportsPage from "./pages/Reports/ReportsPage";
-import OnboardingPage from "./pages/Onboarding/OnboardingPage";
+const LoginPage = lazy(() => import("./pages/Auth/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/Auth/RegisterPage"));
+const ForgotPasswordPage = lazy(() => import("./pages/Auth/ForgotPasswordPage"));
+const ResetPasswordPage = lazy(() => import("./pages/Auth/ResetPasswordPage"));
+const DashboardPage = lazy(() => import("./pages/Dashboard/DashboardPage"));
+const ProfilePage = lazy(() => import("./pages/Profile/ProfilePage"));
+const CalendarPage = lazy(() => import("./pages/Calendar/CalendarPage"));
+const AssistantPage = lazy(() => import("./pages/Assistant/AssistantPage"));
+const TransactionListPage = lazy(() => import("./pages/Transactions/TransactionListPage"));
+const TagManagementPage = lazy(() => import("./pages/Tags/TagManagementPage"));
+const CategoriesPage = lazy(() => import("./pages/Categories/CategoriesPage"));
+const AccountManagementPage = lazy(() => import("./pages/Accounts/AccountManagementPage"));
+const RecurringTransactionsPage = lazy(() => import("./pages/RecurringTransactions/RecurringTransactionsPage"));
+const BudgetsPage = lazy(() => import("./pages/Budgets/BudgetsPage"));
+const ReportsPage = lazy(() => import("./pages/Reports/ReportsPage"));
+const OnboardingPage = lazy(() => import("./pages/Onboarding/OnboardingPage"));
+
+const PageFallback = (
+  <output className="flex min-h-screen items-center justify-center" aria-label="Loading">
+    <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+  </output>
+);
 
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -31,15 +38,16 @@ import { UpdatePrompt } from "./components/common/UpdatePrompt";
 
 function App() {
   useEffect(() => {
-    mobileService.initialize();
+    void mobileService.initialize();
   }, []);
 
   return (
     <ThemeProvider>
       <Router>
-        <Routes>
+        <Suspense fallback={PageFallback}>
+          <Routes>
           {/* Auth Routes */}
-          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/login" element={<ErrorBoundary><LoginPage /></ErrorBoundary>} />
           <Route path="/register" element={<ErrorBoundary><RegisterPage /></ErrorBoundary>} />
           <Route path="/forgot-password" element={<ErrorBoundary><ForgotPasswordPage /></ErrorBoundary>} />
@@ -60,6 +68,7 @@ function App() {
           <Route path="/accounts" element={<ProtectedRoute><ErrorBoundary><AccountManagementPage /></ErrorBoundary></ProtectedRoute>} />
 
           {/* Tag Routes */}
+          <Route path="/categories" element={<ProtectedRoute><ErrorBoundary><CategoriesPage /></ErrorBoundary></ProtectedRoute>} />
           <Route path="/tags" element={<ProtectedRoute><ErrorBoundary><TagManagementPage /></ErrorBoundary></ProtectedRoute>} />
 
           {/* Budget Routes */}
@@ -71,7 +80,8 @@ function App() {
 
           {/* Catch-all */}
           <Route path="*" element={<ProtectedRoute><Navigate to="/dashboard" replace /></ProtectedRoute>} />
-        </Routes>
+          </Routes>
+        </Suspense>
         <Toaster />
         <UpdatePrompt />
       </Router>

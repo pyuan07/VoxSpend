@@ -16,12 +16,17 @@ import {
 
 // Define a custom interface instead of extending HTMLAttributes
 interface DatePickerProps {
+  id?: string;
+  /** Ids naming the button; include the button's own id to keep the chosen date in its name. */
+  "aria-labelledby"?: string;
   className?: string;
   date?: Date;
   onSelect: (date: Date) => void;
 }
 
 export function DatePicker({
+  id,
+  "aria-labelledby": ariaLabelledBy,
   className,
   date,
   onSelect,
@@ -50,13 +55,15 @@ export function DatePicker({
       <Popover>
         <PopoverTrigger asChild>
           <Button
+            id={id}
+            aria-labelledby={ariaLabelledBy}
             variant={"outline"}
             className={cn(
               "w-full justify-start text-left font-normal",
               !selectedDate && "text-muted-foreground"
             )}
           >
-            <CalendarIcon className="mr-2 h-4 w-4" />
+            <CalendarIcon className="mr-2 h-4 w-4" aria-hidden />
             {selectedDate ? formatDate(selectedDate, { dateStyle: "long" }) : <span>{t("ui.common.pickDate")}</span>}
           </Button>
         </PopoverTrigger>
