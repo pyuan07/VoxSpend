@@ -91,6 +91,7 @@ export const useUserStore = create<UserStore>()(
       resetState: () => {
         try {
           localStorage.removeItem("onboarding-step");
+          localStorage.removeItem("onboarding-step-v2");
         } catch {
           // ignore storage errors
         }

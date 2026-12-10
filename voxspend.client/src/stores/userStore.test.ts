@@ -121,10 +121,12 @@ describe("user store", () => {
 
   it("resets everything, including the saved onboarding step", () => {
     localStorage.setItem("onboarding-step", "3");
+    localStorage.setItem("onboarding-step-v2", "3");
     useUserStore.setState({ profile: profile(), sessionLoaded: true, error: "x" });
     state().resetState();
     expect(state()).toMatchObject({ profile: null, sessionLoaded: false, error: null, isLoading: false });
     expect(localStorage.getItem("onboarding-step")).toBeNull();
+    expect(localStorage.getItem("onboarding-step-v2")).toBeNull();
   });
 
   it("persists only the profile", () => {

@@ -174,6 +174,19 @@ public class DeepgramVoiceServiceTests
         handler.RequestUris.Should().ContainSingle();
     }
 
+    [Test]
+    public async Task ConvertSpeechToText_ChosenLanguageHearsWhitespaceWithoutMetadata_ReportsNoSpeech()
+    {
+        const string whitespaceNoMetadataJson =
+            "{\"results\":{\"channels\":[{\"alternatives\":[{\"transcript\":\"   \"}]}]}}";
+        var handler = new SequenceHandler(whitespaceNoMetadataJson);
+
+        var result = await CreateService(handler, "cn").ConvertSpeechToTextAsync(Audio(), "en");
+
+        result.Status.Should().Be(SpeechTranscriptionStatus.NoSpeech);
+        handler.RequestUris.Should().ContainSingle();
+    }
+
     private sealed class ThrowingHandler : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
