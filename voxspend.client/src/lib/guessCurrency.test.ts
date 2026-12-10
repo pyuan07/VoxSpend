@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CurrencyCode } from "@/types/currency";
-import { guessCurrency } from "./guessCurrency";
+import { guessCurrency, onboardingCurrency } from "./guessCurrency";
 
 const RealDateTimeFormat = Intl.DateTimeFormat;
 
@@ -60,5 +60,20 @@ describe("guessCurrency", () => {
     stubZone("Europe/Berlin");
     stubLanguages(["de-DE"]);
     expect(guessCurrency()).toBe(CurrencyCode.USD);
+  });
+});
+
+describe("onboardingCurrency", () => {
+  it("keeps a currency the user already chose", () => {
+    expect(onboardingCurrency("SGD", CurrencyCode.MYR)).toBe("SGD");
+  });
+
+  it("replaces the USD an OAuth sign-up was created with by the device's guess", () => {
+    expect(onboardingCurrency("USD", CurrencyCode.MYR)).toBe(CurrencyCode.MYR);
+  });
+
+  it("uses the guess when nothing is stored", () => {
+    expect(onboardingCurrency(undefined, CurrencyCode.MYR)).toBe(CurrencyCode.MYR);
+    expect(onboardingCurrency(null, CurrencyCode.USD)).toBe(CurrencyCode.USD);
   });
 });

@@ -134,7 +134,7 @@ public class TransactionProcessingServiceTests : TestBase
         using var audio = new MemoryStream(new byte[] { 1, 2, 3 });
         var act = () => _service.ExtractFromSpeechAsync(audio, _userId);
 
-        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("Speech not detected");
+        await act.Should().ThrowAsync<InvalidOperationException>().WithMessage(SpeechTranscriptionResult.NoSpeechMessage);
         _ai.VerifyNoOtherCalls();
     }
 

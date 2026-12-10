@@ -67,7 +67,7 @@ namespace VoxSpend.WebApi.Controllers
 
                 if (!transcription.IsSuccess)
                 {
-                    return ErrorResponse(transcription.ErrorMessage ?? "No speech detected in the audio.");
+                    return ErrorResponse(transcription.ErrorMessage ?? SpeechTranscriptionResult.NoSpeechMessage);
                 }
 
                 return SuccessResponse<string>(transcription.Transcript!);

@@ -49,3 +49,11 @@ export const guessCurrency = (): CurrencyCode => {
   }
   return CurrencyCode.USD;
 };
+
+/**
+ * The currency the onboarding welcome step starts on. Google and Microsoft sign-ups are created with
+ * USD (they skip the sign-up form), so a stored USD is treated as "not chosen yet" and the device's
+ * guess wins; any other stored currency was picked by the user and is kept.
+ */
+export const onboardingCurrency = (stored: string | null | undefined, guess: CurrencyCode = guessCurrency()): CurrencyCode =>
+  stored && stored !== CurrencyCode.USD ? (stored as CurrencyCode) : guess;
