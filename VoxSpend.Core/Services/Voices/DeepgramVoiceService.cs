@@ -120,20 +120,20 @@ namespace VoxSpend.Core.Services.Voices
             // Do NOT set language= and detect_language=true together; they conflict.
             var queryParams = new List<string>
             {
-                $"model={_model}",
+                $"model={Uri.EscapeDataString(_model)}",
                 "punctuate=true",
                 "diarize=true",
                 "smart_format=true",
-                deepgramLanguage == null ? "detect_language=true" : $"language={deepgramLanguage}"
+                deepgramLanguage == null ? "detect_language=true" : $"language={Uri.EscapeDataString(deepgramLanguage)}"
             };
             string url = $"{_deepgramEndpoint}?{string.Join("&", queryParams)}";
 
-            var content = new ByteArrayContent(audioData);
+            using var content = new ByteArrayContent(audioData);
             content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
 
             _logger.Info($"Sending request to Deepgram API (language: {deepgramLanguage ?? "auto-detect"}), model: {_model}, size: {audioData.Length} bytes");
 
-            var response = await httpClient.PostAsync(url, content);
+            using var response = await httpClient.PostAsync(url, content);
             if (!response.IsSuccessStatusCode)
             {
                 string errorContent = await response.Content.ReadAsStringAsync();
