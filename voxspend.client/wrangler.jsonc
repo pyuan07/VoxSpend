@@ -30,5 +30,10 @@
   },
   "vars": {
     "API_ORIGIN": "https://voxspend.azurewebsites.net"
+  },
+  "previews": {
+    "vars": {
+      "API_ORIGIN": "https://voxspend.azurewebsites.net"
+    }
   }
 }

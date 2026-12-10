@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/formatters";
 import { NativeSelect } from "@/components/ui/native-select";
 import { toBackendLanguage } from "@/lib/appLanguage";
+import { onboardingCurrency } from "@/lib/guessCurrency";
 
 // "Try it" comes right after the welcome: seeing a sentence turn into a transaction is the point of the app,
 // so it comes before the settings. AI setup is last (most people keep the built-in AI).
@@ -123,7 +124,8 @@ export default function OnboardingPage() {
   const [error, setError] = useState<string | null>(null);
 
   // Step state
-  const [currency, setCurrency] = useState<CurrencyCodeType>(CurrencyCode.USD);
+  const [currency, setCurrency] = useState<CurrencyCodeType | null>(null);
+  const selectedCurrency: CurrencyCodeType = currency ?? CurrencyCode.USD;
   const [account, setAccount] = useState<Account | null>(null);
   const [accountName, setAccountName] = useState("");
   const [accountType, setAccountType] = useState<AccountType>(AccountType.Checking);
@@ -151,7 +153,7 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     if (profile) {
-      setCurrency((profile.defaultCurrency as CurrencyCodeType) || CurrencyCode.USD);
+      setCurrency((prev) => prev ?? (onboardingCurrency(profile.defaultCurrency) as CurrencyCodeType));
       setVoiceLanguage((prev) => prev ?? profile.voiceLanguage ?? "cn");
     }
   }, [profile]);
@@ -165,7 +167,9 @@ export default function OnboardingPage() {
         if (first) {
           setAccountName(first.name === "Default Account" ? "" : first.name);
           setAccountType(first.type);
-          setAccountCurrency(first.currency as CurrencyCodeType);
+          const isUntouchedDefault =
+            first.name === "Default Account" && !first.currencyLocked && Number(first.balance ?? 0) === 0;
+          setAccountCurrency((isUntouchedDefault ? onboardingCurrency(first.currency) : first.currency) as CurrencyCodeType);
           setBalance(String(first.balance ?? 0));
         }
       })
@@ -207,9 +211,21 @@ export default function OnboardingPage() {
   const saveStep = async (current: UserProfile): Promise<boolean> => {
     switch (step) {
       case "welcome":
-        await updatePreferences({ defaultCurrency: currency, defaultLanguage: toBackendLanguage(i18n.language) });
-        // A new account still holds the registration default; follow the chosen currency
-        if (account && Number(balance) === 0) setAccountCurrency(currency);
+        await updatePreferences({ defaultCurrency: selectedCurrency, defaultLanguage: toBackendLanguage(i18n.language) });
+        // A new untouched registration account still holds USD from OAuth sign-up; update it now so "Try it" and skipping use the chosen currency
+        if (account && !account.currencyLocked && Number(balance) === 0) {
+          setAccountCurrency(selectedCurrency);
+          if (account.name === "Default Account" && account.currency !== selectedCurrency) {
+            setAccount(
+              await saveFirstAccount(account, {
+                name: account.name,
+                type: accountType,
+                balance,
+                currency: selectedCurrency,
+              })
+            );
+          }
+        }
         return true;
       case "account":
         return saveAccountStep();
@@ -311,7 +327,7 @@ export default function OnboardingPage() {
               </div>
               <div>
                 <Label htmlFor="onboarding-currency">{t("onboarding.welcome.currency")}</Label>
-                <CurrencySelect id="onboarding-currency" value={currency} onValueChange={setCurrency} className="mt-1" disabled={busy} />
+                <CurrencySelect id="onboarding-currency" value={selectedCurrency} onValueChange={setCurrency} className="mt-1" disabled={busy} />
                 <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.welcome.currencyHint")}</p>
               </div>
               <div>
@@ -476,7 +492,7 @@ export default function OnboardingPage() {
                           <li key={i} className="flex justify-between gap-4 text-sm">
                             <span className="text-foreground">{tx.description}</span>
                             <span className="tabular-nums text-muted-foreground">
-                              {formatCurrency(tx.amount, (tx.currency || currency) as CurrencyCodeType)}
+                              {formatCurrency(tx.amount, (tx.currency || selectedCurrency) as CurrencyCodeType)}
                             </span>
                           </li>
                         ))}

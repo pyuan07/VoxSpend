@@ -157,7 +157,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
             onChange={(e) => commit(withAmount(draft, Math.abs(Number.parseFloat(e.target.value)) || 0))}
           />
           <select
-            className={cn(fieldClass, "w-[4.25rem] shrink-0 bg-[right_0.25rem_center] pl-1.5 pr-6 text-xs")}
+            className={cn(fieldClass, "w-[4.25rem] shrink-0 bg-[position:right_0.25rem_center] pl-1.5 pr-6 text-xs")}
             value={draft.currency}
             aria-label={t("currency")}
             onChange={(e) => commit(withoutCharged({ ...draft, currency: e.target.value as CurrencyCode }))}

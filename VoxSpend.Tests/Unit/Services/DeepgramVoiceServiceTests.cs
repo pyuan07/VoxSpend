@@ -105,6 +105,88 @@ public class DeepgramVoiceServiceTests
         result.Status.Should().Be(SpeechTranscriptionStatus.Error);
     }
 
+    /// <summary>Answers each request with the next body in turn and records every request URI.</summary>
+    private sealed class SequenceHandler : HttpMessageHandler
+    {
+        private readonly Queue<string> _bodies;
+        public List<Uri> RequestUris { get; } = new();
+
+        public SequenceHandler(params string[] bodies) => _bodies = new Queue<string>(bodies);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            RequestUris.Add(request.RequestUri!);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(_bodies.Dequeue()) });
+        }
+    }
+
+    private const string EmptyTranscriptJson =
+        "{\"metadata\":{\"duration\":4.2},\"results\":{\"channels\":[{\"detected_language\":\"ja\",\"language_confidence\":0.41,\"alternatives\":[{\"transcript\":\"\"}]}]}}";
+
+    private static DeepgramVoiceService CreateService(HttpMessageHandler handler, string? defaultLanguage)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["DeepgramSettings:ApiKey"] = "test-key",
+                ["DeepgramSettings:Endpoint"] = "https://deepgram.test/v1/listen",
+                ["VoiceSettings:DefaultLanguage"] = defaultLanguage
+            })
+            .Build();
+        var factory = new Mock<IHttpClientFactory>();
+        factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient(handler, disposeHandler: false));
+        return new DeepgramVoiceService(config, factory.Object);
+    }
+
+    [Test]
+    public async Task ConvertSpeechToText_AutoDetectHearsNothing_RetriesInDefaultLanguage()
+    {
+        var handler = new SequenceHandler(EmptyTranscriptJson, TranscriptJson);
+
+        var result = await CreateService(handler, "cn").ConvertSpeechToTextAsync(Audio());
+
+        result.IsSuccess.Should().BeTrue();
+        result.Transcript.Should().Be("lunch 12 dollars");
+        handler.RequestUris.Should().HaveCount(2);
+        handler.RequestUris[0].Query.Should().Contain("detect_language=true");
+        handler.RequestUris[1].Query.Should().Contain("language=zh-CN").And.NotContain("detect_language");
+    }
+
+    [Test]
+    public async Task ConvertSpeechToText_AutoDetectAndDefaultBothHearNothing_ReportsNoSpeech()
+    {
+        var handler = new SequenceHandler(EmptyTranscriptJson, EmptyTranscriptJson);
+
+        var result = await CreateService(handler, "cn").ConvertSpeechToTextAsync(Audio());
+
+        result.Status.Should().Be(SpeechTranscriptionStatus.NoSpeech);
+        handler.RequestUris.Should().HaveCount(2);
+    }
+
+    [Test]
+    public async Task ConvertSpeechToText_ChosenLanguageHearsNothing_DoesNotRetry()
+    {
+        var handler = new SequenceHandler(EmptyTranscriptJson);
+
+        var result = await CreateService(handler, "cn").ConvertSpeechToTextAsync(Audio(), "en");
+
+        result.Status.Should().Be(SpeechTranscriptionStatus.NoSpeech);
+        handler.RequestUris.Should().ContainSingle();
+    }
+
+    [Test]
+    public async Task ConvertSpeechToText_ChosenLanguageHearsWhitespaceWithoutMetadata_ReportsNoSpeech()
+    {
+        const string whitespaceNoMetadataJson =
+            "{\"results\":{\"channels\":[{\"alternatives\":[{\"transcript\":\"   \"}]}]}}";
+        var handler = new SequenceHandler(whitespaceNoMetadataJson);
+
+        var result = await CreateService(handler, "cn").ConvertSpeechToTextAsync(Audio(), "en");
+
+        result.Status.Should().Be(SpeechTranscriptionStatus.NoSpeech);
+        handler.RequestUris.Should().ContainSingle();
+    }
+
     private sealed class ThrowingHandler : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
