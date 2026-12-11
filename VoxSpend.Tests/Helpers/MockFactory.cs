@@ -54,7 +54,10 @@ public static class TestMockFactory
 
     public static Mock<IUserService> CreateUserServiceMock()
     {
-        return new Mock<IUserService>();
+        var mock = new Mock<IUserService>();
+        mock.Setup(u => u.ExecuteInTransactionAsync(It.IsAny<Func<Task<bool>>>()))
+            .Returns<Func<Task<bool>>>(op => op());
+        return mock;
     }
 
     public static Mock<IAuthService> CreateAuthServiceMock()

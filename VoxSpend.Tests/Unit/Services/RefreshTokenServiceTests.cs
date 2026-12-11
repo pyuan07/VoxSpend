@@ -277,6 +277,94 @@ public class RefreshTokenServiceTests : TestBase
         await laterSave.Should().NotThrowAsync();
     }
 
+    [Test]
+    public async Task RevokeAsync_WhenTokenWasRotated_RevokesGracePeriodDescendantChainAndHandlesCycles()
+    {
+        var userId = Guid.NewGuid();
+        var now = _clock.GetUtcNow();
+        var rootRaw = "raw-root";
+        var childRaw = "raw-child";
+        var grandChildRaw = "raw-grandchild";
+        var rootHash = RefreshTokenService.HashToken(rootRaw);
+        var childHash = RefreshTokenService.HashToken(childRaw);
+        var grandChildHash = RefreshTokenService.HashToken(grandChildRaw);
+
+        await _dbContext.RefreshTokens.AddRangeAsync(
+            new RefreshToken
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                TokenHash = rootHash,
+                CreatedAt = now.AddSeconds(-10),
+                ExpiresAt = now.AddDays(7),
+                RevokedAt = now.AddSeconds(-5),
+                ReplacedByTokenHash = childHash
+            },
+            new RefreshToken
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                TokenHash = childHash,
+                CreatedAt = now.AddSeconds(-5),
+                ExpiresAt = now.AddDays(7),
+                RevokedAt = null,
+                ReplacedByTokenHash = null
+            });
+        await _dbContext.SaveChangesAsync();
+
+        await _service.RevokeAsync(rootRaw);
+
+        var child = await FindAsync(childRaw);
+        child.RevokedAt.Should().NotBeNull();
+
+        // Cycle check where all nodes in the cycle are already revoked
+        var cycleAHash = RefreshTokenService.HashToken("cycle-a");
+        await _dbContext.RefreshTokens.AddAsync(new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            TokenHash = grandChildHash,
+            CreatedAt = now,
+            ExpiresAt = now.AddDays(7),
+            RevokedAt = now,
+            ReplacedByTokenHash = cycleAHash
+        });
+        await _dbContext.RefreshTokens.AddAsync(new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            TokenHash = cycleAHash,
+            CreatedAt = now,
+            ExpiresAt = now.AddDays(7),
+            RevokedAt = now,
+            ReplacedByTokenHash = grandChildHash
+        });
+        await _dbContext.SaveChangesAsync();
+
+        await _service.Invoking(s => s.RevokeAsync(grandChildRaw)).Should().NotThrowAsync();
+    }
+
+    [Test]
+    public async Task IssueAsync_RespectsConfiguredRefreshTokenExpirationDays()
+    {
+        var userId = Guid.NewGuid();
+        var tokenService = new Mock<ITokenService>();
+        tokenService.Setup(t => t.GenerateRefreshToken()).Returns("raw-custom-exp");
+        var config = new Microsoft.Extensions.Configuration.ConfigurationManager();
+        config["JwtSettings:RefreshTokenExpirationDays"] = "14";
+        var customService = new RefreshTokenService(
+            new RefreshTokenRepository(_dbContext),
+            tokenService.Object,
+            _clock,
+            NullLogger<RefreshTokenService>.Instance,
+            config);
+
+        await customService.IssueAsync(userId);
+
+        var stored = await FindAsync("raw-custom-exp");
+        stored.ExpiresAt.Should().Be(_clock.GetUtcNow().AddDays(14));
+    }
+
     private RefreshTokenService CreateService(AppDbContext dbContext)
     {
         var tokenService = new Mock<ITokenService>();

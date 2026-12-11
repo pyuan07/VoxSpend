@@ -42,4 +42,33 @@ public class VoskVoiceServiceTests
             Directory.Delete(modelsPath, recursive: true);
         }
     }
+
+    [Test]
+    public async Task ConvertSpeechToText_MissingModelAndDownloadDisabled_FailsWithoutDownloading()
+    {
+        var modelsPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        var factory = new Mock<IHttpClientFactory>(MockBehavior.Strict);
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["VoiceSettings:ModelsBasePath"] = modelsPath,
+                ["VoiceSettings:AllowModelDownload"] = "false",
+            })
+            .Build();
+        try
+        {
+            var service = new VoskVoiceService(config, factory.Object);
+            using var audio = new MemoryStream(new byte[] { 0x1A, 0x45, 0xDF, 0xA3, 0x01, 0x02 });
+
+            var result = await service.ConvertSpeechToTextAsync(audio, "en");
+
+            result.Status.Should().Be(SpeechTranscriptionStatus.Error);
+            result.ErrorMessage.Should().Contain("missing or unavailable");
+            factory.VerifyNoOtherCalls();
+        }
+        finally
+        {
+            Directory.Delete(modelsPath, recursive: true);
+        }
+    }
 }

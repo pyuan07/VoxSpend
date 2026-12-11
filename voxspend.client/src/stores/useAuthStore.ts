@@ -9,9 +9,9 @@ import {
   ResetPasswordRequest,
   User,
 } from "../types";
-import { useTokenStore } from "./useTokenStore";
+import { useTokenStore, bumpSessionEpoch } from "./useTokenStore";
 import { useOAuthStore } from "./useOAuthStore";
-import { useUserStore } from "./userStore";
+import { clearSessionState } from "./resetSessionStores";
 
 interface AuthStore {
   // State
@@ -24,7 +24,7 @@ interface AuthStore {
   register: (userData: RegisterRequest) => Promise<void>;
   forgotPassword: (data: ForgotPasswordRequest) => Promise<void>;
   resetPassword: (data: ResetPasswordRequest) => Promise<void>;
-  logout: (redirect?: boolean) => void;
+  logout: (redirect?: boolean) => Promise<void>;
 
   // Pass-throughs to useTokenStore (required by consumers)
   token: string | null;
@@ -97,8 +97,8 @@ export const useAuthStore = create<AuthStore>()(
         set({ isLoading: true });
         try {
           const response = await authService.login(credentials);
-          // Drop any profile cached for a previous user before the app reads it
-          useUserStore.getState().resetState();
+          // Drop any cached data from a previous user before the app reads it
+          clearSessionState();
           useTokenStore.getState().updateTokens(response.token, response.user);
           // updateTokens marks the user signed in only after an async import, but callers navigate to a
           // protected page as soon as this resolves, so set it here too or ProtectedRoute bounces to /login.
@@ -112,6 +112,7 @@ export const useAuthStore = create<AuthStore>()(
       register: async (userData) => {
         set({ isLoading: true });
         try {
+          clearSessionState();
           await authService.register(userData);
           set({ isLoading: false });
         } catch (error) {
@@ -142,30 +143,32 @@ export const useAuthStore = create<AuthStore>()(
         }
       },
 
-      logout: (redirect = true) => {
-        // Clear token timer
-        useTokenStore.getState().clearTokenExpiryTimer();
+      logout: async (redirect = true) => {
+        bumpSessionEpoch();
 
-        // Clear token from token store
+        // Clear token timer and in-memory token synchronously
+        useTokenStore.getState().clearTokenExpiryTimer();
         useTokenStore.setState({ token: null, tokenExpiryTimer: null });
 
         // Clear axios headers
         delete apiClient.defaults.headers.common["Authorization"];
 
-        // Call logout endpoint to clear HTTP-only cookie
-        authService.logout().catch(() => {
-          // Ignore errors on logout
-        });
+        clearSessionState();
 
-        useUserStore.getState().resetState();
-
-        // Reset auth state
+        // Reset auth state synchronously
         set({
           user: null,
           token: null,
           refreshToken: null,
           isAuthenticated: false,
         });
+
+        // Await server logout + cookie clearing (bounded by timeout) before hard navigation
+        // so the browser does not cancel the request mid-flight.
+        await Promise.race([
+          authService.logout().catch(() => undefined),
+          new Promise<void>((resolve) => setTimeout(resolve, 2000)),
+        ]);
 
         if (redirect) {
           window.location.href = "/login";
@@ -183,8 +186,10 @@ export const useAuthStore = create<AuthStore>()(
         set({ isLoading: true });
         try {
           await useOAuthStore.getState().handleGoogleCallback(code, redirectUri);
-        } finally {
+          set({ isAuthenticated: true, isLoading: false });
+        } catch (error) {
           set({ isLoading: false });
+          throw error;
         }
       },
 
@@ -198,8 +203,10 @@ export const useAuthStore = create<AuthStore>()(
         set({ isLoading: true });
         try {
           await useOAuthStore.getState().handleMicrosoftCallback(code, redirectUri);
-        } finally {
+          set({ isAuthenticated: true, isLoading: false });
+        } catch (error) {
           set({ isLoading: false });
+          throw error;
         }
       },
 

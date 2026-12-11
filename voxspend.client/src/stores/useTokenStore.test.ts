@@ -19,7 +19,7 @@ vi.mock("./useAuthStore", () => ({
   useAuthStore: { getState: () => authState, setState: (...args: unknown[]) => setAuthState(...args) },
 }));
 
-const { useTokenStore } = await import("./useTokenStore");
+const { useTokenStore, bumpSessionEpoch } = await import("./useTokenStore");
 
 /** An unsigned JWT whose payload expires `secondsFromNow` from now. */
 const jwt = (secondsFromNow: number) =>
@@ -79,11 +79,40 @@ describe("token store", () => {
     await vi.waitFor(() => expect(setAuthState).toHaveBeenCalledWith({ user: { id: "u1" }, isAuthenticated: true }));
   });
 
-  it("signs the user out when the refresh fails", async () => {
-    refreshToken.mockRejectedValue(new Error("revoked"));
+  it("signs the user out when the refresh fails with 401 or 403", async () => {
+    refreshToken.mockRejectedValueOnce(Object.assign(new Error("revoked"), { status: 401 }));
 
     await expect(state().refreshTokens()).resolves.toBe(false);
-    expect(logout).toHaveBeenCalled();
+    expect(logout).toHaveBeenCalledTimes(1);
+
+    logout.mockClear();
+    refreshToken.mockRejectedValueOnce(Object.assign(new Error("forbidden"), { isAxiosError: true, response: { status: 403 } }));
+
+    await expect(state().refreshTokens()).resolves.toBe(false);
+    expect(logout).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not sign the user out on transient 503 or network errors", async () => {
+    refreshToken.mockRejectedValueOnce(Object.assign(new Error("service unavailable"), { status: 503 }));
+    await expect(state().refreshTokens()).resolves.toBe(false);
+    expect(logout).not.toHaveBeenCalled();
+
+    refreshToken.mockRejectedValueOnce(new Error("network error"));
+    await expect(state().refreshTokens()).resolves.toBe(false);
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it("drops an in-flight refresh result when bumpSessionEpoch is called mid-flight", async () => {
+    let resolve!: (value: { token: string; user?: { id: string } }) => void;
+    refreshToken.mockReturnValue(new Promise((r) => (resolve = r)));
+
+    const pending = state().refreshTokens();
+    bumpSessionEpoch();
+    resolve({ token: jwt(600), user: { id: "u1" } });
+
+    await expect(pending).resolves.toBe(false);
+    expect(state().token).toBeNull();
+    expect(setAuthState).not.toHaveBeenCalled();
   });
 
   it("schedules a refresh two minutes before the token expires", async () => {
@@ -102,6 +131,16 @@ describe("token store", () => {
     expect(state().tokenExpiryTimer).toBeNull();
     state().setTokenExpiryTimer("not-a-jwt");
     expect(state().tokenExpiryTimer).toBeNull();
+  });
+
+  it("decodes unpadded Base64URL JWT payloads containing - and _", () => {
+    const exp = Math.floor(Date.now() / 1000) + 600;
+    const rawJson = JSON.stringify({ sub: "subjects?>_~", exp });
+    const base64Url = btoa(rawJson).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const token = `h.${base64Url}.s`;
+
+    useTokenStore.setState({ token });
+    expect(state().isTokenExpired()).toBe(false);
   });
 
   it("treats a missing, expired or unreadable token as expired", () => {

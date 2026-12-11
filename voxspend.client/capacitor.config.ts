@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
-// Environment-based configuration
-const useHttps = process.env.VITE_USE_HTTPS === 'true';
+// Environment-based configuration (HTTPS by default; opt out only for local non-HTTPS dev)
+const useHttps = process.env.VITE_USE_HTTPS !== 'false';
 
 const config: CapacitorConfig = {
   appId: 'com.voxspend.app',

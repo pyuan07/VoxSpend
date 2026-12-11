@@ -88,6 +88,16 @@ namespace VoxSpend.WebApi.Controllers
             }
         }
 
+        private int RefreshTokenExpiryDays
+        {
+            get
+            {
+                var configured = HttpContext?.RequestServices?.GetService<IConfiguration>()
+                    ?.GetValue<int?>("JwtSettings:RefreshTokenExpirationDays");
+                return configured is >= 1 ? configured.Value : SecurityConstants.Cookies.RefreshTokenExpiryDays;
+            }
+        }
+
         /// <summary>
         /// Sets refresh token as HTTP-only cookie with security settings
         /// </summary>
@@ -98,7 +108,7 @@ namespace VoxSpend.WebApi.Controllers
                 HttpOnly = true,
                 Secure = true, // HTTPS only
                 SameSite = RefreshCookieSameSite,
-                Expires = DateTimeOffset.UtcNow.AddDays(SecurityConstants.Cookies.RefreshTokenExpiryDays),
+                Expires = DateTimeOffset.UtcNow.AddDays(RefreshTokenExpiryDays),
                 Path = SecurityConstants.Cookies.AuthPath
             };
             

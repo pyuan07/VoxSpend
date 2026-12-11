@@ -114,4 +114,25 @@ public class PasswordResetTests : TestBase
 
         _userServiceMock.Verify(x => x.UnlinkAllExternalLoginsAsync(It.IsAny<Guid>()), Times.Never);
     }
+
+    [Test]
+    public async Task ForgotPasswordAsync_IssuedTwice_InvalidatesPriorToken()
+    {
+        await _service.ForgotPasswordAsync(_user.Email);
+        var firstToken = ExtractToken();
+
+        await _service.ForgotPasswordAsync(_user.Email);
+        var secondToken = ExtractToken();
+
+        (await _service.ResetPasswordAsync(firstToken, "BrandNewPass123!")).Should().BeFalse();
+        (await _service.ResetPasswordAsync(secondToken, "BrandNewPass123!")).Should().BeTrue();
+        _userServiceMock.Verify(x => x.ExecuteInTransactionAsync(It.IsAny<Func<Task<bool>>>()), Times.Once);
+    }
+
+    [TestCase("")]
+    [TestCase(null)]
+    public void VerifyPasswordHash_EmptyStoredHash_ReturnsFalse(string? storedHash)
+    {
+        _service.VerifyPasswordHash("BrandNewPass123!", storedHash!).Should().BeFalse();
+    }
 }

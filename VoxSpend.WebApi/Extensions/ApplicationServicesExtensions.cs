@@ -54,24 +54,32 @@ public static class ApplicationServicesExtensions
         services.AddScoped<ITransferService, TransferService>();
 
         // AI: AiSettings:DefaultProvider picks the provider; each AiSettings:<Provider> section with an ApiKey can be chosen per request.
-        // Shared named client with retries (429/5xx/timeouts) and bounded timeouts.
-        // Reasoning models can take tens of seconds, so the per-attempt timeout is generous.
+        // Each provider gets its own resilience handler + circuit breaker so rate-limiting or outages on one
+        // provider cannot trip the circuit for healthy providers, and user BYOK calls don't trip server circuits.
         var aiAttemptTimeout = TimeSpan.FromSeconds(configuration.GetValue("AiSettings:AttemptTimeoutSeconds", 60));
         var aiTotalTimeout = TimeSpan.FromSeconds(configuration.GetValue("AiSettings:TotalTimeoutSeconds", 150));
-        services.AddHttpClient(AiServiceProvider.HttpClientName, client =>
-            {
-                // Timeouts are enforced by the resilience pipeline below
-                client.Timeout = Timeout.InfiniteTimeSpan;
-                client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
-            })
-            .AddStandardResilienceHandler(options =>
-            {
-                options.AttemptTimeout.Timeout = aiAttemptTimeout;
-                options.TotalRequestTimeout.Timeout = aiTotalTimeout;
-                options.Retry.MaxRetryAttempts = configuration.GetValue("AiSettings:MaxRetries", 2);
-                // Must be at least twice the attempt timeout
-                options.CircuitBreaker.SamplingDuration = aiAttemptTimeout * 2;
-            });
+        var aiMaxRetries = configuration.GetValue("AiSettings:MaxRetries", 2);
+        foreach (var provider in AiProviders.All)
+        {
+            services.AddHttpClient(AiServiceProvider.HttpClientNameFor(provider), client =>
+                {
+                    client.Timeout = Timeout.InfiniteTimeSpan;
+                    client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
+                })
+                .AddStandardResilienceHandler(options =>
+                {
+                    options.AttemptTimeout.Timeout = aiAttemptTimeout;
+                    options.TotalRequestTimeout.Timeout = aiTotalTimeout;
+                    options.Retry.MaxRetryAttempts = aiMaxRetries;
+                    options.CircuitBreaker.SamplingDuration = aiAttemptTimeout * 2;
+                });
+        }
+
+        services.AddHttpClient(AiServiceProvider.ByokHttpClientName, client =>
+        {
+            client.Timeout = aiAttemptTimeout;
+            client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
+        });
         services.AddSingleton<IAiServiceProvider, AiServiceProvider>();
         services.AddSingleton<IApiKeyProtector, AesGcmApiKeyProtector>();
         services.AddScoped<IUserAiService, UserAiService>();

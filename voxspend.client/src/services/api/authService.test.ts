@@ -72,32 +72,19 @@ describe("authService sign-in", () => {
 });
 
 describe("authService password reset", () => {
-  it("reports success for forgot-password and reset-password", async () => {
+  it("resolves on success for forgot-password and reset-password", async () => {
     post.mockResolvedValue({ data: null });
-    await expect(authService.forgotPassword({ email: "a@b.c" } as never)).resolves.toMatchObject({ success: true });
-    await expect(authService.resetPassword({ token: "t" } as never)).resolves.toMatchObject({ success: true });
+    await expect(authService.forgotPassword({ email: "a@b.c" } as never)).resolves.toBeUndefined();
+    await expect(authService.resetPassword({ token: "t" } as never)).resolves.toBeUndefined();
     expect(post).toHaveBeenCalledWith("/auth/forgot-password", { email: "a@b.c" });
     expect(post).toHaveBeenCalledWith("/auth/reset-password", { token: "t" });
   });
 
-  it("returns the server's message on failure, or a fallback", async () => {
+  it("propagates errors instead of swallowing them", async () => {
     post.mockRejectedValueOnce(new Error("Too many requests"));
-    await expect(authService.forgotPassword({} as never)).resolves.toEqual({
-      success: false,
-      message: "Too many requests",
-    });
-    post.mockRejectedValueOnce("boom");
-    await expect(authService.forgotPassword({} as never)).resolves.toEqual({
-      success: false,
-      message: "Failed to process password reset request",
-    });
+    await expect(authService.forgotPassword({} as never)).rejects.toThrow("Too many requests");
     post.mockRejectedValueOnce(new Error("Token expired"));
-    await expect(authService.resetPassword({} as never)).resolves.toEqual({ success: false, message: "Token expired" });
-    post.mockRejectedValueOnce(null);
-    await expect(authService.resetPassword({} as never)).resolves.toEqual({
-      success: false,
-      message: "Failed to reset password",
-    });
+    await expect(authService.resetPassword({} as never)).rejects.toThrow("Token expired");
   });
 });
 

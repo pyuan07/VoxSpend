@@ -145,4 +145,53 @@ public class SentryEventScrubberTests
         scrubbed.SentryExceptions!.Single().Value
             .Should().Be("Request to https://oauth.example.test/token?[Filtered] failed");
     }
+
+    [Test]
+    public void ScrubEvent_RemovesCloudflareAndProxyIpHeaders()
+    {
+        var sentryEvent = new SentryEvent();
+        sentryEvent.Request.Headers["CF-Connecting-IP"] = "203.0.113.5";
+        sentryEvent.Request.Headers["X-Original-URL"] = "/reset-password?token=secret";
+        sentryEvent.Request.Headers["X-Azure-ClientIP"] = "203.0.113.6";
+        sentryEvent.Request.Headers["User-Agent"] = "VoxSpendTest";
+
+        var scrubbed = SentryEventScrubber.ScrubEvent(sentryEvent);
+
+        scrubbed.Request.Headers.Should().NotContainKeys("CF-Connecting-IP", "X-Original-URL", "X-Azure-ClientIP");
+        scrubbed.Request.Headers.Should().ContainKey("User-Agent");
+    }
+
+    [Test]
+    public void ScrubTransaction_StripsQueryStringsFromSpanData()
+    {
+        var seedTx = new SentryTransaction("GET /api/accounts", "http.server");
+        using var txMs = new MemoryStream();
+        using (var writer = new System.Text.Json.Utf8JsonWriter(txMs))
+        {
+            seedTx.WriteTo(writer, null);
+        }
+
+        var seedSpan = new SentrySpan((SpanId?)null, "http.client")
+        {
+            Description = "GET https://data.fixer.io/api/latest?access_key=secret-key"
+        };
+        seedSpan.SetData("url", "https://data.fixer.io/api/latest?access_key=secret-key");
+        using var spanMs = new MemoryStream();
+        using (var writer = new System.Text.Json.Utf8JsonWriter(spanMs))
+        {
+            seedSpan.WriteTo(writer, null);
+        }
+
+        var txNode = System.Text.Json.Nodes.JsonNode.Parse(txMs.ToArray())!.AsObject();
+        txNode["spans"] = new System.Text.Json.Nodes.JsonArray(System.Text.Json.Nodes.JsonNode.Parse(spanMs.ToArray()));
+        using var doc = System.Text.Json.JsonDocument.Parse(txNode.ToJsonString());
+        var tx = SentryTransaction.FromJson(doc.RootElement);
+
+        var scrubbed = SentryEventScrubber.ScrubTransaction(tx);
+
+        scrubbed.Should().NotBeNull();
+        var scrubbedSpan = scrubbed!.Spans.Single();
+        scrubbedSpan.Description.Should().Be("GET https://data.fixer.io/api/latest?[Filtered]");
+        scrubbedSpan.Data["url"].Should().Be("https://data.fixer.io/api/latest?[Filtered]");
+    }
 }

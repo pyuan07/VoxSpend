@@ -28,4 +28,12 @@ export function cancelDelete(key: string): boolean {
   return true;
 }
 
+/** Cancels all pending scheduled deletes (e.g. on sign-out). */
+export function cancelAllDeletes(): void {
+  for (const timer of pending.values()) {
+    clearTimeout(timer);
+  }
+  pending.clear();
+}
+
 export const isDeletePending = (key: string): boolean => pending.has(key);
