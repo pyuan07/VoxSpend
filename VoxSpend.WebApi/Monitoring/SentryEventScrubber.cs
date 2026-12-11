@@ -19,7 +19,8 @@ public static class SentryEventScrubber
     {
         "authorization", "cookie", "token", "api-key", "apikey", "secret",
         // The referrer can be a reset-password or OAuth callback URL; the others carry client IPs.
-        "referer", "forwarded", "x-real-ip"
+        "referer", "forwarded", "x-real-ip", "cf-connecting-ip", "true-client-ip",
+        "client-ip", "clientip", "x-original-for", "x-original-url", "x-rewrite-url"
     };
 
     private const string AppLoggerPrefix = "VoxSpend.";
@@ -64,6 +65,13 @@ public static class SentryEventScrubber
         foreach (var span in transaction.Spans)
         {
             span.Description = StripQueryStrings(span.Description);
+            foreach (var key in span.Data.Keys.ToList())
+            {
+                if (span.Data[key] is string str)
+                {
+                    span.SetData(key, StripQueryStrings(str)!);
+                }
+            }
         }
         return transaction;
     }

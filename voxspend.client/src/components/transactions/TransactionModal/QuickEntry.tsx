@@ -69,8 +69,10 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
   useEffect(() => {
     if (!processWhenStopped.current || isRecording || !audioBlob) return;
     processWhenStopped.current = false;
+    let cancelled = false;
     const recording = audioBlob;
     void extractTransactions(accountId).then(async (transactions) => {
+      if (cancelled) return;
       // A failed request has already set the store's error, which the modal shows.
       const failed = !!useVoiceStore.getState().error;
       if (!failed && transactions.length > 0) {
@@ -80,6 +82,7 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
       // Nothing usable: put the words in the box so the user can fix them rather than say it all again.
       setIsRecovering(true);
       const transcript = await transcriptForRetry(recording, voiceLanguage, (a, p, l) => voiceService.transcribeAudio(a, p, l));
+      if (cancelled) return;
       setIsRecovering(false);
       if (transcript) {
         setText(transcript);
@@ -94,6 +97,9 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
         onExtracted(transactions);
       }
     });
+    return () => {
+      cancelled = true;
+    };
   }, [isRecording, audioBlob, extractTransactions, onExtracted, voiceLanguage, t, accountId]);
 
   /** Resolves false if recording could not start (e.g. the microphone was refused; the store has the message). */
@@ -345,8 +351,9 @@ function MicButton({ isRecording, onStart, onStop }: Readonly<MicButtonProps>) {
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
+    if (e.repeat || isStarting.current) return;
     if (isRecording) onStop();
-    else void onStart();
+    else void start();
   };
 
   return (

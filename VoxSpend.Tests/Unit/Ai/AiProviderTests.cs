@@ -46,7 +46,7 @@ public class AiServiceProviderTests
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var factory = new Mock<IHttpClientFactory>();
-        factory.Setup(f => f.CreateClient(AiServiceProvider.HttpClientName))
+        factory.Setup(f => f.CreateClient(It.Is<string>(n => n.StartsWith(AiServiceProvider.HttpClientName, StringComparison.Ordinal))))
             .Returns(() => new HttpClient(new StubHandler("{}")));
         return new AiServiceProvider(factory.Object, configuration);
     }
@@ -260,5 +260,74 @@ public class AiProviderMappingTests
 
         result.Should().BeEmpty();
         handler.Calls.Should().Be(2);
+    }
+
+    [Test]
+    public void Provider_RoutesDefaultAndByokToSeparateHttpClientNames()
+    {
+        var requestedClients = new List<string>();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["AiSettings:DefaultProvider"] = "openrouter",
+                ["AiSettings:OpenRouter:ApiKey"] = "sk-or-test",
+                ["AiSettings:AllowRequestModelOverride"] = "true",
+            })
+            .Build();
+        var factory = new Mock<IHttpClientFactory>();
+        factory.Setup(f => f.CreateClient(It.IsAny<string>()))
+            .Callback<string>(name => requestedClients.Add(name))
+            .Returns(() => new HttpClient(new StubHandler("{}")));
+        var provider = new AiServiceProvider(factory.Object, configuration);
+
+        provider.Get("openrouter");
+        provider.GetWithKey("openrouter", "sk-user-key-1234", null);
+
+        requestedClients.Should().Contain(AiServiceProvider.HttpClientNameFor("openrouter"));
+        requestedClients.Should().Contain(AiServiceProvider.ByokHttpClientName);
+    }
+
+    [TestCase("gpt..4")]
+    [TestCase("models/gemini/")]
+    public void ModelOverride_WithTraversalOrTrailingSlash_IsRejected(string model)
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["AiSettings:DefaultProvider"] = "openrouter",
+                ["AiSettings:OpenRouter:ApiKey"] = "sk-or-test",
+                ["AiSettings:AllowRequestModelOverride"] = "true",
+            })
+            .Build();
+        var factory = new Mock<IHttpClientFactory>();
+        factory.Setup(f => f.CreateClient(It.IsAny<string>())).Returns(() => new HttpClient(new StubHandler("{}")));
+        var provider = new AiServiceProvider(factory.Object, configuration);
+
+        var act = () => provider.Get("openrouter", model);
+        act.Should().Throw<AiProviderUnavailableException>().WithMessage("*not a valid model name*");
+    }
+
+    [Test]
+    public async Task ProcessAsync_StripsThinkBlockAndProseBracketsBeforeJson()
+    {
+        var wrapped = "<think>let me inspect [1] item</think>\nNote [1]: " + ExtractionJson;
+        var reply = JsonSerializer.Serialize(new { choices = new[] { new { message = new { role = "assistant", content = wrapped } } } });
+        var handler = new StubHandler(reply);
+
+        var result = await Service("openrouter", handler).ProcessAsync<ExtractionResponse>("lunch 12", "SYSTEM PROMPT", 0f, 4096);
+
+        result!.Transactions.Should().ContainSingle().Which.Amount.Should().Be(12);
+    }
+
+    [Test]
+    public async Task ProcessAsync_StringTarget_DoesNotCorruptTextWithJsonCleaning()
+    {
+        var rawAnswer = "{\"answer\": \"Cost [approx] $5\", \"chart\": \"none\"}";
+        var reply = JsonSerializer.Serialize(new { choices = new[] { new { message = new { role = "assistant", content = rawAnswer } } } });
+        var handler = new StubHandler(reply);
+
+        var result = await Service("openrouter", handler).ProcessAsync<string>("question", "SYSTEM PROMPT", 0f, 500);
+
+        result.Should().Be(rawAnswer);
     }
 }

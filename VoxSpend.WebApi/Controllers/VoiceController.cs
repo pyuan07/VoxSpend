@@ -183,10 +183,14 @@ namespace VoxSpend.WebApi.Controllers
         }
 
         /// <summary>"auto" or nothing means null, so each voice service applies its own default or auto-detection.</summary>
-        private static string? NormalizeLanguage(string? language) =>
-            string.IsNullOrEmpty(language) || string.Equals(language, "auto", StringComparison.OrdinalIgnoreCase)
-                ? null
-                : language;
+        private static string? NormalizeLanguage(string? language)
+        {
+            if (string.IsNullOrWhiteSpace(language))
+                return null;
+
+            var trimmed = language.Trim();
+            return string.Equals(trimmed, "auto", StringComparison.OrdinalIgnoreCase) ? null : trimmed;
+        }
 
         private static string? ValidateAudioFile(IFormFile audioFile)
         {
@@ -200,12 +204,76 @@ namespace VoxSpend.WebApi.Controllers
                 return $"Audio file is too large. Maximum size is {MaxAudioUploadBytes / (1024 * 1024)} MB.";
             }
 
-            // Content type is client-supplied, so this only rejects obvious misuse; the speech providers do the real decoding.
             var contentType = (audioFile.ContentType ?? string.Empty).Split(';')[0].Trim();
             var isAllowed = contentType.StartsWith("audio/", StringComparison.OrdinalIgnoreCase)
                 || AllowedNonAudioContentTypes.Contains(contentType, StringComparer.OrdinalIgnoreCase);
 
-            return isAllowed ? null : $"Unsupported audio type '{contentType}'. Upload an audio recording (e.g. audio/webm, audio/wav).";
+            if (!isAllowed)
+            {
+                return $"Unsupported audio type '{contentType}'. Upload an audio recording (e.g. audio/webm, audio/wav).";
+            }
+
+            Span<byte> header = stackalloc byte[12];
+            int bytesRead;
+            using (var stream = audioFile.OpenReadStream())
+            {
+                bytesRead = ReadHeader(stream, header);
+            }
+
+            if (!HasValidAudioSignature(header[..bytesRead]))
+            {
+                return "Unsupported or unrecognized audio file format.";
+            }
+
+            return null;
+        }
+
+        private static int ReadHeader(Stream stream, Span<byte> destination)
+        {
+            var total = 0;
+            while (total < destination.Length)
+            {
+                var read = stream.Read(destination[total..]);
+                if (read == 0)
+                    break;
+                total += read;
+            }
+            return total;
+        }
+
+        private static bool HasValidAudioSignature(ReadOnlySpan<byte> header)
+        {
+            if (header.Length < 4)
+                return false;
+
+            // WebM / Matroska (EBML)
+            if (header[0] == 0x1A && header[1] == 0x45 && header[2] == 0xDF && header[3] == 0xA3)
+                return true;
+
+            // RIFF / WAVE
+            if (header.Length >= 12
+                && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F'
+                && header[8] == 'W' && header[9] == 'A' && header[10] == 'V' && header[11] == 'E')
+                return true;
+
+            // Ogg (Opus / Vorbis)
+            if (header[0] == 'O' && header[1] == 'g' && header[2] == 'g' && header[3] == 'S')
+                return true;
+
+            // FLAC
+            if (header[0] == 'f' && header[1] == 'L' && header[2] == 'a' && header[3] == 'C')
+                return true;
+
+            // MP3 (ID3 tag or MPEG frame sync)
+            if ((header[0] == 'I' && header[1] == 'D' && header[2] == '3')
+                || (header[0] == 0xFF && (header[1] & 0xE0) == 0xE0))
+                return true;
+
+            // MP4 / M4A (ftyp box)
+            if (header.Length >= 8 && header[4] == 'f' && header[5] == 't' && header[6] == 'y' && header[7] == 'p')
+                return true;
+
+            return false;
         }
     }
-} 
+}

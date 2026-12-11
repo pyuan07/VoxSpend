@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using VoxSpend.Core.Constants;
 using VoxSpend.Core.Interfaces;
@@ -15,9 +16,7 @@ namespace VoxSpend.Core.Services
     public class RefreshTokenService : IRefreshTokenService
     {
         private const string InvalidTokenMessage = "Invalid or expired refresh token";
-
-        private static readonly TimeSpan TokenLifetime =
-            TimeSpan.FromDays(SecurityConstants.Cookies.RefreshTokenExpiryDays);
+        private const int MaxReplacementChainHops = 16;
 
         /// <summary>
         /// How long after a rotation the old token may still be presented when its replacement was never used.
@@ -31,17 +30,23 @@ namespace VoxSpend.Core.Services
         private readonly ITokenService _tokenService;
         private readonly TimeProvider _timeProvider;
         private readonly ILogger<RefreshTokenService> _logger;
+        private readonly TimeSpan _tokenLifetime;
 
         public RefreshTokenService(
             IRefreshTokenRepository repository,
             ITokenService tokenService,
             TimeProvider timeProvider,
-            ILogger<RefreshTokenService> logger)
+            ILogger<RefreshTokenService> logger,
+            IConfiguration? configuration = null)
         {
             _repository = repository ?? throw new ArgumentNullException(nameof(repository));
             _tokenService = tokenService ?? throw new ArgumentNullException(nameof(tokenService));
             _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
+            var configuredDays = configuration?.GetValue<int?>("JwtSettings:RefreshTokenExpirationDays");
+            var days = configuredDays is >= 1 ? configuredDays.Value : SecurityConstants.Cookies.RefreshTokenExpiryDays;
+            _tokenLifetime = TimeSpan.FromDays(days);
         }
 
         public async Task<string> IssueAsync(Guid userId)
@@ -135,10 +140,43 @@ namespace VoxSpend.Core.Services
                 return;
             }
 
+            var now = _timeProvider.GetUtcNow();
             var token = await _repository.GetByHashAsync(HashToken(refreshToken));
-            if (token != null)
+            if (token == null)
             {
-                await _repository.TryRevokeAsync(token, _timeProvider.GetUtcNow());
+                return;
+            }
+
+            if (token.RevokedAt == null)
+            {
+                await _repository.TryRevokeAsync(token, now);
+                return;
+            }
+
+            // If a grace-period rotation occurred right before logout, follow the replacement chain
+            // and revoke any active descendant so it cannot outlive the user's sign-out.
+            var visited = new HashSet<string>(StringComparer.Ordinal) { token.TokenHash };
+            var nextHash = token.ReplacedByTokenHash;
+            for (var hop = 0; hop < MaxReplacementChainHops && !string.IsNullOrEmpty(nextHash); hop++)
+            {
+                if (!visited.Add(nextHash))
+                {
+                    break;
+                }
+
+                var descendant = await _repository.GetByHashAsync(nextHash);
+                if (descendant == null)
+                {
+                    break;
+                }
+
+                if (descendant.RevokedAt == null)
+                {
+                    await _repository.TryRevokeAsync(descendant, now);
+                    break;
+                }
+
+                nextHash = descendant.ReplacedByTokenHash;
             }
         }
 
@@ -163,7 +201,7 @@ namespace VoxSpend.Core.Services
                 UserId = userId,
                 TokenHash = HashToken(rawToken),
                 CreatedAt = now,
-                ExpiresAt = now.Add(TokenLifetime)
+                ExpiresAt = now.Add(_tokenLifetime)
             };
             return (rawToken, entity);
         }

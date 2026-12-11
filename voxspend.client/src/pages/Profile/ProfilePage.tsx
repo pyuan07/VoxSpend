@@ -153,10 +153,9 @@ const ProfilePage: React.FC = () => {
       await authService.changePassword(data);
       resetPasswordForm();
       // The server revokes every session on a password change, so sign in again with the new password.
-      // Sign out only once the login page is showing: signing out here would let ProtectedRoute
-      // redirect to /login itself, without the message.
+      // Navigate first with the confirmation notice so LoginPage does not bounce while logout completes.
       navigate("/login", { replace: true, state: { message: t("signInAgainAfterChange") } });
-      setTimeout(() => useAuthStore.getState().logout(false), 0);
+      void useAuthStore.getState().logout(false);
     } catch (err) {
       setErrorMessage(err instanceof Error && err.message ? err.message : t("failedToUpdatePassword"));
     }

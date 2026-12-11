@@ -1,4 +1,5 @@
 using FFMpegCore;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using NLog;
 using NLog.Web;
@@ -20,10 +21,19 @@ try
     var builder = WebApplication.CreateBuilder(args);
 
     builder.Host.UseNLog();
-    builder.AddVoxSpendMonitoring();
 
     builder.Configuration.ExpandEnvironmentPlaceholders();
+    builder.AddVoxSpendMonitoring();
     builder.Configuration.ValidateVoxSpendConfiguration(builder.Environment);
+
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        // Trust only the single reverse-proxy hop immediately in front of Kestrel (e.g. Azure App Service).
+        options.ForwardLimit = 1;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
 
     // Voice uploads are the only large request bodies; cap them globally (per-endpoint limits are in VoiceController).
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
@@ -140,24 +150,7 @@ try
         }
     }
 
-    app.UseDefaultFiles();
-    app.UseStaticFiles();
-
-    app.UseVoxSpendSwagger();
-
-    // Auto-append Bearer prefix to Authorization header if missing
-    app.Use(async (context, next) =>
-    {
-        var token = context.Request.Headers["Authorization"].FirstOrDefault()?.Split(" ").Last();
-        if (token != null && !context.Request.Headers["Authorization"]
-                .ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-        {
-            context.Request.Headers["Authorization"] = $"Bearer {token}";
-        }
-        await next();
-    });
-
-    app.MapHealthChecks("/healthcheck");
+    app.UseForwardedHeaders();
 
     if (!app.Environment.IsDevelopment())
     {
@@ -165,13 +158,47 @@ try
     }
 
     app.UseHttpsRedirection();
-    app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+    app.Use(async (context, next) =>
+    {
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Response.Headers["X-Frame-Options"] = "DENY";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.Headers["Cache-Control"] = "no-store";
+            context.Response.Headers["Pragma"] = "no-cache";
+        }
+        await next();
+    });
+
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseVoxSpendSwagger();
+    }
+
+    // Auto-append Bearer prefix when a bare token is passed without a scheme
+    app.Use(async (context, next) =>
+    {
+        var authHeader = context.Request.Headers.Authorization.FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(authHeader) && !authHeader.Trim().Contains(' '))
+        {
+            context.Request.Headers.Authorization = $"Bearer {authHeader.Trim()}";
+        }
+        await next();
+    });
+
     app.UseCors("AllowVoxSpendClient");
+    app.UseMiddleware<ExceptionHandlingMiddleware>();
     app.UseAuthentication();
     app.UseVoxSpendMonitoring(app.Configuration);
     // After authentication so policies can partition signed-in callers by user id, not just IP
     app.UseRateLimiter();
     app.UseAuthorization();
+    app.MapHealthChecks("/healthcheck");
     app.MapControllers();
     app.MapFallbackToFile("/index.html");
 

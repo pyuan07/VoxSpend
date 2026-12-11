@@ -1,5 +1,7 @@
+using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using NLog;
 using VoxSpend.Core.Interfaces.AI;
 
@@ -12,6 +14,11 @@ namespace VoxSpend.Core.Services.Ai
     public abstract class BaseAiService : IAiService
     {
         private const int MaxErrorBodyLength = 500;
+
+        private static readonly Regex ThinkBlockPattern = new(
+            @"<think>.*?</think>",
+            RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.Compiled,
+            TimeSpan.FromMilliseconds(200));
 
         private static readonly JsonSerializerOptions ReplyJsonOptions = new()
         {
@@ -58,7 +65,7 @@ namespace VoxSpend.Core.Services.Ai
         /// <summary>Sends the prompt to the provider and returns the model's text reply.</summary>
         protected abstract Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens);
 
-        /// <summary>POSTs <paramref name="body"/> as JSON and returns the parsed reply. Throws with the provider's error text on a non-2xx status.</summary>
+        /// <summary>POSTs <paramref name="body"/> as JSON and returns the parsed reply. Throws on a non-2xx status without echoing auth error bodies.</summary>
         protected async Task<JsonDocument> PostJsonAsync(string url, object body, Action<HttpRequestMessage>? addHeaders = null)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, url)
@@ -72,6 +79,13 @@ namespace VoxSpend.Core.Services.Ai
 
             if (!response.IsSuccessStatusCode)
             {
+                // 401/403 bodies from some providers echo the submitted API key; never log or embed them.
+                if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    throw new HttpRequestException(
+                        $"{Name} returned {(int)response.StatusCode} {response.ReasonPhrase}", null, response.StatusCode);
+                }
+
                 var detail = responseText.Length > MaxErrorBodyLength ? responseText[..MaxErrorBodyLength] + "..." : responseText;
                 throw new HttpRequestException(
                     $"{Name} returned {(int)response.StatusCode} {response.ReasonPhrase}: {detail}", null, response.StatusCode);
@@ -82,48 +96,168 @@ namespace VoxSpend.Core.Services.Ai
 
         protected T? DeserializeResponse<T>(string reply)
         {
-            var json = CleanJsonContent(reply);
-
             if (typeof(T) == typeof(string))
-                return (T)(object)json;
+                return (T)(object)(reply?.Trim() ?? string.Empty);
+
+            var sanitized = StripThinkingAndFences(reply);
+            var primary = CleanJsonContent(reply);
 
             try
             {
-                return JsonSerializer.Deserialize<T>(json, ReplyJsonOptions);
+                return JsonSerializer.Deserialize<T>(primary, ReplyJsonOptions);
             }
-            catch (JsonException ex)
+            catch (JsonException primaryEx)
             {
-                _logger.Error(ex, "{Provider}/{Model} reply is not valid JSON ({Length} chars)", Name, Model, json.Length);
+                if (TryDeserializeBalancedCandidate<T>(sanitized, out var recovered))
+                    return recovered;
+
+                _logger.Error(primaryEx, "{Provider}/{Model} reply is not valid JSON ({Length} chars)", Name, Model, primary.Length);
                 return default;
             }
         }
 
-        protected static string CleanJsonContent(string jsonContent)
+        private static bool TryDeserializeBalancedCandidate<T>(string content, out T? result)
+        {
+            for (var start = 0; start < content.Length; start++)
+            {
+                var open = content[start];
+                if (open is not ('{' or '['))
+                    continue;
+
+                if (!TryExtractBalancedJson(content, start, out var endIndex))
+                    continue;
+
+                var candidate = content[start..(endIndex + 1)];
+                try
+                {
+                    var deserialized = JsonSerializer.Deserialize<T>(candidate, ReplyJsonOptions);
+                    if (deserialized != null)
+                    {
+                        result = deserialized;
+                        return true;
+                    }
+                }
+                catch (JsonException)
+                {
+                    // Skip non-matching balanced JSON fragments (e.g. prose footnotes like [1])
+                }
+            }
+
+            result = default;
+            return false;
+        }
+
+        private static string StripThinkingAndFences(string jsonContent)
         {
             if (string.IsNullOrWhiteSpace(jsonContent))
                 return string.Empty;
 
-            jsonContent = jsonContent.Trim();
+            jsonContent = ThinkBlockPattern.Replace(jsonContent, string.Empty).Trim();
 
-            // Models often wrap JSON in a markdown fence
-            if (jsonContent.StartsWith("```json"))
+            // Models often wrap JSON in a markdown fence (```json or ```JSON)
+            if (jsonContent.StartsWith("```json", StringComparison.OrdinalIgnoreCase))
+            {
                 jsonContent = jsonContent.Substring(7);
-            else if (jsonContent.StartsWith("```"))
-                jsonContent = jsonContent.Substring(3);
+            }
+            else if (jsonContent.StartsWith("```", StringComparison.Ordinal))
+            {
+                var firstNewline = jsonContent.IndexOf('\n');
+                var firstBrace = jsonContent.IndexOfAny(new[] { '{', '[' });
+                jsonContent = firstNewline >= 0 && (firstBrace < 0 || firstNewline < firstBrace)
+                    ? jsonContent[(firstNewline + 1)..]
+                    : jsonContent[3..];
+            }
 
-            if (jsonContent.EndsWith("```"))
-                jsonContent = jsonContent.Substring(0, jsonContent.Length - 3);
+            if (jsonContent.EndsWith("```", StringComparison.Ordinal))
+                jsonContent = jsonContent[..^3];
 
-            jsonContent = jsonContent.Trim();
+            return jsonContent.Trim();
+        }
 
-            // Reasoning models sometimes add text around the JSON; keep only the outermost object or array
-            int start = jsonContent.IndexOfAny(new[] { '{', '[' });
-            int end = jsonContent.LastIndexOfAny(new[] { '}', ']' });
-            bool hasSurroundingText = start > 0 || end < jsonContent.Length - 1;
-            if (start >= 0 && end > start && hasSurroundingText)
-                jsonContent = jsonContent.Substring(start, end - start + 1);
+        protected static string CleanJsonContent(string jsonContent)
+        {
+            jsonContent = StripThinkingAndFences(jsonContent);
+            if (jsonContent.Length == 0)
+                return string.Empty;
+
+            if (IsValidJson(jsonContent))
+                return jsonContent;
+
+            // Scan for the first balanced JSON object or array that parses cleanly, skipping prose brackets.
+            for (var start = 0; start < jsonContent.Length; start++)
+            {
+                var open = jsonContent[start];
+                if (open is not ('{' or '['))
+                    continue;
+
+                if (TryExtractBalancedJson(jsonContent, start, out var endIndex))
+                {
+                    var candidate = jsonContent[start..(endIndex + 1)];
+                    if (IsValidJson(candidate))
+                        return candidate;
+                }
+            }
 
             return jsonContent;
+        }
+
+        private static bool TryExtractBalancedJson(string text, int start, out int endIndex)
+        {
+            endIndex = -1;
+            var open = text[start];
+            var close = open == '{' ? '}' : ']';
+            var depth = 0;
+            var inString = false;
+            var escaped = false;
+
+            for (var i = start; i < text.Length; i++)
+            {
+                var c = text[i];
+                if (escaped)
+                {
+                    escaped = false;
+                    continue;
+                }
+
+                if (inString)
+                {
+                    if (c == '\\') escaped = true;
+                    else if (c == '"') inString = false;
+                    continue;
+                }
+
+                if (c == '"')
+                {
+                    inString = true;
+                    continue;
+                }
+
+                if (c == open) depth++;
+                else if (c == close)
+                {
+                    depth--;
+                    if (depth == 0)
+                    {
+                        endIndex = i;
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsValidJson(string candidate)
+        {
+            try
+            {
+                using var _ = JsonDocument.Parse(candidate);
+                return true;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
         }
     }
 }

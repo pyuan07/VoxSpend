@@ -22,11 +22,18 @@ public static class VoiceServicesExtensions
             client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
         });
 
+        services.AddHttpClient("AzureSpeech", client =>
+        {
+            client.Timeout = TimeSpan.FromMinutes(2);
+            client.DefaultRequestHeaders.Add("User-Agent", "VoxSpend/1.0");
+        });
+
         // Register all voice service implementations
-        services.AddScoped<IVoiceServiceProvider, VoiceServiceProvider>();
         services.AddScoped<VoskVoiceService>();
         services.AddScoped<DeepgramVoiceService>();
         services.AddScoped<AzureSpeechVoiceService>();
+        services.AddScoped<IVoiceServiceProvider>(sp =>
+            new VoiceServiceProvider(sp.GetRequiredService<IConfiguration>(), sp));
 
         // Bind the active IVoiceService based on configuration
         var provider = configuration["VoiceSettings:DefaultProvider"] ?? "vosk";

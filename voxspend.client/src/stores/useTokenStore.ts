@@ -1,30 +1,44 @@
 import { create } from "zustand";
 import authService from "../services/api/authService";
 import apiClient from "../services/api/apiClient";
+import { getErrorStatus } from "../lib/errors";
 import { User } from "../types";
 
-// Token utilities
-const checkTokenExpired = (token: string): boolean => {
+// Token utilities (JWT uses Base64URL without padding)
+const decodeJwtPayload = (token: string): { exp?: unknown } | null => {
   try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    const currentTime = Math.floor(Date.now() / 1000);
-    return payload.exp < currentTime;
-  } catch {
-    return true;
-  }
-};
-
-const getTokenExpiryTime = (token: string): number | null => {
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    return payload.exp * 1000; // Convert to milliseconds
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const padLength = (4 - (base64.length % 4)) % 4;
+    const padded = base64 + "=".repeat(padLength);
+    return JSON.parse(atob(padded)) as { exp?: unknown };
   } catch {
     return null;
   }
 };
 
+const checkTokenExpired = (token: string): boolean => {
+  const payload = decodeJwtPayload(token);
+  if (!payload || typeof payload.exp !== "number") return true;
+  const currentTime = Math.floor(Date.now() / 1000);
+  return payload.exp < currentTime;
+};
+
+const getTokenExpiryTime = (token: string): number | null => {
+  const payload = decodeJwtPayload(token);
+  if (!payload || typeof payload.exp !== "number") return null;
+  return payload.exp * 1000; // Convert to milliseconds
+};
+
 // The refresh currently in progress, shared by every caller (see refreshTokens)
 let refreshInFlight: Promise<boolean> | null = null;
+// Monotonic epoch bumped on logout so an in-flight refresh cannot log a user back in after sign-out.
+let sessionEpoch = 0;
+
+export function bumpSessionEpoch(): void {
+  sessionEpoch += 1;
+}
 
 const REFRESH_LOCK_NAME = "voxspend-refresh-token";
 
@@ -120,16 +134,25 @@ export const useTokenStore = create<TokenStore>()((set, get) => ({
   refreshTokens: (): Promise<boolean> => {
     if (refreshInFlight) return refreshInFlight;
 
+    const epochAtStart = sessionEpoch;
     refreshInFlight = (async () => {
       try {
         const response = await withCrossTabRefreshLock(() => authService.refreshToken());
+        if (sessionEpoch !== epochAtStart) {
+          return false;
+        }
         get().updateTokens(response.token, response.user);
         return true;
       } catch (error) {
         console.error("Token refresh failed:", error);
-        // Lazy import to avoid circular dep
-        const { useAuthStore } = await import("./useAuthStore");
-        useAuthStore.getState().logout();
+        if (sessionEpoch !== epochAtStart) {
+          return false;
+        }
+        const status = getErrorStatus(error);
+        if (status === 401 || status === 403) {
+          const { useAuthStore } = await import("./useAuthStore");
+          await useAuthStore.getState().logout();
+        }
         return false;
       } finally {
         refreshInFlight = null;
@@ -150,7 +173,7 @@ export const useTokenStore = create<TokenStore>()((set, get) => ({
       if (useAuthStore.getState().isAuthenticated) {
         return state.refreshTokens();
       }
-      useAuthStore.getState().logout(false);
+      await useAuthStore.getState().logout(false);
       return false;
     }
 
@@ -182,5 +205,9 @@ export const useTokenStore = create<TokenStore>()((set, get) => ({
 
 // Remove any legacy persisted access token from localStorage
 if (typeof window !== "undefined") {
-  window.localStorage.removeItem("token-storage");
+  try {
+    window.localStorage.removeItem("token-storage");
+  } catch {
+    // Ignore storage access errors in restricted privacy modes
+  }
 }

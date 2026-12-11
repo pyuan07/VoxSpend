@@ -76,7 +76,7 @@ const LoginPage = () => {
         // Handle Microsoft OAuth callback
         handleMicrosoftCallback(code, redirectUri)
           .then(() => {
-            navigate("/dashboard");
+            navigate("/dashboard", { replace: true });
           })
           .catch((error) => {
             console.error("Microsoft authentication failed:", error);
@@ -91,7 +91,7 @@ const LoginPage = () => {
         // Handle Google OAuth callback (default)
         handleGoogleCallback(code, redirectUri)
           .then(() => {
-            navigate("/dashboard");
+            navigate("/dashboard", { replace: true });
           })
           .catch((error) => {
             console.error("Google authentication failed:", error);
@@ -133,6 +133,7 @@ const LoginPage = () => {
   // It is a router location, so it can only be a path inside the app.
   const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
   const returnTo = from?.pathname && from.pathname !== "/login" ? `${from.pathname}${from.search ?? ""}` : "/dashboard";
+  const hasNotice = Boolean((location.state as { message?: string } | null)?.message);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,7 +151,7 @@ const LoginPage = () => {
 
   // Already signed in (the site's address, a bookmark, the back button): skip the form.
   // An OAuth return (?code=) is still being handled by the effect above.
-  if (signedIn && !isLoading && !searchParams.get("code")) {
+  if (signedIn && !isLoading && !searchParams.get("code") && !hasNotice) {
     return <Navigate to={returnTo} replace />;
   }
 
