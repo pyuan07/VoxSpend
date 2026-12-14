@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Keyboard, LogOut, Mic, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsUpDown, Keyboard, LogOut, Mic, Settings } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
@@ -9,6 +9,13 @@ import { ThemeToggle } from "../ui/theme-toggle";
 import { LanguageSwitcher } from "../ui/language-switcher";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useQuickAddStore } from "@/stores/quickAddStore";
 import QuickAddTransaction from "@/components/transactions/QuickAddTransaction";
 import { useQuickAddShortcut } from "@/hooks/useQuickAddShortcut";
@@ -80,6 +87,61 @@ const useHideOnScroll = () => {
   return hidden;
 };
 
+/** Sidebar footer: avatar, name and email; opens a menu with Settings and Logout. */
+const UserMenu = ({ collapsed, active }: { collapsed: boolean; active: boolean }) => {
+  const { t } = useTranslation();
+  const user = useAuthStore((state) => state.user);
+  const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.username || "";
+  const initial = (name || user?.email || "?").trim().charAt(0).toUpperCase();
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          data-testid="open-user-menu"
+          aria-label={t("ux.userMenu", { name: name || user?.email || "" })}
+          title={collapsed ? name : undefined}
+          className={cn(
+            "flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            active && "bg-accent",
+            collapsed && "justify-center"
+          )}
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary" aria-hidden>
+            {initial}
+          </span>
+          {!collapsed && (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-foreground">{name}</span>
+                {user?.email && <span className="block truncate text-xs text-muted-foreground">{user.email}</span>}
+              </span>
+              <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            </>
+          )}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-56">
+        <DropdownMenuItem asChild>
+          <Link to="/profile">
+            <Settings className="mr-2 h-4 w-4" aria-hidden />
+            {t("ux.settings")}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={() => useAuthStore.getState().logout()}
+          className="text-destructive focus:text-destructive"
+        >
+          <LogOut className="mr-2 h-4 w-4" aria-hidden />
+          {t("logout")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
 const MainLayout = ({ children }: MainLayoutProps) => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const location = useLocation();
@@ -148,25 +210,9 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             ))}
           </nav>
 
-          {/* Bottom navigation */}
-          <div className="mt-auto space-y-1 border-t border-border px-2 py-4">
-            <SidebarLink
-              item={profileItem}
-              active={isNavActive(location.pathname, profileItem.href)}
-              collapsed={sidebarCollapsed}
-            />
-            <button
-              type="button"
-              onClick={() => useAuthStore.getState().logout()}
-              title={sidebarCollapsed ? t("logout") : undefined}
-              className={cn(
-                "flex w-full items-center rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
-                sidebarCollapsed && "justify-center"
-              )}
-            >
-              <LogOut className={cn("h-5 w-5 flex-shrink-0", !sidebarCollapsed && "mr-3")} aria-hidden />
-              {sidebarCollapsed ? <span className="sr-only">{t("logout")}</span> : t("logout")}
-            </button>
+          {/* Who is signed in, with Settings and Logout behind it (Logout is no longer one stray click away) */}
+          <div className="mt-auto border-t border-border px-2 py-3">
+            <UserMenu collapsed={sidebarCollapsed} active={isNavActive(location.pathname, profileItem.href)} />
           </div>
         </div>
       </div>
