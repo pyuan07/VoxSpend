@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import authService from "../services/api/authService";
 import apiClient from "../services/api/apiClient";
-import { getErrorStatus } from "../lib/errors";
 import { User } from "../types";
 
 // Token utilities (JWT uses Base64URL without padding)
@@ -148,11 +147,9 @@ export const useTokenStore = create<TokenStore>()((set, get) => ({
         if (sessionEpoch !== epochAtStart) {
           return false;
         }
-        const status = getErrorStatus(error);
-        if (status === 401 || status === 403) {
-          const { useAuthStore } = await import("./useAuthStore");
-          await useAuthStore.getState().logout();
-        }
+        // Any failure signs the user out: without a working refresh there is no session to keep
+        const { useAuthStore } = await import("./useAuthStore");
+        await useAuthStore.getState().logout();
         return false;
       } finally {
         refreshInFlight = null;

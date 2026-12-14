@@ -79,27 +79,21 @@ describe("token store", () => {
     await vi.waitFor(() => expect(setAuthState).toHaveBeenCalledWith({ user: { id: "u1" }, isAuthenticated: true }));
   });
 
-  it("signs the user out when the refresh fails with 401 or 403", async () => {
-    refreshToken.mockRejectedValueOnce(Object.assign(new Error("revoked"), { status: 401 }));
+  it("signs the user out whenever the refresh fails", async () => {
+    const failures = [
+      Object.assign(new Error("revoked"), { status: 401 }),
+      Object.assign(new Error("forbidden"), { isAxiosError: true, response: { status: 403 } }),
+      Object.assign(new Error("service unavailable"), { status: 503 }),
+      new Error("network error"),
+    ];
 
-    await expect(state().refreshTokens()).resolves.toBe(false);
-    expect(logout).toHaveBeenCalledTimes(1);
+    for (const failure of failures) {
+      logout.mockClear();
+      refreshToken.mockRejectedValueOnce(failure);
 
-    logout.mockClear();
-    refreshToken.mockRejectedValueOnce(Object.assign(new Error("forbidden"), { isAxiosError: true, response: { status: 403 } }));
-
-    await expect(state().refreshTokens()).resolves.toBe(false);
-    expect(logout).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not sign the user out on transient 503 or network errors", async () => {
-    refreshToken.mockRejectedValueOnce(Object.assign(new Error("service unavailable"), { status: 503 }));
-    await expect(state().refreshTokens()).resolves.toBe(false);
-    expect(logout).not.toHaveBeenCalled();
-
-    refreshToken.mockRejectedValueOnce(new Error("network error"));
-    await expect(state().refreshTokens()).resolves.toBe(false);
-    expect(logout).not.toHaveBeenCalled();
+      await expect(state().refreshTokens()).resolves.toBe(false);
+      expect(logout).toHaveBeenCalledTimes(1);
+    }
   });
 
   it("drops an in-flight refresh result when bumpSessionEpoch is called mid-flight", async () => {
