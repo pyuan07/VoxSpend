@@ -103,7 +103,7 @@ namespace VoxSpend.WebApi.Controllers
                 var userId = GetCurrentUserId();
                 using var stream = audioFile.OpenReadStream();
                 var transactions = await _transactionProcessing.ExtractFromSpeechAsync(
-                    stream, userId, NormalizeLanguage(language), timeZone, new AiSelection(aiProvider, aiModel), accountId);
+                    stream, userId, NormalizeLanguage(language), timeZone, new AiSelection(aiProvider, aiModel), accountId, audioFile.ContentType);
                 if (transactions.Count == 0)
                 {
                     return ErrorResponse("Failed to extract transaction details. Could not understand the speech.");

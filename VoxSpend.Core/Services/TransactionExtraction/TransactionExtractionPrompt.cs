@@ -11,16 +11,38 @@ namespace VoxSpend.Core.Services.TransactionExtraction
     /// </summary>
     public static class TransactionExtractionPrompt
     {
-        public static string Build(ExtractionContext context)
+        /// <param name="fromAudio">
+        /// The model hears the recording itself (direct-audio pipeline) instead of reading a transcript:
+        /// adds listening rules and a <c>transcript</c> field to the output. False gives the original prompt unchanged.
+        /// </param>
+        public static string Build(ExtractionContext context, bool fromAudio = false)
         {
             var today = context.Now;
             var prompt = new StringBuilder();
 
-            prompt.AppendLine("""
-                You turn a user's spoken or typed note into transactions for a personal budgeting app.
-                The note can be in any language, or a mix of languages (for example Chinese with English words).
-                It can contain zero, one or many transactions. Speech-to-text may have small errors; use common sense.
-                """);
+            if (fromAudio)
+            {
+                prompt.AppendLine("""
+                    You listen to a user's voice recording and turn it into transactions for a personal budgeting app.
+                    The speech can be in any language, or switch between languages mid-sentence (for example Mandarin or Cantonese with English words such as "Grab", "lunch", "Touch 'n Go").
+                    It can contain zero, one or many transactions.
+                    """);
+                prompt.AppendLine("""
+                    ## Listening
+                    - Only the main speaker talking to the app counts. Ignore background noise, music, TV, other people's voices and announcements.
+                    - Ignore filler words, hesitations and false starts ("um", "uh", "like", "嗯", "呃", "那个", "就是").
+                    - When the speaker corrects themselves ("12... no, 15", "不对，是二十"), use the corrected value only.
+                    - Keep each language as spoken: Chinese in Chinese characters (Simplified or Traditional as the speaker would write it), English words in English. Do not translate.
+                    """);
+            }
+            else
+            {
+                prompt.AppendLine("""
+                    You turn a user's spoken or typed note into transactions for a personal budgeting app.
+                    The note can be in any language, or a mix of languages (for example Chinese with English words).
+                    It can contain zero, one or many transactions. Speech-to-text may have small errors; use common sense.
+                    """);
+            }
 
             prompt.AppendLine("## Context");
             prompt.AppendLine($"- Today: {Day(today)} {today:HH:mm} ({context.TimeZone.Id})");
@@ -63,6 +85,24 @@ namespace VoxSpend.Core.Services.TransactionExtraction
             prompt.AppendLine();
 
             var yesterday = Day(today.AddDays(-1));
+            if (fromAudio)
+            {
+                prompt.AppendLine($$"""
+                    ## Output
+                    Return ONLY a JSON object. First write "transcript": the main speaker's words as they said them, without filler words.
+                    Then "transactions", following the rules above; each "sourceText" is the part of the transcript for that transaction.
+                    If nothing was said, or nothing in it is a transaction, return the transcript (possibly "") and "transactions": [].
+
+                    Example recording: "嗯…昨天 lunch at McDonald's 12.50, 然后 Grab 回家 18 块"
+                    Example output:
+                    {"transcript": "昨天 lunch at McDonald's 12.50, 然后 Grab 回家 18 块", "transactions": [
+                      {"description": "Lunch", "amount": 12.50, "currency": null, "type": "expense", "date": "{{yesterday}}", "time": "12:30", "categoryId": <Food id>, "accountId": null, "notes": "McDonald's", "sourceText": "lunch at McDonald's 12.50", "confidence": 0.95},
+                      {"description": "Grab 回家", "amount": 18, "currency": null, "type": "expense", "date": "{{yesterday}}", "time": null, "categoryId": <Transportation id>, "accountId": null, "notes": "", "sourceText": "Grab 回家 18 块", "confidence": 0.9}
+                    ]}
+                    """);
+                return prompt.ToString();
+            }
+
             prompt.AppendLine($$"""
                 ## Output
                 Return ONLY a JSON object, no markdown, no explanation. If there is no transaction return {"transactions": []}.
