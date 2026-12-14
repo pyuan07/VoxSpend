@@ -40,24 +40,11 @@ namespace VoxSpend.Core.Services.UserAi
 
         public async Task<IAiService> GetAsync(Guid userId, AiSelection? selection = null)
         {
-            var requested = NormalizeProvider(selection?.Provider);
-            var credentials = await _repository.GetForUserAsync(userId);
+            var choice = await ResolveAsync(userId, selection);
+            if (choice.IsUserKey)
+                return _aiProvider.GetWithKey(choice.Provider, choice.UserApiKey!, choice.Model);
 
-            var credential = requested != null
-                ? credentials.FirstOrDefault(c => c.Provider == requested)
-                : credentials.FirstOrDefault(c => c.IsDefault) ?? credentials.FirstOrDefault();
-
-            if (credential != null)
-            {
-                var apiKey = Decrypt(userId, credential);
-                var model = string.IsNullOrWhiteSpace(selection?.Model) ? credential.ModelName : selection!.Model;
-                return _aiProvider.GetWithKey(credential.Provider, apiKey, model);
-            }
-
-            if (!_allowServerKey)
-                throw new AiProviderUnavailableException("Add your own AI API key in Settings → AI to use this feature.");
-
-            var serverProvider = requested ?? _aiProvider.DefaultProvider;
+            var serverProvider = choice.Provider;
             if (AiProviders.All.Contains(serverProvider)
                 && !_aiProvider.GetAvailableProviders().Any(p => p.Name == serverProvider))
             {
@@ -69,6 +56,29 @@ namespace VoxSpend.Core.Services.UserAi
             }
 
             return _aiProvider.Get(selection?.Provider, selection?.Model);
+        }
+
+        public async Task<UserAiChoice> ResolveAsync(Guid userId, AiSelection? selection = null)
+        {
+            var requested = NormalizeProvider(selection?.Provider);
+            var credentials = await _repository.GetForUserAsync(userId);
+
+            var credential = requested != null
+                ? credentials.FirstOrDefault(c => c.Provider == requested)
+                : credentials.FirstOrDefault(c => c.IsDefault) ?? credentials.FirstOrDefault();
+
+            if (credential != null)
+            {
+                var apiKey = Decrypt(userId, credential);
+                var model = string.IsNullOrWhiteSpace(selection?.Model) ? credential.ModelName : selection!.Model;
+                return new UserAiChoice(credential.Provider, apiKey, model);
+            }
+
+            if (!_allowServerKey)
+                throw new AiProviderUnavailableException("Add your own AI API key in Settings → AI to use this feature.");
+
+            return new UserAiChoice(requested ?? _aiProvider.DefaultProvider, null,
+                string.IsNullOrWhiteSpace(selection?.Model) ? null : selection!.Model);
         }
 
         public async Task<UserAiSettingsDto> GetSettingsAsync(Guid userId)

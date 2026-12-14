@@ -4,6 +4,7 @@ using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Interfaces.Voices;
+using VoxSpend.Core.Services.AudioPipeline;
 using VoxSpend.Core.Services.Currency;
 using VoxSpend.Core.Services.TransactionExtraction;
 
@@ -17,54 +18,54 @@ namespace VoxSpend.Core.Services
         private static readonly Logger Log = LogManager.GetCurrentClassLogger();
 
         private readonly IUserAiService _userAi;
-        private readonly IVoiceService _voiceService;
         private readonly IUserService _userService;
         private readonly IAccountService _accountService;
         private readonly ICategoryService _categoryService;
         private readonly ITransactionCurrencyConverter? _currencyConverter;
+        private readonly IAudioPipelineService _audioPipeline;
 
+        /// <param name="audioPipeline">Which pipeline handles recordings (<c>AudioPipeline:Provider</c>); null = legacy only.</param>
         public TransactionProcessingService(
             IUserAiService userAi,
             IVoiceService voiceService,
             IUserService userService,
             IAccountService accountService,
             ICategoryService categoryService,
-            ITransactionCurrencyConverter? currencyConverter = null)
+            ITransactionCurrencyConverter? currencyConverter = null,
+            IAudioPipelineService? audioPipeline = null)
         {
             _currencyConverter = currencyConverter;
+            _audioPipeline = audioPipeline ?? new AudioPipelineService(userAi, voiceService);
             _userAi = userAi;
-            _voiceService = voiceService;
             _userService = userService;
             _accountService = accountService;
             _categoryService = categoryService;
         }
 
         public async Task<IReadOnlyList<CreateTransactionDto>> ExtractFromSpeechAsync(
-            Stream audio, Guid userId, string? language = null, string? timeZoneId = null, AiSelection? ai = null, int? accountId = null)
+            Stream audio, Guid userId, string? language = null, string? timeZoneId = null, AiSelection? ai = null, int? accountId = null,
+            string? mimeType = null)
         {
-            // Pick the AI first so a bad provider choice fails before we pay for transcription
-            var extractor = await CreateExtractorAsync(userId, ai);
+            // Pick the AI / pipeline first so a bad provider choice fails before we pay for transcription
+            using var plan = await _audioPipeline.PlanAsync(userId, ai);
 
             // Load the user once for both their voice language fallback and extraction context
             var user = await _userService.GetUserByIdAsync(userId);
             if (string.IsNullOrWhiteSpace(language))
                 language = user?.VoiceLanguage;
 
-            var result = await _voiceService.ConvertSpeechToTextAsync(audio, language);
-            Log.Debug("Transcript status: {Status} ({Length} chars)", result.Status, result.Transcript?.Length ?? 0);
+            var input = await AudioInput.ReadAsync(audio, mimeType, language);
+            ExtractionContext? context = null;
+            var result = await _audioPipeline.RunAsync(plan, input, async () =>
+                context = (await BuildContextAsync(userId, timeZoneId, user)) with { PreferredAccountId = accountId });
 
-            if (result.Status == SpeechTranscriptionStatus.Error)
-                throw new InvalidOperationException(result.ErrorMessage ?? "Speech recognition failed");
-
-            if (result.Status == SpeechTranscriptionStatus.NoSpeech || string.IsNullOrWhiteSpace(result.Transcript))
-                throw new InvalidOperationException(SpeechTranscriptionResult.NoSpeechMessage);
-
-            var transactions = await ExtractAsync(extractor, result.Transcript, userId, timeZoneId, accountId, user);
-            foreach (var transaction in transactions)
+            if (context != null)
+                await PreviewConversionsAsync(result.Drafts, context);
+            foreach (var transaction in result.Drafts)
             {
                 transaction.OriginalVoiceText = result.Transcript;
             }
-            return transactions;
+            return result.Drafts;
         }
 
         public async Task<IReadOnlyList<CreateTransactionDto>> ExtractFromTextAsync(

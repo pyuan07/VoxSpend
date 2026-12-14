@@ -55,6 +55,10 @@ public class TransactionProcessingServiceTests : TestBase
         _ai.Setup(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()))
             .ReturnsAsync(new ExtractionResponse { Transactions = extracted.ToList() });
 
+    /// <summary>No request went to the model (reading its Name/Model for telemetry is not a call).</summary>
+    private void AiWasNeverAsked() =>
+        _ai.Verify(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()), Times.Never);
+
     private static AccountDto Account(int id, bool isDefault) => new()
     {
         Id = id, Name = $"Account {id}", Currency = "MYR", Icon = "wallet", Color = "#000000", IsActive = true, IsDefault = isDefault
@@ -135,7 +139,7 @@ public class TransactionProcessingServiceTests : TestBase
         var act = () => _service.ExtractFromSpeechAsync(audio, _userId);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage(SpeechTranscriptionResult.NoSpeechMessage);
-        _ai.VerifyNoOtherCalls();
+        AiWasNeverAsked();
     }
 
     [Test]
@@ -148,7 +152,7 @@ public class TransactionProcessingServiceTests : TestBase
         var act = () => _service.ExtractFromSpeechAsync(audio, _userId);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("STT service unavailable");
-        _ai.VerifyNoOtherCalls();
+        AiWasNeverAsked();
     }
 
     [Test]

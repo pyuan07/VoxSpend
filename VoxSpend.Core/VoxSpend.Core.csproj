@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="Deepgram" />
     <PackageReference Include="FFMpegCore" />
+    <PackageReference Include="Google.GenAI" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="NLog" />
