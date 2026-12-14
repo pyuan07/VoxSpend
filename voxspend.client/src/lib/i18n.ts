@@ -503,6 +503,12 @@ const uxStrings: LocaleTable = {
   mustAgreeTerms: ["Please accept the terms to create your account.", "请先同意条款再创建账户。", "請先同意條款再建立帳戶。"],
   month: ["Month", "月份", "月份"],
   year: ["Year", "年份", "年份"],
+  monthPicker: {
+    open: ["Choose a month (now {{month}})", "选择月份（当前 {{month}}）", "選擇月份（目前 {{month}}）"],
+    thisMonth: ["This month", "本月", "本月"],
+    previousYear: ["Previous year", "上一年", "上一年"],
+    nextYear: ["Next year", "下一年", "下一年"],
+  },
   activeFilterCount: ["{{count}} active", "{{count}} 项已启用", "{{count}} 項已啟用"],
   noAccountsForManual: ["Add an account before entering transactions by hand.", "请先添加一个账户，再手动输入交易。", "請先新增一個帳戶，再手動輸入交易。"],
   addAccount: ["Add account", "添加账户", "新增帳戶"],
