@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text.Json;
-using Microsoft.Extensions.Primitives;
 using VoxSpend.WebApi.Infrastructure;
 using VoxSpend.WebApi.Models.Common;
 
@@ -39,7 +38,7 @@ namespace VoxSpend.WebApi.Middleware
                 {
                     _logger.LogError(ex, "An unhandled exception occurred");
                 }
-                else
+                else if (_logger.IsEnabled(LogLevel.Debug))
                 {
                     _logger.LogDebug("Request rejected with {StatusCode} ({ExceptionType})",
                         (int)error.StatusCode, ex.GetType().Name);
@@ -51,15 +50,10 @@ namespace VoxSpend.WebApi.Middleware
 
         private static async Task HandleExceptionAsync(HttpContext context, ExceptionMapper.MappedError error)
         {
-            var preservedHeaders = new List<KeyValuePair<string, StringValues>>();
-            foreach (var header in context.Response.Headers)
-            {
-                if (header.Key.StartsWith("Access-Control-", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(header.Key, "Vary", StringComparison.OrdinalIgnoreCase))
-                {
-                    preservedHeaders.Add(header);
-                }
-            }
+            // Response.Clear() drops every header: keep the CORS ones, or the browser hides the error from the SPA
+            var preservedHeaders = context.Response.Headers
+                .Where(header => IsCorsHeader(header.Key))
+                .ToList();
 
             context.Response.Clear();
             foreach (var header in preservedHeaders)
@@ -73,5 +67,9 @@ namespace VoxSpend.WebApi.Middleware
             var body = ApiResponse.IsError(error.Message, error.ErrorCode, error.ValidationErrors);
             await context.Response.WriteAsync(JsonSerializer.Serialize(body, JsonOptions), context.RequestAborted);
         }
+
+        private static bool IsCorsHeader(string name) =>
+            name.StartsWith("Access-Control-", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "Vary", StringComparison.OrdinalIgnoreCase);
     }
 }

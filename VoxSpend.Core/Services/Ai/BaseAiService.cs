@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -14,6 +15,8 @@ namespace VoxSpend.Core.Services.Ai
     public abstract class BaseAiService : IAiService
     {
         private const int MaxErrorBodyLength = 500;
+
+        private static readonly SearchValues<char> JsonOpeners = SearchValues.Create("{[");
 
         private static readonly Regex ThinkBlockPattern = new(
             @"<think>.*?</think>",
@@ -131,7 +134,7 @@ namespace VoxSpend.Core.Services.Ai
                 try
                 {
                     var deserialized = JsonSerializer.Deserialize<T>(candidate, ReplyJsonOptions);
-                    if (deserialized != null)
+                    if (deserialized is not null)
                     {
                         result = deserialized;
                         return true;
@@ -162,7 +165,7 @@ namespace VoxSpend.Core.Services.Ai
             else if (jsonContent.StartsWith("```", StringComparison.Ordinal))
             {
                 var firstNewline = jsonContent.IndexOf('\n');
-                var firstBrace = jsonContent.IndexOfAny(new[] { '{', '[' });
+                var firstBrace = jsonContent.AsSpan().IndexOfAny(JsonOpeners);
                 jsonContent = firstNewline >= 0 && (firstBrace < 0 || firstNewline < firstBrace)
                     ? jsonContent[(firstNewline + 1)..]
                     : jsonContent[3..];
@@ -203,48 +206,57 @@ namespace VoxSpend.Core.Services.Ai
 
         private static bool TryExtractBalancedJson(string text, int start, out int endIndex)
         {
-            endIndex = -1;
             var open = text[start];
             var close = open == '{' ? '}' : ']';
             var depth = 0;
-            var inString = false;
-            var escaped = false;
+            var strings = new JsonStringTracker();
 
             for (var i = start; i < text.Length; i++)
             {
                 var c = text[i];
-                if (escaped)
-                {
-                    escaped = false;
+                if (strings.IsInsideString(c))
                     continue;
-                }
 
-                if (inString)
+                if (c == open)
                 {
-                    if (c == '\\') escaped = true;
-                    else if (c == '"') inString = false;
-                    continue;
+                    depth++;
                 }
-
-                if (c == '"')
+                else if (c == close && --depth == 0)
                 {
-                    inString = true;
-                    continue;
-                }
-
-                if (c == open) depth++;
-                else if (c == close)
-                {
-                    depth--;
-                    if (depth == 0)
-                    {
-                        endIndex = i;
-                        return true;
-                    }
+                    endIndex = i;
+                    return true;
                 }
             }
 
+            endIndex = -1;
             return false;
+        }
+
+        /// <summary>
+        /// Fed one character at a time; says whether it belongs to a JSON string literal (quotes and escapes
+        /// included), so brackets inside strings are not counted.
+        /// </summary>
+        private sealed class JsonStringTracker
+        {
+            private bool _inString;
+            private bool _escaped;
+
+            public bool IsInsideString(char c)
+            {
+                if (!_inString)
+                {
+                    _inString = c == '"';
+                    return _inString;
+                }
+
+                if (_escaped)
+                    _escaped = false;
+                else if (c == '\\')
+                    _escaped = true;
+                else if (c == '"')
+                    _inString = false;
+                return true;
+            }
         }
 
         private static bool IsValidJson(string candidate)

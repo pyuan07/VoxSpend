@@ -143,7 +143,7 @@ export default {
 
     const responseHeaders = new Headers(upstream.headers);
     const location = responseHeaders.get("Location");
-    if (location && location.startsWith(origin)) {
+    if (location?.startsWith(origin)) {
       responseHeaders.set("Location", `${url.origin}${location.slice(origin.length)}`);
     }
 

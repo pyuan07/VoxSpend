@@ -1,5 +1,4 @@
 using FFMpegCore;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using NLog;
 using NLog.Web;
@@ -26,14 +25,8 @@ try
     builder.AddVoxSpendMonitoring();
     builder.Configuration.ValidateVoxSpendConfiguration(builder.Environment);
 
-    builder.Services.Configure<ForwardedHeadersOptions>(options =>
-    {
-        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-        // Trust only the single reverse-proxy hop immediately in front of Kestrel (e.g. Azure App Service).
-        options.ForwardLimit = 1;
-        options.KnownIPNetworks.Clear();
-        options.KnownProxies.Clear();
-    });
+    // Trust only the single reverse-proxy hop immediately in front of Kestrel (e.g. Azure App Service)
+    builder.Services.AddVoxSpendForwardedHeaders();
 
     // Voice uploads are the only large request bodies; cap them globally (per-endpoint limits are in VoiceController).
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
@@ -160,18 +153,7 @@ try
 
     app.UseHttpsRedirection();
 
-    app.Use(async (context, next) =>
-    {
-        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-        context.Response.Headers["X-Frame-Options"] = "DENY";
-        context.Response.Headers["Referrer-Policy"] = "no-referrer";
-        if (context.Request.Path.StartsWithSegments("/api"))
-        {
-            context.Response.Headers["Cache-Control"] = "no-store";
-            context.Response.Headers["Pragma"] = "no-cache";
-        }
-        await next();
-    });
+    app.UseVoxSpendSecurityHeaders();
 
     app.UseDefaultFiles();
     app.UseStaticFiles();
@@ -182,15 +164,7 @@ try
     }
 
     // Auto-append Bearer prefix when a bare token is passed without a scheme
-    app.Use(async (context, next) =>
-    {
-        var authHeader = context.Request.Headers.Authorization.FirstOrDefault();
-        if (!string.IsNullOrWhiteSpace(authHeader) && !authHeader.Trim().Contains(' '))
-        {
-            context.Request.Headers.Authorization = $"Bearer {authHeader.Trim()}";
-        }
-        await next();
-    });
+    app.UseBearerPrefixForBareTokens();
 
     app.UseCors("AllowVoxSpendClient");
     app.UseMiddleware<ExceptionHandlingMiddleware>();
