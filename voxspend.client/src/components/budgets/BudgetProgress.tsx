@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import type { BudgetState } from "@/services/api/budgetService";
-import { budgetStateStyles } from "./budgetStyles";
+import type { BudgetBadgeKind } from "@/lib/budgetPace";
+import { budgetBadgeStyles, budgetStateStyles } from "./budgetStyles";
 
 interface BudgetProgressBarProps {
   percent: number;
@@ -47,17 +48,17 @@ export const BudgetProgressBar = ({ percent, state, label, className, pacePercen
   );
 };
 
-/** Small pill naming the state: on track / near limit / over budget. */
-export const BudgetStateBadge = ({ state }: { state: BudgetState }) => {
+/** Small pill naming the state: on track / ahead of pace / near limit / over budget. */
+export const BudgetStateBadge = ({ kind }: { kind: BudgetBadgeKind }) => {
   const { t } = useTranslation();
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium",
-        budgetStateStyles[state].badge
+        budgetBadgeStyles[kind]
       )}
     >
-      {t(`budgetState.${state}`)}
+      {t(`budgetState.${kind}`)}
     </span>
   );
 };

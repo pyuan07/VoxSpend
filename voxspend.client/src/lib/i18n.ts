@@ -196,6 +196,7 @@ const budgetStrings: LocaleTable = {
   },
   budgetState: {
     ok: ["On track", "正常", "正常"],
+    ahead: ["Ahead of pace", "超出进度", "超出進度"],
     warning: ["Near limit", "接近上限", "接近上限"],
     exceeded: ["Over budget", "已超支", "已超支"],
   },
