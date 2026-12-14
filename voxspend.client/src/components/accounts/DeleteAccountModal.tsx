@@ -179,7 +179,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
         </DialogHeader>
 
         <div className="space-y-4">
-          <div className="p-4 border border-warning/30 bg-warning/10 rounded-lg">
+          <div className="p-4 border border-warning-surface/40 bg-warning-surface/15 rounded-lg">
             <div className="flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
               <div className="space-y-2">
@@ -231,7 +231,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
 
               {/* Currency Conversion Section */}
               {needsConversion && (
-                <div className="p-4 border border-warning/30 bg-warning/10 rounded-lg">
+                <div className="p-4 border border-warning-surface/40 bg-warning-surface/15 rounded-lg">
                   <div className="flex items-start justify-between mb-3">
                     <h4 className="font-medium flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4" />

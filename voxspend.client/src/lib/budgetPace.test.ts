@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthPacePercent, paceVerdict } from "./budgetPace";
+import { budgetBadgeKind, monthPacePercent, paceVerdict } from "./budgetPace";
 
 describe("monthPacePercent", () => {
   it("is the share of the month elapsed, counting today", () => {
@@ -20,5 +20,22 @@ describe("paceVerdict", () => {
     expect(paceVerdict(54, 50)).toBe("onPace");
     expect(paceVerdict(46, 50)).toBe("onPace");
     expect(paceVerdict(30, 50)).toBe("behind");
+  });
+});
+
+describe("budgetBadgeKind", () => {
+  it("says ahead when an ok budget is spending faster than the month", () => {
+    expect(budgetBadgeKind("ok", 75, 45)).toBe("ahead");
+  });
+
+  it("stays ok when on or under pace, or outside the current month", () => {
+    expect(budgetBadgeKind("ok", 48, 45)).toBe("ok");
+    expect(budgetBadgeKind("ok", 20, 45)).toBe("ok");
+    expect(budgetBadgeKind("ok", 75, null)).toBe("ok");
+  });
+
+  it("keeps warning and exceeded as they are", () => {
+    expect(budgetBadgeKind("warning", 86, 45)).toBe("warning");
+    expect(budgetBadgeKind("exceeded", 120, 45)).toBe("exceeded");
   });
 });
