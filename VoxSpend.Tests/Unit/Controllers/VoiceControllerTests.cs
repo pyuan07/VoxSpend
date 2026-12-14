@@ -34,7 +34,7 @@ public class VoiceControllerTests
 
         _processing = new Mock<ITransactionProcessingService>();
         _processing
-            .Setup(p => p.ExtractFromSpeechAsync(It.IsAny<Stream>(), It.IsAny<Guid>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<AiSelection?>(), It.IsAny<int?>()))
+            .Setup(p => p.ExtractFromSpeechAsync(It.IsAny<Stream>(), It.IsAny<Guid>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<AiSelection?>(), It.IsAny<int?>(), It.IsAny<string?>()))
             .ReturnsAsync(new List<CreateTransactionDto> { new() });
 
         _controller = new VoiceController(provider.Object, _processing.Object, Mock.Of<IAiServiceProvider>())
@@ -81,7 +81,16 @@ public class VoiceControllerTests
         var result = await _controller.ExtractTransactionDetails(Recording(), requested);
 
         result.Should().BeOfType<OkObjectResult>();
-        _processing.Verify(p => p.ExtractFromSpeechAsync(It.IsAny<Stream>(), _userId, expected, null, It.IsAny<AiSelection?>(), null), Times.Once);
+        _processing.Verify(p => p.ExtractFromSpeechAsync(It.IsAny<Stream>(), _userId, expected, null, It.IsAny<AiSelection?>(), null, It.IsAny<string?>()), Times.Once);
+    }
+
+    [Test]
+    public async Task VoiceToTransaction_PassesTheRecordingsContentType()
+    {
+        await _controller.ExtractTransactionDetails(Recording());
+
+        // The direct-audio pipeline sends the MIME type to Gemini, so it must reach the service
+        _processing.Verify(p => p.ExtractFromSpeechAsync(It.IsAny<Stream>(), _userId, null, null, It.IsAny<AiSelection?>(), null, "audio/webm"), Times.Once);
     }
 
     [Test]

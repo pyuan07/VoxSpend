@@ -74,6 +74,9 @@ public static class ConfigurationExtensions
             && VoxSpend.Core.Services.UserAi.AesGcmApiKeyProtector.ParseKey(apiKeyEncryptionKey) == null)
             errors.Add("ApiKeyEncryption:Key must be 32 bytes in base64 (generate with: openssl rand -base64 32).");
 
+        // Voice pipeline: an unknown provider, or vertex_ai without a project, would only fail on the first recording
+        errors.AddRange(VoxSpend.Core.Services.AudioPipeline.AudioPipelineOptions.FromConfiguration(configuration).Validate());
+
         if (errors.Count > 0)
         {
             throw new InvalidOperationException(
