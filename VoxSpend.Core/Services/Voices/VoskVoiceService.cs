@@ -78,7 +78,7 @@ namespace VoxSpend.Core.Services.Voices
                     throw new ArgumentException("Audio stream is empty or null", nameof(audioStream));
                 }
 
-                _logger.Info("Processing audio stream of length: {Length} bytes", audioStream.Length);
+                _logger.Debug("Processing audio stream of length: {Length} bytes", audioStream.Length);
 
                 // Use the specified language or fall back to default ("small" is the internal fallback model).
                 // Normalizing also keeps the code safe to use as a folder name below.
@@ -127,7 +127,7 @@ namespace VoxSpend.Core.Services.Voices
                     await audioStream.CopyToAsync(fileStream);
                 }
 
-                _logger.Info("Transcoding audio to 16kHz Mono WAV for Vosk...");
+                _logger.Debug("Transcoding audio to 16kHz Mono WAV for Vosk...");
 
                 try
                 {
@@ -145,7 +145,7 @@ namespace VoxSpend.Core.Services.Voices
                         .CancellableThrough(ffmpegCts.Token)
                         .ProcessAsynchronously();
 
-                    _logger.Info("Transcoding successful");
+                    _logger.Debug("Transcoding successful");
                 }
                 catch (Exception ffmpegEx)
                 {
@@ -265,61 +265,22 @@ namespace VoxSpend.Core.Services.Voices
             {
                 if (Directory.Exists(modelPath) && Directory.GetFiles(modelPath, "*", SearchOption.AllDirectories).Any())
                 {
-                    _logger.Info("Model for language '{Language}' already exists, skipping download", language);
+                    _logger.Debug("Model for language '{Language}' already exists, skipping download", language);
                     return true;
                 }
-
-                using var httpClient = _httpClientFactory.CreateClient("VoskDownload");
-                httpClient.Timeout = TimeSpan.FromMinutes(20);
 
                 zipPath = Path.Combine(_modelsBasePath, $"{language}.{Guid.NewGuid():N}.zip");
                 tempExtractPath = Path.Combine(_modelsBasePath, $"temp_{language}_{Guid.NewGuid():N}");
 
                 _logger.Info("Downloading model for language '{Language}' from {ModelUrl}", language, modelUrl);
+                await DownloadToFileAsync(modelUrl, zipPath);
 
-                using var response = await httpClient.GetAsync(modelUrl, HttpCompletionOption.ResponseHeadersRead);
-                response.EnsureSuccessStatusCode();
-
-                var totalBytes = response.Content.Headers.ContentLength ?? -1L;
-
-                using (var fileStream = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                using (var downloadStream = await response.Content.ReadAsStreamAsync())
-                {
-                    var buffer = new byte[8192];
-                    int bytesRead;
-                    var totalBytesRead = 0L;
-                    var progressStep = totalBytes >= 10 ? totalBytes / 10 : 0;
-
-                    while ((bytesRead = await downloadStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
-                    {
-                        await fileStream.WriteAsync(buffer, 0, bytesRead);
-                        totalBytesRead += bytesRead;
-
-                        if (progressStep > 0 && totalBytesRead % progressStep < 8192)
-                        {
-                            _logger.Info("Download progress: {Progress}%", (int)(totalBytesRead * 100 / totalBytes));
-                        }
-                    }
-                }
-
-                _logger.Info("Model download complete for language '{Language}', extracting...", language);
-
-                Directory.CreateDirectory(tempExtractPath);
-                ZipFile.ExtractToDirectory(zipPath, tempExtractPath);
-
-                var extractedModelDir = Directory.GetDirectories(tempExtractPath).FirstOrDefault();
-                if (extractedModelDir == null)
+                if (!InstallModel(zipPath, tempExtractPath, modelPath))
                 {
                     _logger.Error("Failed to extract model directory for language '{Language}'", language);
                     return false;
                 }
 
-                if (Directory.Exists(modelPath))
-                {
-                    Directory.Delete(modelPath, true);
-                }
-
-                Directory.Move(extractedModelDir, modelPath);
                 _logger.Info("Model extracted for language '{Language}'", language);
                 return true;
             }
@@ -343,6 +304,54 @@ namespace VoxSpend.Core.Services.Voices
                 }
                 semaphore.Release();
             }
+        }
+
+        /// <summary>Streams the model archive to <paramref name="path"/>, logging progress every 10%.</summary>
+        private async Task DownloadToFileAsync(string url, string path)
+        {
+            using var httpClient = _httpClientFactory.CreateClient("VoskDownload");
+            httpClient.Timeout = TimeSpan.FromMinutes(20);
+
+            using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+
+            var totalBytes = response.Content.Headers.ContentLength ?? -1L;
+            var progressStep = totalBytes >= 10 ? totalBytes / 10 : 0;
+
+            await using var fileStream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+            await using var downloadStream = await response.Content.ReadAsStreamAsync();
+            var buffer = new byte[8192];
+            int bytesRead;
+            var totalBytesRead = 0L;
+            while ((bytesRead = await downloadStream.ReadAsync(buffer)) > 0)
+            {
+                await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead));
+                totalBytesRead += bytesRead;
+                if (progressStep > 0 && totalBytesRead % progressStep < buffer.Length)
+                {
+                    _logger.Debug("Download progress: {Progress}%", (int)(totalBytesRead * 100 / totalBytes));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Unpacks the archive and moves its top folder to <paramref name="modelPath"/> (replacing any old copy).
+        /// False when the archive holds no folder.
+        /// </summary>
+        private static bool InstallModel(string zipPath, string tempExtractPath, string modelPath)
+        {
+            Directory.CreateDirectory(tempExtractPath);
+            ZipFile.ExtractToDirectory(zipPath, tempExtractPath);
+
+            var extractedModelDir = Directory.GetDirectories(tempExtractPath).FirstOrDefault();
+            if (extractedModelDir == null)
+                return false;
+
+            if (Directory.Exists(modelPath))
+                Directory.Delete(modelPath, true);
+
+            Directory.Move(extractedModelDir, modelPath);
+            return true;
         }
 
         // Helper class to deserialize Vosk JSON response (lowercase keys from native recognizer)

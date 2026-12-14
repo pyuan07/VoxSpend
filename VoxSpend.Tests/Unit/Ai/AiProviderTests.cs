@@ -319,6 +319,50 @@ public class AiProviderMappingTests
         result!.Transactions.Should().ContainSingle().Which.Amount.Should().Be(12);
     }
 
+    private static async Task<ExtractionResponse?> ExtractFromReply(string content)
+    {
+        var reply = JsonSerializer.Serialize(new { choices = new[] { new { message = new { role = "assistant", content } } } });
+        return await Service("openrouter", new StubHandler(reply)).ProcessAsync<ExtractionResponse>("lunch 12", "SYSTEM PROMPT", 0f, 4096);
+    }
+
+    [Test]
+    public async Task ProcessAsync_PlainCodeFence_IsStripped()
+    {
+        var result = await ExtractFromReply("```\n" + ExtractionJson + "\n```");
+
+        result!.Transactions.Should().ContainSingle().Which.Amount.Should().Be(12);
+    }
+
+    [Test]
+    public async Task ProcessAsync_BracketsAndEscapedQuotesInsideStrings_DoNotEndTheJsonEarly()
+    {
+        const string json = "{\"transactions\":[{\"amount\":12,\"categoryId\":101,\"sourceText\":\"he said \\\"[12} ok\\\"\",\"confidence\":0.9}]}";
+
+        var result = await ExtractFromReply("Here you go: " + json + " Thanks!");
+
+        result!.Transactions.Should().ContainSingle().Which.SourceText.Should().Be("he said \"[12} ok\"");
+    }
+
+    [TestCase("   ")]
+    [TestCase("Sorry, I can't help with [that")]
+    public async Task ProcessAsync_NoUsableJson_ReturnsNull(string content)
+    {
+        (await ExtractFromReply(content)).Should().BeNull();
+    }
+
+    [TestCase(HttpStatusCode.Unauthorized)]
+    [TestCase(HttpStatusCode.Forbidden)]
+    public async Task AuthError_ReturnsNull_WithoutReadingTheBody(HttpStatusCode status)
+    {
+        // Some providers echo the submitted key in 401/403 bodies; the service must not surface it
+        var handler = new StubHandler("{\"error\":\"invalid key sk-secret-1234\"}", status);
+
+        var result = await Service("openrouter", handler).ProcessAsync<ExtractionResponse>("lunch 12", "SYSTEM PROMPT", 0f, 4096);
+
+        result.Should().BeNull();
+        handler.Calls.Should().Be(1);
+    }
+
     [Test]
     public async Task ProcessAsync_StringTarget_DoesNotCorruptTextWithJsonCleaning()
     {

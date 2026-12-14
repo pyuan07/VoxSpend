@@ -57,6 +57,7 @@ Set these under Settings → Environment variables (or `az webapp config appsett
 | `FRONTEND_URL` | the frontend origin, e.g. `https://voxspend.pyuan07.com` (CORS and the links in password-reset emails) |
 | `OAuth__AllowedRedirectHosts__0` | the frontend host, e.g. `voxspend.pyuan07.com` (no scheme) |
 | `Auth__RefreshCookieSameSite` | `Lax` (the cookie is first-party through the Worker) |
+| `Proxy__SharedSecret` | a long random value, e.g. `openssl rand -base64 32`; the same value as the Worker's `PROXY_SECRET` (section 3). Without it every request through the Worker looks like it comes from a few Cloudflare addresses, so all users share one login / register / password-reset limit |
 | `OPENROUTER_API_KEY` | default AI provider. Others: `AiSettings__OpenAI__ApiKey`, `AiSettings__Anthropic__ApiKey`, `AiSettings__Gemini__ApiKey` |
 | `AZURE_SPEECH_KEY` | default speech provider (region `southeastasia`, override with `AzureSpeechSettings__Region`) |
 | `DEEPGRAM_API_KEY` | optional second speech provider |
@@ -122,6 +123,7 @@ Each attempt logs one `VoxSpend.AudioPipeline` line with `provider`, `backend`, 
 
 3. Build variables: `NODE_VERSION=22`, optionally `VITE_SENTRY_DSN`. Leave `VITE_API_BASE_URL` unset. `VITE_*` values are baked in at build time, so redeploy after changing them.
 4. Runtime variable `API_ORIGIN` (already in `wrangler.jsonc`): the API origin the Worker forwards to, `https://voxspend.azurewebsites.net`.
+   Secret `PROXY_SECRET` (Settings → Variables and Secrets → add, type **Secret**, or `npx wrangler secret put PROXY_SECRET`): the same value as the API's `Proxy__SharedSecret`. The Worker sends it as `X-VoxSpend-Proxy-Secret` with the visitor's `CF-Connecting-IP`, and the API trusts that address for rate limiting only when the secret matches (the Worker strips any copy a visitor sends). Set both together; change both together.
 5. Settings → Domains & Routes → add the custom domain (e.g. `voxspend.pyuan07.com`), then make sure the API's `FRONTEND_URL` and `OAuth__AllowedRedirectHosts__0` (section 2.2) and the OAuth apps (section 4) use it.
 
 A new frontend origin always needs those three updates. Preview URLs are deliberately not allowed as OAuth redirect targets.
@@ -149,6 +151,7 @@ The SPA's redirect URI is `<frontend origin>/login`, so register `https://<front
 | Signed out on every reload | The site must call `/api` on its own origin (no `VITE_API_BASE_URL` in the web build) and the API should have `Auth__RefreshCookieSameSite=Lax` |
 | Reloading `/login` (or any page but `/`) shows "This site can't be reached" / `ERR_FAILED` | `assets.html_handling` must stay `"none"` in `wrangler.jsonc`: a redirect of `/index.html` breaks the service worker's fallback |
 | `/api` returns 404 from the Worker | `API_ORIGIN` in `wrangler.jsonc` / the dashboard; `run_worker_first` must list `/api/*` |
+| Many users get 429 "Rate limit exceeded" on login or sign-up at once | `Proxy__SharedSecret` (API) and `PROXY_SECRET` (Worker) are missing or differ, so everyone is counted as the Worker's address |
 | OAuth fails with "redirect URI not allowed" | `OAuth__AllowedRedirectHosts__*` and the OAuth app's redirect URIs |
 | API fails at startup | Log stream: missing `DATABASE_URL`, a JWT secret shorter than 32 bytes, or an unresolved `${...}` placeholder |
 | Database connection fails | Use the Supabase session pooler (IPv4), not the direct connection |

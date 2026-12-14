@@ -144,7 +144,7 @@ apiClient.interceptors.response.use(
 // Handle token refresh logic
 async function handleTokenRefresh(
   originalRequest: InternalAxiosRequestConfig & { _retry?: boolean },
-  originalError: { message?: string }
+  originalError: Error
 ): Promise<AxiosResponse> {
   // Import dynamically to avoid circular dependency
   const { useAuthStore } = await import("@/stores/useAuthStore");
@@ -168,7 +168,7 @@ async function handleTokenRefresh(
 
   // If the user has already signed out in this tab, do not revive the session from a stale 401.
   if (authState.isAuthenticated === false && !currentToken) {
-    return Promise.reject(originalError);
+    throw originalError;
   }
 
   // refreshTokens is single-flight and logs the user out itself when the refresh fails
@@ -178,7 +178,7 @@ async function handleTokenRefresh(
     return retryWith(newToken);
   }
 
-  return Promise.reject(originalError);
+  throw originalError;
 }
 
 export default apiClient;
