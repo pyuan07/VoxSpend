@@ -170,6 +170,9 @@ public class UserAiServiceTests : TestBase
 
     [TestCase("openai", "short")]
     [TestCase("openai", "has spaces in it")]
+    [TestCase("openai", "sk-key\nwith-newline")]
+    [TestCase("openai", "sk-key\twith-tab")]
+    [TestCase("openai", "sk-key-中文-nonascii")]
     [TestCase("whisper", "sk-valid-looking-key")]
     public async Task InvalidInput_IsRejectedWithoutCallingTheProvider(string provider, string key)
     {

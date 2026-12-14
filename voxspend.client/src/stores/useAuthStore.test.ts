@@ -125,10 +125,24 @@ describe("auth store", () => {
       ["Google", () => state().handleGoogleCallback("code", "/login"), handleGoogleCallback],
       ["Microsoft", () => state().handleMicrosoftCallback("code", "/login"), handleMicrosoftCallback],
     ])("clears the loading flag after a %s sign-in, even when it fails", async (_name, call, handler) => {
-      handler.mockRejectedValue(new Error("refused"));
+      handler.mockRejectedValueOnce(new Error("refused"));
       await expect(call()).rejects.toThrow("refused");
       expect(handler).toHaveBeenCalledWith("code", "/login");
       expect(state().isLoading).toBe(false);
+
+      handler.mockResolvedValueOnce(undefined);
+      await call();
+      expect(state().isLoading).toBe(false);
+    });
+
+    it("signs out with redirect enabled after clearing local session", async () => {
+      useAuthStore.setState({ user, isAuthenticated: true });
+
+      await state().logout(true);
+
+      expect(logout).toHaveBeenCalledOnce();
+      expect(resetUserState).toHaveBeenCalledOnce();
+      expect(state()).toMatchObject({ user: null, isAuthenticated: false });
     });
   });
 });

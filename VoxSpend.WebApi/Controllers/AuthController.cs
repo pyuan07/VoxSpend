@@ -105,6 +105,7 @@ namespace VoxSpend.WebApi.Controllers
         //change password
         [HttpPost("change-password")]
         [Authorize]
+        [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest changePasswordRequest)
         {
             if (changePasswordRequest.NewPassword != changePasswordRequest.ConfirmPassword)
@@ -251,6 +252,7 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpPost("google/link")]
         [Authorize]
+        [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> LinkGoogleAccount([FromBody] OAuthCallbackRequest request)
         {
             var redirectError = ValidateRedirectUri(request.RedirectUri, "Google");
@@ -329,6 +331,7 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpPost("microsoft/link")]
         [Authorize]
+        [EnableRateLimiting("AuthPolicy")]
         public async Task<IActionResult> LinkMicrosoftAccount([FromBody] OAuthCallbackRequest request)
         {
             var redirectError = ValidateRedirectUri(request.RedirectUri, "Microsoft");

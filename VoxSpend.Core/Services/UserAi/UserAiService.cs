@@ -104,7 +104,7 @@ namespace VoxSpend.Core.Services.UserAi
                 throw new ValidationException($"Unknown AI provider '{provider}'. Supported: {string.Join(", ", AiProviders.All)}.");
 
             var apiKey = request.ApiKey?.Trim() ?? string.Empty;
-            if (apiKey.Length < MinKeyLength || apiKey.Length > MaxKeyLength || apiKey.Any(char.IsWhiteSpace))
+            if (apiKey.Length < MinKeyLength || apiKey.Length > MaxKeyLength || apiKey.Any(c => c is < '!' or > '~'))
                 throw new ValidationException("That doesn't look like an API key.");
 
             var model = string.IsNullOrWhiteSpace(request.ModelName) ? null : request.ModelName.Trim();

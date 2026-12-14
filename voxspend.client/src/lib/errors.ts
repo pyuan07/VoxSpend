@@ -15,5 +15,12 @@ export function getErrorMessage(error: unknown, fallback: string): string {
 
 /** Returns the HTTP status of an Axios error response, if any. */
 export function getErrorStatus(error: unknown): number | undefined {
-  return axios.isAxiosError(error) ? error.response?.status : undefined;
+  if (axios.isAxiosError(error)) {
+    return error.response?.status;
+  }
+  if (typeof error === "object" && error !== null && "status" in error) {
+    const { status } = error as { status: unknown };
+    if (typeof status === "number") return status;
+  }
+  return undefined;
 }

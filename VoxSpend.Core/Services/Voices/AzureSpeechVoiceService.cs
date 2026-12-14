@@ -44,10 +44,10 @@ namespace VoxSpend.Core.Services.Voices
             if (!_isConfigured)
                 _logger.Error("AzureSpeechSettings:SubscriptionKey is not set (env: AzureSpeechSettings__SubscriptionKey or AZURE_SPEECH_KEY); Azure Speech requests will fail.");
 
-            if (!int.TryParse(configuration["AzureSpeechSettings:Timeout"], out _timeout))
+            if (!int.TryParse(configuration["AzureSpeechSettings:Timeout"], out _timeout) || _timeout <= 0)
                 _timeout = 120;
 
-            _logger.Info($"Initialized Azure Speech service with region: {_region}");
+            _logger.Info("Initialized Azure Speech service with region: {Region}", _region);
         }
 
         public async Task<SpeechTranscriptionResult> ConvertSpeechToTextAsync(Stream audioStream, string? language = null)
@@ -60,7 +60,7 @@ namespace VoxSpend.Core.Services.Voices
                 if (audioStream == null || audioStream.Length == 0)
                     throw new ArgumentException("Audio stream is empty or null", nameof(audioStream));
 
-                _logger.Info($"Processing audio stream with Azure Speech: {audioStream.Length} bytes");
+                _logger.Info("Processing audio stream with Azure Speech: {Length} bytes", audioStream.Length);
 
                 if (!_isConfigured)
                     return SpeechTranscriptionResult.Failed("Azure Speech is not configured on the server.");
@@ -84,12 +84,18 @@ namespace VoxSpend.Core.Services.Voices
                 _logger.Info("Transcoding audio to 16kHz mono WAV for Azure Speech...");
                 try
                 {
+                    using var ffmpegCts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
                     await FFMpegArguments
-                        .FromFileInput(tempInputFile)
+                        .FromFileInput(tempInputFile, false, options => options
+                            .WithCustomArgument("-protocol_whitelist file"))
                         .OutputToFile(tempOutputFile, true, options => options
+                            .WithCustomArgument("-vn -sn -dn")
                             .WithCustomArgument("-ar 16000")
                             .WithCustomArgument("-ac 1")
+                            .WithCustomArgument("-t 60")
+                            .WithCustomArgument("-fs 10485760")
                             .ForceFormat("wav"))
+                        .CancellableThrough(ffmpegCts.Token)
                         .ProcessAsynchronously();
                 }
                 catch (Exception ffmpegEx)
@@ -112,17 +118,16 @@ namespace VoxSpend.Core.Services.Voices
                 httpClient.Timeout = TimeSpan.FromSeconds(_timeout);
                 httpClient.DefaultRequestHeaders.Add("Ocp-Apim-Subscription-Key", _subscriptionKey);
 
-                var content = new ByteArrayContent(audioBytes);
+                using var content = new ByteArrayContent(audioBytes);
                 content.Headers.TryAddWithoutValidation("Content-Type", audioContentType);
 
-                _logger.Info($"Sending {audioBytes.Length} bytes to Azure Speech ({locale})");
+                _logger.Info("Sending {Length} bytes to Azure Speech ({Locale})", audioBytes.Length, locale);
 
-                var response = await httpClient.PostAsync(endpoint, content);
+                using var response = await httpClient.PostAsync(endpoint, content);
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    string error = await response.Content.ReadAsStringAsync();
-                    _logger.Error($"Azure Speech API error: {response.StatusCode}, {error}");
+                    _logger.Error("Azure Speech API error: {StatusCode}", response.StatusCode);
                     return SpeechTranscriptionResult.Failed($"Error from Azure Speech service: {response.StatusCode}");
                 }
 
@@ -132,7 +137,7 @@ namespace VoxSpend.Core.Services.Voices
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, $"Error in Azure Speech transcription: {ex.Message}");
+                _logger.Error(ex, "Error in Azure Speech transcription");
                 return SpeechTranscriptionResult.Failed(SpeechTranscriptionResult.UnexpectedErrorMessage);
             }
             finally

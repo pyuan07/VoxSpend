@@ -20,10 +20,13 @@ try
     var builder = WebApplication.CreateBuilder(args);
 
     builder.Host.UseNLog();
-    builder.AddVoxSpendMonitoring();
 
     builder.Configuration.ExpandEnvironmentPlaceholders();
+    builder.AddVoxSpendMonitoring();
     builder.Configuration.ValidateVoxSpendConfiguration(builder.Environment);
+
+    // Trust only the single reverse-proxy hop immediately in front of Kestrel (e.g. Azure App Service)
+    builder.Services.AddVoxSpendForwardedHeaders();
 
     // Voice uploads are the only large request bodies; cap them globally (per-endpoint limits are in VoiceController).
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
@@ -141,24 +144,7 @@ try
         }
     }
 
-    app.UseDefaultFiles();
-    app.UseStaticFiles();
-
-    app.UseVoxSpendSwagger();
-
-    // Auto-append Bearer prefix to Authorization header if missing
-    app.Use(async (context, next) =>
-    {
-        var token = context.Request.Headers["Authorization"].FirstOrDefault()?.Split(" ").Last();
-        if (token != null && !context.Request.Headers["Authorization"]
-                .ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-        {
-            context.Request.Headers["Authorization"] = $"Bearer {token}";
-        }
-        await next();
-    });
-
-    app.MapHealthChecks("/healthcheck");
+    app.UseForwardedHeaders();
 
     if (!app.Environment.IsDevelopment())
     {
@@ -166,13 +152,28 @@ try
     }
 
     app.UseHttpsRedirection();
-    app.UseMiddleware<ExceptionHandlingMiddleware>();
+
+    app.UseVoxSpendSecurityHeaders();
+
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseVoxSpendSwagger();
+    }
+
+    // Auto-append Bearer prefix when a bare token is passed without a scheme
+    app.UseBearerPrefixForBareTokens();
+
     app.UseCors("AllowVoxSpendClient");
+    app.UseMiddleware<ExceptionHandlingMiddleware>();
     app.UseAuthentication();
     app.UseVoxSpendMonitoring(app.Configuration);
     // After authentication so policies can partition signed-in callers by user id, not just IP
     app.UseRateLimiter();
     app.UseAuthorization();
+    app.MapHealthChecks("/healthcheck");
     app.MapControllers();
     app.MapFallbackToFile("/index.html");
 

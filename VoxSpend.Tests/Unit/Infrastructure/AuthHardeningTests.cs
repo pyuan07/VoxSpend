@@ -80,4 +80,42 @@ public class AuthHardeningTests
 
         act.Should().NotThrow();
     }
+
+    [Test]
+    public void GetClientIpIdentifier_SpoofedCfHeaderWithoutSecret_FallsBackToRemoteIp()
+    {
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("198.51.100.10");
+        context.Request.Headers["CF-Connecting-IP"] = "203.0.113.99";
+
+        var result = RateLimitingExtensions.GetClientIpIdentifier(context, "shared-secret");
+
+        result.Should().Be("ip_198.51.100.10");
+    }
+
+    [Test]
+    public void GetClientIpIdentifier_TrustedProxySecretWithValidIp_HonorsCfConnectingIp()
+    {
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("198.51.100.10");
+        context.Request.Headers["CF-Connecting-IP"] = "203.0.113.99";
+        context.Request.Headers["X-VoxSpend-Proxy-Secret"] = "shared-secret";
+
+        var result = RateLimitingExtensions.GetClientIpIdentifier(context, "shared-secret");
+
+        result.Should().Be("ip_203.0.113.99");
+    }
+
+    [Test]
+    public void GetClientIpIdentifier_TrustedProxySecretWithInvalidIpHeader_FallsBackToRemoteIp()
+    {
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("198.51.100.10");
+        context.Request.Headers["CF-Connecting-IP"] = "not-an-ip";
+        context.Request.Headers["X-VoxSpend-Proxy-Secret"] = "shared-secret";
+
+        var result = RateLimitingExtensions.GetClientIpIdentifier(context, "shared-secret");
+
+        result.Should().Be("ip_198.51.100.10");
+    }
 }

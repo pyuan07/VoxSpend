@@ -54,4 +54,22 @@ public class VoiceServiceProviderTests
     {
         Create("nope").GetService().Should().BeSameAs(_vosk);
     }
+
+    [Test]
+    public void LazyProvider_WithEnableVoskFalseAndNoCloudKeys_ExcludesUnconfiguredProviders()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["VoiceSettings:DefaultProvider"] = "azure",
+                ["VoiceSettings:EnableVosk"] = "false",
+            })
+            .Build();
+        var sp = new Moq.Mock<IServiceProvider>(Moq.MockBehavior.Strict);
+        var provider = new VoiceServiceProvider(config, sp.Object);
+
+        var act = () => provider.GetService("vosk");
+        act.Should().Throw<ArgumentException>();
+        sp.VerifyNoOtherCalls();
+    }
 }

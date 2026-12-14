@@ -1,6 +1,10 @@
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using System.Globalization;
+using System.Net;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading.RateLimiting;
 using VoxSpend.WebApi.Configuration;
 
@@ -11,6 +15,8 @@ namespace VoxSpend.WebApi.Extensions;
 /// </summary>
 public static class RateLimitingExtensions
 {
+    public const string ProxySecretHeaderName = "X-VoxSpend-Proxy-Secret";
+
     private static readonly string[] PolicyNames =
         { "AuthPolicy", "RegisterPolicy", "PasswordResetPolicy", "ApiPolicy", "GlobalPolicy" };
 
@@ -34,6 +40,7 @@ public static class RateLimitingExtensions
         // Get rate limiting options for immediate use
         var rateLimitOptions = new RateLimitOptions();
         configuration.GetSection(RateLimitOptions.SectionName).Bind(rateLimitOptions);
+        var proxySharedSecret = configuration["Proxy:SharedSecret"];
 
         // When disabled, still register every policy name (as no-op limiters): endpoints carry
         // [EnableRateLimiting("...")], and the middleware throws for a policy name it doesn't know.
@@ -52,11 +59,11 @@ public static class RateLimitingExtensions
         services.AddRateLimiter(options =>
         {
             // Configure policies using settings
-            AddAuthPolicy(options, rateLimitOptions.Auth);
-            AddRegisterPolicy(options, rateLimitOptions.Register);
-            AddPasswordResetPolicy(options, rateLimitOptions.PasswordReset);
-            AddApiPolicy(options, rateLimitOptions.Api);
-            AddGlobalPolicy(options, rateLimitOptions.Global);
+            AddAuthPolicy(options, rateLimitOptions.Auth, proxySharedSecret);
+            AddRegisterPolicy(options, rateLimitOptions.Register, proxySharedSecret);
+            AddPasswordResetPolicy(options, rateLimitOptions.PasswordReset, proxySharedSecret);
+            AddApiPolicy(options, rateLimitOptions.Api, proxySharedSecret);
+            AddGlobalPolicy(options, rateLimitOptions.Global, proxySharedSecret);
 
             // Configure global settings
             options.RejectionStatusCode = rateLimitOptions.General.RejectionStatusCode;
@@ -72,12 +79,13 @@ public static class RateLimitingExtensions
     }
 
     /// <summary>
-    /// Adds authentication policy (login, refresh token, OAuth)
+    /// Adds authentication policy (login, refresh token, OAuth). Partitioned strictly by client IP
+    /// so supplying an arbitrary valid JWT cannot bypass anonymous endpoint limits.
     /// </summary>
-    private static void AddAuthPolicy(RateLimiterOptions options, AuthPolicyOptions authOptions)
+    private static void AddAuthPolicy(RateLimiterOptions options, AuthPolicyOptions authOptions, string? proxySharedSecret)
     {
         options.AddPolicy("AuthPolicy", context =>
-            RateLimitPartition.GetSlidingWindowLimiter(GetClientIdentifier(context), _ => new SlidingWindowRateLimiterOptions
+            RateLimitPartition.GetSlidingWindowLimiter(GetClientIpIdentifier(context, proxySharedSecret), _ => new SlidingWindowRateLimiterOptions
             {
                 Window = TimeSpan.FromMinutes(authOptions.WindowMinutes),
                 PermitLimit = authOptions.PermitLimit,
@@ -88,12 +96,12 @@ public static class RateLimitingExtensions
     }
 
     /// <summary>
-    /// Adds registration policy (user signup)
+    /// Adds registration policy (user signup), partitioned strictly by client IP.
     /// </summary>
-    private static void AddRegisterPolicy(RateLimiterOptions options, RegisterPolicyOptions registerOptions)
+    private static void AddRegisterPolicy(RateLimiterOptions options, RegisterPolicyOptions registerOptions, string? proxySharedSecret)
     {
         options.AddPolicy("RegisterPolicy", context =>
-            RateLimitPartition.GetFixedWindowLimiter(GetClientIdentifier(context), _ => new FixedWindowRateLimiterOptions
+            RateLimitPartition.GetFixedWindowLimiter(GetClientIpIdentifier(context, proxySharedSecret), _ => new FixedWindowRateLimiterOptions
             {
                 Window = TimeSpan.FromHours(registerOptions.WindowHours),
                 PermitLimit = registerOptions.PermitLimit,
@@ -103,12 +111,12 @@ public static class RateLimitingExtensions
     }
 
     /// <summary>
-    /// Adds password reset policy
+    /// Adds password reset policy, partitioned strictly by client IP.
     /// </summary>
-    private static void AddPasswordResetPolicy(RateLimiterOptions options, PasswordResetPolicyOptions passwordOptions)
+    private static void AddPasswordResetPolicy(RateLimiterOptions options, PasswordResetPolicyOptions passwordOptions, string? proxySharedSecret)
     {
         options.AddPolicy("PasswordResetPolicy", context =>
-            RateLimitPartition.GetFixedWindowLimiter(GetClientIdentifier(context), _ => new FixedWindowRateLimiterOptions
+            RateLimitPartition.GetFixedWindowLimiter(GetClientIpIdentifier(context, proxySharedSecret), _ => new FixedWindowRateLimiterOptions
             {
                 Window = TimeSpan.FromMinutes(passwordOptions.WindowMinutes),
                 PermitLimit = passwordOptions.PermitLimit,
@@ -120,10 +128,10 @@ public static class RateLimitingExtensions
     /// <summary>
     /// Adds API policy for authenticated endpoints (token bucket for bursty traffic)
     /// </summary>
-    private static void AddApiPolicy(RateLimiterOptions options, ApiPolicyOptions apiOptions)
+    private static void AddApiPolicy(RateLimiterOptions options, ApiPolicyOptions apiOptions, string? proxySharedSecret)
     {
         options.AddPolicy("ApiPolicy", context =>
-            RateLimitPartition.GetTokenBucketLimiter(GetClientIdentifier(context), _ => new TokenBucketRateLimiterOptions
+            RateLimitPartition.GetTokenBucketLimiter(GetClientIdentifier(context, proxySharedSecret), _ => new TokenBucketRateLimiterOptions
             {
                 TokenLimit = apiOptions.TokenLimit,
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
@@ -137,12 +145,12 @@ public static class RateLimitingExtensions
     /// <summary>
     /// Adds global policy with fallback limits
     /// </summary>
-    private static void AddGlobalPolicy(RateLimiterOptions options, GlobalPolicyOptions globalOptions)
+    private static void AddGlobalPolicy(RateLimiterOptions options, GlobalPolicyOptions globalOptions, string? proxySharedSecret)
     {
         // Global limiter for all requests
         options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
             RateLimitPartition.GetFixedWindowLimiter(
-                GetClientIdentifier(context),
+                GetClientIdentifier(context, proxySharedSecret),
                 key => new FixedWindowRateLimiterOptions
                 {
                     Window = TimeSpan.FromMinutes(globalOptions.WindowMinutes),
@@ -154,7 +162,7 @@ public static class RateLimitingExtensions
 
         // General API policy for non-auth endpoints
         options.AddPolicy("GlobalPolicy", context =>
-            RateLimitPartition.GetFixedWindowLimiter(GetClientIdentifier(context), _ => new FixedWindowRateLimiterOptions
+            RateLimitPartition.GetFixedWindowLimiter(GetClientIdentifier(context, proxySharedSecret), _ => new FixedWindowRateLimiterOptions
             {
                 Window = TimeSpan.FromMinutes(globalOptions.WindowMinutes),
                 PermitLimit = globalOptions.GeneralApiLimit,
@@ -171,15 +179,17 @@ public static class RateLimitingExtensions
         GeneralOptions generalOptions, 
         CancellationToken token)
     {
+        var retryAfterSeconds = GetRetryAfterSeconds(context.Lease);
         context.HttpContext.Response.StatusCode = generalOptions.RejectionStatusCode;
         context.HttpContext.Response.ContentType = "application/json";
+        context.HttpContext.Response.Headers.RetryAfter = retryAfterSeconds.ToString(CultureInfo.InvariantCulture);
 
         var response = new
         {
             Success = false,
             Message = GetRateLimitMessage(context.Lease, generalOptions.DefaultMessage),
             Data = (object?)null,
-            RetryAfter = GetRetryAfterSeconds(context.Lease)
+            RetryAfter = retryAfterSeconds
         };
 
         var json = System.Text.Json.JsonSerializer.Serialize(response, new System.Text.Json.JsonSerializerOptions
@@ -191,9 +201,9 @@ public static class RateLimitingExtensions
     }
 
     /// <summary>
-    /// Gets client identifier for rate limiting (user ID or IP address)
+    /// Gets client identifier for rate limiting (user ID when signed in, else IP address).
     /// </summary>
-    public static string GetClientIdentifier(HttpContext context)
+    public static string GetClientIdentifier(HttpContext context, string? proxySharedSecret = null)
     {
         // First try to get user ID for authenticated requests
         var userId = context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -202,15 +212,43 @@ public static class RateLimitingExtensions
             return $"user_{userId}";
         }
 
-        // Fall back to IP address for anonymous requests
+        return GetClientIpIdentifier(context, proxySharedSecret);
+    }
+
+    /// <summary>
+    /// Gets IP-only client identifier for rate limiting anonymous auth endpoints.
+    /// Trusts CF-Connecting-IP only when Proxy:SharedSecret matches X-VoxSpend-Proxy-Secret.
+    /// </summary>
+    public static string GetClientIpIdentifier(HttpContext context, string? proxySharedSecret = null)
+    {
+        var expectedSecret = proxySharedSecret ?? context.RequestServices?.GetService<IConfiguration>()?["Proxy:SharedSecret"];
+        if (!string.IsNullOrEmpty(expectedSecret))
+        {
+            var presentedSecret = context.Request.Headers[ProxySecretHeaderName].FirstOrDefault();
+            if (!string.IsNullOrEmpty(presentedSecret) && SecretsEqual(expectedSecret, presentedSecret))
+            {
+                var cfIp = context.Request.Headers["CF-Connecting-IP"].FirstOrDefault()?.Trim();
+                if (!string.IsNullOrEmpty(cfIp) && IPAddress.TryParse(cfIp, out var parsedCfIp))
+                {
+                    return $"ip_{parsedCfIp}";
+                }
+            }
+        }
+
         var ipAddress = context.Connection.RemoteIpAddress?.ToString();
         if (!string.IsNullOrEmpty(ipAddress))
         {
             return $"ip_{ipAddress}";
         }
 
-        // Ultimate fallback
         return "unknown";
+    }
+
+    private static bool SecretsEqual(string expected, string actual)
+    {
+        var expectedBytes = Encoding.UTF8.GetBytes(expected);
+        var actualBytes = Encoding.UTF8.GetBytes(actual);
+        return CryptographicOperations.FixedTimeEquals(expectedBytes, actualBytes);
     }
 
     /// <summary>

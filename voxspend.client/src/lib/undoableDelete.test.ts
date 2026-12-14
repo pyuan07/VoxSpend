@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { UNDO_WINDOW_MS, cancelDelete, isDeletePending, scheduleDelete } from "./undoableDelete";
+import { UNDO_WINDOW_MS, cancelAllDeletes, cancelDelete, isDeletePending, scheduleDelete } from "./undoableDelete";
 
 describe("undoable deletes", () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    cancelAllDeletes();
+    vi.useRealTimers();
+  });
 
   it("runs the delete only after the undo window", () => {
     const commit = vi.fn();
@@ -48,5 +51,20 @@ describe("undoable deletes", () => {
     vi.advanceTimersByTime(40);
     expect(first).not.toHaveBeenCalled();
     expect(second).toHaveBeenCalledOnce();
+  });
+
+  it("cancelAllDeletes clears all pending deletes without invoking them", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    scheduleDelete("tx-5", first, 100);
+    scheduleDelete("tx-6", second, 100);
+
+    cancelAllDeletes();
+
+    expect(isDeletePending("tx-5")).toBe(false);
+    expect(isDeletePending("tx-6")).toBe(false);
+    vi.advanceTimersByTime(200);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
   });
 });

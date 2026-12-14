@@ -13,6 +13,10 @@ namespace VoxSpend.Core.Services.Ai
     public class AiServiceProvider : IAiServiceProvider
     {
         public const string HttpClientName = "AiProviders";
+        public const string ByokHttpClientName = "AiProviders:byok";
+
+        public static string HttpClientNameFor(string provider) =>
+            $"{HttpClientName}:{provider.Trim().ToLowerInvariant()}";
 
         // Model ids look like "gpt-4.1-mini", "deepseek/deepseek-r1:free", "models/gemini-2.5-flash"
         private static readonly Regex ModelNamePattern = new(
@@ -74,7 +78,7 @@ namespace VoxSpend.Core.Services.Ai
                 options = options with { ModelName = requestedModel };
             }
 
-            return Create(options, _httpClientFactory.CreateClient(HttpClientName));
+            return Create(options, _httpClientFactory.CreateClient(HttpClientNameFor(name)));
         }
 
         public IAiService GetWithKey(string provider, string apiKey, string? model = null)
@@ -90,7 +94,7 @@ namespace VoxSpend.Core.Services.Ai
 
             // Only the key and model come from the user; the endpoint stays the configured one
             return Create(template with { ApiKey = apiKey, ModelName = modelName },
-                _httpClientFactory.CreateClient(HttpClientName));
+                _httpClientFactory.CreateClient(ByokHttpClientName));
         }
 
         public string DefaultModelFor(string provider) =>
@@ -108,6 +112,13 @@ namespace VoxSpend.Core.Services.Ai
 
         public static bool IsValidModelName(string model)
         {
+            if (string.IsNullOrWhiteSpace(model)
+                || model.Contains("..", StringComparison.Ordinal)
+                || model.EndsWith('/'))
+            {
+                return false;
+            }
+
             try
             {
                 return ModelNamePattern.IsMatch(model);

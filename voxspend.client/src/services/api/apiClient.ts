@@ -74,6 +74,7 @@ const NO_REFRESH_AUTH_PATHS = [
   "/auth/validate-token",
   "/auth/forgot-password",
   "/auth/reset-password",
+  "/auth/change-password",
   "/auth/google/url",
   "/auth/google/callback",
   "/auth/microsoft/url",
@@ -123,17 +124,17 @@ apiClient.interceptors.response.use(
     const responseData = error.response.data as { Message?: string; message?: string } | undefined;
     const errorMessage = responseData?.Message || responseData?.message;
 
+    if (errorMessage) {
+      error.message = errorMessage;
+    }
+
     if (
       error.response.status === 401 &&
       originalRequest &&
       !shouldSkipTokenRefresh(originalRequest.url) &&
       !originalRequest._retry
     ) {
-      return handleTokenRefresh(originalRequest, errorMessage);
-    }
-
-    if (errorMessage) {
-      return Promise.reject(new Error(errorMessage));
+      return handleTokenRefresh(originalRequest, error);
     }
 
     return Promise.reject(error);
@@ -143,7 +144,7 @@ apiClient.interceptors.response.use(
 // Handle token refresh logic
 async function handleTokenRefresh(
   originalRequest: InternalAxiosRequestConfig & { _retry?: boolean },
-  errorMessage?: string
+  originalError: Error
 ): Promise<AxiosResponse> {
   // Import dynamically to avoid circular dependency
   const { useAuthStore } = await import("@/stores/useAuthStore");
@@ -155,22 +156,29 @@ async function handleTokenRefresh(
     return apiClient(originalRequest);
   };
 
+  const authState = useAuthStore.getState();
+
   // A newer token was issued after this request was sent (e.g. the reload bootstrap refresh
   // finished meanwhile): retry with it instead of rotating the refresh cookie again.
   const sentToken = String(originalRequest.headers["Authorization"] ?? "").replace(/^Bearer /, "");
-  const currentToken = useAuthStore.getState().token;
+  const currentToken = authState.token;
   if (currentToken && currentToken !== sentToken) {
     return retryWith(currentToken);
   }
 
+  // If the user has already signed out in this tab, do not revive the session from a stale 401.
+  if (authState.isAuthenticated === false && !currentToken) {
+    throw originalError;
+  }
+
   // refreshTokens is single-flight and logs the user out itself when the refresh fails
-  const success = await useAuthStore.getState().refreshTokens();
+  const success = await authState.refreshTokens();
   const newToken = useAuthStore.getState().token;
   if (success && newToken) {
     return retryWith(newToken);
   }
 
-  return Promise.reject(new Error(errorMessage || "Authentication failed"));
+  throw originalError;
 }
 
 export default apiClient;

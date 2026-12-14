@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using VoxSpend.WebApi.Infrastructure;
 using VoxSpend.WebApi.Models.Common;
@@ -32,21 +33,43 @@ namespace VoxSpend.WebApi.Middleware
             }
             catch (Exception ex) when (!context.Response.HasStarted)
             {
-                _logger.LogError(ex, "An unhandled exception occurred");
-                await HandleExceptionAsync(context, ex);
+                var error = ExceptionMapper.Map(ex);
+                if (error.StatusCode == HttpStatusCode.InternalServerError)
+                {
+                    _logger.LogError(ex, "An unhandled exception occurred");
+                }
+                else if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    _logger.LogDebug("Request rejected with {StatusCode} ({ExceptionType})",
+                        (int)error.StatusCode, ex.GetType().Name);
+                }
+
+                await HandleExceptionAsync(context, error);
             }
         }
 
-        private static async Task HandleExceptionAsync(HttpContext context, Exception exception)
+        private static async Task HandleExceptionAsync(HttpContext context, ExceptionMapper.MappedError error)
         {
-            var error = ExceptionMapper.Map(exception);
+            // Response.Clear() drops every header: keep the CORS ones, or the browser hides the error from the SPA
+            var preservedHeaders = context.Response.Headers
+                .Where(header => IsCorsHeader(header.Key))
+                .ToList();
 
             context.Response.Clear();
+            foreach (var header in preservedHeaders)
+            {
+                context.Response.Headers[header.Key] = header.Value;
+            }
+
             context.Response.StatusCode = (int)error.StatusCode;
             context.Response.ContentType = "application/json";
 
             var body = ApiResponse.IsError(error.Message, error.ErrorCode, error.ValidationErrors);
             await context.Response.WriteAsync(JsonSerializer.Serialize(body, JsonOptions), context.RequestAborted);
         }
+
+        private static bool IsCorsHeader(string name) =>
+            name.StartsWith("Access-Control-", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(name, "Vary", StringComparison.OrdinalIgnoreCase);
     }
-} 
+}
