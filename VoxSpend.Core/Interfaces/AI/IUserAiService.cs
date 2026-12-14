@@ -14,6 +14,16 @@ namespace VoxSpend.Core.Interfaces.AI
         /// </summary>
         Task<IAiService> GetAsync(Guid userId, AiSelection? selection = null);
 
+        /// <summary>
+        /// Whose key and which provider <see cref="GetAsync"/> would use, without building a service: the user's
+        /// own key (decrypted) when they have one for the request, else the server's. Used by the direct-audio
+        /// pipeline, which calls Gemini itself rather than through an <see cref="IAiService"/>.
+        /// </summary>
+        /// <exception cref="VoxSpend.Core.Exceptions.AiProviderUnavailableException">
+        /// The user has no key of their own and <c>AiSettings:AllowServerKeyForUsers</c> is off, or a saved key can't be decrypted.
+        /// </exception>
+        Task<UserAiChoice> ResolveAsync(Guid userId, AiSelection? selection = null);
+
         Task<UserAiSettingsDto> GetSettingsAsync(Guid userId);
 
         /// <summary>Checks the key with a tiny request, then stores it encrypted.</summary>
@@ -22,5 +32,16 @@ namespace VoxSpend.Core.Interfaces.AI
         Task<bool> DeleteKeyAsync(Guid userId, string provider);
 
         Task<bool> SetDefaultAsync(Guid userId, string provider);
+    }
+
+    /// <summary>
+    /// The AI a request would use. <see cref="UserApiKey"/> is set only when it is the user's own key; null means the server's.
+    /// <see cref="Model"/> null means the provider's configured model. Never log the key.
+    /// </summary>
+    public sealed record UserAiChoice(string Provider, string? UserApiKey, string? Model)
+    {
+        public bool IsUserKey => UserApiKey != null;
+
+        public override string ToString() => $"{Provider} ({(IsUserKey ? "user key" : "server key")}, model {Model ?? "default"})";
     }
 }
