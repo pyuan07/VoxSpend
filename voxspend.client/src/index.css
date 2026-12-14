@@ -40,6 +40,8 @@
 
     --warning: 32 95% 34%; /* 4.9:1 on white, so it can be used for text (WCAG AA) */
     --warning-foreground: 0 0% 100%;
+    /* Fills and tints (bars, banners, badges): the text tone above looks brown when used as a fill */
+    --warning-surface: 38 92% 50%;
 
     --info: 211 90% 46%;
     --info-foreground: 0 0% 100%;
@@ -93,6 +95,7 @@
 
     --warning: 38 92% 58%;
     --warning-foreground: 32 60% 10%;
+    --warning-surface: 38 92% 55%;
 
     --info: 211 92% 66%;
     --info-foreground: 211 60% 10%;

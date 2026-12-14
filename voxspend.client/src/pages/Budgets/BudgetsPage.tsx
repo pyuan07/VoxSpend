@@ -25,7 +25,7 @@ import { useCategoryStore } from "@/stores/categoryStore";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
-import { monthPacePercent, paceVerdict } from "@/lib/budgetPace";
+import { budgetBadgeKind, monthPacePercent, paceVerdict } from "@/lib/budgetPace";
 import { CurrencyCodeType, TransactionType } from "@/types";
 
 const BudgetsPage = () => {
@@ -182,7 +182,7 @@ const BudgetsPage = () => {
                           aria-hidden="true"
                         />
                         <h3 className="truncate font-medium">{name}</h3>
-                        <BudgetStateBadge state={item.state} />
+                        <BudgetStateBadge kind={budgetBadgeKind(item.state, item.percent, pace)} />
                       </div>
                       <div className="flex shrink-0 gap-1">
                         <Button
