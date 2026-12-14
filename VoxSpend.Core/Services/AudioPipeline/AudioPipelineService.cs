@@ -118,9 +118,9 @@ namespace VoxSpend.Core.Services.AudioPipeline
             }
             catch (AudioPipelineException primaryError) when (plan.Fallback != null)
             {
-                Log.Warn(primaryError.InnerException ?? primaryError,
-                    "Audio pipeline {Provider} via {Backend} failed ({ErrorType}); falling back to legacy",
-                    plan.Primary.Provider, plan.Primary.Backend, primaryError.ErrorType);
+                // The exception's ToString includes its cause (the provider error)
+                Log.Warn(primaryError, "Audio pipeline {Provider} via {Backend} failed ({ErrorType}); falling back to legacy",
+                    plan.Primary.Provider, plan.Primary.Backend, LogText.Safe(primaryError.ErrorType));
 
                 IAudioTransactionPipeline legacy;
                 try
@@ -130,7 +130,7 @@ namespace VoxSpend.Core.Services.AudioPipeline
                 catch (AiProviderUnavailableException ex)
                 {
                     // No AI for the legacy step either: report the original failure, not a settings message
-                    Log.Warn("Legacy fallback unavailable: {Reason}", ex.Message);
+                    Log.Warn(ex, "Legacy fallback unavailable");
                     throw primaryError;
                 }
 

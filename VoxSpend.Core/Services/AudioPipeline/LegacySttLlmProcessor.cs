@@ -15,14 +15,12 @@ namespace VoxSpend.Core.Services.AudioPipeline
 
         private readonly IVoiceService _voiceService;
         private readonly TransactionExtractor _extractor;
-        private readonly string _voiceName;
 
         public LegacySttLlmProcessor(IVoiceService voiceService, IAiService ai)
         {
             _voiceService = voiceService;
             _extractor = new TransactionExtractor(ai);
-            _voiceName = VoiceName(voiceService);
-            Backend = $"{_voiceName}+{ai.Name}";
+            Backend = $"{VoiceName(voiceService)}+{ai.Name}";
             Model = ai.Model;
         }
 

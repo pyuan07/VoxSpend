@@ -27,20 +27,23 @@ namespace VoxSpend.Core.Services.AudioPipeline
     }
 
     /// <summary>
-    /// Writes one structured log event per attempt (logger <c>VoxSpend.AudioPipeline</c>), with snake_case properties:
-    /// provider, backend, model, key_owner, latency_ms, audio_size_bytes, mime_type, input_tokens, output_tokens, success,
-    /// error_type, fallback, drafts. Info level, so it is not sent to Sentry.
+    /// Writes one structured log event per attempt (logger <c>VoxSpend.AudioPipeline</c>). The message reads
+    /// <c>provider … latency_ms=… audio_size_bytes=… mime_type=… input_tokens=… output_tokens=… success=… error_type=…</c>;
+    /// the structured properties are the PascalCase names (Provider, LatencyMs, AudioSizeBytes, MimeType, InputTokens,
+    /// OutputTokens, Success, ErrorType, KeyOwner, Fallback, Drafts). Info level, so it is not sent to Sentry.
+    /// Text values are passed through <see cref="LogText.Safe"/>: the MIME type and a user's model name come from the client.
     /// </summary>
     public sealed class LogAudioPipelineTelemetry : IAudioPipelineTelemetry
     {
         private static readonly Logger Log = LogManager.GetLogger("VoxSpend.AudioPipeline");
 
-        public void Record(AudioPipelineMetrics m) =>
-            Log.Info("Audio pipeline {provider} via {backend}/{model} (key {key_owner}): success={success} error_type={error_type} " +
-                     "latency_ms={latency_ms} audio_size_bytes={audio_size_bytes} mime_type={mime_type} " +
-                     "input_tokens={input_tokens} output_tokens={output_tokens} fallback={fallback} drafts={drafts}",
-                m.Provider, m.Backend, m.Model, m.KeyOwner ?? "unknown", m.Success, m.ErrorType,
-                m.LatencyMs, m.AudioSizeBytes, m.MimeType,
-                m.InputTokens, m.OutputTokens, m.IsFallback, m.DraftCount);
+        public void Record(AudioPipelineMetrics metrics) =>
+            Log.Info("Audio pipeline {Provider} via {Backend}/{Model} (key {KeyOwner}): success={Success} error_type={ErrorType} " +
+                     "latency_ms={LatencyMs} audio_size_bytes={AudioSizeBytes} mime_type={MimeType} " +
+                     "input_tokens={InputTokens} output_tokens={OutputTokens} fallback={Fallback} drafts={Drafts}",
+                LogText.Safe(metrics.Provider), LogText.Safe(metrics.Backend), LogText.Safe(metrics.Model),
+                LogText.Safe(metrics.KeyOwner ?? "unknown"), metrics.Success, LogText.Safe(metrics.ErrorType),
+                metrics.LatencyMs, metrics.AudioSizeBytes, LogText.Safe(metrics.MimeType),
+                metrics.InputTokens, metrics.OutputTokens, metrics.IsFallback, metrics.DraftCount);
     }
 }

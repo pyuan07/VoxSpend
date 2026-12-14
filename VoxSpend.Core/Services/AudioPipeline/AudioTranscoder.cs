@@ -39,11 +39,12 @@ namespace VoxSpend.Core.Services.AudioPipeline
 
                 if (!File.Exists(output) || new FileInfo(output).Length == 0)
                     return null;
-                return audio with { Data = await File.ReadAllBytesAsync(output, cancellationToken), MimeType = "audio/flac" };
+                return audio with { Data = await File.ReadAllBytesAsync(output, cancellationToken), MimeType = AudioMimeTypes.Flac };
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                Log.Warn(ex, "FFmpeg could not convert {MimeType} audio to FLAC (is ffmpeg installed, or FFMpeg:BinaryFolder set?)", audio.MimeType);
+                Log.Warn(ex, "FFmpeg could not convert {MimeType} audio to FLAC (is ffmpeg installed, or FFMpeg:BinaryFolder set?)",
+                    LogText.Safe(audio.MimeType));
                 return null;
             }
             finally

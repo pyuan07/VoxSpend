@@ -58,8 +58,8 @@ namespace VoxSpend.Core.Services.AudioPipeline
             var parsed = Parse(reply.Json);
             if (parsed == null)
             {
-                Log.Warn("{Backend}/{Model} reply is not valid JSON ({Length} chars, finish reason {FinishReason})",
-                    Backend, Model, reply.Json?.Length ?? 0, reply.FinishReason);
+                Log.Warn("{Backend} reply is not valid JSON ({Length} chars, finish reason {FinishReason})",
+                    LogText.Safe(Backend), reply.Json?.Length ?? 0, LogText.Safe(reply.FinishReason));
                 throw new AudioPipelineException("invalid_json", FailedMessage);
             }
 
