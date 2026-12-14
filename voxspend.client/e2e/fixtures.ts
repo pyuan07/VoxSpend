@@ -115,7 +115,8 @@ export async function signOut(page: Page) {
   // so checking it straight away could miss the phone menu and then look for the desktop one.
   const menu = page.getByTestId("open-mobile-menu");
   const userMenu = page.getByTestId("open-user-menu");
-  await expect(menu.or(userMenu).first()).toBeVisible();
+  // Both are in the DOM at every size (one hidden by CSS), so wait for whichever is visible, not the first match
+  await expect(menu.or(userMenu).filter({ visible: true }).first()).toBeVisible();
   if (await menu.isVisible()) {
     await menu.click();
     await page.getByRole("button", { name: "Logout", exact: true }).click();
