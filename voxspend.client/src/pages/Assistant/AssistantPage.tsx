@@ -12,6 +12,8 @@ import { AssistantAnswer, askAssistant } from "@/services/api/assistantService";
 
 /** Same limit as the server (Assistant MaxQuestionLength). */
 const MAX_QUESTION_LENGTH = 500;
+/** Show the character count from 80% of the limit. */
+const COUNTER_FROM = MAX_QUESTION_LENGTH * 0.8;
 const EXAMPLES = ["example1", "example2", "example3", "example4"] as const;
 
 const AssistantPage = () => {
@@ -79,8 +81,11 @@ const AssistantPage = () => {
             disabled={loading}
           />
           <div className="flex items-center justify-between gap-3">
+            {/* The count only appears near the limit; before that it is just noise */}
             <p className={`text-xs ${tooLong ? "text-destructive" : "text-muted-foreground"}`} aria-live="polite">
-              {tooLong ? t("assistant.tooLong", { max: MAX_QUESTION_LENGTH }) : `${question.length}/${MAX_QUESTION_LENGTH}`}
+              {tooLong
+                ? t("assistant.tooLong", { max: MAX_QUESTION_LENGTH })
+                : question.length >= COUNTER_FROM && `${question.length}/${MAX_QUESTION_LENGTH}`}
             </p>
             <Button type="submit" disabled={loading || !question.trim() || tooLong} className="gap-2">
               <Send className="h-4 w-4" />
