@@ -4,7 +4,7 @@ import { useAccountStore } from '../../stores/accountStore';
 import { useUserStore } from '@/stores/userStore';
 import currencyService from '@/services/api/currencyService';
 import { totalIn } from '@/lib/money';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui';
+import { Card, CardContent } from '../ui';
 import { formatCurrency } from '../../lib/formatters';
 import { CurrencyCode } from "@/types/currency";
 import { AccountType } from '../../types';
@@ -128,7 +128,7 @@ export const AccountSummary: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div>
       {/* Net worth first and largest (what people come here to see), with assets and liabilities under it */}
       <Card>
         <CardContent className="p-5 sm:p-6">
@@ -197,89 +197,85 @@ export const AccountSummary: React.FC = () => {
               ))}
             </div>
           </dl>
-        </CardContent>
-      </Card>
 
-      {/* Account Type Breakdown by Currency */}
-      <Card>
-        <CardHeader className="p-0">
+          {/* Breakdown by type and currency: folded into this card instead of a card of its own */}
           <button
             type="button"
             onClick={() => setIsBreakdownExpanded(!isBreakdownExpanded)}
             aria-expanded={isBreakdownExpanded}
             aria-controls="account-breakdown"
-            className="flex w-full items-center justify-between rounded-xl p-6 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="-mx-2 mt-4 flex w-[calc(100%+1rem)] items-center justify-between rounded-md px-2 py-1.5 text-left text-sm font-medium text-primary transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <CardTitle>{t('accountBreakdown', 'Account Breakdown')}</CardTitle>
+            {t('accountBreakdown', 'Account Breakdown')}
             {isBreakdownExpanded ? (
-              <ChevronDown className="w-5 h-5 text-muted-foreground" aria-hidden />
+              <ChevronDown className="h-4 w-4" aria-hidden />
             ) : (
-              <ChevronRight className="w-5 h-5 text-muted-foreground" aria-hidden />
+              <ChevronRight className="h-4 w-4" aria-hidden />
             )}
           </button>
-        </CardHeader>
-        {isBreakdownExpanded && (
-          <CardContent id="account-breakdown">
-            <div className="space-y-6">
-              {Object.entries(accountsByCurrency).map(([currency, currencyAccounts]) => (
-                <div key={currency} className="space-y-3">
-                  <h4 className="font-semibold text-lg border-b pb-2">
-                    {currency} ({t('ux.accountCount', { count: currencyAccounts.length })})
-                  </h4>
-                  <div className="space-y-2 pl-4">
-                    {Object.values(AccountType)
-                      .filter(type => typeof type === 'number')
-                      .map(type => {
-                        const typedType = type as AccountType;
-                        const total = calculateTotalByType(typedType, currency);
-                        const count = currencyAccounts.filter(account => account.type === typedType).length;
-                        
-                        if (count === 0) return null;
+          {isBreakdownExpanded && (
+            <div id="account-breakdown" className="mt-3">
+              <div className="space-y-4">
+                {Object.entries(accountsByCurrency).map(([currency, currencyAccounts]) => (
+                  <div key={currency} className="space-y-3">
+                    <h4 className="border-b pb-2 text-sm font-semibold text-muted-foreground">
+                      {currency} ({t('ux.accountCount', { count: currencyAccounts.length })})
+                    </h4>
+                    <div className="space-y-1">
+                      {Object.values(AccountType)
+                        .filter(type => typeof type === 'number')
+                        .map(type => {
+                          const typedType = type as AccountType;
+                          const total = calculateTotalByType(typedType, currency);
+                          const count = currencyAccounts.filter(account => account.type === typedType).length;
+                      
+                          if (count === 0) return null;
 
-                        const getTypeIcon = (accountType: AccountType) => {
-                          return renderAccountIcon(accountType, "w-4 h-4");
-                        };
+                          const getTypeIcon = (accountType: AccountType) => {
+                            return renderAccountIcon(accountType, "w-4 h-4");
+                          };
 
-                        const getTypeName = (accountType: AccountType) => {
-                          switch (accountType) {
-                            case AccountType.Checking: return t('accountTypes.checking', 'Checking');
-                            case AccountType.Savings: return t('accountTypes.savings', 'Savings');
-                            case AccountType.CreditCard: return t('accountTypes.creditCard', 'Credit Cards');
-                            case AccountType.Cash: return t('accountTypes.cash', 'Cash');
-                            case AccountType.Investment: return t('accountTypes.investment', 'Investments');
-                            case AccountType.Loan: return t('accountTypes.loan', 'Loans');
-                            default: return t('accountTypes.other', 'Other');
-                          }
-                        };
+                          const getTypeName = (accountType: AccountType) => {
+                            switch (accountType) {
+                              case AccountType.Checking: return t('accountTypes.checking', 'Checking');
+                              case AccountType.Savings: return t('accountTypes.savings', 'Savings');
+                              case AccountType.CreditCard: return t('accountTypes.creditCard', 'Credit Cards');
+                              case AccountType.Cash: return t('accountTypes.cash', 'Cash');
+                              case AccountType.Investment: return t('accountTypes.investment', 'Investments');
+                              case AccountType.Loan: return t('accountTypes.loan', 'Loans');
+                              default: return t('accountTypes.other', 'Other');
+                            }
+                          };
 
-                        return (
-                          <div key={`${currency}-${typedType}`} className="flex items-center justify-between py-2">
-                            <div className="flex items-center gap-3">
-                              <span className="text-lg">{getTypeIcon(typedType)}</span>
-                              <div>
-                                <span className="font-medium">{getTypeName(typedType)}</span>
-                                <span className="text-sm text-muted-foreground ml-2">
-                                  ({t('ux.accountCount', { count })})
-                                </span>
+                          return (
+                            <div key={`${currency}-${typedType}`} className="flex items-center justify-between py-2">
+                              <div className="flex items-center gap-3">
+                                <span className="text-lg">{getTypeIcon(typedType)}</span>
+                                <div>
+                                  <span className="font-medium">{getTypeName(typedType)}</span>
+                                  <span className="text-sm text-muted-foreground ml-2">
+                                    ({t('ux.accountCount', { count })})
+                                  </span>
+                                </div>
                               </div>
+                              <span className={`font-bold ${
+                                [AccountType.CreditCard, AccountType.Loan].includes(typedType) && total > 0
+                                  ? 'text-destructive' 
+                                  : 'text-success'
+                              }`}>
+                                {formatCurrency(total, currency as CurrencyCode)}
+                              </span>
                             </div>
-                            <span className={`font-bold ${
-                              [AccountType.CreditCard, AccountType.Loan].includes(typedType) && total > 0
-                                ? 'text-destructive' 
-                                : 'text-success'
-                            }`}>
-                              {formatCurrency(total, currency as CurrencyCode)}
-                            </span>
-                          </div>
-                        );
-                      })
-                    }
+                          );
+                        })
+                      }
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </CardContent>
-        )}
+          )}
+        </CardContent>
       </Card>
     </div>
   );

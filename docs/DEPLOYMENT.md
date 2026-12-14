@@ -66,6 +66,11 @@ Set these under Settings → Environment variables (or `az webapp config appsett
 | `Authentication__Microsoft__ClientId`, `Authentication__Microsoft__ClientSecret` | Microsoft sign-in (section 4) |
 | `Email__SendGrid__ApiKey`, `Email__FromAddress` | password-reset emails (the sender must be verified in SendGrid) |
 | `FFMpeg__BinaryFolder` | folder holding `ffmpeg` (section 2.4) |
+| `AUDIO_PIPELINE_PROVIDER` | optional: `legacy` (default, speech-to-text + AI) or `vertex_ai` (audio straight to Gemini, section 2.5) |
+| `VERTEX_AI_PROJECT_ID`, `VERTEX_AI_LOCATION`, `VERTEX_AI_MODEL` | with `vertex_ai`: Google Cloud project, region (default `us-central1`; `asia-southeast1` is nearest to `southeastasia`), model (default `gemini-2.5-flash`) |
+| `GOOGLE_APPLICATION_CREDENTIALS` | with `vertex_ai`: path to the Google credentials JSON (section 2.5) |
+| `VERTEX_AI_FALLBACK_TO_LEGACY` | optional, default `true`: a failed Gemini call re-runs the recording through speech-to-text + AI |
+| `VERTEX_AI_THINKING_BUDGET` | optional: `0` turns off thinking on Gemini 2.5 Flash (faster, cheaper); unset = model default |
 | `Sentry__Dsn` | optional error monitoring |
 
 ### 2.3 Deploy from GitHub Actions
@@ -86,6 +91,21 @@ Azure Speech's REST API accepts only WAV or Ogg/Opus, but Chrome and Android rec
 - Or deploy the `Dockerfile`, which installs FFmpeg.
 
 Without it only Firefox recordings (Ogg) work; the others fail with "Could not convert the recording".
+
+### 2.5 Direct audio with Vertex AI (optional)
+
+With `AUDIO_PIPELINE_PROVIDER=vertex_ai` a recording is sent straight to Gemini, which returns the transactions as JSON in one call (no separate speech-to-text). Keys follow the usual rule: a user who saved their own **Gemini** key in Settings → AI uses it through the Gemini API; a user whose own key is for another provider keeps speech-to-text + their AI; everyone else uses your Vertex AI project. Switching back is `AUDIO_PIPELINE_PROVIDER=legacy`, no deploy needed.
+
+1. In Google Cloud: enable the Vertex AI API (`gcloud services enable aiplatform.googleapis.com --project <project>`) and create a service account with the **Vertex AI User** role (`roles/aiplatform.user`).
+2. Give the API its credentials through Application Default Credentials. The Azure Web App isn't on Google Cloud, so point `GOOGLE_APPLICATION_CREDENTIALS` at a JSON file:
+   - keyless (preferred): a Workload Identity Federation credential configuration for Azure (`gcloud iam workload-identity-pools create-cred-config ...`), or
+   - a service-account key: upload it in Kudu to `/home/site/secrets/vertex.json` (outside `wwwroot`) and set `GOOGLE_APPLICATION_CREDENTIALS=/home/site/secrets/vertex.json`.
+   Locally, `gcloud auth application-default login` is enough. Never commit the file or put its contents in app settings.
+3. Set `VERTEX_AI_PROJECT_ID` (and optionally `VERTEX_AI_LOCATION` / `VERTEX_AI_MODEL`), then `AUDIO_PIPELINE_PROVIDER=vertex_ai`. Startup fails if the project is missing; missing credentials show up on the first recording (logged with `error_type=auth`, and the recording falls back to speech-to-text + AI).
+
+Keep FFmpeg (section 2.4): Gemini's documented formats are WAV, MP3, AIFF, AAC, Ogg and FLAC, so WebM (Chrome, Android) and MP4 (Safari, iOS) recordings are converted to FLAC first; without FFmpeg they are sent as recorded.
+
+Each attempt logs one `VoxSpend.AudioPipeline` line with `provider`, `backend`, `key_owner`, `latency_ms`, `audio_size_bytes`, `mime_type`, `input_tokens`, `output_tokens`, `success`, `error_type` and `fallback`, so the two pipelines can be compared in production. To compare them on one recording locally, see the `AudioCompare` test (`VoxSpend.Tests/AudioCompare/AudioPipelineComparison.cs`).
 
 ## 3. Frontend (Cloudflare Worker)
 

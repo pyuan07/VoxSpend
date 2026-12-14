@@ -70,6 +70,7 @@ try
         .AddVoxSpendRepositories(builder.Configuration)
         .AddVoxSpendApplicationServices(builder.Configuration)
         .AddVoxSpendVoiceServices(builder.Configuration)
+        .AddVoxSpendAudioPipeline(builder.Configuration)
         .AddVoxSpendCors(builder.Configuration, builder.Environment)
         .AddVoxSpendSwagger();
 

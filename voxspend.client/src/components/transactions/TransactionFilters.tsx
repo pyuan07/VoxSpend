@@ -135,7 +135,7 @@ const FilterFields = ({
               className={inline ? "gap-2" : "w-full justify-between"}
               onClick={onOpenCategoryModal}
             >
-              <span>{categoryCount > 0 ? `${categoryCount} ${t("selected")}` : t("selectCategories")}</span>
+              <span>{categoryCount > 0 ? `${categoryCount} ${t("selected")}` : t("ux.allCategories")}</span>
               <Filter className="ml-2 h-4 w-4" aria-hidden />
             </Button>
           </div>

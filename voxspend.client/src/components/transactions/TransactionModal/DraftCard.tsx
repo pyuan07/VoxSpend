@@ -41,7 +41,7 @@ const selectClass = `${fieldClass} pr-8`;
 /** Border/background of a card: red when it can't be saved, amber when the AI wasn't sure. */
 function cardStateClass(invalid: boolean, unsure: boolean): string {
   if (invalid) return "border-destructive/60 bg-destructive/5";
-  if (unsure) return "border-warning/60 bg-warning/5";
+  if (unsure) return "border-warning-surface/70 bg-warning-surface/10";
   return "border-border";
 }
 
@@ -107,7 +107,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
     >
       {/* The AI wasn't sure: say so first, with what it heard, so the user knows what to check */}
       {unsure && (
-        <div className="flex items-start gap-1.5 rounded-md bg-warning/10 px-2 py-1.5 text-xs">
+        <div className="flex items-start gap-1.5 rounded-md bg-warning-surface/15 px-2 py-1.5 text-xs">
           <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
           <span className="min-w-0">
             <span className="font-medium text-warning">{t("pleaseCheck")} </span>
