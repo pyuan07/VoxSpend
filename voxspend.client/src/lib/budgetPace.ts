@@ -17,3 +17,19 @@ export function paceVerdict(spentPercent: number, pacePercent: number, slack = 5
   if (spentPercent < pacePercent - slack) return "behind";
   return "onPace";
 }
+
+/** What a budget's badge says: the state, except that an "ok" budget spending ahead of the month says so. */
+export type BudgetBadgeKind = "ok" | "ahead" | "warning" | "exceeded";
+
+/**
+ * The badge must agree with the pace line under it, so "On track" is never shown next to
+ * "Spending faster than the month". `pacePercent` is null outside the current month.
+ */
+export function budgetBadgeKind(
+  state: "ok" | "warning" | "exceeded",
+  spentPercent: number,
+  pacePercent: number | null
+): BudgetBadgeKind {
+  if (state !== "ok" || pacePercent == null) return state;
+  return paceVerdict(spentPercent, pacePercent) === "ahead" ? "ahead" : "ok";
+}

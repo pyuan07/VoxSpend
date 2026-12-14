@@ -42,7 +42,7 @@ export const BudgetAlertBanner = ({ status, showLink = false, className }: Budge
       role="alert"
       className={cn(
         "flex items-start gap-3 rounded-lg border p-4",
-        exceeded ? "border-expense/30 bg-expense/10" : "border-warning/30 bg-warning/10",
+        exceeded ? "border-expense/30 bg-expense/10" : "border-warning-surface/40 bg-warning-surface/15",
         className
       )}
     >

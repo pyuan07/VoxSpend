@@ -218,4 +218,34 @@ public class UserAiServiceTests : TestBase
         settings.Keys.Should().ContainSingle().Which.IsDefault.Should().BeTrue();
         settings.Keys[0].EffectiveModel.Should().Be("default-model");
     }
+
+    [Test]
+    public async Task Resolve_NoUserKey_IsTheServersDefaultProvider()
+    {
+        var choice = await Create().ResolveAsync(_alice);
+
+        choice.Should().Be(new UserAiChoice("openrouter", null, null));
+        choice.IsUserKey.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Resolve_UserKey_ReturnsTheirDecryptedKeyAndModel()
+    {
+        var service = Create();
+        await service.SaveKeyAsync(_alice, "gemini", new SaveUserAiKeyDto("AIza-alice-0000-1234", "gemini-2.5-pro"));
+
+        var choice = await service.ResolveAsync(_alice);
+
+        choice.Should().Be(new UserAiChoice("gemini", "AIza-alice-0000-1234", "gemini-2.5-pro"));
+        choice.ToString().Should().NotContain("AIza", "the key must never end up in a log line");
+        (await service.ResolveAsync(_bob)).IsUserKey.Should().BeFalse("keys are per user");
+    }
+
+    [Test]
+    public async Task Resolve_NoUserKey_ServerKeysOff_Throws()
+    {
+        var act = () => Create(allowServerKey: false).ResolveAsync(_alice);
+
+        await act.Should().ThrowAsync<AiProviderUnavailableException>().WithMessage("*Settings → AI*");
+    }
 }

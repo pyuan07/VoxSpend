@@ -265,15 +265,16 @@ const TransactionListPage = () => {
 
     return (
       <div className={cn("transition-opacity", isLoading && "pointer-events-none opacity-60")} aria-busy={isLoading}>
-        <div className="space-y-5">
+        <div className="space-y-4">
           {groups.map((group) => (
             <section key={group.key} aria-labelledby={`day-${group.key}`}>
-              {/* Day header stays visible while scrolling through that day (below the phone's top bar) */}
-              <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-[5] -mx-1 flex items-baseline justify-between gap-3 bg-background px-1 py-2 lg:top-0">
+              {/* Day header stays visible while scrolling through that day (below the phone's top bar, which hides on scroll) */}
+              <div className="sticky top-[calc(var(--mobile-header-offset,3.5rem)+env(safe-area-inset-top))] z-[5] motion-safe:transition-[top] motion-safe:duration-200 -mx-1 flex items-baseline justify-between gap-3 bg-background px-1 py-1.5 lg:top-0">
                 <h2 id={`day-${group.key}`} className="text-sm font-semibold text-foreground">
                   {dayLabel(group.date)}
                 </h2>
-                {group.net.length > 0 && (
+                {/* With one transaction the day total would just repeat that row's amount */}
+                {group.transactions.length > 1 && group.net.length > 0 && (
                   <p className="flex gap-3 text-sm tabular-nums" aria-label={t("ux.dayNet")}>
                     {group.net.map(([currency, amount]) => (
                       <span key={currency} className={amount < 0 ? "text-expense" : "text-income"}>

@@ -34,7 +34,7 @@ export default {
         accent: pair("accent"),
         destructive: pair("destructive"),
         success: pair("success"),
-        warning: pair("warning"),
+        warning: { ...pair("warning"), surface: token("warning-surface") },
         info: pair("info"),
         income: token("income"),
         expense: token("expense"),
