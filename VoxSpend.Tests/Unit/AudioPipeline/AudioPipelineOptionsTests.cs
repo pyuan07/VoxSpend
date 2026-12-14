@@ -80,4 +80,12 @@ public class AudioPipelineOptionsTests
     [TestCase("application/octet-stream", "audio/webm")]
     public void NormalizesMimeTypes(string? given, string expected) =>
         AudioMimeTypes.Normalize(given).Should().Be(expected);
+
+    [Test]
+    public void LoggedTextCannotStartANewLogLine()
+    {
+        LogText.Safe("audio/webm\r\nFAKE LOG LINE").Should().Be("audio/webm__FAKE LOG LINE");
+        LogText.Safe(new string('x', 500)).Should().HaveLength(100);
+        LogText.Safe(null).Should().BeEmpty();
+    }
 }

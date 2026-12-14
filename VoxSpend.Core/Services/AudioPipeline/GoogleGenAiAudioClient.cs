@@ -16,7 +16,7 @@ namespace VoxSpend.Core.Services.AudioPipeline
         private const string UserInstruction = "Extract the transactions from this recording.";
 
         private readonly Func<Client> _createClient;
-        private readonly object _lock = new();
+        private readonly Lock _lock = new();
         private readonly int? _thinkingBudget;
         private Client? _client;
 

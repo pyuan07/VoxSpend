@@ -23,8 +23,14 @@ namespace VoxSpend.Core.Services.AudioPipeline
 
     public static class AudioMimeTypes
     {
+        public const string Wav = "audio/wav";
+        public const string Mp3 = "audio/mp3";
+        public const string Mp4 = "audio/mp4";
+        public const string Webm = "audio/webm";
+        public const string Flac = "audio/flac";
+
         /// <summary>Sent when the client gave none: what browsers record by default.</summary>
-        public const string Fallback = "audio/webm";
+        public const string Fallback = Webm;
 
         /// <summary>
         /// Formats Gemini documents for audio input on both the Gemini API and Vertex AI; anything else
@@ -32,22 +38,22 @@ namespace VoxSpend.Core.Services.AudioPipeline
         /// </summary>
         public static readonly IReadOnlySet<string> GeminiNative = new HashSet<string>(StringComparer.Ordinal)
         {
-            "audio/wav", "audio/mp3", "audio/aiff", "audio/aac", "audio/ogg", "audio/flac",
+            Wav, Mp3, "audio/aiff", "audio/aac", "audio/ogg", Flac,
         };
 
         private static readonly Dictionary<string, string> Aliases = new(StringComparer.Ordinal)
         {
-            ["video/webm"] = "audio/webm",
-            ["video/mp4"] = "audio/mp4",
-            ["audio/x-m4a"] = "audio/mp4",
-            ["audio/m4a"] = "audio/mp4",
-            ["audio/mpeg"] = "audio/mp3",
-            ["audio/x-wav"] = "audio/wav",
-            ["audio/wave"] = "audio/wav",
-            ["audio/vnd.wave"] = "audio/wav",
+            ["video/webm"] = Webm,
+            ["video/mp4"] = Mp4,
+            ["audio/x-m4a"] = Mp4,
+            ["audio/m4a"] = Mp4,
+            ["audio/mpeg"] = Mp3,
+            ["audio/x-wav"] = Wav,
+            ["audio/wave"] = Wav,
+            ["audio/vnd.wave"] = Wav,
             ["audio/x-aiff"] = "audio/aiff",
             ["audio/x-aac"] = "audio/aac",
-            ["audio/x-flac"] = "audio/flac",
+            ["audio/x-flac"] = Flac,
             ["audio/opus"] = "audio/ogg",
         };
 

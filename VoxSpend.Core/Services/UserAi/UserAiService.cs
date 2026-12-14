@@ -78,7 +78,7 @@ namespace VoxSpend.Core.Services.UserAi
                 throw new AiProviderUnavailableException("Add your own AI API key in Settings → AI to use this feature.");
 
             return new UserAiChoice(requested ?? _aiProvider.DefaultProvider, null,
-                string.IsNullOrWhiteSpace(selection?.Model) ? null : selection!.Model);
+                string.IsNullOrWhiteSpace(selection?.Model) ? null : selection.Model);
         }
 
         public async Task<UserAiSettingsDto> GetSettingsAsync(Guid userId)

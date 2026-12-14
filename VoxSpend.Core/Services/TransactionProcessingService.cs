@@ -1,4 +1,3 @@
-using NLog;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
@@ -15,8 +14,6 @@ namespace VoxSpend.Core.Services
     /// </summary>
     public class TransactionProcessingService : ITransactionProcessingService
     {
-        private static readonly Logger Log = LogManager.GetCurrentClassLogger();
-
         private readonly IUserAiService _userAi;
         private readonly IUserService _userService;
         private readonly IAccountService _accountService;
@@ -55,12 +52,12 @@ namespace VoxSpend.Core.Services
                 language = user?.VoiceLanguage;
 
             var input = await AudioInput.ReadAsync(audio, mimeType, language);
-            ExtractionContext? context = null;
-            var result = await _audioPipeline.RunAsync(plan, input, async () =>
-                context = (await BuildContextAsync(userId, timeZoneId, user)) with { PreferredAccountId = accountId });
+            // Loaded once, when the pipeline first needs it (legacy: after transcription), and reused for the preview
+            Task<ExtractionContext>? contextTask = null;
+            Task<ExtractionContext> LoadContext() => contextTask ??= LoadContextAsync(userId, timeZoneId, accountId, user);
+            var result = await _audioPipeline.RunAsync(plan, input, LoadContext);
 
-            if (context != null)
-                await PreviewConversionsAsync(result.Drafts, context);
+            await PreviewConversionsAsync(result.Drafts, await LoadContext());
             foreach (var transaction in result.Drafts)
             {
                 transaction.OriginalVoiceText = result.Transcript;
@@ -80,10 +77,13 @@ namespace VoxSpend.Core.Services
         private async Task<TransactionExtractor> CreateExtractorAsync(Guid userId, AiSelection? ai) =>
             new(await _userAi.GetAsync(userId, ai));
 
+        private async Task<ExtractionContext> LoadContextAsync(Guid userId, string? timeZoneId, int? accountId, Data.Entities.User? user) =>
+            (await BuildContextAsync(userId, timeZoneId, user)) with { PreferredAccountId = accountId };
+
         private async Task<IReadOnlyList<CreateTransactionDto>> ExtractAsync(
             TransactionExtractor extractor, string note, Guid userId, string? timeZoneId, int? accountId, Data.Entities.User? user = null)
         {
-            var context = (await BuildContextAsync(userId, timeZoneId, user)) with { PreferredAccountId = accountId };
+            var context = await LoadContextAsync(userId, timeZoneId, accountId, user);
             var drafts = await extractor.ExtractAsync(note, context);
             await PreviewConversionsAsync(drafts, context);
             return drafts;
