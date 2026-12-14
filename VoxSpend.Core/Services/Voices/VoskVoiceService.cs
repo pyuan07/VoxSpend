@@ -1,15 +1,18 @@
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
-using System.Net.Http;
 using System.IO.Compression;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
 using System.Threading.Tasks;
+using FFMpegCore;
 using Microsoft.Extensions.Configuration;
 using NLog;
 using Vosk;
-using System.Text.Json;
-using System.Collections.Generic;
 using VoxSpend.Core.Interfaces.Voices;
-using FFMpegCore;
 
 namespace VoxSpend.Core.Services.Voices
 {
@@ -19,6 +22,7 @@ namespace VoxSpend.Core.Services.Voices
         private readonly IConfiguration _configuration;
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly string _modelsBasePath;
+        private readonly bool _allowModelDownload;
 
         // Dictionary of supported languages and their model URLs
         private readonly Dictionary<string, string> _modelUrls = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -36,9 +40,8 @@ namespace VoxSpend.Core.Services.Voices
             { "small", "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip" }
         };
 
-        private readonly object _modelDownloadLock = new object();
-        private bool _isDownloadingModel = false;
-        private string _defaultLanguage;
+        private static readonly ConcurrentDictionary<string, SemaphoreSlim> ModelDownloadLocks = new(StringComparer.OrdinalIgnoreCase);
+        private readonly string _defaultLanguage;
 
         public VoskVoiceService(
             IConfiguration configuration,
@@ -54,6 +57,7 @@ namespace VoxSpend.Core.Services.Voices
 
             // Get default language from configuration, default to English
             _defaultLanguage = _configuration["VoiceSettings:DefaultLanguage"] ?? "en";
+            _allowModelDownload = _configuration.GetValue("VoiceSettings:AllowModelDownload", false);
 
             // Ensure the base directory exists
             if (!Directory.Exists(_modelsBasePath))
@@ -74,7 +78,7 @@ namespace VoxSpend.Core.Services.Voices
                     throw new ArgumentException("Audio stream is empty or null", nameof(audioStream));
                 }
 
-                _logger.Info($"Processing audio stream of length: {audioStream.Length} bytes");
+                _logger.Debug("Processing audio stream of length: {Length} bytes", audioStream.Length);
 
                 // Use the specified language or fall back to default ("small" is the internal fallback model).
                 // Normalizing also keeps the code safe to use as a folder name below.
@@ -86,16 +90,19 @@ namespace VoxSpend.Core.Services.Voices
                 // Check if model exists
                 if (!Directory.Exists(modelPath) || !Directory.GetFiles(modelPath, "*", SearchOption.AllDirectories).Any())
                 {
-                    _logger.Info($"Vosk model not found for language '{language}'. Auto-downloading...");
+                    if (!_allowModelDownload)
+                    {
+                        _logger.Warn("Vosk model not found for language '{Language}' and on-demand download is disabled.", language);
+                        return SpeechTranscriptionResult.Failed("Speech recognition model is missing or unavailable.");
+                    }
 
-                    // Auto-download the model for the specified language
+                    _logger.Info("Vosk model not found for language '{Language}'. Auto-downloading...", language);
+
                     var downloadResult = await EnsureModelExistsAsync(language);
-
                     if (!downloadResult)
                     {
-                        _logger.Warn($"Failed to download model for '{language}'. Attempting to use small model as fallback.");
+                        _logger.Warn("Failed to download model for '{Language}'. Attempting to use small model as fallback.", language);
 
-                        // Try to use small model as fallback if the main language model fails
                         if (language != "small")
                         {
                             return await ConvertSpeechToTextAsync(audioStream, "small");
@@ -105,7 +112,7 @@ namespace VoxSpend.Core.Services.Voices
                     }
                 }
 
-                _logger.Info($"Processing audio with Vosk using model for language '{language}' at {modelPath}");
+                _logger.Info("Processing audio with Vosk using model for language '{Language}'", language);
 
                 // TRANSCODING: Convert input audio (WebM/Opus/etc) to 16kHz Mono WAV (PCM)
                 // Random name in the temp folder; CreateNew below fails instead of reusing an existing file
@@ -120,94 +127,91 @@ namespace VoxSpend.Core.Services.Voices
                     await audioStream.CopyToAsync(fileStream);
                 }
 
-                _logger.Info($"Transcoding audio from {tempInputFile} to {tempOutputFile} (16kHz Mono WAV)...");
+                _logger.Debug("Transcoding audio to 16kHz Mono WAV for Vosk...");
 
-                try 
+                try
                 {
-                    // Use FFMpeg to convert to 16kHz mono WAV
-                    // This requires ffmpeg to be in PATH or configured in FFMpegCore
+                    using var ffmpegCts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
                     await FFMpegArguments
-                        .FromFileInput(tempInputFile)
+                        .FromFileInput(tempInputFile, false, options => options
+                            .WithCustomArgument("-protocol_whitelist file"))
                         .OutputToFile(tempOutputFile, true, options => options
+                            .WithCustomArgument("-vn -sn -dn")
                             .WithCustomArgument("-ar 16000")
                             .WithCustomArgument("-ac 1")
+                            .WithCustomArgument("-t 180")
+                            .WithCustomArgument("-fs 20971520")
                             .ForceFormat("wav"))
+                        .CancellableThrough(ffmpegCts.Token)
                         .ProcessAsynchronously();
-                    
-                    _logger.Info("Transcoding successful");
+
+                    _logger.Debug("Transcoding successful");
                 }
                 catch (Exception ffmpegEx)
                 {
-                    _logger.Error(ffmpegEx, "FFMpeg transcoding failed. Logic will attempt to process original file, but it may fail if format is incorrect.");
-                    // Fallback: try to use the input file directly if it happened to be WAV
-                    if (File.Exists(tempOutputFile)) File.Delete(tempOutputFile);
-                    File.Copy(tempInputFile, tempOutputFile);
+                    _logger.Error(ffmpegEx, "FFMpeg transcoding failed for Vosk");
+                    if (IsRiffWave(tempInputFile))
+                    {
+                        if (File.Exists(tempOutputFile)) File.Delete(tempOutputFile);
+                        File.Copy(tempInputFile, tempOutputFile);
+                    }
+                    else
+                    {
+                        return SpeechTranscriptionResult.Failed("Could not convert the recording for speech recognition.");
+                    }
                 }
 
                 // Read the transcoded file
                 using (var processedStream = File.OpenRead(tempOutputFile))
                 {
-                    _logger.Debug($"Processed audio length: {processedStream.Length} bytes");
-                    
+                    _logger.Debug("Processed audio length: {Length} bytes", processedStream.Length);
+
                     try
                     {
-                        // Create the Vosk model
                         using (Model model = new Model(modelPath))
+                        using (VoskRecognizer recognizer = new VoskRecognizer(model, 16000.0f))
                         {
-                            // Create a new recognizer - Vosk expects 16kHz sample rate
-                            using (VoskRecognizer recognizer = new VoskRecognizer(model, 16000.0f))
+                            recognizer.SetMaxAlternatives(0);
+                            recognizer.SetWords(true);
+
+                            byte[] buffer = new byte[4096];
+                            int bytesRead;
+
+                            string partialResult = string.Empty;
+
+                            while ((bytesRead = await processedStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
                             {
-                                // Configure the recognizer with more detailed settings
-                                recognizer.SetMaxAlternatives(0);
-                                recognizer.SetWords(true);
-
-                                byte[] buffer = new byte[4096];
-                                int bytesRead;
-
-                                string partialResult = string.Empty;
-
-                                // Process the audio stream in chunks
-                                while ((bytesRead = await processedStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                                if (recognizer.AcceptWaveform(buffer, bytesRead))
                                 {
-                                    if (recognizer.AcceptWaveform(buffer, bytesRead))
+                                    var resultJson = recognizer.Result();
+                                    var resultObj = JsonSerializer.Deserialize<VoskResult>(resultJson);
+                                    if (!string.IsNullOrEmpty(resultObj?.Text))
                                     {
-                                        // Get intermediate results
-                                        var resultJson = recognizer.Result();
-                                        // _logger.Debug($"Intermediate recognition result: {resultJson}"); // Reduced verbosity
-
-                                        var resultObj = JsonSerializer.Deserialize<VoskResult>(resultJson);
-                                        if (!string.IsNullOrEmpty(resultObj?.Text))
-                                        {
-                                            partialResult += resultObj.Text + " ";
-                                        }
+                                        partialResult += resultObj.Text + " ";
                                     }
                                 }
-
-                                // Get the final result
-                                var finalResultJson = recognizer.FinalResult();
-                                _logger.Info($"Final recognition result: {finalResultJson}");
-
-                                var finalResult = JsonSerializer.Deserialize<VoskResult>(finalResultJson);
-
-                                // Combine all results
-                                string fullText = (partialResult + " " + (finalResult?.Text ?? "")).Trim();
-
-                                _logger.Info($"Transcription complete. Result length: {fullText.Length} characters");
-
-                                return SpeechTranscriptionResult.Succeeded(fullText);
                             }
+
+                            var finalResultJson = recognizer.FinalResult();
+                            var finalResult = JsonSerializer.Deserialize<VoskResult>(finalResultJson);
+
+                            string fullText = (partialResult + " " + (finalResult?.Text ?? "")).Trim();
+
+                            _logger.Info("Transcription complete. Result length: {Length} characters", fullText.Length);
+
+                            return SpeechTranscriptionResult.Succeeded(fullText);
                         }
                     }
                     catch (Exception modelEx)
                     {
-                        _logger.Error(modelEx, $"Error during speech recognition: {modelEx.Message}");
+                        _logger.Error(modelEx, "Error during speech recognition");
                         return SpeechTranscriptionResult.Failed(SpeechTranscriptionResult.UnexpectedErrorMessage);
                     }
                 }
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, $"Error in ConvertSpeechToTextAsync: {ex.Message}");
+                _logger.Error(ex, "Error in ConvertSpeechToTextAsync");
 
                 // The exception text stays in the log: it can name server paths or the FFmpeg setup
                 if (ex.Message.Contains("model"))
@@ -219,8 +223,7 @@ namespace VoxSpend.Core.Services.Voices
             }
             finally
             {
-                // Cleanup temp files
-                try 
+                try
                 {
                     if (tempInputFile != null && File.Exists(tempInputFile)) File.Delete(tempInputFile);
                     if (tempOutputFile != null && File.Exists(tempOutputFile)) File.Delete(tempOutputFile);
@@ -232,153 +235,146 @@ namespace VoxSpend.Core.Services.Voices
             }
         }
 
+        private static bool IsRiffWave(string path)
+        {
+            var header = new byte[12];
+            using var fs = File.OpenRead(path);
+            return fs.Read(header, 0, header.Length) >= 12
+                && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F'
+                && header[8] == 'W' && header[9] == 'A' && header[10] == 'V' && header[11] == 'E';
+        }
+
         private async Task<bool> EnsureModelExistsAsync(string language)
         {
-            // Get model URL for the specified language, or use small model as fallback
             if (!_modelUrls.TryGetValue(language, out var modelUrl))
             {
-                _logger.Warn($"No model URL found for language '{language}'. Using small English model as fallback.");
+                _logger.Warn("No model URL found for language '{Language}'. Using small English model as fallback.", language);
                 language = "small";
                 modelUrl = _modelUrls["small"];
             }
 
             string modelPath = Path.Combine(_modelsBasePath, language);
+            var lockKey = $"{_modelsBasePath}::{language}";
+            var semaphore = ModelDownloadLocks.GetOrAdd(lockKey, _ => new SemaphoreSlim(1, 1));
+            await semaphore.WaitAsync();
 
-            // Use a lock to prevent multiple simultaneous downloads
-            lock (_modelDownloadLock)
-            {
-                if (_isDownloadingModel)
-                {
-                    _logger.Info("Model download already in progress, waiting...");
-                    // Return true to indicate we should wait for the download
-                    return true;
-                }
-
-                _isDownloadingModel = true;
-            }
+            string? zipPath = null;
+            string? tempExtractPath = null;
 
             try
             {
-                // Check again if model exists (might have been downloaded by another request)
                 if (Directory.Exists(modelPath) && Directory.GetFiles(modelPath, "*", SearchOption.AllDirectories).Any())
                 {
-                    _logger.Info($"Model for language '{language}' already exists, skipping download");
-                    _isDownloadingModel = false;
+                    _logger.Debug("Model for language '{Language}' already exists, skipping download", language);
                     return true;
                 }
 
-                // Create model directory
-                if (!Directory.Exists(modelPath))
+                zipPath = Path.Combine(_modelsBasePath, $"{language}.{Guid.NewGuid():N}.zip");
+                tempExtractPath = Path.Combine(_modelsBasePath, $"temp_{language}_{Guid.NewGuid():N}");
+
+                _logger.Info("Downloading model for language '{Language}' from {ModelUrl}", language, modelUrl);
+                await DownloadToFileAsync(modelUrl, zipPath);
+
+                if (!InstallModel(zipPath, tempExtractPath, modelPath))
                 {
-                    Directory.CreateDirectory(modelPath);
+                    _logger.Error("Failed to extract model directory for language '{Language}'", language);
+                    return false;
                 }
 
-                // Download the model
-                using (var httpClient = _httpClientFactory.CreateClient("VoskDownload"))
-                {
-                    // Set a timeout for the download (large models may take longer)
-                    httpClient.Timeout = TimeSpan.FromMinutes(20);
-
-                    // Create a temporary file to save the zip
-                    string zipPath = Path.Combine(_modelsBasePath, $"{language}.zip");
-
-                    _logger.Info($"Downloading model for language '{language}' from {modelUrl}");
-
-                    // Start the download
-                    var response = await httpClient.GetAsync(modelUrl, HttpCompletionOption.ResponseHeadersRead);
-                    response.EnsureSuccessStatusCode();
-
-                    // Get the total file size for progress reporting
-                    var totalBytes = response.Content.Headers.ContentLength ?? -1L;
-
-                    // Open a file stream to save the downloaded content
-                    using (var fileStream = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                    using (var downloadStream = await response.Content.ReadAsStreamAsync())
-                    {
-                        // Download the file in chunks
-                        var buffer = new byte[8192];
-                        var bytesRead = 0;
-                        var totalBytesRead = 0L;
-
-                        while ((bytesRead = await downloadStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
-                        {
-                            await fileStream.WriteAsync(buffer, 0, bytesRead);
-                            totalBytesRead += bytesRead;
-
-                            // Log progress for large files
-                            if (totalBytes > 0 && totalBytesRead % (totalBytes / 10) < 8192)
-                            {
-                                _logger.Info($"Download progress: {(int)(totalBytesRead * 100 / totalBytes)}%");
-                            }
-                        }
-                    }
-
-                    _logger.Info($"Model download complete for language '{language}', extracting...");
-
-                    // Extract the zip file
-                    var tempExtractPath = Path.Combine(_modelsBasePath, $"temp_{language}");
-                    if (Directory.Exists(tempExtractPath))
-                    {
-                        Directory.Delete(tempExtractPath, true);
-                    }
-
-                    Directory.CreateDirectory(tempExtractPath);
-                    ZipFile.ExtractToDirectory(zipPath, tempExtractPath);
-
-                    // Find the extracted model directory - it's usually the only directory in the extracted folder
-                    var extractedModelDir = Directory.GetDirectories(tempExtractPath).FirstOrDefault();
-                    if (extractedModelDir == null)
-                    {
-                        _logger.Error($"Failed to extract model directory for language '{language}'");
-                        return false;
-                    }
-
-                    // Remove the existing model directory if it exists
-                    if (Directory.Exists(modelPath))
-                    {
-                        Directory.Delete(modelPath, true);
-                    }
-
-                    // Move the extracted content to the final language-specific directory
-                    Directory.Move(extractedModelDir, modelPath);
-
-                    // Clean up temporary files
-                    if (Directory.Exists(tempExtractPath))
-                    {
-                        Directory.Delete(tempExtractPath, true);
-                    }
-
-                    if (File.Exists(zipPath))
-                    {
-                        File.Delete(zipPath);
-                    }
-
-                    _logger.Info($"Model extracted for language '{language}' to {modelPath}");
-                    return true;
-                }
+                _logger.Info("Model extracted for language '{Language}'", language);
+                return true;
             }
             catch (Exception ex)
             {
-                _logger.Error(ex, $"Error downloading model for language '{language}': {ex.Message}");
+                _logger.Error(ex, "Error downloading model for language '{Language}'", language);
                 return false;
             }
             finally
             {
-                _isDownloadingModel = false;
+                try
+                {
+                    if (tempExtractPath != null && Directory.Exists(tempExtractPath))
+                        Directory.Delete(tempExtractPath, true);
+                    if (zipPath != null && File.Exists(zipPath))
+                        File.Delete(zipPath);
+                }
+                catch (Exception cleanupEx)
+                {
+                    _logger.Warn(cleanupEx, "Failed to clean up temporary model download files");
+                }
+                semaphore.Release();
             }
         }
 
-        // Helper class to deserialize Vosk JSON response
-        private class VoskResult
+        /// <summary>Streams the model archive to <paramref name="path"/>, logging progress every 10%.</summary>
+        private async Task DownloadToFileAsync(string url, string path)
         {
+            using var httpClient = _httpClientFactory.CreateClient("VoskDownload");
+            httpClient.Timeout = TimeSpan.FromMinutes(20);
+
+            using var response = await httpClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+
+            var totalBytes = response.Content.Headers.ContentLength ?? -1L;
+            var progressStep = totalBytes >= 10 ? totalBytes / 10 : 0;
+
+            await using var fileStream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+            await using var downloadStream = await response.Content.ReadAsStreamAsync();
+            var buffer = new byte[8192];
+            int bytesRead;
+            var totalBytesRead = 0L;
+            while ((bytesRead = await downloadStream.ReadAsync(buffer)) > 0)
+            {
+                await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead));
+                totalBytesRead += bytesRead;
+                if (progressStep > 0 && totalBytesRead % progressStep < buffer.Length)
+                {
+                    _logger.Debug("Download progress: {Progress}%", (int)(totalBytesRead * 100 / totalBytes));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Unpacks the archive and moves its top folder to <paramref name="modelPath"/> (replacing any old copy).
+        /// False when the archive holds no folder.
+        /// </summary>
+        private static bool InstallModel(string zipPath, string tempExtractPath, string modelPath)
+        {
+            Directory.CreateDirectory(tempExtractPath);
+            ZipFile.ExtractToDirectory(zipPath, tempExtractPath);
+
+            var extractedModelDir = Directory.GetDirectories(tempExtractPath).FirstOrDefault();
+            if (extractedModelDir == null)
+                return false;
+
+            if (Directory.Exists(modelPath))
+                Directory.Delete(modelPath, true);
+
+            Directory.Move(extractedModelDir, modelPath);
+            return true;
+        }
+
+        // Helper class to deserialize Vosk JSON response (lowercase keys from native recognizer)
+        private sealed class VoskResult
+        {
+            [JsonPropertyName("text")]
             public string Text { get; set; } = string.Empty;
+
+            [JsonPropertyName("result")]
             public List<WordInfo> Result { get; set; } = new List<WordInfo>();
 
-            public class WordInfo
+            public sealed class WordInfo
             {
+                [JsonPropertyName("conf")]
                 public double Conf { get; set; }
+
+                [JsonPropertyName("end")]
                 public double End { get; set; }
+
+                [JsonPropertyName("start")]
                 public double Start { get; set; }
+
+                [JsonPropertyName("word")]
                 public string Word { get; set; } = string.Empty;
             }
         }

@@ -120,6 +120,7 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 3. `TransactionProcessingService.ExtractFromSpeechAsync` transcribes audio via `IVoiceService`, then `TransactionExtractor` (`VoxSpend.Core/Services/TransactionExtraction/`) builds the prompt and calls an `IAiService`
 4. `IVoiceService` is chosen at startup in `Extensions/VoiceServicesExtensions.cs` from `VoiceSettings:DefaultProvider` (`azure` | `deepgram` | anything else → Vosk); `VoiceController` can also take a per-request `provider` via `IVoiceServiceProvider.GetService` (case-insensitive; an unknown name is a 400, not a Vosk fallback)
    - Languages: `SpeechLanguages` (`Core/Services/Voices`) maps app codes `en` / `cn` (zh-CN) / `tw` (zh-TW) and also accepts locales (`zh-TW`). A request without a language ("auto") or with an unsupported one uses `VoiceSettings:DefaultLanguage` (`cn`) on Azure and Vosk (Vosk has no zh-TW model, so `tw` uses `cn`); Deepgram auto-detects instead, and when detection hears nothing it retries once in `VoiceSettings:DefaultLanguage` (empty results log the detected language and duration, never the transcript). Azure's short-audio REST API takes only WAV or Ogg/Opus, so browser WebM/MP4 needs FFmpeg on the server (`FFMpeg:BinaryFolder`); without it Azure fails with a clear error rather than sending unconverted audio
+   - Vosk downloads a missing model only when `VoiceSettings:AllowModelDownload=true` (default `false`: it fails with "model is missing"); providers are created lazily, so an unconfigured one is never built. `VoiceController` checks the upload's magic bytes (WebM, WAV, Ogg, FLAC, MP3, MP4) as well as its Content-Type
 5. The `IAiService` comes from `IAiServiceProvider` (`VoxSpend.Core/Services/Ai/AiServiceProvider.cs`, singleton): `AiSettings:DefaultProvider` (`openrouter` | `openai` | `anthropic` | `gemini`), or a per-request `aiProvider` on `voice-to-transaction` / `text-to-transaction`. Only providers whose `AiSettings:<Provider>:ApiKey` is set (not a `PLACEHOLDER_…` / `${…}` value) can be picked; otherwise `AiProviderUnavailableException` → 400. A per-request `aiModel` needs `AiSettings:AllowRequestModelOverride=true`
 6. Providers subclass `BaseAiService` (shared JSON cleanup/parsing; a failed call or invalid JSON returns `null`, which `TransactionExtractor` retries once) and only implement the HTTP call: `OpenRouterService`/`OpenAiService` (`ChatCompletionsAiService`), `AnthropicService`, `GeminiService`. To add one: add it to `AiProviders` and `AiServiceProvider.Create`
 7. Eval suite (`VoxSpend.Tests/AiEval`, explicit, costs money): `AI_EVAL_PROVIDER`, `<PROVIDER>_API_KEY`, `AI_EVAL_MODEL`, then `dotnet test VoxSpend.Tests --filter "Category=AiEval"`. Never use personal dev subscriptions (Claude Code / Codex / Antigravity) to serve app users
@@ -187,7 +188,7 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 `DatabaseSettings:AutoMigrate` (default: `false`) controls whether `Program.cs` calls `MigrateAsync()` on startup. When disabled (production default), the app validates connection and warns about pending migrations. `SeedData.SeedDemoDataAsync` runs only when `DatabaseSettings:SeedDemoData` is true (defaults to Development only), because the demo account's password is public.
 
 ### Rate Limiting
-Configured in `appsettings.json` under `RateLimiting`. Policies: `Auth` (sliding window), `Register`, `PasswordReset`, `Api` (token bucket), `Global`. Every policy is partitioned per client (`user_<id>` when signed in, else `ip_<address>`), which is why `UseRateLimiter()` runs after `UseAuthentication()`. With `RateLimiting:General:Enabled=false` the policy names are still registered as no-op limiters. Extensions are in `VoxSpend.WebApi/Extensions/RateLimitingExtensions.cs`.
+Configured in `appsettings.json` under `RateLimiting`. Policies: `Auth` (sliding window), `Register`, `PasswordReset`, `Api` (token bucket), `Global`. `Api` and `Global` are partitioned per client (`user_<id>` when signed in, else `ip_<address>`), which is why `UseRateLimiter()` runs after `UseAuthentication()`; `Auth`, `Register` and `PasswordReset` are partitioned by IP only (`GetClientIpIdentifier`), so a token for some account can't buy a fresh bucket. The client IP is the connection's (forwarded headers trust only the nearest hop, `HttpPipelineExtensions.AddVoxSpendForwardedHeaders`), or the Worker's `CF-Connecting-IP` when the request carries `X-VoxSpend-Proxy-Secret` equal to `Proxy:SharedSecret` (the Worker's `PROXY_SECRET`; see `docs/DEPLOYMENT.md`). Without that secret every web user counts as the Worker's address. With `RateLimiting:General:Enabled=false` the policy names are still registered as no-op limiters. Extensions are in `VoxSpend.WebApi/Extensions/RateLimitingExtensions.cs`.
 
 ### Error Monitoring (Sentry)
 Off unless a DSN is configured, on both sides.
@@ -217,11 +218,13 @@ Key `appsettings.json` sections:
 | `DatabaseSettings:AutoMigrate` | Boolean — auto-apply EF migrations on startup |
 | `ExchangeRates` | Update interval and supported currencies |
 | `RateLimiting` | Per-policy rate limit configuration |
+| `Proxy:SharedSecret` | Shared with the Worker's `PROXY_SECRET`: lets rate limiting trust `CF-Connecting-IP` (empty = use the connection address) |
 | `Sentry` | Error monitoring — `Dsn` (empty = off), `SampleRate`, `TracesSampleRate`, optional `Environment` / `Release` |
 
 ## Important File Locations
 
 - **DI Registration**: `VoxSpend.WebApi/Extensions/` (composed in `Program.cs`)
+- **HTTP pipeline pieces**: `VoxSpend.WebApi/Extensions/HttpPipelineExtensions.cs` (forwarded headers, security / no-store headers, bare-token Bearer prefix); Swagger is mapped in Development only
 - **DB Context**: `VoxSpend.Data/AppDbContext.cs`
 - **Seed Data**: `VoxSpend.Data/SeedData.cs`
 - **AI Prompts**: `VoxSpend.Core/Services/TransactionExtraction/TransactionExtractionPrompt.cs`, `VoxSpend.Core/Services/Assistant/AssistantPrompt.cs`

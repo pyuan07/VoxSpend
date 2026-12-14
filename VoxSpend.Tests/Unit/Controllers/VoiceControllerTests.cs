@@ -104,4 +104,48 @@ public class VoiceControllerTests
 
         result.Should().NotBeOfType<OkObjectResult>();
     }
+
+    [Test]
+    public async Task Transcribe_TrimsWhitespaceAutoLanguageToNull()
+    {
+        var result = await _controller.Transcribe(Recording(), "  auto  ");
+
+        result.Should().BeOfType<OkObjectResult>();
+        _voiceService.Verify(s => s.ConvertSpeechToTextAsync(It.IsAny<Stream>(), null), Times.Once);
+    }
+
+    [TestCase("voice.webm", "audio/webm", "not-real-audio-bytes")]
+    [TestCase("voice.wav", "audio/wav", "RIFF\0\0\0\0AVI ")]
+    public async Task Transcribe_InvalidAudioMagicBytes_ReturnsBadRequest(string fileName, string contentType, string payload)
+    {
+        var bytes = System.Text.Encoding.ASCII.GetBytes(payload);
+        var file = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "audioFile", fileName)
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = contentType
+        };
+
+        var result = await _controller.Transcribe(file);
+
+        result.Should().BeOfType<BadRequestObjectResult>();
+        _voiceService.Verify(s => s.ConvertSpeechToTextAsync(It.IsAny<Stream>(), It.IsAny<string?>()), Times.Never);
+    }
+
+    [TestCase("voice.wav", "audio/wav", new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45 })]
+    [TestCase("voice.ogg", "audio/ogg", new byte[] { 0x4F, 0x67, 0x67, 0x53, 0, 0 })]
+    [TestCase("voice.flac", "audio/flac", new byte[] { 0x66, 0x4C, 0x61, 0x43, 0, 0 })]
+    [TestCase("voice.mp3", "audio/mpeg", new byte[] { 0x49, 0x44, 0x33, 0x04, 0, 0 })]
+    [TestCase("voice.mp4", "audio/mp4", new byte[] { 0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6D, 0x70, 0x34, 0x32 })]
+    public async Task Transcribe_ValidContainerMagicBytes_Succeeds(string fileName, string contentType, byte[] bytes)
+    {
+        var file = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "audioFile", fileName)
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = contentType
+        };
+
+        var result = await _controller.Transcribe(file);
+
+        result.Should().BeOfType<OkObjectResult>();
+    }
 }

@@ -46,7 +46,7 @@ public class MemoryCacheService : ICacheService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error retrieving from cache for key: {Key}", key);
+            _logger.LogError(ex, "Error retrieving from cache for key: {Key}", SafeKey(key));
             return Task.FromResult<T?>(null);
         }
     }
@@ -60,8 +60,13 @@ public class MemoryCacheService : ICacheService
                 AbsoluteExpirationRelativeToNow = expiration,
                 Size = 1
             };
-            options.RegisterPostEvictionCallback((evictedKey, _, _, _) =>
-                _keys.TryRemove(evictedKey.ToString() ?? string.Empty, out _));
+            options.RegisterPostEvictionCallback((evictedKey, _, reason, _) =>
+            {
+                if (reason != EvictionReason.Replaced)
+                {
+                    _keys.TryRemove(evictedKey.ToString() ?? string.Empty, out _);
+                }
+            });
 
             // Serialize complex objects to JSON for consistent storage
             object cacheValue = value is string stringValue ? stringValue : JsonSerializer.Serialize(value);
@@ -71,11 +76,14 @@ public class MemoryCacheService : ICacheService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error setting cache for key: {Key}", key);
+            _logger.LogError(ex, "Error setting cache for key: {Key}", SafeKey(key));
         }
 
         return Task.CompletedTask;
     }
+
+    private static string SafeKey(string key) =>
+        key.StartsWith("pwreset_", StringComparison.Ordinal) ? "pwreset_[redacted]" : key;
 
     public Task RemoveAsync(string key)
     {

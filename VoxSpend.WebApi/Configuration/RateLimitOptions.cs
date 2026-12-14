@@ -5,7 +5,7 @@ namespace VoxSpend.WebApi.Configuration;
 /// <summary>
 /// Configuration options for rate limiting policies
 /// </summary>
-public class RateLimitOptions
+public class RateLimitOptions : IValidatableObject
 {
     public const string SectionName = "RateLimiting";
 
@@ -38,6 +38,39 @@ public class RateLimitOptions
     /// General rate limiting settings
     /// </summary>
     public GeneralOptions General { get; set; } = new();
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        var nested = new (string Name, object? Instance)[]
+        {
+            (nameof(Auth), Auth),
+            (nameof(Register), Register),
+            (nameof(PasswordReset), PasswordReset),
+            (nameof(Api), Api),
+            (nameof(Global), Global),
+            (nameof(General), General),
+        };
+
+        var results = new List<ValidationResult>();
+        foreach (var (name, instance) in nested)
+        {
+            if (instance == null)
+            {
+                results.Add(new ValidationResult($"{name} options must not be null.", new[] { name }));
+                continue;
+            }
+
+            var nestedResults = new List<ValidationResult>();
+            Validator.TryValidateObject(instance, new ValidationContext(instance), nestedResults, validateAllProperties: true);
+            foreach (var r in nestedResults)
+            {
+                var members = r.MemberNames.Select(m => $"{name}.{m}").ToArray();
+                results.Add(new ValidationResult(r.ErrorMessage, members.Length > 0 ? members : new[] { name }));
+            }
+        }
+
+        return results;
+    }
 }
 
 public class AuthPolicyOptions

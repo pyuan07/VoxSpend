@@ -18,6 +18,7 @@ public class PasswordService : IPasswordService
     private readonly IRefreshTokenService _refreshTokenService;
     private readonly IConfiguration _configuration;
     private const string RESET_TOKEN_CACHE_PREFIX = "pwreset_";
+    private const string RESET_USER_LATEST_PREFIX = "pwreset_latest_";
     private const char SALT_SEPARATOR = ':';
     private const int TOKEN_EXPIRY_MINUTES = 30;
 
@@ -77,7 +78,8 @@ public class PasswordService : IPasswordService
 
         await _userService.UpdateUser(user);
 
-        // Sign out every session that was opened with the old password
+        // Invalidate any outstanding password-reset token and sign out every old session
+        await InvalidateExistingResetTokenAsync(user.Id);
         await _refreshTokenService.RevokeAllForUserAsync(user.Id);
         return true;
     }
@@ -94,10 +96,14 @@ public class PasswordService : IPasswordService
             return true;
         }
 
+        await InvalidateExistingResetTokenAsync(user.Id);
+
         var resetToken = GenerateSecureToken();
-        
-        // Store token in cache with expiration
-        await _cacheService.SetAsync(RESET_TOKEN_CACHE_PREFIX + resetToken, user.Email, TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES));
+        var expiry = TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES);
+
+        // Store token in cache with expiration and track latest token for invalidation
+        await _cacheService.SetAsync(RESET_TOKEN_CACHE_PREFIX + resetToken, user.Email, expiry);
+        await _cacheService.SetAsync(RESET_USER_LATEST_PREFIX + user.Id, resetToken, expiry);
 
         var frontendUrl = (_configuration["App:FrontendUrl"] ?? _configuration["FRONTEND_URL"] ?? "http://localhost:5173").TrimEnd('/');
         var resetLink = $"{frontendUrl}/reset-password?token={WebUtility.UrlEncode(resetToken)}";
@@ -120,49 +126,65 @@ public class PasswordService : IPasswordService
             return false;
         }
 
-        var email = await _cacheService.GetAsync<string>(RESET_TOKEN_CACHE_PREFIX + token);
+        var tokenKey = RESET_TOKEN_CACHE_PREFIX + token;
+        var email = await _cacheService.GetAsync<string>(tokenKey);
         if (string.IsNullOrEmpty(email))
         {
             return false; // Token not found or expired
         }
 
+        // Remove immediately to narrow concurrent single-use reuse before hashing
+        await _cacheService.RemoveAsync(tokenKey);
+
+        // Validate new password before DB lookups; restore token if only password complexity failed
+        var validation = ValidatePassword(newPassword);
+        if (!validation.IsValid)
+        {
+            await _cacheService.SetAsync(tokenKey, email, TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES));
+            throw new ArgumentException($"Password does not meet requirements: {string.Join(", ", validation.ErrorMessages)}");
+        }
+
         // Find the user with the given email
         var user = await _userService.GetUserByEmailAsync(email);
-
         if (user == null)
         {
             return false;
         }
 
-        // Validate new password
-        var validation = ValidatePassword(newPassword);
-        if (!validation.IsValid)
-        {
-            throw new ArgumentException($"Password does not meet requirements: {string.Join(", ", validation.ErrorMessages)}");
-        }
-
-        // Update the password
+        // Hash before opening transaction
         string passwordHash = CreatePasswordHash(newPassword);
-        user.PasswordHash = passwordHash;
 
-        // Following the emailed link proves mailbox ownership. If the email was never verified, a
-        // provider identity linked to this account may belong to someone else who signed up with this
-        // address first (e.g. a work account with a spoofed mail attribute), so unlink it.
-        if (!user.IsEmailVerified)
+        await _userService.ExecuteInTransactionAsync(async () =>
         {
-            await _userService.UnlinkAllExternalLoginsAsync(user.Id);
-            user.IsEmailVerified = true;
-        }
+            user.PasswordHash = passwordHash;
 
-        await _userService.UpdateUser(user);
-        
-        // Remove the token from cache after successful password reset
-        await _cacheService.RemoveAsync(RESET_TOKEN_CACHE_PREFIX + token);
+            // Following the emailed link proves mailbox ownership. If the email was never verified, a
+            // provider identity linked to this account may belong to someone else who signed up with this
+            // address first (e.g. a work account with a spoofed mail attribute), so unlink it.
+            if (!user.IsEmailVerified)
+            {
+                await _userService.UnlinkAllExternalLoginsAsync(user.Id);
+                user.IsEmailVerified = true;
+            }
 
-        // Anyone holding an old session is signed out
-        await _refreshTokenService.RevokeAllForUserAsync(user.Id);
-        
+            await _userService.UpdateUser(user);
+            await _refreshTokenService.RevokeAllForUserAsync(user.Id);
+            return true;
+        });
+
+        await InvalidateExistingResetTokenAsync(user.Id);
         return true;
+    }
+
+    private async Task InvalidateExistingResetTokenAsync(Guid userId)
+    {
+        var latestKey = RESET_USER_LATEST_PREFIX + userId;
+        var previousToken = await _cacheService.GetAsync<string>(latestKey);
+        if (!string.IsNullOrEmpty(previousToken))
+        {
+            await _cacheService.RemoveAsync(RESET_TOKEN_CACHE_PREFIX + previousToken);
+        }
+        await _cacheService.RemoveAsync(latestKey);
     }
 
     public string CreatePasswordHash(string password)
@@ -193,6 +215,9 @@ public class PasswordService : IPasswordService
                     return false;
 
                 var expected = Convert.FromBase64String(parts[3]);
+                if (expected.Length == 0)
+                    return false;
+
                 var actual = Pbkdf2(password, Convert.FromBase64String(parts[2]), iterations, expected.Length);
                 return CryptographicOperations.FixedTimeEquals(actual, expected);
             }

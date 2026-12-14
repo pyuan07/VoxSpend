@@ -23,4 +23,18 @@ public class MemoryCacheServiceTests
         (await cache.GetAsync<string>("rates_EUR")).Should().BeNull();
         (await cache.GetAsync<string>("pwreset_abc")).Should().Be("3");
     }
+
+    [Test]
+    public async Task SetAsync_ReplacingExistingKey_KeepsKeyTrackedForPatternRemoval()
+    {
+        using var memory = new MemoryCache(new MemoryCacheOptions());
+        var cache = new MemoryCacheService(memory, NullLogger<MemoryCacheService>.Instance);
+
+        await cache.SetAsync("rates_USD", "1", TimeSpan.FromMinutes(5));
+        await cache.SetAsync("rates_USD", "2", TimeSpan.FromMinutes(5));
+
+        await cache.RemoveByPatternAsync("rates_*");
+
+        (await cache.GetAsync<string>("rates_USD")).Should().BeNull();
+    }
 }

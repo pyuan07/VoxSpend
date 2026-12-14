@@ -34,6 +34,49 @@ interface VoiceState {
   clearError: () => void;
 }
 
+let recordingTimerId: ReturnType<typeof setInterval> | null = null;
+let recordingSessionId = 0;
+let startingRecording = false;
+
+function clearRecordingTimer(): void {
+  if (recordingTimerId !== null) {
+    clearInterval(recordingTimerId);
+    recordingTimerId = null;
+  }
+}
+
+function stopMediaTracks(stream: MediaStream | null | undefined): void {
+  if (!stream) return;
+  for (const track of stream.getTracks()) {
+    try {
+      track.stop();
+    } catch {
+      // Ignore track stop errors during cleanup
+    }
+  }
+}
+
+function cleanupRecorder(recorder: MediaRecorder | null, detachHandlers: boolean): void {
+  clearRecordingTimer();
+  if (!recorder) return;
+
+  if (detachHandlers) {
+    recorder.ondataavailable = null;
+    recorder.onstop = null;
+    recorder.onerror = null;
+  }
+
+  try {
+    if (recorder.state !== "inactive") {
+      recorder.stop();
+    }
+  } catch {
+    // Ignore InvalidStateError if recorder already stopped
+  }
+
+  stopMediaTracks(recorder.stream);
+}
+
 export const useVoiceStore = create<VoiceState>((set, get) => ({
   // Initial state
   isRecording: false,
@@ -49,12 +92,25 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   
   // Start recording
   startRecording: async (deviceId?: string) => {
+    if (get().isRecording || startingRecording) {
+      return;
+    }
+
+    startingRecording = true;
+    const sessionAtStart = ++recordingSessionId;
     let stream: MediaStream | null = null;
+
     try {
-      // Reset any previous error
       set({ error: null });
 
-      // Request microphone access
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.mediaDevices?.getUserMedia ||
+        typeof MediaRecorder === "undefined"
+      ) {
+        throw new Error(VoiceErrorHandler.getMicrophoneError(new Error("Audio recording is not supported in this browser")));
+      }
+
       const constraints: MediaStreamConstraints = { 
         audio: {
           deviceId: deviceId ? { exact: deviceId } : undefined,
@@ -69,7 +125,12 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         throw new Error(VoiceErrorHandler.getMicrophoneError(err));
       });
 
-      // Setup media recorder with better browser compatibility
+      // Modal closed or recording cancelled while awaiting microphone permission
+      if (sessionAtStart !== recordingSessionId) {
+        stopMediaTracks(stream);
+        return;
+      }
+
       const getSupportedMimeType = () => {
         const types = [
           'audio/webm; codecs=opus',
@@ -86,13 +147,11 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
           }
         }
         
-        // Fallback - let the browser decide
         console.warn('No preferred MIME types supported, using browser default');
         return '';
       };
       
       const mimeType = getSupportedMimeType();
-      
       const mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
       const audioChunks: Blob[] = [];
       
@@ -102,14 +161,19 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         }
       };
       
-      // Register error handler
       mediaRecorder.onerror = (event) => {
         console.error("MediaRecorder error:", event);
-        set({ error: VoiceErrorHandler.getRecordingError() });
+        cleanupRecorder(mediaRecorder, true);
+        set({
+          isRecording: false,
+          recordingTime: 0,
+          mediaRecorder: null,
+          error: VoiceErrorHandler.getRecordingError(),
+        });
       };
       
-      // Start recording - collect data every second to ensure we get data even on quick recordings
       mediaRecorder.start(1000);
+      clearRecordingTimer();
       
       set({
         isRecording: true,
@@ -118,26 +182,26 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         audioChunks
       });
       
-      // Start a timer that updates every second
-      const timerId = setInterval(() => {
-        if (get().isRecording) {
+      recordingTimerId = setInterval(() => {
+        if (get().isRecording && sessionAtStart === recordingSessionId) {
           get().incrementRecordingTime();
         } else {
-          clearInterval(timerId);
+          clearRecordingTimer();
         }
       }, 1000);
       
     } catch (error) {
       console.error("startRecording error:", error);
-      // The microphone may already be open (the recorder failed after access was granted): release it, or the
-      // browser keeps recording and shows the microphone as in use
-      stream?.getTracks().forEach((track) => track.stop());
+      stopMediaTracks(stream);
       set({ 
+        isRecording: false,
         error: error instanceof Error 
           ? error.message 
           : VoiceErrorHandler.getMicrophoneError(new Error("Unknown microphone error"))
       });
-      throw error; // Re-throw to allow components to handle the error
+      throw error;
+    } finally {
+      startingRecording = false;
     }
   },
   
@@ -150,25 +214,27 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       return;
     }
 
-    // Create onstop handler before stopping to ensure it's registered
+    clearRecordingTimer();
+    const stopSession = recordingSessionId;
+
     mediaRecorder.onstop = () => {
+      stopMediaTracks(mediaRecorder.stream);
+      if (stopSession !== recordingSessionId) {
+        return;
+      }
+
       const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-      
-      // Stop all tracks in the stream
-      mediaRecorder.stream.getTracks().forEach(track => track.stop());
-      
-      // Set the audio blob first, then update recording state
       set({
         isRecording: false,
         audioBlob
       });
     };
     
-    // Stop the media recorder after setting up the handler
     try {
       mediaRecorder.stop();
     } catch (error) {
       console.error("Error stopping MediaRecorder:", error);
+      cleanupRecorder(mediaRecorder, true);
       set({ 
         isRecording: false,
         error: VoiceErrorHandler.getRecordingError(error instanceof Error ? error : undefined)
@@ -179,37 +245,30 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   // Cancel recording
   cancelRecording: () => {
     const { mediaRecorder, audioBlob } = get();
-    
+    clearRecordingTimer();
+
     if (!mediaRecorder) {
       console.warn("Cannot cancel recording - no active recorder");
       return;
     }
 
     try {
-      // Check if recorder is in recording state
       const isRecordingActive = mediaRecorder.state === 'recording';
-      
-      // Stop the media recorder
       if (isRecordingActive) {
-        mediaRecorder.stop();
+        recordingSessionId += 1;
+        cleanupRecorder(mediaRecorder, true);
+      } else {
+        stopMediaTracks(mediaRecorder.stream);
       }
       
-      // Stop all tracks in the stream
-      mediaRecorder.stream.getTracks().forEach(track => track.stop());
-      
-      // Only reset the audio blob if we're actually canceling during recording
       set({
         isRecording: false,
         recordingTime: 0,
-        // Only clear the audio blob if we're actually canceling an active recording
-        // and not if we've already stopped and have a valid audio blob
         audioBlob: isRecordingActive ? null : audioBlob,
         audioChunks: isRecordingActive ? [] : get().audioChunks
       });
     } catch (error) {
       console.error("Error cancelling recording:", error);
-      
-      // Always reset the recording state on error, but preserve audio blob if it exists
       set({
         isRecording: false,
         recordingTime: 0
@@ -232,21 +291,28 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       set({ error: VoiceErrorHandler.getAudioValidationError(audioBlob) });
       return [];
     }
+
+    const extractSession = recordingSessionId;
     
     try {
       set({ isProcessing: true, processingStage: "uploading", error: null });
     
-      // Make a copy of the blob to prevent it from being cleared during processing
       const blobCopy = audioBlob.slice(0, audioBlob.size, audioBlob.type);
-      
-      // Call the voice service to extract transactions
       const { selectedLanguage } = get();
       const transactions = await voiceService.extractTransactions(
         blobCopy,
         selectedLanguage,
-        () => set({ processingStage: "reading" }),
+        () => {
+          if (extractSession === recordingSessionId) {
+            set({ processingStage: "reading" });
+          }
+        },
         accountId
       );
+
+      if (extractSession !== recordingSessionId) {
+        return [];
+      }
 
       set({ 
         extractedTransactions: transactions,
@@ -256,10 +322,13 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       
       return transactions;
     } catch (error) {
+      if (extractSession !== recordingSessionId) {
+        return [];
+      }
+
       const errorMessage = handleApiError(error);
       console.error("Error extracting transactions:", error);
       
-      // Use localized error messages
       const userMessage = VoiceErrorHandler.getProcessingError(errorMessage);
       
       set({ 
@@ -289,12 +358,8 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   // Reset state (useful when closing modals, etc.)
   resetState: () => {
     const { mediaRecorder } = get();
-    
-    // Stop any active recording
-    if (mediaRecorder && get().isRecording) {
-      mediaRecorder.stop();
-      mediaRecorder.stream.getTracks().forEach(track => track.stop());
-    }
+    recordingSessionId += 1;
+    cleanupRecorder(mediaRecorder, true);
     
     set({
       isRecording: false,
@@ -308,4 +373,4 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       extractedTransactions: []
     });
   }
-})); 
+}));

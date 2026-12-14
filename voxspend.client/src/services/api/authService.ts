@@ -145,43 +145,15 @@ const authService = {
   /**
    * Request password reset
    */
-  forgotPassword: async ( data: ForgotPasswordRequest): Promise<{ success: boolean; message: string }> => {
-    try {
-      await apiClient.post("/auth/forgot-password", data);
-      return {
-        success: true,
-        message: "Password reset instructions sent to your email",
-      };
-    } catch (error: unknown) {
-      return {
-        success: false,
-        message:
-          error instanceof Error
-            ? error.message
-            : "Failed to process password reset request",
-      };
-    }
+  forgotPassword: async (data: ForgotPasswordRequest): Promise<void> => {
+    await apiClient.post("/auth/forgot-password", data);
   },
 
   /**
    * Reset password with token
    */
-  resetPassword: async (
-    resetData: ResetPasswordRequest
-  ): Promise<{ success: boolean; message: string }> => {
-    try {
-      await apiClient.post("/auth/reset-password", resetData);
-      return {
-        success: true,
-        message: "Password has been reset successfully",
-      };
-    } catch (error: unknown) {
-      return {
-        success: false,
-        message:
-          error instanceof Error ? error.message : "Failed to reset password",
-      };
-    }
+  resetPassword: async (resetData: ResetPasswordRequest): Promise<void> => {
+    await apiClient.post("/auth/reset-password", resetData);
   },
 
   /**

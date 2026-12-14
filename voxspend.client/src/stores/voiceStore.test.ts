@@ -188,4 +188,49 @@ describe("voice store", () => {
     });
     expect(mic.tracks[0].stop).toHaveBeenCalled();
   });
+
+  it("stops the recording timer cleanly when resetState is called", async () => {
+    await state().startRecording();
+    vi.advanceTimersByTime(2000);
+    expect(state().recordingTime).toBe(2);
+
+    state().resetState();
+    vi.advanceTimersByTime(5000);
+    expect(state().recordingTime).toBe(0);
+  });
+
+  it("ignores concurrent startRecording calls while starting", async () => {
+    let resolveMic!: (stream: MediaStream) => void;
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValueOnce(new Promise((r) => (resolveMic = r)));
+
+    const first = state().startRecording();
+    const second = state().startRecording();
+    resolveMic(mic.stream);
+    await Promise.all([first, second]);
+
+    expect(FakeRecorder.instances).toHaveLength(1);
+  });
+
+  it("fails gracefully when browser recording APIs are unavailable", async () => {
+    vi.stubGlobal("navigator", {});
+
+    await expect(state().startRecording()).rejects.toThrow();
+    expect(state().error).toBeTruthy();
+  });
+
+  it("discards stale extractTransactions results if resetState runs in flight", async () => {
+    const audio = new Blob(["x".repeat(500)], { type: "audio/webm" });
+    useVoiceStore.setState({ audioBlob: audio });
+
+    let resolveExtract!: (txs: unknown[]) => void;
+    extractTransactions.mockReturnValueOnce(new Promise((r) => (resolveExtract = r)));
+
+    const pending = state().extractTransactions();
+    state().resetState();
+    resolveExtract([{ description: "Stale", amount: 99 }]);
+
+    await expect(pending).resolves.toEqual([]);
+    expect(state().extractedTransactions).toEqual([]);
+    expect(state().isProcessing).toBe(false);
+  });
 });

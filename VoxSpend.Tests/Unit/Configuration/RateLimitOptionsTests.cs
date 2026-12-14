@@ -161,4 +161,30 @@ public class RateLimitOptionsTests
         Assert.That(options.Register.WindowHours > 168, Is.True); // Would fail validation
         Assert.That(options.Api.TokenLimit > 1000, Is.True); // Would fail validation
     }
+
+    [Test]
+    public void RateLimitOptions_ValidatorTryValidateObject_ValidatesNestedPolicies()
+    {
+        var validOptions = new RateLimitOptions();
+        var validResults = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+        var isValid = System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            validOptions,
+            new System.ComponentModel.DataAnnotations.ValidationContext(validOptions),
+            validResults,
+            validateAllProperties: true);
+
+        Assert.That(isValid, Is.True);
+
+        var invalidOptions = new RateLimitOptions();
+        invalidOptions.Auth.PermitLimit = 0;
+        var invalidResults = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+        var isInvalid = System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            invalidOptions,
+            new System.ComponentModel.DataAnnotations.ValidationContext(invalidOptions),
+            invalidResults,
+            validateAllProperties: true);
+
+        Assert.That(isInvalid, Is.False);
+        Assert.That(invalidResults, Is.Not.Empty);
+    }
 }

@@ -26,7 +26,7 @@
     // reached") on every route but "/", e.g. reloading /login or the OAuth /login?code=... return.
     "html_handling": "none",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/healthcheck"]
+    "run_worker_first": ["/api", "/api/*", "/healthcheck"]
   },
   "vars": {
     "API_ORIGIN": "https://voxspend.azurewebsites.net"

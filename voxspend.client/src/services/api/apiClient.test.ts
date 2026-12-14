@@ -120,7 +120,29 @@ describe("apiClient", () => {
     expect(sent).toHaveLength(1);
   });
 
-  it.each(["/auth/login", "/auth/refresh-token", "/auth/logout", "/auth/google/callback?code=x"])(
+  it("preserves AxiosError response status when server sends an error message", async () => {
+    authState.token = "old";
+    refreshTokens.mockResolvedValue(false);
+    replies = [{ status: 401, data: { message: "Session expired" } }];
+
+    await expect(apiClient.get("/accounts")).rejects.toMatchObject({
+      message: "Session expired",
+      isAxiosError: true,
+      response: { status: 401 },
+    });
+  });
+
+  it("does not refresh a stale 401 when already signed out with no token", async () => {
+    authState.token = null;
+    (authState as { isAuthenticated?: boolean }).isAuthenticated = false;
+    replies = [{ status: 401, data: { message: "Unauthorized" } }];
+
+    await expect(apiClient.get("/accounts")).rejects.toThrow("Unauthorized");
+    expect(refreshTokens).not.toHaveBeenCalled();
+    delete (authState as { isAuthenticated?: boolean }).isAuthenticated;
+  });
+
+  it.each(["/auth/login", "/auth/refresh-token", "/auth/logout", "/auth/change-password", "/auth/google/callback?code=x"])(
     "never refreshes for %s",
     async (url) => {
       replies = [{ status: 401, data: { message: "Invalid credentials" } }];
