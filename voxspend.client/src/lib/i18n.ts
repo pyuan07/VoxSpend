@@ -508,6 +508,8 @@ const uxStrings: LocaleTable = {
     previousYear: ["Previous year", "上一年", "上一年"],
     nextYear: ["Next year", "下一年", "下一年"],
   },
+  allCategories: ["All categories", "全部分类", "全部分類"],
+  userMenu: ["Account menu for {{name}}", "{{name}} 的账户菜单", "{{name}} 的帳戶選單"],
   activeFilterCount: ["{{count}} active", "{{count}} 项已启用", "{{count}} 項已啟用"],
   noAccountsForManual: ["Add an account before entering transactions by hand.", "请先添加一个账户，再手动输入交易。", "請先新增一個帳戶，再手動輸入交易。"],
   addAccount: ["Add account", "添加账户", "新增帳戶"],
