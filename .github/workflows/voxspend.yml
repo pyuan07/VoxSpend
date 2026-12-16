@@ -4,6 +4,7 @@ on:
     branches:
     - master
   pull_request:
+  # Manual run from the Actions tab: always deploys (e.g. to redeploy after a config change)
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,8 +19,6 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs:
-      backend_changed: ${{ steps.backend-changes.outputs.changed }}
     services:
       # Throwaway Postgres for VoxSpend.Tests/Integration (atomic balance SQL, migrations, FK errors).
       # The tests drop and re-create the database; it only exists for this job and only listens on the runner.
@@ -38,25 +37,6 @@ jobs:
           --health-retries 10
     steps:
     - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
-    - name: Check backend changes
-      id: backend-changes
-      if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-      run: |
-        BEFORE="${{ github.event.before }}"
-        if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-          exit 0
-        fi
-        if git diff --name-only "$BEFORE" "${{ github.sha }}" -- \
-          VoxSpend.WebApi/ VoxSpend.Core/ VoxSpend.Data/ \
-          VoxSpend.sln Directory.Build.props Directory.Packages.props global.json \
-          .github/workflows/voxspend.yml | grep -q .; then
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-        else
-          echo "changed=false" >> "$GITHUB_OUTPUT"
-        fi
     - name: Setup .NET SDK
       uses: actions/setup-dotnet@v4
       with:
@@ -102,22 +82,48 @@ jobs:
     concurrency:
       group: deploy-azure-voxspend
       cancel-in-progress: false
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.build.outputs.backend_changed == 'true')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
     steps:
     - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Check for API changes
+      id: changes
+      # The API runs on the free F1 plan, which has a daily CPU quota: every deploy restarts the app and a
+      # cold start uses a lot of it. The frontend is on Cloudflare, so a push that changes only the frontend,
+      # tests or docs doesn't redeploy the API. Unknown history (first push, force-push) deploys to be safe.
+      env:
+        BEFORE: ${{ github.event.before }}
+        EVENT: ${{ github.event_name }}
+      run: |
+        if [ "$EVENT" != "push" ] || [ -z "$BEFORE" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+          echo "backend=true" >> "$GITHUB_OUTPUT"
+          echo "Deploying: manual run or unknown previous commit." >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -E '^(VoxSpend\.(Core|Data|WebApi)/|Directory\.(Build|Packages)\.props$|global\.json$|VoxSpend\.sln$)' || true)
+        if [ -n "$changed" ]; then
+          echo "backend=true" >> "$GITHUB_OUTPUT"
+          { echo "Deploying: API files changed:"; echo '```'; echo "$changed"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "backend=false" >> "$GITHUB_OUTPUT"
+          echo "Skipped deploy: no API files changed (frontend, tests or docs only). Run the workflow manually to deploy anyway." >> "$GITHUB_STEP_SUMMARY"
+        fi
     - name: Setup .NET SDK
+      if: steps.changes.outputs.backend == 'true'
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: ${{ env.DOTNET_CORE_VERSION }}
     - name: Publish
+      if: steps.changes.outputs.backend == 'true'
       run: dotnet publish "${{ env.WORKING_DIRECTORY }}" --configuration ${{ env.CONFIGURATION }} --output "${{ env.AZURE_WEBAPP_PACKAGE_PATH }}"
     - name: Azure Login
+      if: steps.changes.outputs.backend == 'true'
       uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
       with:
         creds: ${{ secrets.voxspend_SPN }}
     - name: Deploy to Azure WebApp
+      if: steps.changes.outputs.backend == 'true'
       uses: azure/webapps-deploy@5cfb776471c748b351e1ebf5770e208a54ace016 # v2.2.19
       with:
         app-name: ${{ env.AZURE_WEBAPP_NAME }}

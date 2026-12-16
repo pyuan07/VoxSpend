@@ -20,7 +20,9 @@ public class PostgresExchangeRateTests : TestBase
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("VOXSPEND_TEST_POSTGRES");
 
     private static AppDbContext NewContext() => new(
-        new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(ConnectionString).Options,
+        new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(ConnectionString, o => o.EnableRetryOnFailure(3))
+            .Options,
         new Mock<IHttpContextAccessor>().Object);
 
     [OneTimeSetUp]
@@ -30,6 +32,7 @@ public class PostgresExchangeRateTests : TestBase
             Assert.Ignore("VOXSPEND_TEST_POSTGRES is not set");
 
         using var db = NewContext();
+        db.Database.EnsureDeleted();
         db.Database.Migrate();
     }
 

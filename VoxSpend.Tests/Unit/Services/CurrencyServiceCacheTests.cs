@@ -272,6 +272,85 @@ namespace VoxSpend.Tests.Unit.Services
         }
 
         [Test]
+        public async Task GetExchangeRateAsync_StaleReverseRate_ReturnsCalculatedRateAndCachesIt()
+        {
+            using var memoryCache = new MemoryCache(new MemoryCacheOptions { SizeLimit = 1024 });
+            var cache = new MemoryCacheService(memoryCache, NullLogger<MemoryCacheService>.Instance);
+            var service = new CurrencyRateService(
+                _mockRepository.Object,
+                _mockHttpClient.Object,
+                _mockConfiguration.Object,
+                _mockLogger.Object,
+                cacheService: cache);
+
+            _mockRepository.Setup(r => r.GetLatestActiveRateAsync("SGD", "MYR")).ReturnsAsync((ExchangeRate?)null);
+            _mockRepository.Setup(r => r.GetLatestActiveRateAsync("MYR", "SGD")).ReturnsAsync(new ExchangeRate
+            {
+                FromCurrency = "MYR",
+                ToCurrency = "SGD",
+                Rate = 0.25m,
+                IsActive = true,
+                FetchedAt = DateTimeOffset.UtcNow.AddDays(-5)
+            });
+
+            var first = await service.GetExchangeRateAsync("SGD", "MYR");
+            var second = await service.GetExchangeRateAsync("SGD", "MYR");
+
+            Assert.That(first, Is.EqualTo(4.0m));
+            Assert.That(second, Is.EqualTo(4.0m));
+            _mockRepository.Verify(r => r.GetLatestActiveRateAsync("MYR", "SGD"), Times.Once);
+        }
+
+        [Test]
+        public async Task GetExchangeRateAsync_MalformedCurrencyCodes_DoNotPolluteCache()
+        {
+            using var memoryCache = new MemoryCache(new MemoryCacheOptions { SizeLimit = 1024 });
+            var cache = new MemoryCacheService(memoryCache, NullLogger<MemoryCacheService>.Instance);
+            var service = new CurrencyRateService(
+                _mockRepository.Object,
+                _mockHttpClient.Object,
+                _mockConfiguration.Object,
+                _mockLogger.Object,
+                cacheService: cache);
+
+            _mockRepository.Setup(r => r.GetLatestActiveRateAsync(It.IsAny<string>(), It.IsAny<string>()))
+                .ReturnsAsync((ExchangeRate?)null);
+
+            Assert.That(await service.GetExchangeRateAsync("BAD\nCODE", "USD"), Is.Null);
+            Assert.That(memoryCache.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public async Task UpdateExchangeRatesAsync_HttpFailureOrNoPositiveRates_ReturnsFalseWithoutReplacingRates()
+        {
+            using var failedHandler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            using var failedClient = new HttpClient(failedHandler);
+            var failedService = new CurrencyRateService(
+                _mockRepository.Object,
+                failedClient,
+                _mockConfiguration.Object,
+                _mockLogger.Object);
+
+            Assert.That(await failedService.UpdateExchangeRatesAsync(), Is.False);
+
+            using var zeroRatesHandler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"success":true,"rates":{"USD":0,"MYR":-1}}""")
+            });
+            using var zeroRatesClient = new HttpClient(zeroRatesHandler);
+            var zeroRatesService = new CurrencyRateService(
+                _mockRepository.Object,
+                zeroRatesClient,
+                _mockConfiguration.Object,
+                _mockLogger.Object);
+
+            Assert.That(await zeroRatesService.UpdateExchangeRatesAsync(), Is.False);
+            _mockRepository.Verify(
+                r => r.ReplaceActiveRatesAsync(It.IsAny<IReadOnlyCollection<ExchangeRate>>(), It.IsAny<DateTimeOffset>()),
+                Times.Never);
+        }
+
+        [Test]
         public async Task ConvertCurrencyAsync_ValidRate_ReturnsConvertedAmount()
         {
             // Arrange

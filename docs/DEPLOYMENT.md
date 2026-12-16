@@ -45,6 +45,8 @@ az webapp update --name voxspend --resource-group voxspend-rg --https-only true
 
 The F1 (free) plan sleeps when idle and has no Always On: background jobs (recurring transactions, exchange rates) don't run while it sleeps and the first request is slow. Use B1 with Always On once real users depend on it.
 
+F1 also has a daily CPU quota (60 minutes). Deploys, restarts and cold starts (the first request after the app slept) use a lot of it, as does converting recordings with FFmpeg. When it runs out, Azure stops the app until the quota resets the next day: the site shows "Error 403 - This web app is stopped" and `az webapp show --name voxspend --resource-group voxspend-rg --query usageState` says `Exceeded`. That is not a crash and needs no redeploy. To save quota, CI only redeploys the API when API files change (section 2.3).
+
 ### 2.2 App settings
 
 Set these under Settings → Environment variables (or `az webapp config appsettings set --name voxspend --resource-group voxspend-rg --settings NAME=value ...`). Names with `__` override any `appsettings.json` key; the short names (`DATABASE_URL`, …) are the `${...}` placeholders in `appsettings.Production.json`.
@@ -81,7 +83,7 @@ Set these under Settings → Environment variables (or `az webapp config appsett
    az ad sp create-for-rbac --name voxspend-github --role contributor --scopes /subscriptions/<subscription-id>/resourceGroups/voxspend-rg --sdk-auth
    ```
 2. GitHub → Settings → Secrets and variables → Actions → add `VOXSPEND_SPN` with the JSON output (the workflow reads `secrets.voxspend_SPN`; secret names are case-insensitive).
-3. Push to `master`. The workflow builds, runs the tests and the frontend lint/test/build, then deploys `VoxSpend.WebApi`.
+3. Push to `master`. The workflow builds, runs the tests and the frontend lint/test/build, then deploys `VoxSpend.WebApi` if the push changed API files (`VoxSpend.Core/`, `VoxSpend.Data/`, `VoxSpend.WebApi/`, `Directory.*.props`, `global.json`, `VoxSpend.sln`). Frontend-, test- or docs-only pushes don't restart the API; the job summary says which it did. To deploy anyway, run the workflow from the Actions tab (Run workflow on `master`).
 
 ### 2.4 FFmpeg for Azure Speech
 
