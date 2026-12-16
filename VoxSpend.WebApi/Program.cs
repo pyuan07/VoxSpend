@@ -64,8 +64,12 @@ try
         .AddVoxSpendApplicationServices(builder.Configuration)
         .AddVoxSpendVoiceServices(builder.Configuration)
         .AddVoxSpendAudioPipeline(builder.Configuration)
-        .AddVoxSpendCors(builder.Configuration, builder.Environment)
-        .AddVoxSpendSwagger();
+        .AddVoxSpendCors(builder.Configuration, builder.Environment);
+
+    if (builder.Environment.IsDevelopment())
+    {
+        builder.Services.AddVoxSpendSwagger();
+    }
 
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AppDbContext>("database");

@@ -163,4 +163,25 @@ public class HttpPipelineTests
         context.Response.Body.Length.Should().Be(0);
         logger.Invocations.Where(i => i.Method.Name == nameof(ILogger.Log)).Should().BeEmpty();
     }
+
+    [Test]
+    public void NLogConfig_LoadsCleanly_AndDisablesAutoReload()
+    {
+        var configPath = Path.Combine(AppContext.BaseDirectory, "nlog.config");
+        File.Exists(configPath).Should().BeTrue();
+
+        var previousThrowSetting = NLog.LogManager.ThrowConfigExceptions;
+        try
+        {
+            NLog.LogManager.ThrowConfigExceptions = true;
+            var config = new NLog.Config.XmlLoggingConfiguration(configPath);
+            config.AutoReload.Should().BeFalse();
+            config.ConfiguredNamedTargets.Should().Contain(t => t.Name == "console");
+            config.LoggingRules.Should().NotBeEmpty();
+        }
+        finally
+        {
+            NLog.LogManager.ThrowConfigExceptions = previousThrowSetting;
+        }
+    }
 }
