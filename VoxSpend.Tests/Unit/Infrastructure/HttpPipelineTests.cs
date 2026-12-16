@@ -163,4 +163,44 @@ public class HttpPipelineTests
         context.Response.Body.Length.Should().Be(0);
         logger.Invocations.Where(i => i.Method.Name == nameof(ILogger.Log)).Should().BeEmpty();
     }
+
+    [Test]
+    [NonParallelizable]
+    public void NLogConfig_LoadsCleanly_DisablesAutoReload_AndSuppressesFilesInProduction()
+    {
+        var configPath = Path.Combine(AppContext.BaseDirectory, "nlog.config");
+        File.Exists(configPath).Should().BeTrue();
+
+        var previousThrowSetting = NLog.LogManager.ThrowConfigExceptions;
+        var previousEnv = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        try
+        {
+            NLog.LogManager.ThrowConfigExceptions = true;
+            var config = new NLog.Config.XmlLoggingConfiguration(configPath);
+            config.AutoReload.Should().BeFalse();
+            config.ConfiguredNamedTargets.Should().Contain(t => t.Name == "console");
+            config.LoggingRules.Should().NotBeEmpty();
+
+            var consoleRuleIndex = config.LoggingRules.ToList().FindIndex(r => r.Targets.Any(t => t.Name == "console"));
+            var dropMicrosoftIndex = config.LoggingRules.ToList().FindIndex(r => r.LoggerNamePattern == "Microsoft.*" && r.Final);
+            consoleRuleIndex.Should().BeGreaterThanOrEqualTo(0);
+            dropMicrosoftIndex.Should().BeGreaterThan(consoleRuleIndex);
+
+            var allFileRule = config.LoggingRules.Single(r => r.Targets.Any(t => t.Name == "allfile"));
+            var filter = allFileRule.Filters.OfType<NLog.Filters.ConditionBasedFilter>().Single();
+            filter.Action.Should().Be(NLog.Filters.FilterResult.Ignore);
+            var logEvent = new NLog.LogEventInfo(NLog.LogLevel.Info, "VoxSpend.Test", "hello");
+
+            Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Production");
+            filter.Condition.Evaluate(logEvent).Should().Be(true);
+
+            Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development");
+            filter.Condition.Evaluate(logEvent).Should().Be(false);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", previousEnv);
+            NLog.LogManager.ThrowConfigExceptions = previousThrowSetting;
+        }
+    }
 }
