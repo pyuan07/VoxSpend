@@ -14,7 +14,12 @@ namespace VoxSpend.Core.Services
     /// </summary>
     public class CurrencyRateService : ICurrencyRateService
     {
-        private readonly IRepository<ExchangeRate> _exchangeRateRepository;
+        private const string RateCacheKeyPrefix = "exchangerate:";
+        private static readonly TimeSpan ValidRateCacheDuration = TimeSpan.FromMinutes(30);
+        private static readonly TimeSpan StaleRateCacheDuration = TimeSpan.FromMinutes(10);
+        private static readonly TimeSpan MissingRateCacheDuration = TimeSpan.FromMinutes(5);
+
+        private readonly IExchangeRateRepository _exchangeRateRepository;
         private readonly HttpClient _httpClient;
         private readonly IConfiguration _configuration;
         private readonly ILogger<CurrencyRateService> _logger;
@@ -22,20 +27,25 @@ namespace VoxSpend.Core.Services
         private readonly string _baseUrl = "https://data.fixer.io/api";
         private readonly IRepository<Account>? _accountRepository;
         private readonly IRepository<User>? _userRepository;
+        private readonly ICacheService? _cacheService;
 
         /// <summary>Upper bound on currencies fetched per update (each pair is stored, so rows grow with its square).</summary>
         internal const int MaxFetchedCurrencies = 40;
 
+        private sealed record CachedRateEntry(decimal? Rate);
+
         public CurrencyRateService(
-            IRepository<ExchangeRate> exchangeRateRepository,
+            IExchangeRateRepository exchangeRateRepository,
             HttpClient httpClient,
             IConfiguration configuration,
             ILogger<CurrencyRateService> logger,
             IRepository<Account>? accountRepository = null,
-            IRepository<User>? userRepository = null)
+            IRepository<User>? userRepository = null,
+            ICacheService? cacheService = null)
         {
             _accountRepository = accountRepository;
             _userRepository = userRepository;
+            _cacheService = cacheService;
             _exchangeRateRepository = exchangeRateRepository;
             _httpClient = httpClient;
             _configuration = configuration;
@@ -45,61 +55,89 @@ namespace VoxSpend.Core.Services
 
         public async Task<decimal?> GetExchangeRateAsync(string fromCurrency, string toCurrency)
         {
-            if (fromCurrency.Equals(toCurrency, StringComparison.OrdinalIgnoreCase))
+            var from = fromCurrency.ToUpperInvariant();
+            var to = toCurrency.ToUpperInvariant();
+
+            if (from == to)
                 return 1.0m;
+
+            var canCache = _cacheService != null && IsCurrencyCodeShape(from) && IsCurrencyCodeShape(to);
+            var cacheKey = $"{RateCacheKeyPrefix}{from}:{to}";
+            if (canCache)
+            {
+                var cached = await _cacheService!.GetAsync<CachedRateEntry>(cacheKey);
+                if (cached != null)
+                    return cached.Rate;
+            }
 
             try
             {
-                // First try to get from database
-                var existingRate = await GetLatestStoredRateAsync(fromCurrency, toCurrency);
-                if (existingRate != null && IsRateValid(existingRate))
+                // First try direct active rate
+                var existingRate = await _exchangeRateRepository.GetLatestActiveRateAsync(from, to);
+                if (IsValidPositiveRate(existingRate))
                 {
+                    await CacheRateAsync(canCache, cacheKey, existingRate!.Rate, ValidRateCacheDuration);
                     return existingRate.Rate;
                 }
 
-                // Try reverse rate (more likely to exist)
-                var reverseRate = await GetLatestStoredRateAsync(toCurrency, fromCurrency);
-                if (reverseRate != null && IsRateValid(reverseRate))
+                // Try reverse active rate (more likely to exist)
+                var reverseRate = await _exchangeRateRepository.GetLatestActiveRateAsync(to, from);
+                if (IsValidPositiveRate(reverseRate))
                 {
-                    return 1 / reverseRate.Rate;
+                    var computedRate = 1 / reverseRate!.Rate;
+                    await CacheRateAsync(canCache, cacheKey, computedRate, ValidRateCacheDuration);
+                    return computedRate;
                 }
 
-                // NEVER auto-update rates here to preserve API quota
-                // Background service handles updates on schedule
-                
-                // Try to use any available rate even if older (fallback)
-                existingRate = await GetLatestStoredRateAsync(fromCurrency, toCurrency);
-                if (existingRate != null)
+                // NEVER auto-update rates here to preserve API quota; reuse fetched rows as stale fallback
+                if (existingRate is { Rate: > 0 })
                 {
-                    _logger.LogWarning($"Using stale exchange rate for {fromCurrency} to {toCurrency} from {existingRate.FetchedAt}");
+                    _logger.LogWarning("Using stale exchange rate for {FromCurrency} to {ToCurrency} from {FetchedAt}",
+                        from, to, existingRate.FetchedAt);
+                    await CacheRateAsync(canCache, cacheKey, existingRate.Rate, StaleRateCacheDuration);
                     return existingRate.Rate;
                 }
 
-                reverseRate = await GetLatestStoredRateAsync(toCurrency, fromCurrency);
-                if (reverseRate != null)
+                if (reverseRate is { Rate: > 0 })
                 {
-                    _logger.LogWarning($"Using stale reverse exchange rate for {fromCurrency} to {toCurrency} from {reverseRate.FetchedAt}");
-                    return 1 / reverseRate.Rate;
+                    _logger.LogWarning("Using stale reverse exchange rate for {FromCurrency} to {ToCurrency} from {FetchedAt}",
+                        from, to, reverseRate.FetchedAt);
+                    var computedRate = 1 / reverseRate.Rate;
+                    await CacheRateAsync(canCache, cacheKey, computedRate, StaleRateCacheDuration);
+                    return computedRate;
                 }
 
-                _logger.LogWarning($"No exchange rate found for {fromCurrency} to {toCurrency}. Background service will update rates on schedule.");
+                _logger.LogWarning("No exchange rate found for {FromCurrency} to {ToCurrency}. Background service will update rates on schedule.",
+                    from, to);
+                await CacheRateAsync(canCache, cacheKey, null, MissingRateCacheDuration);
                 return null;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, $"Error getting exchange rate for {fromCurrency} to {toCurrency}");
+                _logger.LogError(ex, "Error getting exchange rate for {FromCurrency} to {ToCurrency}", from, to);
                 return null;
             }
         }
+
+        private static bool IsCurrencyCodeShape(string code) =>
+            code.Length == 3 && code.All(char.IsAsciiLetterUpper);
+
+        private static bool IsValidPositiveRate(ExchangeRate? rate) =>
+            rate is { Rate: > 0 } && IsRateValid(rate);
+
+        private Task CacheRateAsync(bool canCache, string cacheKey, decimal? rate, TimeSpan duration) =>
+            canCache
+                ? _cacheService!.SetAsync(cacheKey, new CachedRateEntry(rate), duration)
+                : Task.CompletedTask;
 
         /// <summary>Currencies of active accounts and of users' report (default) currencies.</summary>
         internal async Task<IReadOnlyList<string>> GetCurrenciesInUseAsync()
         {
             var inUse = new List<string>();
             if (_accountRepository != null)
-                inUse.AddRange((await _accountRepository.GetQueryable().Where(a => a.IsActive).Select(a => a.Currency).Distinct().ToListAsync()).Select(c => c.ToString()));
+                inUse.AddRange((await _accountRepository.GetQueryable().AsNoTracking().Where(a => a.IsActive).Select(a => a.Currency).Distinct().ToListAsync()).Select(c => c.ToString()));
             if (_userRepository != null)
-                inUse.AddRange((await _userRepository.GetQueryable().Select(u => u.DefaultCurrency).Distinct().ToListAsync()).Select(c => c.ToString()));
+                inUse.AddRange((await _userRepository.GetQueryable().AsNoTracking().Select(u => u.DefaultCurrency).Distinct().ToListAsync()).Select(c => c.ToString()));
             return inUse;
         }
 
@@ -111,7 +149,7 @@ namespace VoxSpend.Core.Services
                 return new Models.RateQuote(1m, DateTimeOffset.UtcNow);
 
             var endOfDay = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(1);
-            var rates = _exchangeRateRepository.GetQueryable();
+            var rates = _exchangeRateRepository.GetQueryable().AsNoTracking();
 
             // Inactive rows are older fetches: still the right rate for their day
             var direct = await rates
@@ -168,7 +206,7 @@ namespace VoxSpend.Core.Services
                 var response = await _httpClient.GetAsync(url);
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogError($"Failed to fetch exchange rates. Status: {response.StatusCode}");
+                    _logger.LogError("Failed to fetch exchange rates. Status: {StatusCode}", response.StatusCode);
                     return false;
                 }
 
@@ -187,91 +225,28 @@ namespace VoxSpend.Core.Services
                     return false;
                 }
 
-                // Store rates with EUR as base
+                var validRates = ParseValidRates(apiResponse.Rates);
+                if (validRates.Count == 0)
+                {
+                    _logger.LogError("Invalid API response: no positive exchange rates returned.");
+                    return false;
+                }
+
                 var timestamp = DateTimeOffset.UtcNow;
-                var ratesToStore = new List<ExchangeRate>();
+                var ratesToStore = BuildExchangeRateEntities(validRates, timestamp);
 
-                // Add EUR to other currencies
-                foreach (var rate in apiResponse.Rates)
+                // Deactivate old active rates and insert new batch in one transaction, then clear cached entries
+                await _exchangeRateRepository.ReplaceActiveRatesAsync(ratesToStore, timestamp);
+                if (_cacheService != null)
                 {
-                    ratesToStore.Add(new ExchangeRate
-                    {
-                        FromCurrency = "EUR",
-                        ToCurrency = rate.Key,
-                        Rate = rate.Value,
-                        FetchedAt = timestamp,
-                        Source = "fixer.io",
-                        IsActive = true,
-                        CreatedAt = timestamp,
-                        UpdatedAt = timestamp
-                    });
-                }
-
-                // Add reverse rates (other currencies to EUR)
-                foreach (var rate in apiResponse.Rates)
-                {
-                    ratesToStore.Add(new ExchangeRate
-                    {
-                        FromCurrency = rate.Key,
-                        ToCurrency = "EUR",
-                        Rate = 1 / rate.Value,
-                        FetchedAt = timestamp,
-                        Source = "fixer.io",
-                        IsActive = true,
-                        CreatedAt = timestamp,
-                        UpdatedAt = timestamp
-                    });
-                }
-
-                // Generate cross-currency rates (e.g., USD to GBP, JPY to AUD, etc.)
-                // This eliminates the need for additional API calls for currency pairs
-                var currencyList = apiResponse.Rates.Keys.ToList();
-                foreach (var fromCurrency in currencyList)
-                {
-                    var fromRate = apiResponse.Rates[fromCurrency]; // Rate from EUR to fromCurrency
-                    
-                    foreach (var toCurrency in currencyList)
-                    {
-                        if (fromCurrency != toCurrency) // Skip same currency pairs
-                        {
-                            var toRate = apiResponse.Rates[toCurrency]; // Rate from EUR to toCurrency
-                            var crossRate = toRate / fromRate; // Calculate cross rate
-                            
-                            ratesToStore.Add(new ExchangeRate
-                            {
-                                FromCurrency = fromCurrency,
-                                ToCurrency = toCurrency,
-                                Rate = crossRate,
-                                FetchedAt = timestamp,
-                                Source = "fixer.io-calculated",
-                                IsActive = true,
-                                CreatedAt = timestamp,
-                                UpdatedAt = timestamp
-                            });
-                        }
-                    }
-                }
-
-                // Deactivate old rates
-                var existingRates = await _exchangeRateRepository.GetAllAsync();
-                foreach (var oldRate in existingRates.Where(r => r.IsActive))
-                {
-                    oldRate.IsActive = false;
-                    oldRate.UpdatedAt = timestamp;
-                    await _exchangeRateRepository.UpdateAsync(oldRate);
-                }
-
-                // Store new rates
-                foreach (var newRate in ratesToStore)
-                {
-                    await _exchangeRateRepository.AddAsync(newRate);
+                    await _cacheService.RemoveByPatternAsync($"{RateCacheKeyPrefix}*");
                 }
 
                 var directRates = ratesToStore.Count(r => r.Source == "fixer.io");
                 var calculatedRates = ratesToStore.Count(r => r.Source == "fixer.io-calculated");
-                
-                _logger.LogInformation("Successfully stored {TotalRates} exchange rates from single API call: {DirectRates} direct rates + {CalculatedRates} calculated cross-rates. Supports {CurrencyPairs} currency pairs!", 
-                    ratesToStore.Count, directRates, calculatedRates, currencyList.Count * currencyList.Count);
+
+                _logger.LogInformation("Successfully stored {TotalRates} exchange rates from single API call: {DirectRates} direct rates + {CalculatedRates} calculated cross-rates. Supports {CurrencyPairs} currency pairs!",
+                    ratesToStore.Count, directRates, calculatedRates, validRates.Count * validRates.Count);
                 return true;
             }
             catch (Exception ex)
@@ -280,6 +255,61 @@ namespace VoxSpend.Core.Services
                 return false;
             }
         }
+
+        private static Dictionary<string, decimal> ParseValidRates(IDictionary<string, decimal> rawRates)
+        {
+            var validRates = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+            foreach (var rate in rawRates)
+            {
+                if (rate.Value > 0)
+                    validRates[rate.Key.ToUpperInvariant()] = rate.Value;
+            }
+            return validRates;
+        }
+
+        private static List<ExchangeRate> BuildExchangeRateEntities(
+            IReadOnlyDictionary<string, decimal> validRates,
+            DateTimeOffset timestamp)
+        {
+            var ratesToStore = new List<ExchangeRate>();
+
+            foreach (var (currency, rate) in validRates)
+            {
+                ratesToStore.Add(CreateRateEntity("EUR", currency, rate, timestamp, "fixer.io"));
+                ratesToStore.Add(CreateRateEntity(currency, "EUR", 1 / rate, timestamp, "fixer.io"));
+            }
+
+            // Generate cross-currency rates (e.g., USD to GBP) to avoid per-pair API calls
+            foreach (var (fromCurrency, fromRate) in validRates)
+            {
+                foreach (var (toCurrency, toRate) in validRates)
+                {
+                    if (fromCurrency != toCurrency)
+                    {
+                        ratesToStore.Add(CreateRateEntity(fromCurrency, toCurrency, toRate / fromRate, timestamp, "fixer.io-calculated"));
+                    }
+                }
+            }
+
+            return ratesToStore;
+        }
+
+        private static ExchangeRate CreateRateEntity(
+            string fromCurrency,
+            string toCurrency,
+            decimal rate,
+            DateTimeOffset timestamp,
+            string source) => new()
+        {
+            FromCurrency = fromCurrency,
+            ToCurrency = toCurrency,
+            Rate = rate,
+            FetchedAt = timestamp,
+            Source = source,
+            IsActive = true,
+            CreatedAt = timestamp,
+            UpdatedAt = timestamp
+        };
 
         public async Task<decimal> ConvertCurrencyAsync(decimal amount, string fromCurrency, string toCurrency)
         {
@@ -292,7 +322,8 @@ namespace VoxSpend.Core.Services
                 return Math.Round(amount * rate.Value, 2);
             }
 
-            _logger.LogWarning($"Cannot convert {amount} from {fromCurrency} to {toCurrency} - no rate available");
+            _logger.LogWarning("Cannot convert {Amount} from {FromCurrency} to {ToCurrency} - no rate available",
+                amount, fromCurrency, toCurrency);
             return amount; // Return original amount if conversion fails
         }
 
@@ -300,33 +331,29 @@ namespace VoxSpend.Core.Services
         {
             try
             {
-                var latestRate = await _exchangeRateRepository.GetAllAsync();
-                var mostRecent = latestRate
-                    .Where(r => r.IsActive)
-                    .OrderByDescending(r => r.FetchedAt)
-                    .FirstOrDefault();
+                var latestFetchedAt = await _exchangeRateRepository.GetLatestActiveFetchedAtAsync();
 
-                if (mostRecent == null)
+                if (latestFetchedAt == null)
                 {
                     _logger.LogInformation("No exchange rates found in database - update needed");
                     return true;
                 }
 
-                // Get configurable update threshold (default: 23 hours to be safe)
-                var updateThresholdHours = 23.0; // Conservative - update every 23 hours
+                // Conservative - update every 23 hours
+                const double updateThresholdHours = 23.0;
                 var threshold = DateTimeOffset.UtcNow.AddHours(-updateThresholdHours);
-                
-                var shouldUpdate = mostRecent.FetchedAt < threshold;
-                
+
+                var shouldUpdate = latestFetchedAt.Value < threshold;
+
                 if (shouldUpdate)
                 {
-                    _logger.LogInformation("Exchange rates are {Age:F1} hours old - update needed", 
-                        (DateTimeOffset.UtcNow - mostRecent.FetchedAt).TotalHours);
+                    _logger.LogInformation("Exchange rates are {Age:F1} hours old - update needed",
+                        (DateTimeOffset.UtcNow - latestFetchedAt.Value).TotalHours);
                 }
                 else
                 {
-                    _logger.LogDebug("Exchange rates are {Age:F1} hours old - still current", 
-                        (DateTimeOffset.UtcNow - mostRecent.FetchedAt).TotalHours);
+                    _logger.LogDebug("Exchange rates are {Age:F1} hours old - still current",
+                        (DateTimeOffset.UtcNow - latestFetchedAt.Value).TotalHours);
                 }
 
                 return shouldUpdate;
@@ -336,17 +363,6 @@ namespace VoxSpend.Core.Services
                 _logger.LogError(ex, "Error checking if rates should be updated");
                 return true; // Default to updating on error
             }
-        }
-
-        private async Task<ExchangeRate?> GetLatestStoredRateAsync(string fromCurrency, string toCurrency)
-        {
-            var allRates = await _exchangeRateRepository.GetAllAsync();
-            return allRates
-                .Where(r => r.IsActive && 
-                           r.FromCurrency.Equals(fromCurrency, StringComparison.OrdinalIgnoreCase) &&
-                           r.ToCurrency.Equals(toCurrency, StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(r => r.FetchedAt)
-                .FirstOrDefault();
         }
 
         private static bool IsRateValid(ExchangeRate rate)

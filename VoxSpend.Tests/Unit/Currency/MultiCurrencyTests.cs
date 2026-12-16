@@ -107,7 +107,7 @@ public class CurrencyRateByDateTests : TestBase
         _db.Accounts.Add(new Account { Name = "Wise", UserId = Guid.NewGuid(), Currency = CurrencyCode.SGD, IsActive = true });
         _db.Users.Add(new User { Id = Guid.NewGuid(), Email = "a@b.test", Username = "a", PasswordHash = "x", DefaultCurrency = CurrencyCode.TWD });
         _db.SaveChanges();
-        _service = new CurrencyRateService(new Repository<ExchangeRate>(_db), new HttpClient(), new ConfigurationBuilder().Build(),
+        _service = new CurrencyRateService(new ExchangeRateRepository(_db), new HttpClient(), new ConfigurationBuilder().Build(),
             NullLogger<CurrencyRateService>.Instance, new Repository<Account>(_db), new Repository<User>(_db));
     }
 
@@ -141,6 +141,44 @@ public class CurrencyRateByDateTests : TestBase
     public async Task CurrenciesInUse_IncludeAccountAndReportCurrencies()
     {
         (await _service.GetCurrenciesInUseAsync()).Should().Contain(new[] { "SGD", "TWD" });
+    }
+
+    [Test]
+    public async Task ExchangeRateRepository_QueriesLatestActiveOnly_AndReplacesActiveBatchPreservingHistory()
+    {
+        var repo = new ExchangeRateRepository(_db);
+        var dec1 = new DateTimeOffset(2026, 12, 1, 6, 0, 0, TimeSpan.Zero);
+        var dec10 = new DateTimeOffset(2026, 12, 10, 6, 0, 0, TimeSpan.Zero);
+
+        (await repo.GetLatestActiveRateAsync("myr", "usd"))!.Rate.Should().Be(0.24m);
+        (await repo.GetLatestActiveFetchedAtAsync()).Should().Be(dec1);
+
+        var replacement = new[]
+        {
+            new ExchangeRate
+            {
+                FromCurrency = "MYR",
+                ToCurrency = "USD",
+                Rate = 0.25m,
+                FetchedAt = dec10,
+                Source = "fixer.io-calculated",
+                IsActive = true,
+                CreatedAt = dec10,
+                UpdatedAt = dec10,
+            }
+        };
+
+        await repo.ReplaceActiveRatesAsync(replacement, dec10);
+
+        (await repo.GetLatestActiveRateAsync("MYR", "USD"))!.Rate.Should().Be(0.25m);
+        (await repo.GetLatestActiveRateAsync("JPY", "MYR")).Should().BeNull();
+        (await repo.GetLatestActiveFetchedAtAsync()).Should().Be(dec10);
+        // Historical rates remain intact for historical date lookups
+        (await _service.GetRateOnAsync("MYR", "USD", new DateOnly(2026, 12, 3)))!.Rate.Should().Be(0.24m);
+
+        // Clearing active rates via empty batch sets active fetched-at to null
+        await repo.ReplaceActiveRatesAsync(Array.Empty<ExchangeRate>(), dec10.AddDays(1));
+        (await repo.GetLatestActiveFetchedAtAsync()).Should().BeNull();
     }
 }
 
