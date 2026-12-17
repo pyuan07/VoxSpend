@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -275,6 +276,13 @@ namespace VoxSpend.Core.Services.Voices
                 _logger.Info("Downloading model for language '{Language}' from {ModelUrl}", language, modelUrl);
                 await DownloadToFileAsync(modelUrl, zipPath);
 
+                var expectedSha256 = _configuration[$"VoiceSettings:ModelSha256:{language}"];
+                if (!string.IsNullOrWhiteSpace(expectedSha256) && !await VerifyFileSha256Async(zipPath, expectedSha256))
+                {
+                    _logger.Error("SHA-256 checksum mismatch for downloaded model '{Language}'", language);
+                    return false;
+                }
+
                 if (!InstallModel(zipPath, tempExtractPath, modelPath))
                 {
                     _logger.Error("Failed to extract model directory for language '{Language}'", language);
@@ -334,16 +342,66 @@ namespace VoxSpend.Core.Services.Voices
             }
         }
 
+        private static async Task<bool> VerifyFileSha256Async(string filePath, string expectedSha256)
+        {
+            await using var stream = File.OpenRead(filePath);
+            var hash = await SHA256.HashDataAsync(stream);
+            return string.Equals(Convert.ToHexString(hash), expectedSha256.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <summary>
-        /// Unpacks the archive and moves its top folder to <paramref name="modelPath"/> (replacing any old copy).
+        /// Safely unpacks the archive (guarding against path traversal and excessive uncompressed size)
+        /// and moves its top folder to <paramref name="modelPath"/> (replacing any old copy).
         /// False when the archive holds no folder.
         /// </summary>
         private static bool InstallModel(string zipPath, string tempExtractPath, string modelPath)
         {
+            const long maxExtractedBytes = 3L * 1024 * 1024 * 1024;
             Directory.CreateDirectory(tempExtractPath);
-            ZipFile.ExtractToDirectory(zipPath, tempExtractPath);
 
-            var extractedModelDir = Directory.GetDirectories(tempExtractPath).FirstOrDefault();
+            var extractRoot = Path.GetFullPath(tempExtractPath);
+            var extractRootWithSep = extractRoot.EndsWith(Path.DirectorySeparatorChar)
+                ? extractRoot
+                : extractRoot + Path.DirectorySeparatorChar;
+
+            long totalExtractedBytes = 0;
+            var buffer = new byte[81920];
+
+            using (var archive = ZipFile.OpenRead(zipPath))
+            {
+                foreach (var entry in archive.Entries)
+                {
+                    var destinationPath = Path.GetFullPath(Path.Combine(extractRoot, entry.FullName));
+                    if (!destinationPath.Equals(extractRoot, StringComparison.OrdinalIgnoreCase)
+                        && !destinationPath.StartsWith(extractRootWithSep, StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidDataException($"Zip entry escapes target directory: '{entry.FullName}'.");
+                    }
+
+                    if (string.IsNullOrEmpty(entry.Name))
+                    {
+                        Directory.CreateDirectory(destinationPath);
+                        continue;
+                    }
+
+                    var parentDir = Path.GetDirectoryName(destinationPath);
+                    if (!string.IsNullOrEmpty(parentDir))
+                        Directory.CreateDirectory(parentDir);
+
+                    using var entryStream = entry.Open();
+                    using var outputStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None);
+                    int read;
+                    while ((read = entryStream.Read(buffer, 0, buffer.Length)) > 0)
+                    {
+                        totalExtractedBytes += read;
+                        if (totalExtractedBytes > maxExtractedBytes)
+                            throw new InvalidDataException("Model archive exceeds the maximum permitted extracted size.");
+                        outputStream.Write(buffer, 0, read);
+                    }
+                }
+            }
+
+            var extractedModelDir = Directory.GetDirectories(extractRoot).FirstOrDefault();
             if (extractedModelDir == null)
                 return false;
 

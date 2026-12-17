@@ -30,8 +30,8 @@ public class AssistantServiceTests : AssistantTestData
         _ai = new Mock<IAiService>();
         _ai.SetupGet(a => a.Name).Returns("test");
         _ai.SetupGet(a => a.Model).Returns("test-model");
-        _ai.Setup(a => a.ProcessAsync<AssistantModelReply>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()))
-            .Callback((string turn, string _, float _, int _) => _turns.Add(turn))
+        _ai.Setup(a => a.ProcessAsync<AssistantModelReply>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Callback((string turn, string _, float _, int _, CancellationToken _) => _turns.Add(turn))
             .ReturnsAsync(() => _replies.Count > 0 ? _replies.Dequeue() : null);
     }
 
@@ -149,7 +149,7 @@ public class AssistantServiceTests : AssistantTestData
     [Test]
     public async Task Ask_times_out_when_the_AI_does_not_reply()
     {
-        _ai.Setup(a => a.ProcessAsync<AssistantModelReply>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()))
+        _ai.Setup(a => a.ProcessAsync<AssistantModelReply>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .Returns(new TaskCompletionSource<AssistantModelReply?>().Task);
 
         var act = () => CreateService(new AssistantOptions { Timeout = TimeSpan.FromMilliseconds(50) })

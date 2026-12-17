@@ -22,7 +22,7 @@ namespace VoxSpend.Core.Services.Ai
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Options.ApiKey);
         }
 
-        protected override async Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens)
+        protected override async Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens, CancellationToken cancellationToken = default)
         {
             var body = new Dictionary<string, object>
             {
@@ -37,7 +37,7 @@ namespace VoxSpend.Core.Services.Ai
                 ["stream"] = false,
             };
 
-            using var reply = await PostJsonAsync(Options.Endpoint, body, AddHeaders);
+            using var reply = await PostJsonAsync(Options.Endpoint, body, AddHeaders, cancellationToken);
             return ReadReplyText(reply.RootElement);
         }
 

@@ -97,7 +97,7 @@ namespace VoxSpend.Core.Services.Assistant
         {
             for (var attempt = 1; attempt <= 2; attempt++)
             {
-                var reply = await ai.ProcessAsync<AssistantModelReply>(turn, systemPrompt, Temperature, MaxReplyTokens).WaitAsync(ct);
+                var reply = await ai.ProcessAsync<AssistantModelReply>(turn, systemPrompt, Temperature, MaxReplyTokens, ct).WaitAsync(ct);
                 if (reply is { IsAnswer: true } or { IsToolRequest: true })
                     return reply;
                 Log.Warn("Assistant got an unusable reply from {Provider}/{Model} (attempt {Attempt})", ai.Name, ai.Model, attempt);

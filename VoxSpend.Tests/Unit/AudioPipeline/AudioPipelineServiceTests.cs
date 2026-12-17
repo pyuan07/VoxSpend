@@ -39,7 +39,7 @@ public class AudioPipelineServiceTests
         _ai = new Mock<IAiService>();
         _ai.SetupGet(a => a.Name).Returns("openrouter");
         _ai.SetupGet(a => a.Model).Returns("some-model");
-        _ai.Setup(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()))
+        _ai.Setup(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ExtractionResponse { Transactions = { new ExtractedTransaction { Description = "Lunch", Amount = 12, Type = "expense", CategoryId = 1 } } });
         _userAi.Setup(u => u.GetAsync(_userId, It.IsAny<AiSelection?>())).ReturnsAsync(_ai.Object);
         _userAi.Setup(u => u.ResolveAsync(_userId, It.IsAny<AiSelection?>())).ReturnsAsync(new UserAiChoice("openrouter", null, null));
@@ -113,7 +113,7 @@ public class AudioPipelineServiceTests
 
         result.Transcript.Should().Be("lunch 12");
         _voice.VerifyNoOtherCalls();
-        _ai.Verify(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()), Times.Never);
+        _ai.Verify(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
         _metrics.Should().ContainSingle().Which.Should().BeEquivalentTo(new
         {
             Provider = "vertex_ai", Backend = "vertex", KeyOwner = "server", Success = true, InputTokens = (int?)800, OutputTokens = (int?)90,

@@ -1,3 +1,4 @@
+using VoxSpend.Core.Exceptions;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Interfaces.Repositories;
 
@@ -67,7 +68,7 @@ namespace VoxSpend.Core.Services
             var existingEntity = await GetEntityByIdAsync(id, userId);
             if (existingEntity == null)
             {
-                throw new UnauthorizedAccessException("Entity not found or access denied.");
+                throw new EntityNotFoundException(typeof(TEntity), id);
             }
 
             ApplyUpdate(updateDto, existingEntity);

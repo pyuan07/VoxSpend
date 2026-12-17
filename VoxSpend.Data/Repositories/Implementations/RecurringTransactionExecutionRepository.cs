@@ -55,27 +55,6 @@ public class RecurringTransactionExecutionRepository : Repository<RecurringTrans
         return true;
     }
 
-    public new async Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> operation)
-    {
-        var strategy = _dbContext.Database.CreateExecutionStrategy();
-        return await strategy.ExecuteAsync(async () =>
-        {
-            await using var transaction = await _dbContext.Database.BeginTransactionAsync();
-            try
-            {
-                var result = await operation();
-                await transaction.CommitAsync();
-                return result;
-            }
-            catch
-            {
-                await transaction.RollbackAsync();
-                _dbContext.ChangeTracker.Clear();
-                throw;
-            }
-        });
-    }
-
     public async Task<IEnumerable<RecurringTransactionExecution>> GetPendingExecutionsAsync(Guid userId)
     {
         return await _dbSet
