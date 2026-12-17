@@ -14,8 +14,13 @@ public static class AccountMappings
         Color = account.Color
     }, account);
 
-    /// <summary>Includes transaction statistics; <see cref="Account.Transactions"/> must be loaded.</summary>
-    public static AccountWithStatsDto ToDtoWithStats(this Account account)
+    /// <summary>Includes transaction statistics aggregated in the database (<c>IAccountRepository.GetAccountStatsAsync</c>).</summary>
+    public static AccountWithStatsDto ToDtoWithStats(
+        this Account account,
+        int transactionCount,
+        decimal totalIncome,
+        decimal totalExpenses,
+        DateTimeOffset? lastTransactionDate)
     {
         var dto = Fill(new AccountWithStatsDto
         {
@@ -25,11 +30,10 @@ public static class AccountMappings
             Color = account.Color
         }, account);
 
-        var transactions = account.Transactions;
-        dto.TransactionCount = transactions.Count;
-        dto.TotalIncome = transactions.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount);
-        dto.TotalExpenses = transactions.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount);
-        dto.LastTransactionDate = transactions.Count > 0 ? transactions.Max(t => t.TransactionDate) : null;
+        dto.TransactionCount = transactionCount;
+        dto.TotalIncome = totalIncome;
+        dto.TotalExpenses = totalExpenses;
+        dto.LastTransactionDate = lastTransactionDate;
         return dto;
     }
 

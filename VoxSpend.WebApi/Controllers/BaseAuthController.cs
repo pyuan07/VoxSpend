@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
+using VoxSpend.Core.Configuration;
 using VoxSpend.Core.Services;
 using VoxSpend.Core.Constants;
 using VoxSpend.WebApi.Models.Common;
@@ -68,23 +69,27 @@ namespace VoxSpend.WebApi.Controllers
         }
 
         /// <summary>
-        /// SameSite for the refresh cookie. Strict only works when the SPA and API are on the same site
-        /// (e.g. localhost in development, or /api proxied through the frontend's domain). When the SPA calls
-        /// the API on another site (e.g. directly on *.azurewebsites.net), browsers never send a Strict or Lax cookie, so refresh
-        /// would always fail; there it must be None, with CSRF covered by <see cref="RequireClientHeaderAttribute"/>.
-        /// Override with Auth:RefreshCookieSameSite (Strict | Lax | None).
+        /// SameSite for the refresh cookie. Strict works on localhost; Lax works when /api is proxied through the
+        /// frontend's domain via the Cloudflare Worker; None is used when the SPA calls the API across origins.
+        /// Defaults to Strict in Development, Lax when <c>Proxy:SharedSecret</c> is configured (first-party proxy),
+        /// and None otherwise. Override with Auth:RefreshCookieSameSite (Strict | Lax | None).
         /// </summary>
         private SameSiteMode RefreshCookieSameSite
         {
             get
             {
                 var services = HttpContext?.RequestServices;
-                var configured = services?.GetService<IConfiguration>()?["Auth:RefreshCookieSameSite"];
+                var config = services?.GetService<IConfiguration>();
+                var configured = config?["Auth:RefreshCookieSameSite"];
                 if (Enum.TryParse<SameSiteMode>(configured, ignoreCase: true, out var mode) && mode != SameSiteMode.Unspecified)
                     return mode;
 
                 var isDevelopment = services?.GetService<IWebHostEnvironment>()?.IsDevelopment() ?? false;
-                return isDevelopment ? SameSiteMode.Strict : SameSiteMode.None;
+                if (isDevelopment)
+                    return SameSiteMode.Strict;
+
+                var proxySecret = config?["Proxy:SharedSecret"];
+                return ConfigurationPlaceholder.IsUsable(proxySecret) ? SameSiteMode.Lax : SameSiteMode.None;
             }
         }
 

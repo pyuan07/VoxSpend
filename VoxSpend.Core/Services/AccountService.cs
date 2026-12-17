@@ -164,8 +164,14 @@ namespace VoxSpend.Core.Services
 
         public async Task<AccountWithStatsDto?> GetAccountWithStatsAsync(int accountId, Guid userId)
         {
-            var account = await _accountRepository.GetAccountWithStatsAsync(userId, accountId);
-            return account?.ToDtoWithStats();
+            var stats = await _accountRepository.GetAccountStatsAsync(userId, accountId);
+            return stats == null
+                ? null
+                : stats.Account.ToDtoWithStats(
+                    stats.TransactionCount,
+                    stats.TotalIncome,
+                    stats.TotalExpenses,
+                    stats.LastTransactionDate);
         }
 
         public async Task<bool> DeleteAccountAsync(int accountId, int transferToAccountId, Guid userId)

@@ -264,9 +264,9 @@ namespace VoxSpend.WebApi.Controllers
             if (header[0] == 'f' && header[1] == 'L' && header[2] == 'a' && header[3] == 'C')
                 return true;
 
-            // MP3 (ID3 tag or MPEG frame sync)
+            // MP3 (ID3 tag or valid 4-byte MPEG audio frame header)
             if ((header[0] == 'I' && header[1] == 'D' && header[2] == '3')
-                || (header[0] == 0xFF && (header[1] & 0xE0) == 0xE0))
+                || IsValidMpegFrameHeader(header))
                 return true;
 
             // MP4 / M4A (ftyp box)
@@ -274,6 +274,34 @@ namespace VoxSpend.WebApi.Controllers
                 return true;
 
             return false;
+        }
+
+        private static bool IsValidMpegFrameHeader(ReadOnlySpan<byte> header)
+        {
+            if (header.Length < 4)
+                return false;
+
+            // 11-bit frame sync
+            if (header[0] != 0xFF || (header[1] & 0xE0) != 0xE0)
+                return false;
+
+            // MPEG Audio version ID must not be reserved (01 = 0x08)
+            if ((header[1] & 0x18) == 0x08)
+                return false;
+
+            // Layer description must not be reserved (00 = 0x00)
+            if ((header[1] & 0x06) == 0x00)
+                return false;
+
+            // Bitrate index must not be bad/invalid (1111 = 0xF0)
+            if ((header[2] & 0xF0) == 0xF0)
+                return false;
+
+            // Sampling rate index must not be reserved (11 = 0x0C)
+            if ((header[2] & 0x0C) == 0x0C)
+                return false;
+
+            return true;
         }
     }
 }

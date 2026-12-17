@@ -17,6 +17,7 @@ namespace VoxSpend.Core.Services
     {
         private const string RateCacheKeyPrefix = "exchangerate:";
         private static readonly TimeSpan ValidRateCacheDuration = TimeSpan.FromMinutes(30);
+        private static readonly TimeSpan HistoricalRateCacheDuration = TimeSpan.FromHours(24);
         private static readonly TimeSpan StaleRateCacheDuration = TimeSpan.FromMinutes(10);
         private static readonly TimeSpan MissingRateCacheDuration = TimeSpan.FromMinutes(5);
 
@@ -34,6 +35,7 @@ namespace VoxSpend.Core.Services
         internal const int MaxFetchedCurrencies = 40;
 
         private sealed record CachedRateEntry(decimal? Rate);
+        private sealed record CachedHistoricalQuote(bool Found, decimal Rate, DateTimeOffset FetchedAt);
 
         public CurrencyRateService(
             IExchangeRateRepository exchangeRateRepository,
@@ -149,6 +151,15 @@ namespace VoxSpend.Core.Services
             if (from == to)
                 return new Models.RateQuote(1m, DateTimeOffset.UtcNow);
 
+            var canCache = _cacheService != null && IsCurrencyCodeShape(from) && IsCurrencyCodeShape(to);
+            var cacheKey = $"{RateCacheKeyPrefix}on:{from}:{to}:{date:yyyyMMdd}";
+            if (canCache)
+            {
+                var cached = await _cacheService!.GetAsync<CachedHistoricalQuote>(cacheKey);
+                if (cached != null)
+                    return cached.Found ? new Models.RateQuote(cached.Rate, cached.FetchedAt) : null;
+            }
+
             var endOfDay = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero).AddDays(1);
             var rates = _exchangeRateRepository.GetQueryable().AsNoTracking();
 
@@ -158,14 +169,14 @@ namespace VoxSpend.Core.Services
                 .OrderByDescending(r => r.FetchedAt)
                 .FirstOrDefaultAsync();
             if (direct != null)
-                return new Models.RateQuote(direct.Rate, direct.FetchedAt);
+                return await CacheHistoricalQuoteAsync(canCache, cacheKey, date, new Models.RateQuote(direct.Rate, direct.FetchedAt));
 
             var reverse = await rates
                 .Where(r => r.FromCurrency == to && r.ToCurrency == from && r.FetchedAt < endOfDay && r.Rate != 0)
                 .OrderByDescending(r => r.FetchedAt)
                 .FirstOrDefaultAsync();
             if (reverse != null)
-                return new Models.RateQuote(1 / reverse.Rate, reverse.FetchedAt);
+                return await CacheHistoricalQuoteAsync(canCache, cacheKey, date, new Models.RateQuote(1 / reverse.Rate, reverse.FetchedAt));
 
             // Before the first stored rate (e.g. a transaction dated before rates were fetched): the earliest one
             var later = await rates
@@ -173,8 +184,37 @@ namespace VoxSpend.Core.Services
                 .OrderBy(r => r.FetchedAt)
                 .FirstOrDefaultAsync();
             if (later == null)
+            {
+                await CacheHistoricalQuoteAsync(canCache, cacheKey, date, null);
                 return null;
-            return new Models.RateQuote(later.FromCurrency == from ? later.Rate : 1 / later.Rate, later.FetchedAt);
+            }
+
+            return await CacheHistoricalQuoteAsync(
+                canCache,
+                cacheKey,
+                date,
+                new Models.RateQuote(later.FromCurrency == from ? later.Rate : 1 / later.Rate, later.FetchedAt));
+        }
+
+        private async Task<Models.RateQuote?> CacheHistoricalQuoteAsync(
+            bool canCache,
+            string cacheKey,
+            DateOnly date,
+            Models.RateQuote? quote)
+        {
+            if (!canCache)
+                return quote;
+
+            var entry = quote != null
+                ? new CachedHistoricalQuote(true, quote.Rate, quote.FetchedAt)
+                : new CachedHistoricalQuote(false, 0m, default);
+
+            var duration = quote != null && date < DateOnly.FromDateTime(DateTime.UtcNow)
+                ? HistoricalRateCacheDuration
+                : MissingRateCacheDuration;
+
+            await _cacheService!.SetAsync(cacheKey, entry, duration);
+            return quote;
         }
 
         public async Task<bool> UpdateExchangeRatesAsync()
