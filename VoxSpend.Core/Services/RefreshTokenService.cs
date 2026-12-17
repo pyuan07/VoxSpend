@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using VoxSpend.Core.Constants;
+using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Interfaces.Repositories;
@@ -125,7 +126,7 @@ namespace VoxSpend.Core.Services
             if (!await _repository.TryRotateAsync(replacement, next))
             {
                 // The replacement was used at the same moment: this request lost the race, it is not theft.
-                throw new UnauthorizedAccessException(InvalidTokenMessage);
+                throw new ConcurrentRefreshException("Refresh token was concurrently rotated.");
             }
 
             if (_logger.IsEnabled(LogLevel.Information))

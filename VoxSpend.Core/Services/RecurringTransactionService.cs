@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;

@@ -1,7 +1,5 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Moq;
 using VoxSpend.Data;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Repositories.Implementations;
@@ -22,8 +20,7 @@ public class PostgresExchangeRateTests : TestBase
     private static AppDbContext NewContext() => new(
         new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(ConnectionString, o => o.EnableRetryOnFailure(3))
-            .Options,
-        new Mock<IHttpContextAccessor>().Object);
+            .Options);
 
     [OneTimeSetUp]
     public void MigrateDatabase()

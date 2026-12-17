@@ -1,8 +1,7 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Moq;
-using VoxSpend.Core.Dtos;
+using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Services;
 using VoxSpend.Data;
@@ -24,8 +23,7 @@ public class PostgresReportTests : TestBase
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("VOXSPEND_TEST_POSTGRES");
 
     private static AppDbContext NewContext() => new(
-        new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(ConnectionString).Options,
-        new Mock<IHttpContextAccessor>().Object);
+        new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(ConnectionString).Options);
 
     [OneTimeSetUp]
     public void MigrateDatabase()

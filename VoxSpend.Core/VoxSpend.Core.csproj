@@ -1,7 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <PackageReference Include="Deepgram" />
     <PackageReference Include="FFMpegCore" />
     <PackageReference Include="Google.GenAI" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />

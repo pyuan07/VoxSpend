@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Mvc;
-using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Enums;
@@ -90,11 +89,6 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                if (!ModelState.IsValid)
-                {
-                    return ValidationErrorResponse();
-                }
-
                 var userId = GetCurrentUserId();
                 var recurringTransaction = await _recurringTransactionService.CreateRecurringTransactionAsync(createDto, userId);
 
@@ -121,11 +115,6 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                if (!ModelState.IsValid)
-                {
-                    return ValidationErrorResponse();
-                }
-
                 var userId = GetCurrentUserId();
                 var recurringTransaction = await _recurringTransactionService.UpdateRecurringTransactionAsync(id, updateDto, userId);
                 return SuccessResponse(recurringTransaction, "Recurring transaction updated successfully");

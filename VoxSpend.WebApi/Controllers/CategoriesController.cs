@@ -42,11 +42,6 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateCategory([FromBody] CategoryDto categoryDto)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ApiResponse.IsError("Invalid category data"));
-            }
-
             var createdCategory = await _categoryService.CreateCategoryAsync(categoryDto, GetCurrentUserId());
             return CreatedAtAction(nameof(GetCategory), new { id = createdCategory.Id }, 
                 ApiResponse<CategoryDto>.IsSuccess(createdCategory, "Category created successfully"));
@@ -55,11 +50,6 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateCategory(int id, [FromBody] CategoryDto categoryDto)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ApiResponse.IsError("Invalid category data"));
-            }
-
             var updatedCategory = await _categoryService.UpdateCategoryAsync(id, categoryDto, GetCurrentUserId());
             if (updatedCategory == null)
             {

@@ -1,5 +1,4 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -33,8 +32,7 @@ public class PostgresMoneyTests : TestBase
     private static AppDbContext NewContext() => new(
         new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(ConnectionString, o => o.EnableRetryOnFailure(3))
-            .Options,
-        new Mock<IHttpContextAccessor>().Object);
+            .Options);
 
     [OneTimeSetUp]
     public void MigrateEmptyDatabase()

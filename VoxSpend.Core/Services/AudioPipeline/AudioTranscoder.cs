@@ -1,4 +1,3 @@
-using FFMpegCore;
 using NLog;
 
 namespace VoxSpend.Core.Services.AudioPipeline
@@ -34,18 +33,7 @@ namespace VoxSpend.Core.Services.AudioPipeline
                 await using (var fs = new FileStream(input, FileMode.CreateNew))
                     await fs.WriteAsync(audio.Data, ct);
 
-                await FFMpegArguments
-                    .FromFileInput(input, false, options => options
-                        .WithCustomArgument("-protocol_whitelist file"))
-                    .OutputToFile(output, true, options => options
-                        .WithCustomArgument("-vn -sn -dn")
-                        .WithCustomArgument("-ar 16000")
-                        .WithCustomArgument("-ac 1")
-                        .WithCustomArgument("-t 180")
-                        .WithCustomArgument("-fs 20971520")
-                        .ForceFormat("flac"))
-                    .CancellableThrough(ct)
-                    .ProcessAsynchronously();
+                await FfmpegRunner.TranscodeAsync(input, output, "flac", 180, 20 * 1024 * 1024L, ct);
 
                 if (!File.Exists(output) || new FileInfo(output).Length == 0)
                     return null;
@@ -63,21 +51,8 @@ namespace VoxSpend.Core.Services.AudioPipeline
             }
             finally
             {
-                TryDelete(input);
-                TryDelete(output);
-            }
-        }
-
-        private static void TryDelete(string path)
-        {
-            try
-            {
-                if (File.Exists(path))
-                    File.Delete(path);
-            }
-            catch (IOException ex)
-            {
-                Log.Warn(ex, "Failed to delete a temporary audio file");
+                FfmpegRunner.TryDeleteTempFile(input, ex => Log.Warn(ex, "Failed to delete a temporary audio file"));
+                FfmpegRunner.TryDeleteTempFile(output, ex => Log.Warn(ex, "Failed to delete a temporary audio file"));
             }
         }
     }

@@ -1,6 +1,4 @@
-using VoxSpend.Core.DTOs;
-
-namespace VoxSpend.Core.Dtos;
+namespace VoxSpend.Core.DTOs;
 
 public class DashboardAnalyticsDto
 {
