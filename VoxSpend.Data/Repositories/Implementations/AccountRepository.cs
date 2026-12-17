@@ -82,6 +82,38 @@ namespace VoxSpend.Data.Repositories.Implementations
                 .FirstOrDefaultAsync();
         }
 
+        public async Task<AccountStats?> GetAccountStatsAsync(Guid userId, int accountId)
+        {
+            var account = await _dbSet
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Id == accountId && a.UserId == userId);
+
+            if (account == null)
+                return null;
+
+            var aggregate = await _dbContext.Transactions
+                .AsNoTracking()
+                .Where(t => t.AccountId == accountId && t.UserId == userId)
+                .GroupBy(_ => 1)
+                .Select(g => new
+                {
+                    Count = g.Count(),
+                    TotalIncome = g.Sum(t => t.Type == TransactionType.Income ? t.Amount : 0m),
+                    TotalExpenses = g.Sum(t => t.Type == TransactionType.Expense ? t.Amount : 0m),
+                    LastTransactionDate = g.Max(t => (DateTimeOffset?)t.TransactionDate)
+                })
+                .FirstOrDefaultAsync();
+
+            return aggregate == null
+                ? new AccountStats(account, 0, 0m, 0m, null)
+                : new AccountStats(
+                    account,
+                    aggregate.Count,
+                    aggregate.TotalIncome,
+                    aggregate.TotalExpenses,
+                    aggregate.LastTransactionDate);
+        }
+
         public async Task UpdateBalanceAsync(int accountId, decimal newBalance)
         {
             var account = await _dbSet.FindAsync(accountId);

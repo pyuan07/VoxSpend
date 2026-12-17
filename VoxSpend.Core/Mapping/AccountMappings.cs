@@ -17,6 +17,22 @@ public static class AccountMappings
     /// <summary>Includes transaction statistics; <see cref="Account.Transactions"/> must be loaded.</summary>
     public static AccountWithStatsDto ToDtoWithStats(this Account account)
     {
+        var transactions = account.Transactions;
+        return account.ToDtoWithStats(
+            transactions.Count,
+            transactions.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount),
+            transactions.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount),
+            transactions.Count > 0 ? transactions.Max(t => t.TransactionDate) : null);
+    }
+
+    /// <summary>Includes pre-aggregated transaction statistics without loading transaction entities.</summary>
+    public static AccountWithStatsDto ToDtoWithStats(
+        this Account account,
+        int transactionCount,
+        decimal totalIncome,
+        decimal totalExpenses,
+        DateTimeOffset? lastTransactionDate)
+    {
         var dto = Fill(new AccountWithStatsDto
         {
             Name = account.Name,
@@ -25,11 +41,10 @@ public static class AccountMappings
             Color = account.Color
         }, account);
 
-        var transactions = account.Transactions;
-        dto.TransactionCount = transactions.Count;
-        dto.TotalIncome = transactions.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount);
-        dto.TotalExpenses = transactions.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount);
-        dto.LastTransactionDate = transactions.Count > 0 ? transactions.Max(t => t.TransactionDate) : null;
+        dto.TransactionCount = transactionCount;
+        dto.TotalIncome = totalIncome;
+        dto.TotalExpenses = totalExpenses;
+        dto.LastTransactionDate = lastTransactionDate;
         return dto;
     }
 

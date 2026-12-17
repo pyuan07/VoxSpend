@@ -198,6 +198,7 @@ export const uxStrings: LocaleTable = {
   savedCount_one: ["Saved {{count}} transaction", "已保存 {{count}} 笔交易", "已儲存 {{count}} 筆交易"],
   savedCount_other: ["Saved {{count}} transactions", "已保存 {{count}} 笔交易", "已儲存 {{count}} 筆交易"],
   view: ["View", "查看", "查看"],
+  skipToContent: ["Skip to main content", "跳至主要内容", "跳至主要內容"],
   colors: {
     "#3B82F6": ["Blue", "蓝色", "藍色"],
     "#10B981": ["Green", "绿色", "綠色"],

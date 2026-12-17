@@ -207,4 +207,21 @@ public class AccountServiceTests
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("*Insufficient funds");
     }
+
+    [Test]
+    public async Task GetAccountWithStats_MapsPreAggregatedRepositoryStats()
+    {
+        var account = Existing(1);
+        var lastDate = new DateTimeOffset(2026, 3, 10, 9, 0, 0, TimeSpan.Zero);
+        _accounts.Setup(a => a.GetAccountStatsAsync(Me, 1))
+            .ReturnsAsync(new AccountStats(account, 4, 250m, 95m, lastDate));
+
+        var dto = await _service.GetAccountWithStatsAsync(1, Me);
+
+        dto.Should().NotBeNull();
+        dto!.TransactionCount.Should().Be(4);
+        dto.TotalIncome.Should().Be(250m);
+        dto.TotalExpenses.Should().Be(95m);
+        dto.LastTransactionDate.Should().Be(lastDate);
+    }
 }

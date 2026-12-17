@@ -186,7 +186,7 @@ export const TransactionExport = ({
             <>
               {/* Date Range */}
               <div>
-                <label className="text-sm font-medium">{t("ui.exportData.dateRange")}</label>
+                <p id="export-date-range-label" className="text-sm font-medium">{t("ui.exportData.dateRange")}</p>
                 <DateRangePicker
                   dateRange={dateRange}
                   onRangeChange={setDateRange}
@@ -196,8 +196,9 @@ export const TransactionExport = ({
 
               {/* Search Term */}
               <div>
-                <label className="text-sm font-medium">{t("ui.exportData.search")}</label>
+                <label htmlFor="export-search-term" className="text-sm font-medium">{t("ui.exportData.search")}</label>
                 <input
+                  id="export-search-term"
                   type="text"
                   placeholder={t("ui.exportData.searchPlaceholder")}
                   value={searchTerm}
@@ -207,8 +208,8 @@ export const TransactionExport = ({
               </div>
 
               {/* Categories */}
-              <div>
-                <label className="text-sm font-medium">{t("ui.exportData.categories")}</label>
+              <fieldset>
+                <legend className="text-sm font-medium">{t("ui.exportData.categories")}</legend>
                 <div className="mt-2 max-h-32 overflow-y-auto space-y-1">
                   {categories.map(category => (
                     <label key={category.id} className="flex items-center space-x-2">
@@ -226,7 +227,7 @@ export const TransactionExport = ({
                     </label>
                   ))}
                 </div>
-              </div>
+              </fieldset>
             </>
           )}
 

@@ -82,4 +82,44 @@ public class ApiKeyProtectorTests
     {
         Create(key).IsConfigured.Should().BeFalse();
     }
+
+    [Test]
+    public void PreviousKeys_CsvAndArray_DecryptRotatedCiphertext_WhileProtectUsesPrimaryKey()
+    {
+        var oldKey = Convert.ToBase64String(Enumerable.Range(10, 32).Select(i => (byte)i).ToArray());
+        var newKey = Convert.ToBase64String(Enumerable.Range(50, 32).Select(i => (byte)i).ToArray());
+        var thirdKey = Convert.ToBase64String(Enumerable.Range(90, 32).Select(i => (byte)i).ToArray());
+
+        var oldCipher = Create(oldKey).Protect("sk-rotated", "user:openai");
+        var unrelatedCipher = Create(thirdKey).Protect("sk-other", "user:openai");
+
+        var csvProtector = new AesGcmApiKeyProtector(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [AesGcmApiKeyProtector.ConfigKey] = newKey,
+                [AesGcmApiKeyProtector.PreviousKeysConfigKey] = $"PLACEHOLDER_IGNORE, {oldKey}"
+            })
+            .Build());
+
+        csvProtector.Unprotect(oldCipher, "user:openai").Should().Be("sk-rotated");
+
+        var arrayProtector = new AesGcmApiKeyProtector(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [AesGcmApiKeyProtector.ConfigKey] = newKey,
+                [$"{AesGcmApiKeyProtector.PreviousKeysConfigKey}:0"] = oldKey
+            })
+            .Build());
+
+        arrayProtector.Unprotect(oldCipher, "user:openai").Should().Be("sk-rotated");
+
+        var newlyEncrypted = csvProtector.Protect("sk-fresh", "user:openai");
+        Create(newKey).Unprotect(newlyEncrypted, "user:openai").Should().Be("sk-fresh");
+
+        var wrongContext = () => csvProtector.Unprotect(oldCipher, "other-user:openai");
+        wrongContext.Should().Throw<CryptographicException>();
+
+        var unknownKey = () => csvProtector.Unprotect(unrelatedCipher, "user:openai");
+        unknownKey.Should().Throw<CryptographicException>();
+    }
 }

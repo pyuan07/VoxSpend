@@ -37,4 +37,21 @@ public class MemoryCacheServiceTests
 
         (await cache.GetAsync<string>("rates_USD")).Should().BeNull();
     }
+
+    private sealed record SampleCachedEntry(decimal Rate, DateTimeOffset Timestamp);
+
+    [Test]
+    public async Task SetAsync_And_GetAsync_ComplexObject_RoundTripsDirectly()
+    {
+        using var memory = new MemoryCache(new MemoryCacheOptions());
+        var cache = new MemoryCacheService(memory, NullLogger<MemoryCacheService>.Instance);
+        var entry = new SampleCachedEntry(4.56m, new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero));
+
+        await cache.SetAsync("fx_entry", entry, TimeSpan.FromMinutes(5));
+        var retrieved = await cache.GetAsync<SampleCachedEntry>("fx_entry");
+
+        retrieved.Should().Be(entry);
+        memory.TryGetValue("fx_entry", out var raw).Should().BeTrue();
+        raw.Should().BeOfType<SampleCachedEntry>();
+    }
 }

@@ -29,8 +29,7 @@ public class MemoryCacheService : ICacheService
         {
             if (_memoryCache.TryGetValue(key, out var cachedValue))
             {
-                // Check the direct type first: SetAsync stores strings as-is, so GetAsync<string>
-                // must not try to parse them as JSON
+                // Return cached objects directly (preserving in-process reference avoidance of JSON round-trips).
                 if (cachedValue is T directValue)
                 {
                     return Task.FromResult<T?>(directValue);
@@ -68,10 +67,7 @@ public class MemoryCacheService : ICacheService
                 }
             });
 
-            // Serialize complex objects to JSON for consistent storage
-            object cacheValue = value is string stringValue ? stringValue : JsonSerializer.Serialize(value);
-
-            _memoryCache.Set(key, cacheValue, options);
+            _memoryCache.Set(key, value, options);
             _keys.TryAdd(key, 0);
         }
         catch (Exception ex)

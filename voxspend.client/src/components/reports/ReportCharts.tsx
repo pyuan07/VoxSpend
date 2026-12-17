@@ -158,6 +158,25 @@ export const MonthlyBarChart = ({ months, currency }: MonthlyBarChartProps) => {
   return (
     <div className="h-64 w-full sm:h-72">
       <Bar data={data} options={options} aria-label={t("reports.monthlyIncomeVsExpense")} role="img" />
+      <table className="sr-only">
+        <caption>{t("reports.monthlyIncomeVsExpense")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("ux.month")}</th>
+            <th scope="col">{t("reports.income")}</th>
+            <th scope="col">{t("reports.expenses")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {months.map((m, index) => (
+            <tr key={`${m.year}-${m.month}`}>
+              <th scope="row">{labels[index]}</th>
+              <td>{formatCurrency(m.totalIncome, currency)}</td>
+              <td>{formatCurrency(m.totalExpenses, currency)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };
