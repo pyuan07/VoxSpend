@@ -390,5 +390,6 @@ publish/
 *.sqlite*
 
 # Personal editor / assistant settings (each developer keeps their own)
-.claude/
+.claude/settings.local.json
+.claude/launch.json
 .vscode/
