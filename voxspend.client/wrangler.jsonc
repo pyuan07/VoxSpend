@@ -32,5 +32,8 @@
   // in the gitignored .dev.vars. It is deliberately not declared here: `wrangler deploy` replaces dashboard
   // variables with the ones in this file, which would blank it and make every /api request return 503.
   // keep_vars keeps the dashboard values on deploy.
-  "keep_vars": true
+  "keep_vars": true,
+  // Pull-request preview builds (`wrangler preview`) require this block; it may be empty. Set the preview's
+  // API_ORIGIN in the dashboard as well.
+  "previews": {}
 }
