@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import { CreateTransactionRequest } from "../types";
-import { handleApiError } from "../services/api";
-import { voiceService } from "../services/api";
+import { getErrorMessage } from "../lib/errors";
+import i18n from "../lib/i18n";
+import voiceService from "../services/api/voiceService";
 import { VoiceErrorHandler } from "../utils/voiceErrorHandler";
 
 interface VoiceState {
@@ -326,7 +327,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         return [];
       }
 
-      const errorMessage = handleApiError(error);
+      const errorMessage = getErrorMessage(error, i18n.t("failedToProcess"));
       console.error("Error extracting transactions:", error);
       
       const userMessage = VoiceErrorHandler.getProcessingError(errorMessage);

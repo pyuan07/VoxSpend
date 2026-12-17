@@ -279,7 +279,7 @@ const TransactionForm = ({
             <Input
               id="description"
               type="text"
-              placeholder={t('descriptionPlaceholder') || "E.g., Grocery shopping, Salary payment"}
+              placeholder={t('descriptionPlaceholder')}
               {...register("description", {
                 required: t('descriptionRequired'),
                 maxLength: { value: 100, message: t('descriptionTooLong') },
@@ -530,7 +530,15 @@ const TransactionForm = ({
                         safeAccountAmount,
                         selectedAccount.currency,
                         safeExchangeRate,
-                        { showAccountInfo: true, showExchangeRate: true }
+                        {
+                          showAccountInfo: true,
+                          showExchangeRate: true,
+                          translations: {
+                            from: t('from'),
+                            account: t('account'),
+                            rate: t('rate'),
+                          },
+                        }
                       );
                       
                       return (
@@ -569,11 +577,11 @@ const TransactionForm = ({
                   if (!value) return t('dateRequired');
                   // Ensure the date string is in correct format and valid
                   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-                    return 'Invalid date format';
+                    return t('validation.invalidDateFormat');
                   }
                   const [year] = value.split('-').map(Number);
                   if (year < 1900 || year > 2100) {
-                    return 'Invalid year';
+                    return t('validation.invalidYear');
                   }
                   return true;
                 }

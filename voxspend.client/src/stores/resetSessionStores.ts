@@ -9,7 +9,18 @@ import { useUserStore } from "./userStore";
 import { useVoiceStore } from "./voiceStore";
 
 const USER_LOCAL_STORAGE_KEYS = ["voxspend.payWithAccount"];
-const USER_SESSION_STORAGE_KEYS = ["voxspend.travelHintDismissed", "voxspend.oauth.state"];
+const USER_SESSION_STORAGE_KEYS = [
+  "voxspend.travelHintDismissed",
+  "voxspend.oauth.state",
+  "voxspend.currencyReviewDismissed",
+];
+
+const sessionResetHooks = new Set<() => void>();
+
+/** Registers an external store reset callback without introducing circular module imports. */
+export function registerSessionReset(hook: () => void): void {
+  sessionResetHooks.add(hook);
+}
 
 function safeRemove(storage: Storage | undefined, keys: string[]): void {
   if (!storage) return;
@@ -82,6 +93,10 @@ export function clearSessionState(): void {
     defaultDate: undefined,
     lastSavedIds: [],
   });
+
+  for (const reset of sessionResetHooks) {
+    reset();
+  }
 
   if (typeof window !== "undefined") {
     safeRemove(window.localStorage, USER_LOCAL_STORAGE_KEYS);

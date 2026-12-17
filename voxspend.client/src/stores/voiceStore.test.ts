@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const extractTransactions = vi.fn();
-vi.mock("../services/api", () => ({
-  voiceService: { extractTransactions: (...args: unknown[]) => extractTransactions(...args) },
-  handleApiError: (error: unknown) => (error instanceof Error ? error.message : "error"),
+vi.mock("../services/api/voiceService", () => ({
+  default: { extractTransactions: (...args: unknown[]) => extractTransactions(...args) },
 }));
 
 const { useVoiceStore } = await import("./voiceStore");

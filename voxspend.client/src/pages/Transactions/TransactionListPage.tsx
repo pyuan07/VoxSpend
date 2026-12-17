@@ -10,7 +10,7 @@ import { useJustSaved } from "../../hooks/useJustSaved";
 import { useTransactionModals } from "../../hooks/useTransactionModals";
 import { Transaction, CurrencyCodeType, TransactionType } from "../../types";
 import { PageWrapper } from "../../components/common";
-import { dateRangeToFilterParams, parseDate } from "@/lib/dateUtils";
+import { dateRangeToFilterParams, getLocalDateString, parseDate } from "@/lib/dateUtils";
 import { formatCurrency } from "@/lib/formatters";
 import { formatDate } from "@/lib/dateLocale";
 import { cn } from "@/lib/utils";
@@ -44,7 +44,7 @@ const isTransfer = (tx: Transaction) =>
 function groupByDay(transactions: Transaction[]): DayGroup[] {
   const groups = new Map<string, Transaction[]>();
   for (const tx of transactions) {
-    const key = tx.transactionDate.split("T")[0];
+    const key = getLocalDateString(parseDate(tx.transactionDate));
     groups.set(key, [...(groups.get(key) ?? []), tx]);
   }
   return [...groups.entries()].map(([key, items]) => {
