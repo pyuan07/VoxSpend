@@ -41,7 +41,7 @@ namespace VoxSpend.Core.Services.AudioPipeline
             if (result.Status == SpeechTranscriptionStatus.NoSpeech || string.IsNullOrWhiteSpace(result.Transcript))
                 throw new InvalidOperationException(SpeechTranscriptionResult.NoSpeechMessage);
 
-            var drafts = await _extractor.ExtractAsync(result.Transcript, await loadContext());
+            var drafts = await _extractor.ExtractAsync(result.Transcript, await loadContext(), cancellationToken);
             return new AudioExtractionResult(drafts, result.Transcript);
         }
 

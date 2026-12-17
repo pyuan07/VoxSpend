@@ -64,19 +64,11 @@ namespace VoxSpend.Core.Services.Ai
             {
                 throw;
             }
-            catch (HttpRequestException ex)
-            {
-                _logger.Error(ex, "AI provider {Provider}/{Model} HTTP failure ({StatusCode})", Name, Model, (int?)ex.StatusCode);
-                return default;
-            }
-            catch (TaskCanceledException ex)
-            {
-                _logger.Error(ex, "AI provider {Provider}/{Model} request timed out", Name, Model);
-                return default;
-            }
             catch (Exception ex)
             {
-                _logger.Error(ex, "Error calling AI provider {Provider}/{Model}", Name, Model);
+                // A TaskCanceledException here is the HTTP timeout (the caller's own cancellation is rethrown above)
+                _logger.Error(ex, "Error calling AI provider {Provider}/{Model} ({StatusCode})",
+                    Name, Model, (ex as HttpRequestException)?.StatusCode is { } status ? (int)status : null);
                 return default;
             }
         }
