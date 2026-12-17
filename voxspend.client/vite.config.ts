@@ -58,8 +58,10 @@ function resolveDevHttpsConfig(): { key: Buffer; cert: Buffer } | undefined {
 }
 
 // https://vitejs.dev/config/
-export default defineConfig(({ command, mode }) => {
-  const httpsConfig = command === "serve" ? resolveDevHttpsConfig() : undefined;
+export default defineConfig(({ command, mode, isPreview }) => {
+  // Only the dev server uses HTTPS. `vite preview` (the e2e suite in CI) also runs with
+  // command "serve" and would inherit server.https, so it must stay on plain HTTP.
+  const httpsConfig = command === "serve" && !isPreview ? resolveDevHttpsConfig() : undefined;
   return {
   plugins: [
     plugin(),
