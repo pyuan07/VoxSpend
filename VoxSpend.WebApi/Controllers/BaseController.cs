@@ -85,20 +85,6 @@ namespace VoxSpend.WebApi.Controllers
         }
 
         /// <summary>
-        /// Creates a standardized validation error response from ModelState
-        /// </summary>
-        /// <returns>Validation error API response</returns>
-        protected IActionResult ValidationErrorResponse()
-        {
-            var errors = ModelState.Values
-                .SelectMany(v => v.Errors)
-                .Select(e => e.ErrorMessage)
-                .ToList();
-
-            return ErrorResponse("Invalid model state", errors);
-        }
-
-        /// <summary>
         /// Creates a standardized not found response
         /// </summary>
         /// <param name="message">Not found message</param>

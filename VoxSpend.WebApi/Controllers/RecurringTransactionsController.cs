@@ -223,11 +223,6 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                if (!ModelState.IsValid)
-                {
-                    return ValidationErrorResponse();
-                }
-
                 var userId = GetCurrentUserId();
                 var result = await _recurringTransactionService.ApproveExecutionAsync(executionId, approvalDto, userId);
                 return SuccessResponse(result, "Execution approved successfully");
@@ -250,11 +245,6 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                if (!ModelState.IsValid)
-                {
-                    return ValidationErrorResponse();
-                }
-
                 var userId = GetCurrentUserId();
                 var result = await _recurringTransactionService.RejectExecutionAsync(executionId, rejectionDto, userId);
                 return SuccessResponse(result, "Execution skipped successfully");

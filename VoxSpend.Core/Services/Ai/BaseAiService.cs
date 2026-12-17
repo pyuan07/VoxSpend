@@ -91,8 +91,5 @@ namespace VoxSpend.Core.Services.Ai
 
         protected T? DeserializeResponse<T>(string reply)
             => AiReplyJsonExtractor.Deserialize<T>(reply, _logger, Name, Model);
-
-        protected static string CleanJsonContent(string jsonContent)
-            => AiReplyJsonExtractor.CleanJsonContent(jsonContent);
     }
 }
