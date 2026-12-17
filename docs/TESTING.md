@@ -1,6 +1,6 @@
 # Testing VoxSpend
 
-This document provides instructions for agents and developers to test the VoxSpend application, specifically the registration and login flows.
+This document provides instructions for developers to test the VoxSpend application locally and run the automated test suites.
 
 ## Prerequisites
 
@@ -12,7 +12,7 @@ This document provides instructions for agents and developers to test the VoxSpe
 
 ### Database
 The application is configured to use a Dockerized PostgreSQL database.
-- **Start DB**: `docker-compose up -d db`
+- **Start DB**: `docker compose up -d db`
 - **Port Mapping**: Host `5434` -> Container `5432`
 - **Credentials**: database `voxspend`, user `voxspend`; the password is whatever `POSTGRES_PASSWORD` is set to in your `.env`.
 
@@ -61,21 +61,7 @@ The frontend will be available at `https://localhost:5173/`.
 3. Click "Sign In".
 4. **Expected Result**: Redirect to the Dashboard (`/dashboard`).
 
-## 4. Automated Testing Guide (for Agents)
-
-When using the `browser_subagent` or `playwright`, follow these steps:
-
-1. **Handle SSL Certificate Warnings**: The dev server uses a self-signed certificate. You must click "Advanced" and "Proceed to localhost (unsafe)" if prompted.
-2. **Waiting for API**: Ensure the backend has finished applying migrations before attempting registration.
-3. **Selectors**:
-   - Register Username: `input[name="username"]`
-   - Register Email: `input[name="email"]`
-   - Register Password: `input[name="password"]`
-   - Register Confirm Password: `input[name="confirmPassword"]`
-   - Register Terms: `input[name="agree-terms"]`
-   - Submit: `button[type="submit"]`
-
-## 5. End-to-end tests (Playwright)
+## 4. End-to-End Tests (Playwright)
 
 The Playwright suite in `voxspend.client/e2e/` drives the real client against the real API and Postgres:
 registration, logout/login, a wrong password, and the add-transaction modal (typing a note, editing drafts,
@@ -131,8 +117,7 @@ HTML report, the traces and the API log are uploaded as the `playwright-report` 
 To reproduce the CI setup locally, run `VITE_API_BASE_URL=http://localhost:5173/api npm run build`, then
 `CI=1 npm run test:e2e`.
 
-## 6. Troubleshooting
+## 5. Troubleshooting
 
 - **Authentication Failed**: Ensure the Docker container `voxspend-db` is running and the password in `.env` matches the one in your user-secrets connection string.
 - **Port Conflict**: If port 5434 or 5298 is in use, update `docker-compose.yml` and `appsettings.Development.json` accordingly.
-- **SPA Proxy Error**: If the backend fails with `Microsoft.AspNetCore.SpaProxy` error, ensure you are running the frontend independently via `npm run dev`.

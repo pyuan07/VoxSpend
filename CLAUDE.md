@@ -63,9 +63,9 @@ Tests in `VoxSpend.Tests/Integration` run against real PostgreSQL (atomic balanc
 
 Front-end unit tests: Vitest (`voxspend.client/vitest.config.ts`, files `src/**/*.test.ts`, jsdom). `npm test` runs them; `npm run test:coverage` writes `coverage/lcov.info`. They cover logic in `.ts` files (stores, hooks, `lib/`); UI components (`.tsx`) are covered by the Playwright e2e suite (`npm run test:e2e`) instead. SonarCloud (`.github/workflows/sonarcloud.yml`) uploads that coverage and excludes `.tsx`, barrel `index.ts`, tests and config from the coverage condition (≥ 80% on new code), so new logic in `.ts` files needs unit tests.
 
-The CI workflow (`.github/workflows/voxspend.yml`) runs on pushes to `master` and on pull requests. It builds `VoxSpend.sln`, runs `VoxSpend.Tests` (excluding `AiEval`), and runs `npm ci --ignore-scripts`, `npm run lint`, `npm test` and `npm run build` in `voxspend.client`. Only a push to `master` deploys `VoxSpend.WebApi` to Azure Web App, only after both the backend and frontend jobs pass, and only when the push changed API files (`VoxSpend.Core/`, `VoxSpend.Data/`, `VoxSpend.WebApi/`, `Directory.*.props`, `global.json`, `VoxSpend.sln`): the app is on the free F1 plan, whose daily CPU quota every restart eats into, and the frontend deploys separately on Cloudflare. A manual run (`workflow_dispatch`) always deploys. Deploy steps need the repository variable `AZURE_WEBAPP_NAME` and the secret `AZURE_CREDENTIALS`; without the variable they are skipped.
+The CI workflow (`.github/workflows/voxspend.yml`) runs on pushes to `master` and on pull requests. It builds `VoxSpend.sln`, runs `VoxSpend.Tests` (excluding `AiEval`), and runs `npm ci --ignore-scripts`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` in `voxspend.client`, plus non-blocking NuGet and npm vulnerability audits. The e2e workflow (`.github/workflows/e2e.yml`) runs Playwright on pull requests. Only a push to `master` deploys `VoxSpend.WebApi` to Azure Web App, only after both the backend and frontend jobs pass, and only when the push changed API files (`VoxSpend.Core/`, `VoxSpend.Data/`, `VoxSpend.WebApi/`, `Directory.*.props`, `global.json`, `VoxSpend.sln`): the app is on the free F1 plan, whose daily CPU quota every restart eats into, and the frontend deploys separately on Cloudflare. A manual run (`workflow_dispatch`) always deploys. Deploy steps need the repository variable `AZURE_WEBAPP_NAME` and the secret `AZURE_CREDENTIALS`; without the variable they are skipped.
 
-For manual end-to-end testing see [docs/TESTING.md](docs/TESTING.md) for detailed instructions on environment setup, running services, and executing test cases (Registration, Login, etc.).
+For manual and automated testing details see [docs/TESTING.md](docs/TESTING.md), and for the public architecture overview see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Git Conventions
 
@@ -84,14 +84,6 @@ Branch from `master` as `<type>/<short-kebab-description>`, e.g. `feature/csv-im
 | `chore/` | Dependencies, build, CI, tooling, config |
 
 When a change mixes types, use the one that describes its main purpose.
-
-### Commit author
-Commits are authored by the repository owner, with Claude as co-author. Before the first commit in a session, set the author for this repository:
-```bash
-git config user.name "pyuan07"
-git config user.email "71885418+pyuan07@users.noreply.github.com"
-```
-and end every commit message with a `Co-Authored-By: Claude …` trailer, so GitHub shows both.
 
 ## Key Patterns and Conventions
 
