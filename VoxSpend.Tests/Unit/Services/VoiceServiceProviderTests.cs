@@ -63,6 +63,7 @@ public class VoiceServiceProviderTests
             {
                 ["VoiceSettings:DefaultProvider"] = "azure",
                 ["VoiceSettings:EnableVosk"] = "false",
+                ["DeepgramSettings:ApiKey"] = "dg-key",
             })
             .Build();
         var sp = new Moq.Mock<IServiceProvider>(Moq.MockBehavior.Strict);
@@ -88,7 +89,8 @@ public class VoiceServiceProviderTests
         var sp = new Moq.Mock<IServiceProvider>(Moq.MockBehavior.Strict);
         var provider = new VoiceServiceProvider(config, sp.Object);
 
-        provider.GetAvailableServices().Should().BeEmpty();
+        provider.GetAvailableServices().Should().Equal("vosk");
+        provider.CurrentServiceName.Should().Be("vosk");
         sp.VerifyNoOtherCalls();
     }
 }

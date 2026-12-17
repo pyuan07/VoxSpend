@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using System.Net;
 using System.Security.Claims;
 using VoxSpend.WebApi.Infrastructure;
@@ -13,7 +12,6 @@ namespace VoxSpend.WebApi.Controllers
     /// </summary>
     [ApiController]
     [Authorize]
-    [EnableRateLimiting("ApiPolicy")]
     [Route("api/[controller]")]
     public abstract class BaseController : ControllerBase
     {

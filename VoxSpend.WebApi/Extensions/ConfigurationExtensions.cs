@@ -1,11 +1,38 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Configuration.Json;
 using VoxSpend.Core.Configuration;
 
 namespace VoxSpend.WebApi.Extensions;
 
 public static class ConfigurationExtensions
 {
+    internal const string LocalSettingsFile = "appsettings.Local.json";
+
+    /// <summary>
+    /// Adds the optional, gitignored appsettings.Local.json right after the appsettings.{Environment}.json file,
+    /// so it overrides the tracked appsettings files but never user-secrets, environment variables or the
+    /// command line (a stray copy on a server cannot silently replace the real connection string or secrets).
+    /// </summary>
+    public static ConfigurationManager AddLocalSettingsFile(this ConfigurationManager configuration)
+    {
+        IConfigurationBuilder builder = configuration;
+        var source = new JsonConfigurationSource { Path = LocalSettingsFile, Optional = true, ReloadOnChange = true };
+        source.ResolveFileProvider();
+
+        var lastAppSettings = builder.Sources
+            .Select((s, i) => (s, i))
+            .LastOrDefault(x => x.s is JsonConfigurationSource { Path: { } path }
+                && path.StartsWith("appsettings", StringComparison.OrdinalIgnoreCase));
+
+        if (lastAppSettings.s is null)
+            builder.Sources.Add(source);
+        else
+            builder.Sources.Insert(lastAppSettings.i + 1, source);
+
+        return configuration;
+    }
+
     private static readonly Regex PlaceholderPattern =
         new(@"\$\{([A-Za-z0-9_]+)\}", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 

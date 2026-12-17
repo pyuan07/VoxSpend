@@ -117,4 +117,23 @@ public class AssistantQueryToolsTests : AssistantTestData
 
         await act.Should().ThrowAsync<AssistantToolException>().WithMessage(expectedMessage);
     }
+
+    [Test]
+    public async Task A_range_with_more_rows_than_one_load_may_read_is_refused_rather_than_summed_partially()
+    {
+        var category = Db.Categories.First(c => c.Id == 1001);
+        var account = Db.Accounts.First(a => a.Id == 2001);
+        Db.Transactions.AddRange(Enumerable.Range(0, AssistantQueryTools.MaxRowsPerLoad).Select(i => new VoxSpend.Data.Entities.Transaction
+        {
+            UserId = Alice, Amount = 1m, Currency = VoxSpend.Data.Enums.CurrencyCode.MYR, Description = $"Bulk {i}",
+            Type = VoxSpend.Data.Enums.TransactionType.Expense, CategoryId = category.Id, Category = category,
+            AccountId = account.Id, Account = account,
+            TransactionDate = new DateTimeOffset(2026, 11, 15, 4, 0, 0, TimeSpan.Zero),
+        }));
+        await Db.SaveChangesAsync();
+
+        var act = () => Run("get_totals", November);
+
+        await act.Should().ThrowAsync<AssistantToolException>().WithMessage("*shorter date range*");
+    }
 }

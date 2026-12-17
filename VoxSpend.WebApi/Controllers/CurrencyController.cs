@@ -69,9 +69,8 @@ namespace VoxSpend.WebApi.Controllers
 
                 // Get exchange rate and metadata from service
                 var rate = await _currencyRateService.GetExchangeRateAsync(fromCurrency, toCurrency);
-                var lastUpdated = await _currencyRateService.GetLastUpdatedAtAsync(fromCurrency, toCurrency)
-                    ?? DateTimeOffset.MinValue;
-                var age = lastUpdated == DateTimeOffset.MinValue ? TimeSpan.Zero : DateTimeOffset.UtcNow - lastUpdated;
+                var lastUpdated = await _currencyRateService.GetLastUpdatedAtAsync(fromCurrency, toCurrency);
+                var age = lastUpdated.HasValue ? DateTimeOffset.UtcNow - lastUpdated.Value : TimeSpan.Zero;
 
                 var response = new ExchangeRateResponse
                 {
@@ -84,11 +83,13 @@ namespace VoxSpend.WebApi.Controllers
                     Age = age
                 };
 
-                var message = rate.HasValue && lastUpdated != DateTimeOffset.MinValue
-                    ? $"Exchange rate retrieved successfully (last updated {age.TotalHours:F1} hours ago)"
-                    : rate.HasValue
-                        ? "Exchange rate retrieved successfully"
-                        : $"Exchange rate not available for {fromCurrency} to {toCurrency}";
+                string message;
+                if (!rate.HasValue)
+                    message = $"Exchange rate not available for {fromCurrency} to {toCurrency}";
+                else if (lastUpdated.HasValue)
+                    message = $"Exchange rate retrieved successfully (last updated {age.TotalHours:F1} hours ago)";
+                else
+                    message = "Exchange rate retrieved successfully";
 
                 return Ok(new ApiResponse<ExchangeRateResponse>
                 {
@@ -162,7 +163,7 @@ namespace VoxSpend.WebApi.Controllers
             try
             {
                 var supportedCurrencies = (await _currencyRateService.GetSupportedCurrenciesAsync()).ToArray();
-                var lastUpdated = await _currencyRateService.GetLastUpdatedAtAsync() ?? DateTimeOffset.MinValue;
+                var lastUpdated = await _currencyRateService.GetLastUpdatedAtAsync();
 
                 var response = new SupportedCurrenciesResponse
                 {
@@ -197,7 +198,8 @@ namespace VoxSpend.WebApi.Controllers
         public string ToCurrency { get; set; } = string.Empty;
         public decimal? Rate { get; set; }
         public bool IsAvailable { get; set; }
-        public DateTimeOffset LastUpdated { get; set; }
+        /// <summary>When the stored rate was fetched; null when no rate is stored.</summary>
+        public DateTimeOffset? LastUpdated { get; set; }
         public string Source { get; set; } = string.Empty;
         public TimeSpan Age { get; set; }
     }
@@ -219,7 +221,8 @@ namespace VoxSpend.WebApi.Controllers
     public class SupportedCurrenciesResponse
     {
         public string[] Currencies { get; set; } = Array.Empty<string>();
-        public DateTimeOffset LastUpdated { get; set; }
+        /// <summary>When the stored rate was fetched; null when no rate is stored.</summary>
+        public DateTimeOffset? LastUpdated { get; set; }
         public int TotalCount { get; set; }
     }
 
