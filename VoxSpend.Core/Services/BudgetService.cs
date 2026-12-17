@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using VoxSpend.Core.Dtos;
+using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
@@ -78,7 +78,7 @@ namespace VoxSpend.Core.Services
         {
             ArgumentNullException.ThrowIfNull(dto);
             var budget = await _budgetRepository.GetUserBudgetAsync(id, userId)
-                ?? throw new EntityNotFoundException(typeof(Budget), id);
+                ?? throw new EntityNotFoundException("Budget not found");
 
             var category = await GetUsableCategoryAsync(dto.CategoryId, userId);
             if (category.Id != budget.CategoryId)
@@ -97,7 +97,7 @@ namespace VoxSpend.Core.Services
         public async Task DeleteBudgetAsync(int id, Guid userId)
         {
             var budget = await _budgetRepository.GetUserBudgetAsync(id, userId)
-                ?? throw new EntityNotFoundException(typeof(Budget), id);
+                ?? throw new EntityNotFoundException("Budget not found");
 
             await _budgetRepository.DeleteAsync(budget);
         }

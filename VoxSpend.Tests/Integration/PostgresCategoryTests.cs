@@ -1,9 +1,7 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Services;
 using VoxSpend.Data;
@@ -32,8 +30,7 @@ public class PostgresCategoryTests : TestBase
     private static AppDbContext NewContext() => new(
         new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(ConnectionString, o => o.EnableRetryOnFailure(3))
-            .Options,
-        new Mock<IHttpContextAccessor>().Object);
+            .Options);
 
     private static CategoryService NewService(AppDbContext db) => new(
         new CategoryRepository(db),

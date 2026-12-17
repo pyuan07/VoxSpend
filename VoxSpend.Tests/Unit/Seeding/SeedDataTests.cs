@@ -1,8 +1,6 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Moq;
 using VoxSpend.Data;
 
 namespace VoxSpend.Tests.Unit.Seeding;
@@ -68,7 +66,7 @@ public class SeedDataTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
-        var db = new AppDbContext(options, Mock.Of<IHttpContextAccessor>());
+        var db = new AppDbContext(options);
         await db.Database.EnsureCreatedAsync();
         return db;
     }

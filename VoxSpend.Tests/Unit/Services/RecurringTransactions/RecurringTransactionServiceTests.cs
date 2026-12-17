@@ -1,10 +1,8 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
@@ -45,7 +43,7 @@ public class RecurringTransactionServiceTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
             .Options;
-        _db = new AppDbContext(options, Mock.Of<IHttpContextAccessor>());
+        _db = new AppDbContext(options);
         SeedReferenceData();
 
         _clock = new TestClock(Local(2026, 1, 31).AddHours(1));

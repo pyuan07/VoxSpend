@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace VoxSpend.Core.Dtos
+namespace VoxSpend.Core.DTOs
 {
     /// <summary>
     /// A monthly spending limit for one expense category. The amount is in the user's default currency.

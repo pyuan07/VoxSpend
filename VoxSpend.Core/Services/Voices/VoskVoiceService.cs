@@ -9,11 +9,11 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using FFMpegCore;
 using Microsoft.Extensions.Configuration;
 using NLog;
 using Vosk;
 using VoxSpend.Core.Interfaces.Voices;
+using VoxSpend.Core.Services.AudioPipeline;
 
 namespace VoxSpend.Core.Services.Voices
 {
@@ -137,18 +137,7 @@ namespace VoxSpend.Core.Services.Voices
                 try
                 {
                     using var ffmpegCts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
-                    await FFMpegArguments
-                        .FromFileInput(tempInputFile, false, options => options
-                            .WithCustomArgument("-protocol_whitelist file"))
-                        .OutputToFile(tempOutputFile, true, options => options
-                            .WithCustomArgument("-vn -sn -dn")
-                            .WithCustomArgument("-ar 16000")
-                            .WithCustomArgument("-ac 1")
-                            .WithCustomArgument("-t 180")
-                            .WithCustomArgument("-fs 20971520")
-                            .ForceFormat("wav"))
-                        .CancellableThrough(ffmpegCts.Token)
-                        .ProcessAsynchronously();
+                    await FfmpegRunner.TranscodeAsync(tempInputFile, tempOutputFile, "wav", 180, 20 * 1024 * 1024L, ffmpegCts.Token);
 
                     _logger.Debug("Transcoding successful");
                 }
@@ -228,15 +217,8 @@ namespace VoxSpend.Core.Services.Voices
             }
             finally
             {
-                try
-                {
-                    if (tempInputFile != null && File.Exists(tempInputFile)) File.Delete(tempInputFile);
-                    if (tempOutputFile != null && File.Exists(tempOutputFile)) File.Delete(tempOutputFile);
-                }
-                catch (Exception cleanupEx)
-                {
-                    _logger.Warn(cleanupEx, "Failed to clean up temporary audio files");
-                }
+                FfmpegRunner.TryDeleteTempFile(tempInputFile, ex => _logger.Warn(ex, "Failed to clean up temporary audio files"));
+                FfmpegRunner.TryDeleteTempFile(tempOutputFile, ex => _logger.Warn(ex, "Failed to clean up temporary audio files"));
             }
         }
 

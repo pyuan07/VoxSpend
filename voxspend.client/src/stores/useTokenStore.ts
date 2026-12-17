@@ -2,6 +2,7 @@ import { create } from "zustand";
 import authService from "../services/api/authService";
 import apiClient from "../services/api/apiClient";
 import { User } from "../types";
+import { getErrorStatus } from "@/lib/errors";
 
 // Token utilities (JWT uses Base64URL without padding)
 const decodeJwtPayload = (token: string): { exp?: unknown } | null => {
@@ -40,6 +41,17 @@ export function bumpSessionEpoch(): void {
 }
 
 const REFRESH_LOCK_NAME = "voxspend-refresh-token";
+
+// 409 means another request rotated the same cookie a moment earlier (the server's grace-period race) and the
+// browser now holds its replacement: try once more with that instead of signing the user out.
+const refreshOnce = async () => {
+  try {
+    return await authService.refreshToken();
+  } catch (error) {
+    if (getErrorStatus(error) !== 409) throw error;
+    return authService.refreshToken();
+  }
+};
 
 // Every tab shares the refresh cookie, and each refresh rotates it. Two tabs refreshing at once (e.g. a browser
 // restoring several tabs) would both present the same cookie, which the server treats as theft. The Web Lock makes
@@ -136,7 +148,7 @@ export const useTokenStore = create<TokenStore>()((set, get) => ({
     const epochAtStart = sessionEpoch;
     refreshInFlight = (async () => {
       try {
-        const response = await withCrossTabRefreshLock(() => authService.refreshToken());
+        const response = await withCrossTabRefreshLock(refreshOnce);
         if (sessionEpoch !== epochAtStart) {
           return false;
         }

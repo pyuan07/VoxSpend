@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 using VoxSpend.Data.Enums;
 
-namespace VoxSpend.Core.Dtos;
+namespace VoxSpend.Core.DTOs;
 
 /// <summary>
 /// DTO for representing a recurring transaction
