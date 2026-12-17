@@ -330,9 +330,6 @@ const ProfilePage: React.FC = () => {
                       <li>
                         <strong className="text-foreground">CSV:</strong> {t("csvFormat")}
                       </li>
-                      <li>
-                        <strong className="text-foreground">Excel:</strong> {t("excelFormat")}
-                      </li>
                     </ul>
                   </div>
 

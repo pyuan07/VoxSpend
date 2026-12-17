@@ -180,13 +180,13 @@ public class AiProviderMappingTests
         });
         var handler = new StubHandler(reply);
 
-        var result = await Service("anthropic", handler, "claude-haiku-5-5")
+        var result = await Service("anthropic", handler, "claude-haiku-4-5")
             .ProcessAsync<ExtractionResponse>("lunch 12", "SYSTEM PROMPT", 0f, 4096);
 
         handler.Request!.RequestUri.Should().Be(new Uri("https://api.anthropic.com/v1/messages"));
         handler.Header("x-api-key").Should().Be("test-key");
         handler.Header("anthropic-version").Should().Be("2023-06-01");
-        handler.Body.GetProperty("model").GetString().Should().Be("claude-haiku-5-5");
+        handler.Body.GetProperty("model").GetString().Should().Be("claude-haiku-4-5");
         handler.Body.GetProperty("system").GetString().Should().Be("SYSTEM PROMPT");
         handler.Body.GetProperty("max_tokens").GetInt32().Should().Be(4096);
         handler.Body.TryGetProperty("temperature", out _).Should().BeFalse("current Claude models reject sampling parameters");

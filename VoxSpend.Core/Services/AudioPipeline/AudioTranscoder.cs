@@ -18,30 +18,44 @@ namespace VoxSpend.Core.Services.AudioPipeline
     {
         private static readonly Logger Log = LogManager.GetCurrentClassLogger();
 
+        private static readonly TimeSpan TranscodeTimeout = TimeSpan.FromSeconds(45);
+
         public async Task<AudioInput?> ToFlacAsync(AudioInput audio, CancellationToken cancellationToken = default)
         {
             var tempBase = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
             var input = tempBase + ".audio";
             var output = tempBase + ".flac";
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(TranscodeTimeout);
+            var ct = timeoutCts.Token;
+
             try
             {
                 await using (var fs = new FileStream(input, FileMode.CreateNew))
-                    await fs.WriteAsync(audio.Data, cancellationToken);
+                    await fs.WriteAsync(audio.Data, ct);
 
                 await FFMpegArguments
-                    .FromFileInput(input)
+                    .FromFileInput(input, false, options => options
+                        .WithCustomArgument("-protocol_whitelist file"))
                     .OutputToFile(output, true, options => options
+                        .WithCustomArgument("-vn -sn -dn")
                         .WithCustomArgument("-ar 16000")
                         .WithCustomArgument("-ac 1")
+                        .WithCustomArgument("-t 180")
+                        .WithCustomArgument("-fs 20971520")
                         .ForceFormat("flac"))
-                    .CancellableThrough(cancellationToken)
+                    .CancellableThrough(ct)
                     .ProcessAsynchronously();
 
                 if (!File.Exists(output) || new FileInfo(output).Length == 0)
                     return null;
-                return audio with { Data = await File.ReadAllBytesAsync(output, cancellationToken), MimeType = AudioMimeTypes.Flac };
+                return audio with { Data = await File.ReadAllBytesAsync(output, ct), MimeType = AudioMimeTypes.Flac };
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
             {
                 Log.Warn(ex, "FFmpeg could not convert {MimeType} audio to FLAC (is ffmpeg installed, or FFMpeg:BinaryFolder set?)",
                     LogText.Safe(audio.MimeType));

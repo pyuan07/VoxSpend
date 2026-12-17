@@ -78,7 +78,7 @@ namespace VoxSpend.Core.Services.Ai
 
     /// <summary>
     /// OpenRouter (<c>AiSettings:OpenRouter</c>): one API key, any model from openrouter.ai/models by name,
-    /// e.g. <c>google/gemini-2.5-flash</c> or <c>anthropic/claude-haiku-5-5</c>.
+    /// e.g. <c>google/gemini-2.5-flash</c> or <c>anthropic/claude-haiku-4-5</c>.
     /// </summary>
     public sealed class OpenRouterService : ChatCompletionsAiService
     {

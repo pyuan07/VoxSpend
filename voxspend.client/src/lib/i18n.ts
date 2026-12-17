@@ -376,7 +376,6 @@ const uiStrings: LocaleTable = {
   exportData: {
     title: ["Export transactions", "导出交易", "匯出交易"],
     csvDone: ["Your transactions were exported as CSV.", "交易已导出为 CSV。", "交易已匯出為 CSV。"],
-    excelDone: ["Your transactions were exported as Excel.", "交易已导出为 Excel。", "交易已匯出為 Excel。"],
     failed: ["Couldn't export your transactions. Please try again.", "导出失败，请重试。", "匯出失敗，請重試。"],
     exporting: ["Exporting…", "正在导出…", "正在匯出…"],
     useCurrent: ["Use the filters on this page", "使用当前页面的筛选", "使用目前頁面的篩選"],
@@ -872,9 +871,9 @@ const translationTable: LocaleTable = {
   failedToUpdatePassword: ["Failed to update password. Please try again.", "密码更新失败，请重试。", "密碼更新失敗，請重試。"],
   exportYourData: ["Export Your Data", "导出数据", "匯出資料"],
   exportDataDescription: [
-    "Export all your transaction data to CSV or Excel format. You can apply filters to export specific data ranges, categories, or search terms.",
-    "将所有交易数据导出为CSV或Excel格式。您可以应用筛选器来导出特定的数据范围、分类或搜索条件。",
-    "將所有交易資料匯出為CSV或Excel格式。您可以套用篩選器來匯出特定的資料範圍、分類或搜尋條件。",
+    "Export all your transaction data to CSV format. You can apply filters to export specific data ranges, categories, or search terms.",
+    "将所有交易数据导出为CSV格式。您可以应用筛选器来导出特定的数据范围、分类或搜索条件。",
+    "將所有交易資料匯出為CSV格式。您可以套用篩選器來匯出特定的資料範圍、分類或搜尋條件。",
   ],
   exportAllTransactions: ["Export All Transactions", "导出所有交易", "匯出所有交易"],
   downloadAllTransactions: [
@@ -887,11 +886,6 @@ const translationTable: LocaleTable = {
     "CSV: Compatible with Excel, Google Sheets, and other spreadsheet applications",
     "CSV：兼容Excel、Google表格和其他电子表格应用",
     "CSV：相容於Excel、Google試算表和其他電子表格應用程式",
-  ],
-  excelFormat: [
-    "Excel: Native Excel format with proper formatting",
-    "Excel：原生Excel格式，具有适当的格式设置",
-    "Excel：原生Excel格式，具有適當的格式設定",
   ],
   exportIncludes: ["Export Includes", "导出包含", "匯出包含"],
   dateTime: ["Date and time of each transaction", "每笔交易的日期和时间", "每筆交易的日期和時間"],
