@@ -52,7 +52,7 @@ const ResetPasswordPage = () => {
 
     if (tokenParam) {
       setFormData((prev) => ({ ...prev, token: tokenParam }));
-      navigate(location.pathname, { replace: true });
+      void navigate(location.pathname, { replace: true });
     }
   }, [location.pathname, location.search, navigate]);
 

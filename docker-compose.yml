@@ -59,7 +59,7 @@ services:
       # Voice & Audio Pipeline Settings
       - VoiceSettings__DefaultProvider=${VOICE_DEFAULT_PROVIDER:-vosk}
       - AzureSpeechSettings__SubscriptionKey=${AZURE_SPEECH_KEY:-}
-      - AzureSpeechSettings__Region=${AZURE_SPEECH_REGION:-}
+      - AzureSpeechSettings__Region=${AZURE_SPEECH_REGION:-southeastasia}
       - DeepgramSettings__ApiKey=${DEEPGRAM_API_KEY:-}
       - DeepgramSettings__Endpoint=https://api.deepgram.com/v1/listen
       - DeepgramSettings__Model=nova-2

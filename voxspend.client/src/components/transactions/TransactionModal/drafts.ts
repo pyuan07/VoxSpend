@@ -1,5 +1,7 @@
 import { Account, Category, CreateTransactionRequest, CurrencyCodeType, TransactionType } from "@/types";
+import type { TFunction } from "i18next";
 import { isPositive } from "@/lib/money";
+import { categoryDisplayName } from "@/lib/categoryName";
 
 /** A transaction the user is still reviewing in the add-transaction modal. */
 export interface TransactionDraft extends CreateTransactionRequest {
@@ -146,18 +148,17 @@ export function fallbackCategoryId(categories: Category[], type: TransactionType
   return (ofType.find((c) => c.name.toLowerCase().startsWith("other")) ?? ofType[0])?.id ?? 0;
 }
 
-/** What gets sent to the API: drop the UI-only fields. */
-export function toRequest(
-  draft: TransactionDraft,
-  categories: Category[],
-  fallbackDescription = "Transaction"
-): CreateTransactionRequest {
+/**
+ * What gets sent to the API: drop the UI-only fields. A draft without a note is saved under its category's
+ * name, else "Transaction", both in the user's language.
+ */
+export function toRequest(draft: TransactionDraft, categories: Category[], t: TFunction): CreateTransactionRequest {
   const request: Partial<TransactionDraft> = {
     ...draft,
     description:
       draft.description.trim() ||
-      categories.find((c) => c.id === draft.categoryId)?.name ||
-      fallbackDescription,
+      categoryDisplayName(t, categories.find((c) => c.id === draft.categoryId)?.name) ||
+      t("defaultTransactionName"),
   };
   delete request.key;
   delete request.confidence;

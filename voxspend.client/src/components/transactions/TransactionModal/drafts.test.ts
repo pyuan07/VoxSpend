@@ -14,7 +14,9 @@ import {
   withDate,
   withoutCharged,
   withRate,
+  toRequest,
 } from "./drafts";
+import type { TFunction } from "i18next";
 
 const categories = [
   { id: 1, name: "Food", type: TransactionType.Expense },
@@ -97,5 +99,25 @@ describe("drafts across currencies", () => {
       { ...lunch, type: TransactionType.Income, currency: CurrencyCode.MYR, amount: 100 },
     ];
     expect(accountTotals(drafts, accts)).toEqual([["MYR", 5], ["USD", -5]]);
+  });
+});
+
+describe("toRequest", () => {
+  const t = ((key: string, options?: { defaultValue?: string }) =>
+    key === "categoryNames.food" ? "餐饮" : key === "defaultTransactionName" ? "交易" : options?.defaultValue ?? key) as unknown as TFunction;
+
+  it("keeps the note and drops UI-only fields", () => {
+    const request = toRequest({ ...blankDraft(categories, accounts, CurrencyCode.USD), categoryId: 1, description: "  Lunch  " }, categories, t);
+    expect(request.description).toBe("Lunch");
+    expect(request).not.toHaveProperty("key");
+    expect(request).not.toHaveProperty("confidence");
+  });
+
+  it("falls back to the translated category name, then the translated default", () => {
+    expect(toRequest({ ...blankDraft(categories, accounts, CurrencyCode.USD), categoryId: 1, description: "" }, categories, t).description).toBe("餐饮");
+    expect(toRequest({ ...blankDraft(categories, accounts, CurrencyCode.USD), categoryId: 9, description: "" }, categories, t).description).toBe(
+      "Other Expenses"
+    );
+    expect(toRequest({ ...blankDraft(categories, accounts, CurrencyCode.USD), categoryId: 42, description: "" }, categories, t).description).toBe("交易");
   });
 });
