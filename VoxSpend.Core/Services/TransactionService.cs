@@ -131,7 +131,7 @@ public class TransactionService : ITransactionService
             ?? throw new EntityNotFoundException(typeof(Transaction), id);
 
         if (transaction.UserId != userId)
-            throw new UnauthorizedException("You are not authorized to access this Transaction");
+            throw new EntityNotFoundException(typeof(Transaction), id);
 
         return transaction;
     }
@@ -242,7 +242,7 @@ public class TransactionService : ITransactionService
             ?? throw new EntityNotFoundException(typeof(Transaction), id);
 
         if (existingTransaction.UserId != userId)
-            throw new UnauthorizedException("You are not authorized to update this Transaction");
+            throw new EntityNotFoundException(typeof(Transaction), id);
 
         // Editing one leg would desync the pair; transfers are deleted (both legs) and recreated instead
         if (existingTransaction.TransferPairId != null)
@@ -412,7 +412,7 @@ public class TransactionService : ITransactionService
             ?? throw new EntityNotFoundException(typeof(Transaction), id);
 
         if (transaction.UserId != userId)
-            throw new UnauthorizedException("You are not authorized to delete this Transaction");
+            throw new EntityNotFoundException(typeof(Transaction), id);
 
         // A transfer is two rows; deleting one leg must remove and reverse both
         var toDelete = new List<Transaction> { transaction };

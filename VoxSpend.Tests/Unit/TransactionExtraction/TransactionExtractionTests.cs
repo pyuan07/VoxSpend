@@ -131,26 +131,40 @@ public class TransactionExtractorTests
     public async Task InvalidJsonOnce_IsRetried()
     {
         var ai = new Mock<IAiService>();
-        ai.SetupSequence(a => a.ProcessAsync<ExtractionResponse>(Note, It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()))
+        ai.SetupSequence(a => a.ProcessAsync<ExtractionResponse>(Note, It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ExtractionResponse?)null)
             .ReturnsAsync(new ExtractionResponse { Transactions = { new ExtractedTransaction { Amount = 12, CategoryId = 101 } } });
 
         var result = await new TransactionExtractor(ai.Object).ExtractAsync(Note, TestContexts.Friday());
 
         result.Should().ContainSingle().Which.Amount.Should().Be(12);
-        ai.Verify(a => a.ProcessAsync<ExtractionResponse>(Note, It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()), Times.Exactly(2));
+        ai.Verify(a => a.ProcessAsync<ExtractionResponse>(Note, It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [Test]
     public async Task InvalidJsonTwice_ReturnsEmpty()
     {
         var ai = new Mock<IAiService>();
-        ai.Setup(a => a.ProcessAsync<ExtractionResponse>(Note, It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()))
+        ai.Setup(a => a.ProcessAsync<ExtractionResponse>(Note, It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ExtractionResponse?)null);
 
         var result = await new TransactionExtractor(ai.Object).ExtractAsync(Note, TestContexts.Friday());
 
         result.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task CancelledRequest_PassesTheTokenAndIsNotRetried()
+    {
+        using var cts = new CancellationTokenSource();
+        var ai = new Mock<IAiService>();
+        ai.Setup(a => a.ProcessAsync<ExtractionResponse>(Note, It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), cts.Token))
+            .ReturnsAsync(() => { cts.Cancel(); return null; });
+
+        var act = () => new TransactionExtractor(ai.Object).ExtractAsync(Note, TestContexts.Friday(), cts.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        ai.Verify(a => a.ProcessAsync<ExtractionResponse>(Note, It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 }
 

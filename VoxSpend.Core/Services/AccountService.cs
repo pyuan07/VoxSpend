@@ -98,22 +98,25 @@ namespace VoxSpend.Core.Services
                     $"This account already has transactions in {existing.Currency}, so its currency can't change. Create a new account in {updateAccountDto.Currency} and transfer the balance.");
             }
 
-            // If this is being set as default, ensure no other accounts are default
-            if (updateAccountDto.IsDefault)
+            return await _accountRepository.ExecuteInTransactionAsync(async () =>
             {
-                await ClearExistingDefaultAccount(userId, accountId);
-            }
+                // If this is being set as default, ensure no other accounts are default
+                if (updateAccountDto.IsDefault)
+                {
+                    await ClearExistingDefaultAccount(userId, accountId);
+                }
 
-            var account = await UpdateEntityAsync(accountId, updateAccountDto, userId);
+                var account = await UpdateEntityAsync(accountId, updateAccountDto, userId);
 
-            // Only a balance the user corrected is written; the form sends none otherwise.
-            if (updateAccountDto.Balance is { } correctedBalance && correctedBalance != account.Balance)
-            {
-                await _accountRepository.UpdateBalanceAsync(accountId, correctedBalance);
-                account.Balance = correctedBalance;
-            }
+                // Only a balance the user corrected is written; the form sends none otherwise.
+                if (updateAccountDto.Balance is { } correctedBalance && correctedBalance != account.Balance)
+                {
+                    await _accountRepository.UpdateBalanceAsync(accountId, correctedBalance);
+                    account.Balance = correctedBalance;
+                }
 
-            return account;
+                return account;
+            });
         }
 
         /// <summary>
@@ -139,7 +142,7 @@ namespace VoxSpend.Core.Services
             var account = await GetAccountByIdAsync(accountId, userId);
             if (account == null)
             {
-                throw new UnauthorizedAccessException("Account not found or access denied.");
+                throw new EntityNotFoundException(typeof(Account), accountId);
             }
 
             account.IsActive = false;
@@ -153,7 +156,7 @@ namespace VoxSpend.Core.Services
             var account = await GetAccountByIdAsync(accountId, userId);
             if (account == null)
             {
-                throw new UnauthorizedAccessException("Account not found or access denied.");
+                throw new EntityNotFoundException(typeof(Account), accountId);
             }
 
             await _accountRepository.UpdateBalanceAsync(accountId, newBalance);

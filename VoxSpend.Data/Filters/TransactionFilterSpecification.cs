@@ -66,10 +66,12 @@ namespace VoxSpend.Data.Filters
             return this;
         }
 
+        public const int MaxPageSize = 200;
+
         public TransactionFilterSpecification WithPaging(int page, int pageSize)
         {
             Page = page > 0 ? page : 1;
-            PageSize = pageSize > 0 ? pageSize : 20;
+            PageSize = pageSize > 0 ? Math.Min(pageSize, MaxPageSize) : 20;
             return this;
         }
 
