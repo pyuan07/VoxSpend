@@ -391,4 +391,5 @@ publish/
 
 # Personal editor / assistant settings (each developer keeps their own)
 .claude/settings.local.json
+.claude/launch.json
 .vscode/

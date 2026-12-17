@@ -45,14 +45,14 @@ ASP.NET Core Web API (.NET 10)
    ├── VoxSpend.Core   services, DTOs, AI prompts, domain exceptions
    ├── VoxSpend.Data   EF Core, repositories, migrations
    └── Speech: Azure Speech | Deepgram | Vosk (offline)
-       LLM:    OpenRouter | OpenAI | Anthropic | Gemini
+       LLM / Audio: OpenRouter | OpenAI | Anthropic | Gemini | Vertex AI (direct audio)
    ▼
 PostgreSQL (Supabase in production)
 ```
 
 ## Engineering highlights
 
-- **Provider-neutral AI pipeline.** Speech and LLM providers sit behind interfaces and can be picked per request. Invalid AI output is retried once, and an evaluation suite (`VoxSpend.Tests/AiEval`) measures extraction accuracy per provider and model.
+- **Provider-neutral dual audio pipeline.** Speech (`Azure Speech`, `Deepgram`, `Vosk`) and LLMs (`OpenRouter`, `OpenAI`, `Anthropic`, `Gemini`) sit behind interfaces, alongside a switchable direct-audio Gemini/Vertex AI pipeline with automatic fallback. Invalid AI output is retried once, and `VoxSpend.Tests/AiEval` measures extraction accuracy per provider and model.
 - **The AI never writes SQL.** "Ask your data" lets the model call only a fixed set of read-only query tools. Every query is filtered by the signed-in user's id, and the model never sees a user id. Tool results are encoded so transaction text can't inject instructions into the model.
 - **Secure sessions.** Access tokens are kept in memory only. Refresh tokens live in an HTTP-only cookie, are stored hashed, and rotate on every use. If an already-used token comes back, all of that user's sessions are revoked, with a grace period for responses the browser lost. Passwords are hashed with PBKDF2-SHA512, and old hashes are upgraded on login. OAuth (Google, Microsoft) is protected with a `state` check and only merges accounts on a provider-verified email.
 - **User API keys encrypted with AES-GCM**, bound to the user and provider. They are write-only: the API only ever returns the last 4 characters.
@@ -76,7 +76,7 @@ cp .env.template .env          # set POSTGRES_PASSWORD
 docker compose up -d db
 ```
 
-**2. API** (http://localhost:5298). In Development it applies migrations and seeds a demo account on startup:
+**2. API** (`http://localhost:5298`). In Development it applies migrations and seeds a demo account on startup. Secrets can live in `dotnet user-secrets` or a gitignored `VoxSpend.WebApi/appsettings.Local.json`:
 
 ```bash
 dotnet user-secrets --project VoxSpend.WebApi set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5434;Database=voxspend;Username=voxspend;Password=<POSTGRES_PASSWORD>"
@@ -109,11 +109,11 @@ PostgreSQL integration tests run when `VOXSPEND_TEST_POSTGRES` holds a connectio
 
 ## Documentation
 
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): system topology and engineering design decisions
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): production hosting (Azure Web App, Cloudflare Worker, Supabase)
-- [docs/SECURITY-CONFIGURATION.md](docs/SECURITY-CONFIGURATION.md): secrets and security settings
+- [docs/SECURITY-CONFIGURATION.md](docs/SECURITY-CONFIGURATION.md): secrets, auth hardening, and security headers
 - [docs/MOBILE_SETUP.md](docs/MOBILE_SETUP.md): Android/iOS app (Capacitor)
-- [docs/TESTING.md](docs/TESTING.md): manual and end-to-end testing
-- [CLAUDE.md](CLAUDE.md): detailed architecture and conventions
+- [docs/TESTING.md](docs/TESTING.md): manual, unit, integration, and end-to-end testing
 
 ## License
 
