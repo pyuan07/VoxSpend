@@ -12,6 +12,8 @@ import {
 import { useTokenStore, bumpSessionEpoch } from "./useTokenStore";
 import { useOAuthStore } from "./useOAuthStore";
 import { clearSessionState } from "./resetSessionStores";
+import { registerAuthBridge } from "./authBridge";
+import { setMonitoringUser } from "@/lib/monitoring";
 
 interface AuthStore {
   // State
@@ -246,3 +248,15 @@ const initialToken = useTokenStore.getState().token;
 if (initialToken !== null) {
   useAuthStore.setState({ token: initialToken });
 }
+
+registerAuthBridge({
+  getToken: () => useTokenStore.getState().token,
+  isAuthenticated: () => useAuthStore.getState().isAuthenticated,
+  refreshTokens: () => useTokenStore.getState().refreshTokens(),
+  markAuthenticated: (user) =>
+    useAuthStore.setState(user === undefined ? { isAuthenticated: true } : { user, isAuthenticated: true }),
+  logout: (redirect) => useAuthStore.getState().logout(redirect),
+});
+
+setMonitoringUser(useAuthStore.getState().user?.id);
+useAuthStore.subscribe((state) => setMonitoringUser(state.user?.id));

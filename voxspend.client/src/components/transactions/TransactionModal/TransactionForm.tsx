@@ -34,15 +34,14 @@ import { formatCrossCurrencyDisplay } from "../../../lib/currencyDisplay";
 import { categoryDisplayName } from "@/lib/categoryName";
 import { isPositive } from "@/lib/money";
 import { useExchangeRateConversion } from "@/hooks/useExchangeRateConversion";
+import { CrossCurrencyFields } from "@/components/common/CrossCurrencyFields";
 
 interface TransactionFormProps {
   transaction?: Transaction | CreateTransactionRequest;
   onSubmitTransaction: (data: CreateTransactionRequest) => void;
   onCancel: () => void;
-  isEditing: boolean;
   defaultCurrency: CurrencyCodeType;
   isSubmitting: boolean;
-  hideTitle?: boolean;
 }
 
 interface TransactionFormValues {
@@ -61,21 +60,14 @@ const TransactionForm = ({
   transaction,
   onSubmitTransaction,
   onCancel,
-  isEditing,
   defaultCurrency,
   isSubmitting,
-  hideTitle = false
 }: TransactionFormProps) => {
   const { t } = useTranslation();
-  
-  // Use category store to get categories for display
-  const { categories } = useCategoryStore();
-  
-  // Initialize tag store
-  const { getTags } = useTagStore();
 
-  // Initialize account store
-  const { defaultAccount, fetchDefaultAccount, accounts } = useAccountStore();
+  const { categories } = useCategoryStore();
+  const { getTags } = useTagStore();
+  const { accounts } = useAccountStore();
 
   // Local state for category selection
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
@@ -167,49 +159,31 @@ const TransactionForm = ({
     }
   };
 
-  // Load tags and default account when component mounts
+  // Load tags when component mounts
   useEffect(() => {
     void getTags();
-    void fetchDefaultAccount();
-  }, [getTags, fetchDefaultAccount]);
-
-  // Set default account and currency when default account is loaded
-  useEffect(() => {
-    const currentAccountId = watch("accountId");
-    if (defaultAccount && !transaction && (!currentAccountId || currentAccountId === "")) {
-      setValue("accountId", defaultAccount.id.toString(), { shouldValidate: true });
-      // Also set the currency from the default account
-      if (defaultAccount.currency) {
-        setValue("currency", defaultAccount.currency as CurrencyCodeType, { shouldValidate: true });
-      }
-    }
-  }, [defaultAccount, transaction, setValue, watch]);
+  }, [getTags]);
 
   // Reset form when transaction changes
   useEffect(() => {
-    if (transaction) {
-      const transactionTags = (transaction as Transaction)?.tags || [];
-      reset({
-        amount: transaction.amount,
-        description: transaction.description,
-        categoryId: transaction.categoryId?.toString() || "",
-        accountId: (transaction as Transaction)?.accountId?.toString() || "",
-        transactionDate: transaction.transactionDate
-          ? getLocalDateString(parseDate(transaction.transactionDate))
-          : getLocalDateString(getTodayInUserTimezone()),
-        notes: transaction.notes || "",
-        currency: (transaction.currency as CurrencyCodeType) || defaultCurrency,
-        type: transaction.type !== undefined ? transaction.type : TransactionType.Expense,
-        tags: transactionTags,
-      });
-      setSelectedCategoryId(transaction.categoryId?.toString());
-      setSelectedTags(transactionTags);
-    } else {
-      // For new transactions, set the default currency and clear tags
-      setValue("currency", defaultCurrency);
-      setSelectedTags([]);
-    }
-  }, [transaction, reset, defaultCurrency, setValue, getTags]);
+    if (!transaction) return;
+    const transactionTags = (transaction as Transaction)?.tags || [];
+    reset({
+      amount: transaction.amount,
+      description: transaction.description,
+      categoryId: transaction.categoryId?.toString() || "",
+      accountId: (transaction as Transaction)?.accountId?.toString() || "",
+      transactionDate: transaction.transactionDate
+        ? getLocalDateString(parseDate(transaction.transactionDate))
+        : getLocalDateString(getTodayInUserTimezone()),
+      notes: transaction.notes || "",
+      currency: (transaction.currency as CurrencyCodeType) || defaultCurrency,
+      type: transaction.type !== undefined ? transaction.type : TransactionType.Expense,
+      tags: transactionTags,
+    });
+    setSelectedCategoryId(transaction.categoryId?.toString());
+    setSelectedTags(transactionTags);
+  }, [transaction, reset, defaultCurrency]);
   
   // Reset category when transaction type changes
   useEffect(() => {
@@ -266,12 +240,6 @@ const TransactionForm = ({
   return (
     <>
       <div>
-        {!hideTitle && (
-          <h3 className="text-sm font-medium text-muted-foreground mb-3">
-            {isEditing ? t('editTransaction') : t('addNewTransaction')}
-          </h3>
-        )}
-        
         <form className="space-y-4">
           {/* Description */}
           <div className="space-y-2">
@@ -429,101 +397,46 @@ const TransactionForm = ({
           {(() => {
             const selectedAccount = accounts.find(acc => acc.id.toString() === currentAccountId);
             const requiresConversion = selectedAccount && currentCurrency && selectedAccount.currency !== currentCurrency;
-            
+
             if (!requiresConversion) return null;
-            
+
             return (
-              <div className="space-y-4 p-4 border border-primary/30 bg-primary/10 rounded-lg">
-                <div className="flex items-center gap-4">
-                  <h4 className="font-medium text-sm">{t('currencyConversion')}:</h4>
-                  <div className="flex items-center gap-2">
-                    <label className="flex items-center gap-1 text-xs">
-                      <input
-                        type="radio"
-                        name="transactionRateMode"
-                        checked={rateMode === 'rate'}
-                        onChange={() => setRateMode('rate')}
-                        className="text-xs"
-                      />
-                      {t('setRate')}
-                    </label>
-                    <label className="flex items-center gap-1 text-xs">
-                      <input
-                        type="radio"
-                        name="transactionRateMode"
-                        checked={rateMode === 'amount'}
-                        onChange={() => setRateMode('amount')}
-                        className="text-xs"
-                      />
-                      {t('setAmount')}
-                    </label>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Exchange Rate Input */}
-                  <div className="space-y-2">
-                    <Label htmlFor="transactionExchangeRate" className="text-sm">
-                      {t('exchangeRate')}
-                      <span className="text-muted-foreground ml-1 text-xs">
-                        (1 {selectedAccount.currency} = ? {currentCurrency})
-                      </span>
-                    </Label>
-                    <Input
-                      id="transactionExchangeRate"
-                      type="number"
-                      step="0.0001"
-                      min="0.0001"
-                      value={exchangeRate}
-                      onChange={(e) => handleTransactionRateChange(e.target.value)}
-                      placeholder={t("ui.transaction.rate")}
-                      disabled={rateMode === 'amount'}
-                      className={rateMode === 'amount' ? 'bg-muted' : ''}
-                    />
-                  </div>
-
-                  {/* Account Amount Input */}
-                  <div className="space-y-2">
-                    <Label htmlFor="transactionAccountAmount" className="text-sm">
-                      {t('accountDeducted')}
-                      <span className="text-muted-foreground ml-1 text-xs">
-                        ({selectedAccount.currency})
-                      </span>
-                    </Label>
-                    <Input
-                      id="transactionAccountAmount"
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      value={accountAmount}
-                      onChange={(e) => handleAccountAmountChange(e.target.value)}
-                      placeholder={t("ui.transaction.amount")}
-                      disabled={rateMode === 'rate'}
-                      className={rateMode === 'rate' ? 'bg-muted' : ''}
-                    />
-                    {conversionIncomplete && !exchangeRate && (
-                      <p className="text-xs text-warning">{t('ux.draftMissing.charged')}</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Transaction Preview */}
+              <CrossCurrencyFields
+                title={`${t('currencyConversion')}:`}
+                radioGroupName="transactionRateMode"
+                setRateLabel={t('setRate')}
+                setAmountLabel={t('setAmount')}
+                rateMode={rateMode}
+                onRateModeChange={setRateMode}
+                rateInputId="transactionExchangeRate"
+                rateLabel={t('exchangeRate')}
+                rateValue={exchangeRate}
+                onRateChange={handleTransactionRateChange}
+                ratePlaceholder={t("ui.transaction.rate")}
+                amountInputId="transactionAccountAmount"
+                amountLabel={t('accountDeducted')}
+                amountValue={accountAmount}
+                onAmountChange={handleAccountAmountChange}
+                amountPlaceholder={t("ui.transaction.amount")}
+                baseCurrency={selectedAccount.currency}
+                quoteCurrency={currentCurrency}
+                amountCurrency={selectedAccount.currency}
+                amountWarning={conversionIncomplete && !exchangeRate ? t('ux.draftMissing.charged') : null}
+              >
                 {!!currentAmount && currentAmount > 0 && (
                   <div className="bg-card p-3 rounded border">
                     <div className="text-sm font-medium text-foreground mb-1">
                       {t('transactionPreview')}:
                     </div>
                     {(() => {
-                      // Safely handle NaN and invalid values
                       const safeAmount = Number.isNaN(currentAmount) ? 0 : currentAmount;
                       const safeAccountAmount = Number.parseFloat(accountAmount) || 0;
                       const safeExchangeRate = Number.parseFloat(exchangeRate) || 0;
-                      
-                      // Only show preview if we have valid amounts
+
                       if (safeAmount <= 0) {
                         return <div className="text-xs text-muted-foreground">{t('enterAmount')}</div>;
                       }
-                      
+
                       const display = formatCrossCurrencyDisplay(
                         safeAmount,
                         currentCurrency,
@@ -540,7 +453,7 @@ const TransactionForm = ({
                           },
                         }
                       );
-                      
+
                       return (
                         <div className="space-y-1">
                           <div className="text-sm font-semibold text-primary">
@@ -561,7 +474,7 @@ const TransactionForm = ({
                     })()}
                   </div>
                 )}
-              </div>
+              </CrossCurrencyFields>
             );
           })()}
 
@@ -633,48 +546,26 @@ const TransactionForm = ({
             />
           </div>
 
-          {/* Add/Update buttons: pinned to the bottom of the sheet on phones (EditTransactionModal scrolls the form) */}
+          {/* Update buttons: pinned to the bottom of the sheet on phones (EditTransactionModal scrolls the form) */}
           <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex gap-2 border-t border-border bg-card px-6 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] [&>*]:flex-1 sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pb-0">
-            {isEditing ? (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onCancel}
-                  className="flex-1"
-                >
-                  {t('cancel')}
-                </Button>
-                <Button
-                  type="button"
-                  variant="default"
-                  disabled={!isValid || conversionIncomplete || isSubmitting}
-                  onClick={handleSubmit}
-                  className="flex-1 bg-primary hover:bg-primary/90"
-                >
-                  <CheckIcon className="mr-2 hidden h-4 w-4 sm:inline" aria-hidden />
-                  {t('updateTransaction')}
-                </Button>
-              </>
-            ) : (
-              <div className="grid grid-cols-2 gap-2 w-full">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onCancel}
-                >
-                  {t('cancel')}
-                </Button>
-                <Button
-                  type="button"
-                  disabled={!isValid || conversionIncomplete || isSubmitting}
-                  onClick={handleSubmit}
-                  variant="default"
-                >
-                  {t('addTransaction')}
-                </Button>
-              </div>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              className="flex-1"
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              disabled={!isValid || conversionIncomplete || isSubmitting}
+              onClick={handleSubmit}
+              className="flex-1 bg-primary hover:bg-primary/90"
+            >
+              <CheckIcon className="mr-2 hidden h-4 w-4 sm:inline" aria-hidden />
+              {t('updateTransaction')}
+            </Button>
           </div>
         </form>
       </div>
