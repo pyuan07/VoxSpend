@@ -79,6 +79,20 @@ public class RecurringTransactionServiceTests
     #region Generator
 
     [Test]
+    public async Task ExecutionRepository_FailedTransaction_ClearsWhatTheAttemptLeftTracked()
+    {
+        var repository = new RecurringTransactionExecutionRepository(_db);
+        var act = () => repository.ExecuteInTransactionAsync<int>(() =>
+        {
+            _db.Accounts.Add(new Account { Id = 999, UserId = Owner, Name = "Half-made" });
+            throw new InvalidOperationException("duplicate occurrence");
+        });
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        _db.ChangeTracker.Entries().Should().BeEmpty("the next occurrence must not re-send the failed one's rows");
+    }
+
+    [Test]
     public async Task Process_CatchesUpEveryMissedOccurrence_OnTheRightLocalDays()
     {
         await CreateMonthlyOn31stAsync();

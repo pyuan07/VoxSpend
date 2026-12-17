@@ -19,6 +19,7 @@ namespace VoxSpend.WebApi.Controllers
     [Route("api/[controller]")]
     public class AuthController : BaseAuthController
     {
+        private static readonly NLog.Logger Log = NLog.LogManager.GetCurrentClassLogger();
         private readonly IAuthService _authService;
 
         public AuthController(IAuthService authService, IUriValidationService uriValidationService)
@@ -112,10 +113,8 @@ namespace VoxSpend.WebApi.Controllers
             {
                 return BadRequest(ApiResponse.IsError("Passwords do not match"));
             }
-            if (!TryGetCurrentUserId(out var userId))
-            {
-                return Unauthorized(ApiResponse.IsError("User is not authenticated"));
-            }
+            var authError = GetAuthenticatedUserId(out var userId);
+            if (authError != null) return authError;
             var result = await _authService.ChangePasswordAsync(userId, changePasswordRequest.CurrentPassword, changePasswordRequest.NewPassword);
             if (result)
             {
@@ -271,12 +270,6 @@ namespace VoxSpend.WebApi.Controllers
         public Task<IActionResult> LinkMicrosoftAccount([FromBody] OAuthCallbackRequest request)
             => LinkOAuthAccountAsync(Core.Models.OAuth.OAuthProvider.Microsoft, "Microsoft", request);
 
-        private bool TryGetCurrentUserId(out Guid userId)
-        {
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            return Guid.TryParse(userIdClaim, out userId);
-        }
-
         private async Task<IActionResult> GetOAuthUrlAsync(
             Core.Models.OAuth.OAuthProvider provider,
             string providerName,
@@ -291,13 +284,11 @@ namespace VoxSpend.WebApi.Controllers
                 var url = await _authService.GetOAuthUrlAsync(provider, redirectUri, state!);
                 return Ok(ApiResponse<string>.IsSuccess(url, $"{providerName} OAuth URL generated successfully"));
             }
-            catch (NotSupportedException ex)
+            catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException)
             {
-                return BadRequest(ApiResponse.IsError($"{providerName} OAuth is not supported: {ex.Message}"));
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ApiResponse.IsError($"{providerName} OAuth configuration error: {ex.Message}"));
+                // Configuration details stay in the log, never in the response
+                Log.Warn(ex, "{Provider} OAuth URL could not be created", providerName);
+                return BadRequest(ApiResponse.IsError($"{providerName} sign-in is not available"));
             }
         }
 
@@ -309,10 +300,8 @@ namespace VoxSpend.WebApi.Controllers
             var redirectError = ValidateRedirectUri(request.RedirectUri, providerName);
             if (redirectError != null) return redirectError;
 
-            if (!TryGetCurrentUserId(out var userId))
-            {
-                return Unauthorized(ApiResponse.IsError("User is not authenticated"));
-            }
+            var authError = GetAuthenticatedUserId(out var userId);
+            if (authError != null) return authError;
 
             try
             {
@@ -327,7 +316,8 @@ namespace VoxSpend.WebApi.Controllers
             }
             catch (NotSupportedException ex)
             {
-                return BadRequest(ApiResponse.IsError($"{providerName} OAuth is not supported: {ex.Message}"));
+                Log.Warn(ex, "{Provider} OAuth is not supported", providerName);
+                return BadRequest(ApiResponse.IsError($"{providerName} sign-in is not available"));
             }
             catch (InvalidOperationException ex)
             {

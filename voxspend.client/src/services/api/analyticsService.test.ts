@@ -33,7 +33,7 @@ describe("analyticsService exports", () => {
 
     expect(get).toHaveBeenCalledWith(
       "/transactions/export/csv?startDate=2026-01-01&endDate=2026-01-31&searchTerm=coffee&categoryIds=2&categoryIds=5",
-      { responseType: "blob" }
+      { responseType: "blob", timeout: 0 }
     );
     expect(window.URL.createObjectURL).toHaveBeenCalledWith(blob);
     expect(clicked).toHaveLength(1);
@@ -47,7 +47,7 @@ describe("analyticsService exports", () => {
 
     await analyticsService.exportToCsv();
 
-    expect(get).toHaveBeenCalledWith("/transactions/export/csv", { responseType: "blob" });
+    expect(get).toHaveBeenCalledWith("/transactions/export/csv", { responseType: "blob", timeout: 0 });
     expect(clicked[0].download).toMatch(/\.csv$/);
   });
 
@@ -56,5 +56,33 @@ describe("analyticsService exports", () => {
 
     await expect(analyticsService.exportToCsv()).rejects.toThrow("Server Error");
     expect(clicked).toHaveLength(0);
+  });
+});
+
+describe("analyticsService reports", () => {
+  beforeEach(() => get.mockReset().mockResolvedValue({ data: { ok: true } }));
+
+  it("asks for dashboard analytics with optional dates", async () => {
+    await expect(analyticsService.getDashboardAnalytics("2026-01-01", "2026-01-31")).resolves.toEqual({ ok: true });
+    expect(get).toHaveBeenCalledWith("/transactions/analytics/dashboard?startDate=2026-01-01&endDate=2026-01-31");
+    await analyticsService.getDashboardAnalytics();
+    expect(get).toHaveBeenLastCalledWith("/transactions/analytics/dashboard?");
+  });
+
+  it("asks for a month", async () => {
+    await analyticsService.getMonthlyAnalytics(2026, 3);
+    expect(get).toHaveBeenCalledWith("/transactions/analytics/monthly?year=2026&month=3");
+  });
+
+  it("asks for a report in the given or the browser's time zone", async () => {
+    await analyticsService.getReport({ startDate: "2026-01-01", endDate: "2026-06-30", accountId: 4, timeZone: "Asia/Tokyo" });
+    expect(get).toHaveBeenCalledWith(
+      "/transactions/analytics/report?startDate=2026-01-01&endDate=2026-06-30&timeZone=Asia%2FTokyo&accountId=4"
+    );
+    await analyticsService.getReport({ startDate: "2026-01-01", endDate: "2026-01-31" });
+    const zone = encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    expect(get).toHaveBeenLastCalledWith(
+      `/transactions/analytics/report?startDate=2026-01-01&endDate=2026-01-31&timeZone=${zone}`
+    );
   });
 });

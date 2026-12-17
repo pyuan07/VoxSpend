@@ -38,7 +38,8 @@ interface TagFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingTag: Tag | null;
-  onSubmit: (values: TagFormValues) => Promise<void>;
+  /** Saves the tag and reports the outcome (errors are shown by the caller); the dialog closes on success. */
+  onSubmit: (values: TagFormValues) => Promise<boolean>;
 }
 
 export function TagFormDialog({ open, onOpenChange, editingTag, onSubmit }: Readonly<TagFormDialogProps>) {
@@ -70,12 +71,12 @@ export function TagFormDialog({ open, onOpenChange, editingTag, onSubmit }: Read
 
     setIsSubmitting(true);
     try {
-      await onSubmit({
+      const saved = await onSubmit({
         name: name.trim(),
         description: description.trim() || undefined,
         color,
       });
-      onOpenChange(false);
+      if (saved) onOpenChange(false);
     } finally {
       setIsSubmitting(false);
     }
@@ -146,7 +147,7 @@ export function TagFormDialog({ open, onOpenChange, editingTag, onSubmit }: Read
                 <TagBadge
                   tag={{
                     id: 0,
-                    name: name || t("defaultTagName"),
+                    name: name || t("tagName"),
                     color,
                     createdAt: "",
                     updatedAt: "",

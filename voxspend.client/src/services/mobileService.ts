@@ -64,8 +64,9 @@ export class MobileService {
    */
   private async configureStatusBar(): Promise<void> {
     try {
-      await StatusBar.setStyle({ style: Style.Default });
-      await StatusBar.setBackgroundColor({ color: '#ffffff' });
+      // ThemeProvider has already applied the theme (child effects run first), so follow it here
+      // instead of forcing a light status bar at every launch.
+      await this.setStatusBarForTheme(document.documentElement.classList.contains('dark'));
       await StatusBar.show();
     } catch (error) {
       console.error('Error configuring status bar:', error);

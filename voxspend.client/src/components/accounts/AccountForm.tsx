@@ -33,7 +33,7 @@ const createAccountFormSchema = (t: (key: string) => string) =>
     type: z.enum(AccountType),
     // Negative for what a credit card or loan owes.
     balance: z.number(),
-    currency: z.string().min(3, t('validation.currencyRequired')),
+    currency: z.string().min(3, t('currencyRequired')),
     icon: z.string().default('wallet'),
     color: z.string().regex(/^#[0-9A-F]{6}$/i, t('validation.invalidColor')).default('#6366f1'),
     isDefault: z.boolean().default(false),
