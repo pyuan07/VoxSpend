@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using VoxSpend.Core.Configuration;
 using VoxSpend.Core.Constants;
 
 namespace VoxSpend.Core.Services
@@ -43,26 +44,44 @@ namespace VoxSpend.Core.Services
             {
                 foreach (var host in configuredHosts)
                 {
-                    _allowedHosts.Add(host);
+                    if (ConfigurationPlaceholder.IsUsable(host))
+                    {
+                        _allowedHosts.Add(host.Trim());
+                    }
                 }
             }
 
-            // Add default development hosts
+            var environment = _configuration["ASPNETCORE_ENVIRONMENT"];
+            var isDevelopment = string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase);
+
+            // Fall back to localhost in Development or FRONTEND_URL host in non-Development
             if (_allowedHosts.Count == 0)
             {
-                _allowedHosts.Add("localhost");
-                _allowedHosts.Add("127.0.0.1");
-                _allowedHosts.Add("voxspend.pages.dev");
-                _allowedHosts.Add("voxspend-demo.pages.dev");
-                _logger.LogWarning("No OAuth redirect hosts configured, using defaults. Configure OAuth:AllowedRedirectHosts in production.");
+                if (isDevelopment)
+                {
+                    _allowedHosts.Add("localhost");
+                    _allowedHosts.Add("127.0.0.1");
+                }
+                else
+                {
+                    var frontendUrl = ConfigurationPlaceholder.UsableOrNull(
+                        _configuration["App:FrontendUrl"] ?? _configuration["FRONTEND_URL"]);
+                    if (frontendUrl != null && Uri.TryCreate(frontendUrl, UriKind.Absolute, out var frontendUri))
+                    {
+                        _allowedHosts.Add(frontendUri.Host);
+                    }
+                    else
+                    {
+                        _logger.LogWarning("No OAuth redirect hosts configured. Set OAuth:AllowedRedirectHosts or FRONTEND_URL in production.");
+                    }
+                }
             }
 
             // Initialize allowed schemes
             _allowedSchemes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "https", "http" };
             
             // Only allow HTTP for localhost in development
-            var environment = _configuration["ASPNETCORE_ENVIRONMENT"];
-            if (!string.Equals(environment, "Development", StringComparison.OrdinalIgnoreCase))
+            if (!isDevelopment)
             {
                 _allowedSchemes.Remove("http");
                 _logger.LogInformation("Production environment detected - HTTP redirects disabled");

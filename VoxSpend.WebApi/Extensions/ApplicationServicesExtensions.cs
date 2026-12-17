@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using VoxSpend.Core.Configuration;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Services;
@@ -24,7 +25,7 @@ public static class ApplicationServicesExtensions
         services.AddSingleton<IUriValidationService, UriValidationService>();
         // Email: SendGrid when an API key is configured, otherwise log-only (no email is sent)
         var sendGridKey = configuration[SendGridEmailSender.ApiKeySetting];
-        if (!string.IsNullOrWhiteSpace(sendGridKey) && !sendGridKey.StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase))
+        if (ConfigurationPlaceholder.IsUsable(sendGridKey))
         {
             services.AddHttpClient<IEmailSender, SendGridEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
         }

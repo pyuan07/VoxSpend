@@ -20,5 +20,4 @@ public interface ITransactionService
     Task<bool> DeleteTransactionAsync(long id, Guid userId);
     Task<IEnumerable<Transaction>> SearchTransactionsAsync(Guid userId, string searchTerm);
     Task<string> ExportTransactionsToCsvAsync(TransactionFilterSpecification filter);
-    Task<byte[]> ExportTransactionsToExcelAsync(TransactionFilterSpecification filter);
 }

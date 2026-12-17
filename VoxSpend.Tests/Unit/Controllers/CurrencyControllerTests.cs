@@ -71,6 +71,9 @@ namespace VoxSpend.Tests.Unit.Controllers
             _mockCurrencyRateService
                 .Setup(s => s.GetExchangeRateAsync(fromCurrency, toCurrency))
                 .ReturnsAsync(expectedRate);
+            _mockCurrencyRateService
+                .Setup(s => s.GetLastUpdatedAtAsync(fromCurrency, toCurrency))
+                .ReturnsAsync(DateTimeOffset.UtcNow.AddHours(-2));
 
             // Act
             var result = await _controller.GetExchangeRate(fromCurrency, toCurrency);
@@ -189,10 +192,13 @@ namespace VoxSpend.Tests.Unit.Controllers
             _mockCurrencyRateService
                 .Setup(s => s.UpdateExchangeRatesAsync())
                 .ReturnsAsync(true);
+            _mockCurrencyRateService
+                .Setup(s => s.GetActiveRateCountAsync())
+                .ReturnsAsync(42);
 
             // Act
             var result = await _controller.UpdateExchangeRates();
-
+            
             // Assert
             Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
@@ -200,6 +206,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             
             Assert.That(response.Success, Is.True);
             Assert.That(response.Data!.Updated, Is.True);
+            Assert.That(response.Data.RatesCount, Is.EqualTo(42));
             Assert.That(response.Data.Message.Contains("updated successfully"), Is.True);
             
             // Verify service calls
@@ -256,9 +263,17 @@ namespace VoxSpend.Tests.Unit.Controllers
         [Test]
         public async Task GetSupportedCurrencies_ReturnsListOfCurrencies()
         {
+            var expectedTimestamp = DateTimeOffset.UtcNow.AddHours(-1);
+            _mockCurrencyRateService
+                .Setup(s => s.GetSupportedCurrenciesAsync())
+                .ReturnsAsync(new[] { "USD", "EUR", "SGD", "MYR" });
+            _mockCurrencyRateService
+                .Setup(s => s.GetLastUpdatedAtAsync(null, null))
+                .ReturnsAsync(expectedTimestamp);
+
             // Act
             var result = await _controller.GetSupportedCurrencies();
-
+            
             // Assert
             Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
             var okResult = (OkObjectResult)result.Result!;
@@ -272,6 +287,7 @@ namespace VoxSpend.Tests.Unit.Controllers
             Assert.Contains("SGD", response.Data.Currencies);
             Assert.Contains("MYR", response.Data.Currencies);
             Assert.That(response.Data.TotalCount, Is.EqualTo(response.Data.Currencies.Length));
+            Assert.That(response.Data.LastUpdated, Is.EqualTo(expectedTimestamp));
         }
 
     }

@@ -17,6 +17,7 @@ public class PasswordService : IPasswordService
     private readonly IEmailSender _emailSender;
     private readonly IRefreshTokenService _refreshTokenService;
     private readonly IConfiguration _configuration;
+    private readonly TimeProvider _timeProvider;
     private const string RESET_TOKEN_CACHE_PREFIX = "pwreset_";
     private const string RESET_USER_LATEST_PREFIX = "pwreset_latest_";
     private const char SALT_SEPARATOR = ':';
@@ -32,18 +33,22 @@ public class PasswordService : IPasswordService
     private const int MIN_PASSWORD_LENGTH = 8;
     private const int MAX_PASSWORD_LENGTH = 128;
 
+    private sealed record PasswordResetEntry(string Email, DateTimeOffset ExpiresAtUtc);
+
     public PasswordService(
         IUserService userService,
         ICacheService cacheService,
         IEmailSender emailSender,
         IRefreshTokenService refreshTokenService,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        TimeProvider? timeProvider = null)
     {
         _userService = userService ?? throw new ArgumentNullException(nameof(userService));
         _cacheService = cacheService ?? throw new ArgumentNullException(nameof(cacheService));
         _emailSender = emailSender ?? throw new ArgumentNullException(nameof(emailSender));
         _refreshTokenService = refreshTokenService ?? throw new ArgumentNullException(nameof(refreshTokenService));
         _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public async Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
@@ -99,11 +104,13 @@ public class PasswordService : IPasswordService
         await InvalidateExistingResetTokenAsync(user.Id);
 
         var resetToken = GenerateSecureToken();
+        var tokenHash = HashResetToken(resetToken);
         var expiry = TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES);
+        var entry = new PasswordResetEntry(user.Email, _timeProvider.GetUtcNow().Add(expiry));
 
-        // Store token in cache with expiration and track latest token for invalidation
-        await _cacheService.SetAsync(RESET_TOKEN_CACHE_PREFIX + resetToken, user.Email, expiry);
-        await _cacheService.SetAsync(RESET_USER_LATEST_PREFIX + user.Id, resetToken, expiry);
+        // Store hashed token in cache with fixed absolute expiration and track latest hash for invalidation
+        await _cacheService.SetAsync(RESET_TOKEN_CACHE_PREFIX + tokenHash, entry, expiry);
+        await _cacheService.SetAsync(RESET_USER_LATEST_PREFIX + user.Id, tokenHash, expiry);
 
         var frontendUrl = (_configuration["App:FrontendUrl"] ?? _configuration["FRONTEND_URL"] ?? "http://localhost:5173").TrimEnd('/');
         var resetLink = $"{frontendUrl}/reset-password?token={WebUtility.UrlEncode(resetToken)}";
@@ -126,26 +133,32 @@ public class PasswordService : IPasswordService
             return false;
         }
 
-        var tokenKey = RESET_TOKEN_CACHE_PREFIX + token;
-        var email = await _cacheService.GetAsync<string>(tokenKey);
-        if (string.IsNullOrEmpty(email))
+        var tokenHash = HashResetToken(token);
+        var tokenKey = RESET_TOKEN_CACHE_PREFIX + tokenHash;
+        var entry = await _cacheService.GetAsync<PasswordResetEntry>(tokenKey);
+        if (entry == null || string.IsNullOrEmpty(entry.Email) || entry.ExpiresAtUtc <= _timeProvider.GetUtcNow())
         {
+            await _cacheService.RemoveAsync(tokenKey);
             return false; // Token not found or expired
         }
 
         // Remove immediately to narrow concurrent single-use reuse before hashing
         await _cacheService.RemoveAsync(tokenKey);
 
-        // Validate new password before DB lookups; restore token if only password complexity failed
+        // Validate new password before DB lookups; restore token with only its remaining TTL
         var validation = ValidatePassword(newPassword);
         if (!validation.IsValid)
         {
-            await _cacheService.SetAsync(tokenKey, email, TimeSpan.FromMinutes(TOKEN_EXPIRY_MINUTES));
+            var remaining = entry.ExpiresAtUtc - _timeProvider.GetUtcNow();
+            if (remaining > TimeSpan.Zero)
+            {
+                await _cacheService.SetAsync(tokenKey, entry, remaining);
+            }
             throw new ArgumentException($"Password does not meet requirements: {string.Join(", ", validation.ErrorMessages)}");
         }
 
         // Find the user with the given email
-        var user = await _userService.GetUserByEmailAsync(email);
+        var user = await _userService.GetUserByEmailAsync(entry.Email);
         if (user == null)
         {
             return false;
@@ -179,13 +192,16 @@ public class PasswordService : IPasswordService
     private async Task InvalidateExistingResetTokenAsync(Guid userId)
     {
         var latestKey = RESET_USER_LATEST_PREFIX + userId;
-        var previousToken = await _cacheService.GetAsync<string>(latestKey);
-        if (!string.IsNullOrEmpty(previousToken))
+        var previousTokenHash = await _cacheService.GetAsync<string>(latestKey);
+        if (!string.IsNullOrEmpty(previousTokenHash))
         {
-            await _cacheService.RemoveAsync(RESET_TOKEN_CACHE_PREFIX + previousToken);
+            await _cacheService.RemoveAsync(RESET_TOKEN_CACHE_PREFIX + previousTokenHash);
         }
         await _cacheService.RemoveAsync(latestKey);
     }
+
+    private static string HashResetToken(string token) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 
     public string CreatePasswordHash(string password)
     {

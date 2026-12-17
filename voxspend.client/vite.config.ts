@@ -8,28 +8,22 @@ import path from "path";
 import child_process from "child_process";
 import { env } from "process";
 
-// Only create certificates in development environment
-const isProduction = process.env.NODE_ENV === 'production';
+const BASE_API_URL = "http://localhost:5298";
 
-let certFilePath: string | undefined;
-let keyFilePath: string | undefined;
-
-if (!isProduction) {
+function resolveDevHttpsConfig(): { key: Buffer; cert: Buffer } | undefined {
   const baseFolder =
     env.APPDATA !== undefined && env.APPDATA !== ""
       ? `${env.APPDATA}/ASP.NET/https`
       : `${env.HOME}/.aspnet/https`;
 
-  const certificateName = "voxspend.client";
-  certFilePath = path.join(baseFolder, `${certificateName}.pem`);
-  keyFilePath = path.join(baseFolder, `${certificateName}.key`);
+  const certFilePath = path.join(baseFolder, "voxspend.client.pem");
+  const keyFilePath = path.join(baseFolder, "voxspend.client.key");
 
   if (!fs.existsSync(certFilePath) || !fs.existsSync(keyFilePath)) {
-    // `dotnet dev-certs` won't create the folder, which doesn't exist on a fresh machine
-    fs.mkdirSync(baseFolder, { recursive: true });
-    if (
-      0 !==
-      child_process.spawnSync(
+    try {
+      // `dotnet dev-certs` won't create the folder, which doesn't exist on a fresh machine
+      fs.mkdirSync(baseFolder, { recursive: true });
+      const result = child_process.spawnSync(
         "dotnet",
         [
           "dev-certs",
@@ -41,17 +35,34 @@ if (!isProduction) {
           "--no-password",
         ],
         { stdio: "inherit" }
-      ).status
-    ) {
-      throw new Error("Could not create certificate.");
+      );
+      if (result.error || result.status !== 0) {
+        console.warn("Could not export ASP.NET Core dev certificate; falling back to HTTP dev server.");
+        return undefined;
+      }
+    } catch (err) {
+      console.warn("Skipping HTTPS dev certificate setup:", err);
+      return undefined;
     }
+  }
+
+  try {
+    return {
+      key: fs.readFileSync(keyFilePath),
+      cert: fs.readFileSync(certFilePath),
+    };
+  } catch (err) {
+    console.warn("Could not read HTTPS dev certificate; falling back to HTTP dev server:", err);
+    return undefined;
   }
 }
 
-const BASE_API_URL = "http://localhost:5298";
-
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ command, mode, isPreview }) => {
+  // Only the dev server uses HTTPS. `vite preview` (the e2e suite in CI) also runs with
+  // command "serve" and would inherit server.https, so it must stay on plain HTTP.
+  const httpsConfig = command === "serve" && !isPreview ? resolveDevHttpsConfig() : undefined;
+  return {
   plugins: [
     plugin(),
     // Installable web app with an offline-capable app shell. Off for the Capacitor build
@@ -149,11 +160,7 @@ export default defineConfig(({ mode }) => ({
     
     host: '0.0.0.0',
     port: 5173,
-    ...(certFilePath && keyFilePath ? {
-      https: {
-        key: fs.readFileSync(keyFilePath),
-        cert: fs.readFileSync(certFilePath),
-      }
-    } : {}),
+    ...(httpsConfig ? { https: httpsConfig } : {}),
   },
-}));
+};
+});

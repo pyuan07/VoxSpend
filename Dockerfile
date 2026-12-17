@@ -21,8 +21,8 @@ RUN dotnet publish VoxSpend.WebApi/VoxSpend.WebApi.csproj -c Release -o out --no
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 
-# ffmpeg is required for audio transcoding
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+# ffmpeg is required for audio transcoding; curl is used by the container healthcheck
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg curl && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /app/out .
 

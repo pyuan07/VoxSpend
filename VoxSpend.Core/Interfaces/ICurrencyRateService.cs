@@ -31,5 +31,20 @@ namespace VoxSpend.Core.Interfaces
         /// Check if exchange rates need updating (older than 24 hours)
         /// </summary>
         Task<bool> ShouldUpdateRatesAsync();
+
+        /// <summary>
+        /// Gets the timestamp of the latest active rate for a pair (or overall if omitted), or null if none exist.
+        /// </summary>
+        Task<DateTimeOffset?> GetLastUpdatedAtAsync(string? fromCurrency = null, string? toCurrency = null);
+
+        /// <summary>
+        /// Counts currently active exchange rate entries stored in the database.
+        /// </summary>
+        Task<int> GetActiveRateCountAsync();
+
+        /// <summary>
+        /// Returns the configured and in-use currency codes supported for rate tracking.
+        /// </summary>
+        Task<IReadOnlyList<string>> GetSupportedCurrenciesAsync();
     }
 }

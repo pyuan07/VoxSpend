@@ -67,12 +67,10 @@ namespace VoxSpend.WebApi.Controllers
                     });
                 }
 
-                // Get exchange rate from service
+                // Get exchange rate and metadata from service
                 var rate = await _currencyRateService.GetExchangeRateAsync(fromCurrency, toCurrency);
-                
-                // Get last update time for rate metadata
-                var lastUpdated = await GetLastRateUpdateTimeAsync(fromCurrency, toCurrency);
-                var age = DateTimeOffset.UtcNow - lastUpdated;
+                var lastUpdated = await _currencyRateService.GetLastUpdatedAtAsync(fromCurrency, toCurrency);
+                var age = lastUpdated.HasValue ? DateTimeOffset.UtcNow - lastUpdated.Value : TimeSpan.Zero;
 
                 var response = new ExchangeRateResponse
                 {
@@ -85,9 +83,13 @@ namespace VoxSpend.WebApi.Controllers
                     Age = age
                 };
 
-                var message = rate.HasValue 
-                    ? $"Exchange rate retrieved successfully (last updated {age.TotalHours:F1} hours ago)"
-                    : $"Exchange rate not available for {fromCurrency} to {toCurrency}";
+                string message;
+                if (!rate.HasValue)
+                    message = $"Exchange rate not available for {fromCurrency} to {toCurrency}";
+                else if (lastUpdated.HasValue)
+                    message = $"Exchange rate retrieved successfully (last updated {age.TotalHours:F1} hours ago)";
+                else
+                    message = "Exchange rate retrieved successfully";
 
                 return Ok(new ApiResponse<ExchangeRateResponse>
                 {
@@ -135,7 +137,7 @@ namespace VoxSpend.WebApi.Controllers
                 {
                     Updated = success,
                     Message = success ? "Exchange rates updated successfully" : "Failed to update exchange rates",
-                    RatesCount = success ? await GetUpdatedRatesCountAsync() : 0,
+                    RatesCount = success ? await _currencyRateService.GetActiveRateCountAsync() : 0,
                     LastUpdate = DateTimeOffset.UtcNow
                 };
 
@@ -160,18 +162,13 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                // For now, return commonly supported currencies
-                // This could be enhanced to read from configuration or database
-                var supportedCurrencies = new[]
-                {
-                    "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "CNY", 
-                    "SGD", "MYR", "THB", "PHP", "HKD", "KRW", "INR", "NZD"
-                };
+                var supportedCurrencies = (await _currencyRateService.GetSupportedCurrenciesAsync()).ToArray();
+                var lastUpdated = await _currencyRateService.GetLastUpdatedAtAsync();
 
                 var response = new SupportedCurrenciesResponse
                 {
                     Currencies = supportedCurrencies,
-                    LastUpdated = DateTimeOffset.UtcNow,
+                    LastUpdated = lastUpdated,
                     TotalCount = supportedCurrencies.Length
                 };
 
@@ -187,38 +184,6 @@ namespace VoxSpend.WebApi.Controllers
                 return HandleException(ex, "Failed to get supported currencies");
             }
         }
-
-        #region Private Helper Methods
-
-        private async Task<DateTimeOffset> GetLastRateUpdateTimeAsync(string fromCurrency, string toCurrency)
-        {
-            try
-            {
-                // This would ideally get the actual last update time from the database
-                // For now, we'll use a reasonable approximation
-                return DateTimeOffset.UtcNow.AddHours(-12); // Rates typically updated every 12-24 hours
-            }
-            catch
-            {
-                return DateTimeOffset.UtcNow.AddDays(-1); // Fallback to 1 day ago
-            }
-        }
-
-        private async Task<int> GetUpdatedRatesCountAsync()
-        {
-            try
-            {
-                // This would count the actual number of rates updated
-                // For now, return a reasonable estimate based on supported currencies
-                return 22 * 21; // ~462 cross-rates for 22 currencies
-            }
-            catch
-            {
-                return 0;
-            }
-        }
-
-        #endregion
     }
 
     #region Response Models
@@ -233,7 +198,8 @@ namespace VoxSpend.WebApi.Controllers
         public string ToCurrency { get; set; } = string.Empty;
         public decimal? Rate { get; set; }
         public bool IsAvailable { get; set; }
-        public DateTimeOffset LastUpdated { get; set; }
+        /// <summary>When the stored rate was fetched; null when no rate is stored.</summary>
+        public DateTimeOffset? LastUpdated { get; set; }
         public string Source { get; set; } = string.Empty;
         public TimeSpan Age { get; set; }
     }
@@ -255,7 +221,8 @@ namespace VoxSpend.WebApi.Controllers
     public class SupportedCurrenciesResponse
     {
         public string[] Currencies { get; set; } = Array.Empty<string>();
-        public DateTimeOffset LastUpdated { get; set; }
+        /// <summary>When the stored rate was fetched; null when no rate is stored.</summary>
+        public DateTimeOffset? LastUpdated { get; set; }
         public int TotalCount { get; set; }
     }
 

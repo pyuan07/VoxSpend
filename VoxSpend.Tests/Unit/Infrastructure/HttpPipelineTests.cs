@@ -48,6 +48,7 @@ public class HttpPipelineTests
         headers["Referrer-Policy"].ToString().Should().Be("no-referrer");
         headers.CacheControl.ToString().Should().Be("no-store");
         headers.Pragma.ToString().Should().Be("no-cache");
+        headers["Content-Security-Policy"].ToString().Should().Be("default-src 'none'; frame-ancestors 'none'");
     }
 
     [Test]
@@ -126,6 +127,11 @@ public class HttpPipelineTests
         context.Response.Headers.AccessControlAllowOrigin.ToString().Should().Be("https://voxspend.app");
         context.Response.Headers.Vary.ToString().Should().Be("Origin");
         context.Response.Headers.ContainsKey("X-Debug").Should().BeFalse();
+        context.Response.Headers.XContentTypeOptions.ToString().Should().Be("nosniff");
+        context.Response.Headers.XFrameOptions.ToString().Should().Be("DENY");
+        context.Response.Headers["Referrer-Policy"].ToString().Should().Be("no-referrer");
+        context.Response.Headers.CacheControl.ToString().Should().Be("no-store");
+        context.Response.Headers["Content-Security-Policy"].ToString().Should().Be("default-src 'none'; frame-ancestors 'none'");
         Body(context).GetRawText().Should().NotContain("secret detail");
         logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception>(),
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);

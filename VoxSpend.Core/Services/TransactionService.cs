@@ -468,9 +468,6 @@ public class TransactionService : ITransactionService
         return csv.ToString();
     }
 
-    public async Task<byte[]> ExportTransactionsToExcelAsync(TransactionFilterSpecification filter)
-        => Encoding.UTF8.GetBytes(await ExportTransactionsToCsvAsync(filter));
-
     /// <summary>
     /// Quotes a user-supplied CSV field: doubles embedded quotes, and prefixes values that a spreadsheet
     /// would execute as a formula (=, +, -, @, tab, CR) with an apostrophe (CSV/formula injection).

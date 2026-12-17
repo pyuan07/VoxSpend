@@ -19,6 +19,8 @@ try
 {
     var builder = WebApplication.CreateBuilder(args);
 
+    builder.Configuration.AddLocalSettingsFile();
+
     builder.Host.UseNLog();
 
     builder.Configuration.ExpandEnvironmentPlaceholders();
