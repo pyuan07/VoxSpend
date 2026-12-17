@@ -614,12 +614,5 @@ public class RecurringTransactionService : IRecurringTransactionService
         return rule.ToDto();
     }
 
-    private async Task<RecurringTransactionExecutionDto> MapExecutionAsync(long executionId, Guid userId)
-    {
-        var execution = await _executionRepository.GetByIdForUserAsync(executionId, userId)
-            ?? throw new EntityNotFoundException($"Execution with ID {executionId} not found.");
-        return execution.ToDto();
-    }
-
     #endregion
 }
