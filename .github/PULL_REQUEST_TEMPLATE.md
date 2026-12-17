@@ -3,6 +3,7 @@
 
 ## Type of Change
 - [ ] Bug fix (`bugfix/`)
+- [ ] Hotfix (`hotfix/`)
 - [ ] New feature (`feature/`)
 - [ ] Refactor / cleanup (`refactor/`)
 - [ ] Performance (`perf/`)
