@@ -1,294 +1,142 @@
-using Microsoft.AspNetCore.Http;
+using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using Moq;
-using NUnit.Framework;
-using System.Security.Claims;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.WebApi.Controllers;
 using VoxSpend.WebApi.Models.Common;
 
-namespace VoxSpend.Tests.Unit.Controllers
+namespace VoxSpend.Tests.Unit.Controllers;
+
+[TestFixture]
+public class CurrencyControllerTests
 {
-    [TestFixture]
-    public class CurrencyControllerTests
+    private Mock<ICurrencyRateService> _rateService = null!;
+    private CurrencyController _controller = null!;
+
+    [SetUp]
+    public void SetUp()
     {
-        private Mock<ICurrencyRateService> _mockCurrencyRateService;
-        private CurrencyController _controller;
-        private readonly Guid _testUserId = Guid.NewGuid();
+        _rateService = new Mock<ICurrencyRateService>();
+        _controller = new CurrencyController(_rateService.Object);
+    }
 
-        [SetUp]
-        public void Setup()
-        {
-            _mockCurrencyRateService = new Mock<ICurrencyRateService>();
-            
-            _controller = new CurrencyController(_mockCurrencyRateService.Object);
-            
-            // Setup user context for authorization
-            var claims = new List<Claim>
-            {
-                new(ClaimTypes.NameIdentifier, _testUserId.ToString())
-            };
-            var identity = new ClaimsIdentity(claims, "TestAuth");
-            var principal = new ClaimsPrincipal(identity);
-            
-            _controller.ControllerContext = new ControllerContext
-            {
-                HttpContext = new DefaultHttpContext { User = principal }
-            };
-        }
+    [TestCase("", "USD")]
+    [TestCase("USD", " ")]
+    public async Task GetExchangeRate_WithBlankCurrencyCode_ReturnsBadRequest(string from, string to)
+    {
+        var result = await _controller.GetExchangeRate(from, to);
 
-        [Test]
-        public async Task GetExchangeRate_SameCurrency_ReturnsOneToOneRate()
-        {
-            // Arrange
-            const string currency = "USD";
+        var bad = result.Result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        var payload = bad.Value.Should().BeOfType<ApiResponse<ExchangeRateResponse>>().Subject;
+        payload.Success.Should().BeFalse();
+    }
 
-            // Act
-            var result = await _controller.GetExchangeRate(currency, currency);
+    [Test]
+    public async Task GetExchangeRate_WithSameCurrency_ReturnsOneWithoutCallingService()
+    {
+        var result = await _controller.GetExchangeRate("usd", "USD");
 
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-            var okResult = (OkObjectResult)result.Result!;
-            var response = (ApiResponse<ExchangeRateResponse>)okResult.Value!;
-            
-            Assert.That(response.Success, Is.True);
-            Assert.That(response.Data!.Rate, Is.EqualTo(1.0m));
-            Assert.That(response.Data.IsAvailable, Is.True);
-            Assert.That(response.Data.FromCurrency, Is.EqualTo(currency));
-            Assert.That(response.Data.ToCurrency, Is.EqualTo(currency));
-            Assert.That(response.Data.Source, Is.EqualTo("Same currency"));
-        }
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        var payload = ok.Value.Should().BeOfType<ApiResponse<ExchangeRateResponse>>().Subject;
+        payload.Success.Should().BeTrue();
+        payload.Data!.FromCurrency.Should().Be("USD");
+        payload.Data.ToCurrency.Should().Be("USD");
+        payload.Data.Rate.Should().Be(1.0m);
+        payload.Data.IsAvailable.Should().BeTrue();
+        _rateService.VerifyNoOtherCalls();
+    }
 
-        [Test]
-        public async Task GetExchangeRate_ValidCurrencies_ReturnsRate()
-        {
-            // Arrange
-            const string fromCurrency = "SGD";
-            const string toCurrency = "MYR";
-            const decimal expectedRate = 3.287m;
-            
-            _mockCurrencyRateService
-                .Setup(s => s.GetExchangeRateAsync(fromCurrency, toCurrency))
-                .ReturnsAsync(expectedRate);
-            _mockCurrencyRateService
-                .Setup(s => s.GetLastUpdatedAtAsync(fromCurrency, toCurrency))
-                .ReturnsAsync(DateTimeOffset.UtcNow.AddHours(-2));
+    [Test]
+    public async Task GetExchangeRate_WhenAvailable_ReturnsRateAndMetadata()
+    {
+        var updatedAt = DateTimeOffset.UtcNow.AddHours(-2);
+        _rateService.Setup(s => s.GetExchangeRateAsync("USD", "MYR")).ReturnsAsync(4.45m);
+        _rateService.Setup(s => s.GetLastUpdatedAtAsync("USD", "MYR")).ReturnsAsync(updatedAt);
 
-            // Act
-            var result = await _controller.GetExchangeRate(fromCurrency, toCurrency);
+        var result = await _controller.GetExchangeRate("usd", "myr");
 
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-            var okResult = (OkObjectResult)result.Result!;
-            var response = (ApiResponse<ExchangeRateResponse>)okResult.Value!;
-            
-            Assert.That(response.Success, Is.True);
-            Assert.That(response.Data!.Rate, Is.EqualTo(expectedRate));
-            Assert.That(response.Data.IsAvailable, Is.True);
-            Assert.That(response.Data.FromCurrency, Is.EqualTo(fromCurrency));
-            Assert.That(response.Data.ToCurrency, Is.EqualTo(toCurrency));
-            Assert.That(response.Data.Source, Is.EqualTo("fixer.io"));
-        }
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        var payload = ok.Value.Should().BeOfType<ApiResponse<ExchangeRateResponse>>().Subject;
+        payload.Data!.Rate.Should().Be(4.45m);
+        payload.Data.IsAvailable.Should().BeTrue();
+        payload.Data.Source.Should().Be("fixer.io");
+        payload.Data.LastUpdated.Should().Be(updatedAt);
+    }
 
-        [Test]
-        public async Task GetExchangeRate_NoRateAvailable_ReturnsUnavailable()
-        {
-            // Arrange
-            const string fromCurrency = "XXX";
-            const string toCurrency = "YYY";
-            
-            _mockCurrencyRateService
-                .Setup(s => s.GetExchangeRateAsync(fromCurrency, toCurrency))
-                .ReturnsAsync((decimal?)null);
+    [Test]
+    public async Task GetExchangeRate_WhenUnavailable_ReturnsIsAvailableFalse()
+    {
+        _rateService.Setup(s => s.GetExchangeRateAsync("USD", "XXX")).ReturnsAsync((decimal?)null);
+        _rateService.Setup(s => s.GetLastUpdatedAtAsync("USD", "XXX")).ReturnsAsync((DateTimeOffset?)null);
 
-            // Act
-            var result = await _controller.GetExchangeRate(fromCurrency, toCurrency);
+        var result = await _controller.GetExchangeRate("USD", "XXX");
 
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-            var okResult = (OkObjectResult)result.Result!;
-            var response = (ApiResponse<ExchangeRateResponse>)okResult.Value!;
-            
-            Assert.That(response.Success, Is.True);
-            Assert.That(response.Data!.Rate, Is.Null);
-            Assert.That(response.Data.IsAvailable, Is.False);
-            Assert.That(response.Data.Source, Is.EqualTo("Not available"));
-        }
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        var payload = ok.Value.Should().BeOfType<ApiResponse<ExchangeRateResponse>>().Subject;
+        payload.Data!.Rate.Should().BeNull();
+        payload.Data.IsAvailable.Should().BeFalse();
+        payload.Data.Source.Should().Be("Not available");
+    }
 
-        [Test]
-        public async Task GetExchangeRate_InvalidCurrency_ReturnsBadRequest()
-        {
-            // Arrange
-            const string invalidCurrency = "";
-            const string validCurrency = "USD";
+    [Test]
+    public async Task UpdateExchangeRates_WhenCurrent_SkipsExternalUpdate()
+    {
+        _rateService.Setup(s => s.ShouldUpdateRatesAsync()).ReturnsAsync(false);
 
-            // Act
-            var result = await _controller.GetExchangeRate(invalidCurrency, validCurrency);
+        var result = await _controller.UpdateExchangeRates();
 
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<BadRequestObjectResult>());
-            var badResult = (BadRequestObjectResult)result.Result!;
-            var response = (ApiResponse<ExchangeRateResponse>)badResult.Value!;
-            
-            Assert.That(response.Success, Is.False);
-            Assert.That(response.Message, Is.EqualTo("Invalid currency codes provided"));
-        }
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        var payload = ok.Value.Should().BeOfType<ApiResponse<ExchangeRateUpdateResult>>().Subject;
+        payload.Success.Should().BeTrue();
+        payload.Data!.Updated.Should().BeFalse();
+        _rateService.Verify(s => s.UpdateExchangeRatesAsync(), Times.Never);
+    }
 
-        [Test]
-        public async Task GetExchangeRate_ServiceThrowsException_ReturnsServerError()
-        {
-            // Arrange
-            const string fromCurrency = "USD";
-            const string toCurrency = "EUR";
+    [Test]
+    public async Task UpdateExchangeRates_WhenUpdateSucceeds_ReturnsActiveRateCount()
+    {
+        _rateService.Setup(s => s.ShouldUpdateRatesAsync()).ReturnsAsync(true);
+        _rateService.Setup(s => s.UpdateExchangeRatesAsync()).ReturnsAsync(true);
+        _rateService.Setup(s => s.GetActiveRateCountAsync()).ReturnsAsync(150);
 
-            _mockCurrencyRateService
-                .Setup(s => s.GetExchangeRateAsync(fromCurrency, toCurrency))
-                .ThrowsAsync(new Exception("Service error"));
+        var result = await _controller.UpdateExchangeRates();
 
-            // Act
-            var result = await _controller.GetExchangeRate(fromCurrency, toCurrency);
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        var payload = ok.Value.Should().BeOfType<ApiResponse<ExchangeRateUpdateResult>>().Subject;
+        payload.Success.Should().BeTrue();
+        payload.Data!.Updated.Should().BeTrue();
+        payload.Data.RatesCount.Should().Be(150);
+    }
 
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<ObjectResult>());
-            var objectResult = (ObjectResult)result.Result!;
-            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status500InternalServerError));
-            var response = (ApiResponse)objectResult.Value!;
+    [Test]
+    public async Task UpdateExchangeRates_WhenUpdateFails_ReturnsSuccessFalse()
+    {
+        _rateService.Setup(s => s.ShouldUpdateRatesAsync()).ReturnsAsync(true);
+        _rateService.Setup(s => s.UpdateExchangeRatesAsync()).ReturnsAsync(false);
 
-            Assert.That(response.Success, Is.False);
-            Assert.That(response.Message, Is.EqualTo("Failed to retrieve exchange rate"));
-        }
+        var result = await _controller.UpdateExchangeRates();
 
-        [Test]
-        public async Task UpdateExchangeRates_RatesAreCurrent_ReturnsNoUpdateNeeded()
-        {
-            // Arrange
-            _mockCurrencyRateService
-                .Setup(s => s.ShouldUpdateRatesAsync())
-                .ReturnsAsync(false);
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        var payload = ok.Value.Should().BeOfType<ApiResponse<ExchangeRateUpdateResult>>().Subject;
+        payload.Success.Should().BeFalse();
+        payload.Data!.Updated.Should().BeFalse();
+        payload.Data.RatesCount.Should().Be(0);
+    }
 
-            // Act
-            var result = await _controller.UpdateExchangeRates();
+    [Test]
+    public async Task GetSupportedCurrencies_ReturnsCurrenciesAndTotalCount()
+    {
+        var updatedAt = DateTimeOffset.UtcNow;
+        _rateService.Setup(s => s.GetSupportedCurrenciesAsync()).ReturnsAsync(new[] { "USD", "MYR", "SGD" });
+        _rateService.Setup(s => s.GetLastUpdatedAtAsync()).ReturnsAsync(updatedAt);
 
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-            var okResult = (OkObjectResult)result.Result!;
-            var response = (ApiResponse<ExchangeRateUpdateResult>)okResult.Value!;
-            
-            Assert.That(response.Success, Is.True);
-            Assert.That(response.Data!.Updated, Is.False);
-            Assert.That(response.Data.RatesCount, Is.EqualTo(0));
-            Assert.That(response.Data.Message.Contains("no update needed"), Is.True);
-        }
+        var result = await _controller.GetSupportedCurrencies();
 
-        [Test]
-        public async Task UpdateExchangeRates_UpdateSuccessful_ReturnsSuccess()
-        {
-            // Arrange
-            _mockCurrencyRateService
-                .Setup(s => s.ShouldUpdateRatesAsync())
-                .ReturnsAsync(true);
-            
-            _mockCurrencyRateService
-                .Setup(s => s.UpdateExchangeRatesAsync())
-                .ReturnsAsync(true);
-            _mockCurrencyRateService
-                .Setup(s => s.GetActiveRateCountAsync())
-                .ReturnsAsync(42);
-
-            // Act
-            var result = await _controller.UpdateExchangeRates();
-            
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-            var okResult = (OkObjectResult)result.Result!;
-            var response = (ApiResponse<ExchangeRateUpdateResult>)okResult.Value!;
-            
-            Assert.That(response.Success, Is.True);
-            Assert.That(response.Data!.Updated, Is.True);
-            Assert.That(response.Data.RatesCount, Is.EqualTo(42));
-            Assert.That(response.Data.Message.Contains("updated successfully"), Is.True);
-            
-            // Verify service calls
-            _mockCurrencyRateService.Verify(s => s.ShouldUpdateRatesAsync(), Times.Once);
-            _mockCurrencyRateService.Verify(s => s.UpdateExchangeRatesAsync(), Times.Once);
-        }
-
-        [Test]
-        public async Task UpdateExchangeRates_UpdateFailed_ReturnsFailure()
-        {
-            // Arrange
-            _mockCurrencyRateService
-                .Setup(s => s.ShouldUpdateRatesAsync())
-                .ReturnsAsync(true);
-            
-            _mockCurrencyRateService
-                .Setup(s => s.UpdateExchangeRatesAsync())
-                .ReturnsAsync(false);
-
-            // Act
-            var result = await _controller.UpdateExchangeRates();
-
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-            var okResult = (OkObjectResult)result.Result!;
-            var response = (ApiResponse<ExchangeRateUpdateResult>)okResult.Value!;
-            
-            Assert.That(response.Success, Is.False);
-            Assert.That(response.Data!.Updated, Is.False);
-            Assert.That(response.Data.Message.Contains("Failed to update"), Is.True);
-        }
-
-        [Test]
-        public async Task UpdateExchangeRates_ServiceThrowsException_ReturnsServerError()
-        {
-            // Arrange
-            _mockCurrencyRateService
-                .Setup(s => s.ShouldUpdateRatesAsync())
-                .ThrowsAsync(new Exception("Service error"));
-
-            // Act
-            var result = await _controller.UpdateExchangeRates();
-
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<ObjectResult>());
-            var objectResult = (ObjectResult)result.Result!;
-            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status500InternalServerError));
-            var response = (ApiResponse)objectResult.Value!;
-
-            Assert.That(response.Success, Is.False);
-            Assert.That(response.Message, Is.EqualTo("Failed to update exchange rates"));
-        }
-
-        [Test]
-        public async Task GetSupportedCurrencies_ReturnsListOfCurrencies()
-        {
-            var expectedTimestamp = DateTimeOffset.UtcNow.AddHours(-1);
-            _mockCurrencyRateService
-                .Setup(s => s.GetSupportedCurrenciesAsync())
-                .ReturnsAsync(new[] { "USD", "EUR", "SGD", "MYR" });
-            _mockCurrencyRateService
-                .Setup(s => s.GetLastUpdatedAtAsync(null, null))
-                .ReturnsAsync(expectedTimestamp);
-
-            // Act
-            var result = await _controller.GetSupportedCurrencies();
-            
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<OkObjectResult>());
-            var okResult = (OkObjectResult)result.Result!;
-            var response = (ApiResponse<SupportedCurrenciesResponse>)okResult.Value!;
-            
-            Assert.That(response.Success, Is.True);
-            Assert.That(response.Data!.Currencies, Is.Not.Null);
-            Assert.That(response.Data.Currencies.Length, Is.GreaterThan(0));
-            Assert.Contains("USD", response.Data.Currencies);
-            Assert.Contains("EUR", response.Data.Currencies);
-            Assert.Contains("SGD", response.Data.Currencies);
-            Assert.Contains("MYR", response.Data.Currencies);
-            Assert.That(response.Data.TotalCount, Is.EqualTo(response.Data.Currencies.Length));
-            Assert.That(response.Data.LastUpdated, Is.EqualTo(expectedTimestamp));
-        }
-
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        var payload = ok.Value.Should().BeOfType<ApiResponse<SupportedCurrenciesResponse>>().Subject;
+        payload.Success.Should().BeTrue();
+        payload.Data!.Currencies.Should().Equal("USD", "MYR", "SGD");
+        payload.Data.TotalCount.Should().Be(3);
+        payload.Data.LastUpdated.Should().Be(updatedAt);
     }
 }

@@ -38,9 +38,10 @@ public class TestDataBuilder
             composer.With(c => c.Id, () => Random.Shared.Next(1, 1000))
                    .With(c => c.Name, () => $"Category {Random.Shared.Next(1, 100)}")
                    .With(c => c.Description, "Test Category Description")
-                   .With(c => c.Icon, "💰")
+                   .With(c => c.Icon, "wallet")
                    .With(c => c.Color, "#FF5722")
                    .With(c => c.Symbol, "$")
+                   .With(c => c.Type, TransactionType.Expense)
                    .With(c => c.IsSystem, false)
                    .Without(c => c.User)
                    .Without(c => c.Transactions)
@@ -62,10 +63,12 @@ public class TestDataBuilder
                    .With(t => t.Amount, () => Random.Shared.Next(1, 1000))
                    .With(t => t.Description, () => $"Test Transaction {Random.Shared.Next(1, 100)}")
                    .With(t => t.UserId, () => Guid.NewGuid())
+                   .With(t => t.AccountId, 1)
                    .With(t => t.Currency, Data.Enums.CurrencyCode.USD)
                    .With(t => t.Type, Data.Enums.TransactionType.Expense)
                    .With(t => t.TransactionDate, DateTimeOffset.UtcNow)
                    .Without(t => t.Category)
+                   .Without(t => t.Account)
                    .Without(t => t.TransactionTags));
     }
 
