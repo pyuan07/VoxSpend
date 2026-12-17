@@ -1,6 +1,7 @@
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { getBackendUrl } from "@/config/mobile.config";
 import { reportApiError } from "@/lib/monitoring";
+import { getAuthBridge } from "@/stores/authBridge";
 
 // Configuration
 const API_BASE_URL = getBackendUrl();
@@ -47,17 +48,10 @@ function handleApiError(success: boolean, message: string | null) {
 
 // Add request interceptor to include token
 apiClient.interceptors.request.use(
-  async (config) => {
-    try {
-      // Import dynamically to avoid circular dependency
-      const { useAuthStore } = await import("@/stores/useAuthStore");
-      const token = useAuthStore.getState().token;
-      
-      if (token) {
-        config.headers["Authorization"] = `Bearer ${token}`;
-      }
-    } catch (error) {
-      console.error("Failed to get auth token:", error);
+  (config) => {
+    const token = getAuthBridge()?.getToken();
+    if (token) {
+      config.headers["Authorization"] = `Bearer ${token}`;
     }
     return config;
   },
@@ -92,9 +86,9 @@ apiClient.interceptors.response.use(
   (response) => {
     const apiResponse = response.data;
 
-    // Handle different response structures
-    if (!apiResponse || typeof apiResponse !== "object") {
-      return response; // Non-standard response, return as is
+    // Handle different response structures (and pass binary Blob payloads through untouched)
+    if (!apiResponse || typeof apiResponse !== "object" || apiResponse instanceof Blob) {
+      return response;
     }
 
     // For 201 responses that don't follow ApiResponse pattern, assume success
@@ -146,8 +140,10 @@ async function handleTokenRefresh(
   originalRequest: InternalAxiosRequestConfig & { _retry?: boolean },
   originalError: Error
 ): Promise<AxiosResponse> {
-  // Import dynamically to avoid circular dependency
-  const { useAuthStore } = await import("@/stores/useAuthStore");
+  const bridge = getAuthBridge();
+  if (!bridge) {
+    throw originalError;
+  }
 
   originalRequest._retry = true;
 
@@ -156,24 +152,22 @@ async function handleTokenRefresh(
     return apiClient(originalRequest);
   };
 
-  const authState = useAuthStore.getState();
-
   // A newer token was issued after this request was sent (e.g. the reload bootstrap refresh
   // finished meanwhile): retry with it instead of rotating the refresh cookie again.
   const sentToken = String(originalRequest.headers["Authorization"] ?? "").replace(/^Bearer /, "");
-  const currentToken = authState.token;
+  const currentToken = bridge.getToken();
   if (currentToken && currentToken !== sentToken) {
     return retryWith(currentToken);
   }
 
   // If the user has already signed out in this tab, do not revive the session from a stale 401.
-  if (authState.isAuthenticated === false && !currentToken) {
+  if (bridge.isAuthenticated() === false && !currentToken) {
     throw originalError;
   }
 
   // refreshTokens is single-flight and logs the user out itself when the refresh fails
-  const success = await authState.refreshTokens();
-  const newToken = useAuthStore.getState().token;
+  const success = await bridge.refreshTokens();
+  const newToken = bridge.getToken();
   if (success && newToken) {
     return retryWith(newToken);
   }

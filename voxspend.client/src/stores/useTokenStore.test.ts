@@ -13,10 +13,16 @@ const apiClient = { defaults: { headers: { common: {} as Record<string, string> 
 vi.mock("../services/api/apiClient", () => ({ default: apiClient }));
 
 const logout = vi.fn();
-const authState = { isAuthenticated: false, logout };
-const setAuthState = vi.fn();
-vi.mock("./useAuthStore", () => ({
-  useAuthStore: { getState: () => authState, setState: (...args: unknown[]) => setAuthState(...args) },
+const markAuthenticated = vi.fn();
+const authState = { isAuthenticated: false };
+vi.mock("./authBridge", () => ({
+  getAuthBridge: () => ({
+    getToken: () => useTokenStore.getState().token,
+    isAuthenticated: () => authState.isAuthenticated,
+    refreshTokens: () => useTokenStore.getState().refreshTokens(),
+    markAuthenticated: (...args: unknown[]) => markAuthenticated(...args),
+    logout: (...args: unknown[]) => logout(...args),
+  }),
 }));
 
 const { useTokenStore, bumpSessionEpoch } = await import("./useTokenStore");
@@ -32,7 +38,7 @@ describe("token store", () => {
     refreshToken.mockReset();
     validateToken.mockReset();
     logout.mockReset();
-    setAuthState.mockReset();
+    markAuthenticated.mockReset();
     authState.isAuthenticated = false;
     apiClient.defaults.headers.common = {};
     state().clearTokenExpiryTimer();
@@ -76,7 +82,7 @@ describe("token store", () => {
 
     expect(state().token).toBe(token);
     expect(apiClient.defaults.headers.common["Authorization"]).toBe(`Bearer ${token}`);
-    await vi.waitFor(() => expect(setAuthState).toHaveBeenCalledWith({ user: { id: "u1" }, isAuthenticated: true }));
+    await vi.waitFor(() => expect(markAuthenticated).toHaveBeenCalledWith({ id: "u1" }));
   });
 
   it("signs the user out whenever the refresh fails", async () => {
@@ -117,7 +123,7 @@ describe("token store", () => {
 
     await expect(pending).resolves.toBe(false);
     expect(state().token).toBeNull();
-    expect(setAuthState).not.toHaveBeenCalled();
+    expect(markAuthenticated).not.toHaveBeenCalled();
   });
 
   it("schedules a refresh two minutes before the token expires", async () => {
@@ -187,7 +193,7 @@ describe("token store", () => {
 
       await expect(state().checkAuthStatus()).resolves.toBe(true);
       expect(refreshToken).not.toHaveBeenCalled();
-      expect(setAuthState).toHaveBeenCalledWith({ isAuthenticated: true });
+      expect(markAuthenticated).toHaveBeenCalledWith();
     });
 
     it("refreshes when the server rejects the token or can't be asked", async () => {

@@ -2,6 +2,7 @@ import { create } from "zustand";
 import authService from "../services/api/authService";
 import apiClient from "../services/api/apiClient";
 import { User } from "../types";
+import { getAuthBridge } from "./authBridge";
 import { getErrorStatus } from "@/lib/errors";
 
 // Token utilities (JWT uses Base64URL without padding)
@@ -103,10 +104,7 @@ export const useTokenStore = create<TokenStore>()((set, get) => ({
 
     set({ token });
 
-    // Lazy import to avoid a circular dependency at module load time
-    void import("./useAuthStore").then(({ useAuthStore }) => {
-      useAuthStore.setState(user === undefined ? { isAuthenticated: true } : { user, isAuthenticated: true });
-    });
+    getAuthBridge()?.markAuthenticated(user);
   },
 
   // Set token expiry timer for auto-refresh (2 minutes before expiry)
@@ -160,8 +158,7 @@ export const useTokenStore = create<TokenStore>()((set, get) => ({
           return false;
         }
         // Any failure signs the user out: without a working refresh there is no session to keep
-        const { useAuthStore } = await import("./useAuthStore");
-        await useAuthStore.getState().logout();
+        await getAuthBridge()?.logout();
         return false;
       } finally {
         refreshInFlight = null;
@@ -178,11 +175,11 @@ export const useTokenStore = create<TokenStore>()((set, get) => ({
 
     // No in-memory token: try silent refresh via HTTP-only cookie if a session was active
     if (!token) {
-      const { useAuthStore } = await import("./useAuthStore");
-      if (useAuthStore.getState().isAuthenticated) {
+      const bridge = getAuthBridge();
+      if (bridge?.isAuthenticated()) {
         return state.refreshTokens();
       }
-      await useAuthStore.getState().logout(false);
+      await bridge?.logout(false);
       return false;
     }
 
@@ -203,8 +200,7 @@ export const useTokenStore = create<TokenStore>()((set, get) => ({
         state.setTokenExpiryTimer(token);
       }
 
-      const { useAuthStore } = await import("./useAuthStore");
-      useAuthStore.setState({ isAuthenticated: true });
+      getAuthBridge()?.markAuthenticated();
       return true;
     } catch {
       return state.refreshTokens();

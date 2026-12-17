@@ -9,6 +9,13 @@ const FILTERED = "[Filtered]";
 const SENSITIVE_HEADER = /authorization|cookie|token|referer/i;
 
 let monitoringEnabled = false;
+let currentMonitoringUserId: string | undefined;
+
+export function setMonitoringUser(id: string | undefined): void {
+  currentMonitoringUserId = id;
+  if (!monitoringEnabled) return;
+  Sentry.setUser(id ? { id } : null);
+}
 
 function parseRate(value: string | undefined, fallback: number): number {
   if (value === undefined || value.trim() === "") return fallback;
@@ -80,13 +87,9 @@ export function initMonitoring(): void {
     beforeBreadcrumb: scrubBreadcrumb,
   });
   monitoringEnabled = true;
-
-  // Imported lazily: the auth store depends on the API client, which depends on this module.
-  void import("@/stores/useAuthStore").then(({ useAuthStore }) => {
-    const syncUser = (id: string | undefined) => Sentry.setUser(id ? { id } : null);
-    syncUser(useAuthStore.getState().user?.id);
-    useAuthStore.subscribe((state) => syncUser(state.user?.id));
-  });
+  if (currentMonitoringUserId) {
+    Sentry.setUser({ id: currentMonitoringUserId });
+  }
 }
 
 /** Reports an error caught by a React error boundary. */
