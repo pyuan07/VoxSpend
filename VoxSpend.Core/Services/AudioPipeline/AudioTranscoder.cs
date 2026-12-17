@@ -55,6 +55,12 @@ namespace VoxSpend.Core.Services.AudioPipeline
             {
                 throw;
             }
+            catch (OperationCanceledException)
+            {
+                Log.Warn("FFmpeg did not convert {MimeType} audio to FLAC within {Timeout}s; sending it as recorded",
+                    LogText.Safe(audio.MimeType), TranscodeTimeout.TotalSeconds);
+                return null;
+            }
             catch (Exception ex)
             {
                 Log.Warn(ex, "FFmpeg could not convert {MimeType} audio to FLAC (is ffmpeg installed, or FFMpeg:BinaryFolder set?)",
