@@ -4,7 +4,8 @@ import { ArrowUpIcon, Loader2Icon, MicIcon, SquareIcon, XIcon } from "lucide-rea
 import { cn } from "@/lib/utils";
 import { CreateTransactionRequest } from "@/types";
 import { useVoiceStore } from "@/stores/voiceStore";
-import { handleApiError, voiceService } from "@/services/api";
+import voiceService from "@/services/api/voiceService";
+import { getErrorMessage } from "@/lib/errors";
 import { useUserStore } from "@/stores/userStore";
 import { audioLevel, meterBars, transcriptForRetry } from "@/lib/voiceRecovery";
 
@@ -128,7 +129,7 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
       onExtracted(await voiceService.extractFromText(note, accountId));
       setText("");
     } catch (error) {
-      onError(handleApiError(error));
+      onError(getErrorMessage(error, t("failedToProcess")));
     } finally {
       setIsReadingText(false);
     }

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import authService from "../services/api/authService";
 import { useTokenStore } from "./useTokenStore";
-import { clearSessionState } from "./resetSessionStores";
+import { clearSessionState, registerSessionReset } from "./resetSessionStores";
 
 interface OAuthStore {
   // State
@@ -71,3 +71,7 @@ export const useOAuthStore = create<OAuthStore>()((set) => ({
     return authService.linkMicrosoftAccount(code, redirectUri);
   },
 }));
+
+registerSessionReset(() => {
+  useOAuthStore.setState({ isLoading: false });
+});

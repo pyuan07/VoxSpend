@@ -9,6 +9,7 @@ import { useTagStore } from "./tagStore";
 import { useTransactionStore } from "./transactionStore";
 import { useUserStore } from "./userStore";
 import { useVoiceStore } from "./voiceStore";
+import { useOAuthStore } from "./useOAuthStore";
 
 describe("clearSessionState", () => {
   beforeEach(() => {
@@ -37,10 +38,12 @@ describe("clearSessionState", () => {
     useTagStore.setState({ tags: [{ id: 1 } as never], suggestions: [{ id: 1 } as never], error: "err", isLoading: true });
     useRecurringTransactionStore.setState({ rules: [{ id: 1 } as never], pending: [{ id: 2 } as never], isLoading: false, loadError: "err" });
     useQuickAddStore.setState({ isOpen: true, savedAt: 12345, defaultDate: "2026-01-01", lastSavedIds: [1, 2] });
+    useOAuthStore.setState({ isLoading: true });
 
     window.localStorage.setItem("voxspend.payWithAccount", "7");
     window.sessionStorage.setItem("voxspend.travelHintDismissed", "true");
     window.sessionStorage.setItem("voxspend.oauth.state", "state-123");
+    window.sessionStorage.setItem("voxspend.currencyReviewDismissed", "1");
 
     clearSessionState();
 
@@ -56,10 +59,12 @@ describe("clearSessionState", () => {
     expect(useTagStore.getState()).toMatchObject({ tags: [], suggestions: [], isLoading: false, error: null });
     expect(useRecurringTransactionStore.getState()).toMatchObject({ rules: [], pending: [], isLoading: true, loadError: null });
     expect(useQuickAddStore.getState()).toMatchObject({ isOpen: false, savedAt: 0, defaultDate: undefined, lastSavedIds: [] });
+    expect(useOAuthStore.getState()).toMatchObject({ isLoading: false });
 
     expect(window.localStorage.getItem("voxspend.payWithAccount")).toBeNull();
     expect(window.sessionStorage.getItem("voxspend.travelHintDismissed")).toBeNull();
     expect(window.sessionStorage.getItem("voxspend.oauth.state")).toBeNull();
+    expect(window.sessionStorage.getItem("voxspend.currencyReviewDismissed")).toBeNull();
   });
 
   it("ignores storage removal errors in restricted browser environments", () => {

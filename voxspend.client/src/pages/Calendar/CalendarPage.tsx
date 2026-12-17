@@ -30,6 +30,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { useQuickAddStore } from "@/stores/quickAddStore";
 import { cn } from "@/lib/utils";
 import { amountSign, amountTextClass } from "@/lib/transactionTone";
+import { parseDate } from "@/lib/dateUtils";
 
 interface DayTotals {
   transactions: Transaction[];
@@ -62,12 +63,27 @@ const CalendarPage: React.FC = () => {
     setLoading(true);
     setLoadError(false);
     try {
-      const response = await transactionService.getTransactions({
-        startDate: dayKey(startOfMonth(month)),
-        endDate: dayKey(endOfMonth(month)),
-        pageSize: 1000,
-      });
-      setTransactions(response.items);
+      const startDate = dayKey(startOfMonth(month));
+      const endDate = dayKey(endOfMonth(month));
+      // The API caps a page at 200 rows, so read the whole month page by page.
+      const pageSize = 200;
+      const allItems: Transaction[] = [];
+      let page = 1;
+      let totalPages = 1;
+
+      while (page <= totalPages) {
+        const response = await transactionService.getTransactions({
+          startDate,
+          endDate,
+          pageNumber: page,
+          pageSize,
+        });
+        allItems.push(...response.items);
+        totalPages = response.pagination.totalPages;
+        page += 1;
+      }
+
+      setTransactions(allItems);
     } catch (error) {
       console.error("Failed to load month data:", error);
       setLoadError(true);
@@ -100,7 +116,7 @@ const CalendarPage: React.FC = () => {
   const byDay = useMemo(() => {
     const map = new Map<string, DayTotals>();
     for (const tx of transactions) {
-      const key = dayKey(new Date(tx.transactionDate));
+      const key = dayKey(parseDate(tx.transactionDate));
       const day = map.get(key) ?? { transactions: [], income: 0, expense: 0 };
       day.transactions.push(tx);
       if (tx.currency === currency) {

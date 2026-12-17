@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -26,19 +26,20 @@ import { getErrorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLatestCallback } from '@/hooks/useLatestCallback';
 
-const accountFormSchema = z.object({
-  name: z.string().min(1, 'Account name is required').max(100, 'Name too long'),
-  description: z.string().optional(),
-  type: z.enum(AccountType),
-  // Negative for what a credit card or loan owes.
-  balance: z.number(),
-  currency: z.string().min(3, 'Currency is required'),
-  icon: z.string().default('wallet'),
-  color: z.string().regex(/^#[0-9A-F]{6}$/i, 'Invalid color format').default('#6366f1'),
-  isDefault: z.boolean().default(false),
-});
+const createAccountFormSchema = (t: (key: string) => string) =>
+  z.object({
+    name: z.string().min(1, t('validation.accountNameRequired')).max(100, t('validation.nameTooLong')),
+    description: z.string().optional(),
+    type: z.enum(AccountType),
+    // Negative for what a credit card or loan owes.
+    balance: z.number(),
+    currency: z.string().min(3, t('currencyRequired')),
+    icon: z.string().default('wallet'),
+    color: z.string().regex(/^#[0-9A-F]{6}$/i, t('validation.invalidColor')).default('#6366f1'),
+    isDefault: z.boolean().default(false),
+  });
 
-type AccountFormData = z.infer<typeof accountFormSchema>;
+type AccountFormData = z.infer<ReturnType<typeof createAccountFormSchema>>;
 
 interface AccountFormProps {
   account?: Account;
@@ -55,6 +56,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
 }) => {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const accountFormSchema = useMemo(() => createAccountFormSchema(t), [t]);
   const [isLoading, setIsLoading] = useState(false);
   const isEditing = !!account;
   // New accounts start in the user's own currency, not USD.

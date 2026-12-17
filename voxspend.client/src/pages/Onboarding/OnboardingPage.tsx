@@ -154,9 +154,9 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (profile) {
       setCurrency((prev) => prev ?? (onboardingCurrency(profile.defaultCurrency) as CurrencyCodeType));
-      setVoiceLanguage((prev) => prev ?? profile.voiceLanguage ?? "cn");
+      setVoiceLanguage((prev) => prev ?? profile.voiceLanguage ?? toBackendLanguage(i18n.language));
     }
-  }, [profile]);
+  }, [profile, i18n.language]);
 
   useEffect(() => {
     accountService
@@ -233,7 +233,7 @@ export default function OnboardingPage() {
         await updatePreferences({
           defaultCurrency: current.defaultCurrency,
           defaultLanguage: current.defaultLanguage || toBackendLanguage(i18n.language),
-          voiceLanguage: voiceLanguage ?? "cn",
+          voiceLanguage: voiceLanguage ?? toBackendLanguage(i18n.language),
         });
         return true;
       default:

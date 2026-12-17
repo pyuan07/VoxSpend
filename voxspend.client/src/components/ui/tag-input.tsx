@@ -21,13 +21,14 @@ export const TagInput: React.FC<TagInputProps> = ({
   id,
   value = [],
   onChange,
-  placeholder = "Add tags...",
+  placeholder,
   maxTags = 10,
   className,
   disabled = false,
   allowCreate = true,
 }) => {
   const { t } = useTranslation();
+  const resolvedPlaceholder = placeholder ?? t('addTagsPlaceholder');
   const [inputValue, setInputValue] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<TagSuggestion[]>([]);
@@ -285,7 +286,7 @@ export const TagInput: React.FC<TagInputProps> = ({
             onChange={handleInputChange}
             onFocus={handleInputFocus}
             onKeyDown={handleKeyDown}
-            placeholder={value.length === 0 ? placeholder : ""}
+            placeholder={value.length === 0 ? resolvedPlaceholder : ""}
             className="flex-1 min-w-[120px] bg-transparent border-none outline-none focus:outline-none placeholder:text-muted-foreground"
             disabled={disabled}
           />

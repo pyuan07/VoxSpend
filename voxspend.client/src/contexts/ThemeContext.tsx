@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ThemeContext, type Theme } from './theme';
+import { mobileService } from '@/services/mobileService';
 
 interface ThemeProviderProps {
   children: React.ReactNode;
@@ -25,6 +26,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     }
     
     localStorage.setItem('theme', theme);
+    void mobileService.setStatusBarForTheme(theme === 'dark');
   }, [theme]);
 
   const toggleTheme = () => {
