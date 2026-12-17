@@ -8,21 +8,23 @@ VoxSpend uses **NUnit**, **Moq**, **FluentAssertions 7.x**, and **AutoFixture** 
 VoxSpend.Tests/
 ├── Unit/                 # Unit tests for services, controllers, mappers, AI, OAuth, and infrastructure
 │   ├── Ai/
-│   ├── AudioPipeline/
 │   ├── Assistant/
+│   ├── AudioPipeline/
+│   ├── Configuration/
 │   ├── Controllers/
 │   ├── Currency/
 │   ├── Infrastructure/
 │   ├── Mapping/
+│   ├── Monitoring/
 │   ├── OAuth/
-│   ├── RecurringTransactions/
-│   ├── Security/
-│   ├── Services/
-│   └── Voices/
+│   ├── Seeding/
+│   ├── Services/       # incl. RecurringTransactions/ and voice provider tests
+│   ├── TransactionExtraction/
+│   └── UserAi/
 ├── Integration/          # Real PostgreSQL & WebApplicationFactory integration tests (VOXSPEND_TEST_POSTGRES)
 ├── AiEval/               # Explicit paid LLM extraction evaluation harness ([Category("AiEval")])
 ├── AudioCompare/         # Explicit side-by-side legacy vs Vertex AI audio harness ([Category("AudioCompare")])
-├── Helpers/              # TestBase, TestDataBuilder, TestMockFactory
+├── Helpers/              # TestBase, TestDataBuilder, MockFactory.cs (TestMockFactory)
 └── TestSettings/         # NUnit.runsettings
 ```
 

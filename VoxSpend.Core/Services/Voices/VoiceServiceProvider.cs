@@ -47,9 +47,18 @@ namespace VoxSpend.Core.Services.Voices
                 _factories["azure"] = () => serviceProvider.GetRequiredService<AzureSpeechVoiceService>();
             }
 
+            if (_factories.Count == 0)
+            {
+                // Nothing usable is configured. Keep Vosk as the default (it is created lazily and fails with a
+                // clear "model is missing" error only when audio is transcribed), so that services which merely
+                // depend on IVoiceService, such as text-to-transaction, still resolve.
+                _logger.Warn("No voice service is configured. Falling back to 'vosk'.");
+                _factories["vosk"] = () => serviceProvider.GetRequiredService<VoskVoiceService>();
+            }
+
             _currentServiceName = _factories.ContainsKey(configuredDefault)
                 ? configuredDefault
-                : _factories.Keys.FirstOrDefault() ?? "vosk";
+                : _factories.Keys.First();
 
             if (!_factories.ContainsKey(configuredDefault) && _factories.ContainsKey(_currentServiceName))
             {

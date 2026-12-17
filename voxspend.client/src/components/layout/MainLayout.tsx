@@ -169,13 +169,15 @@ const MainLayout = ({ children }: MainLayoutProps) => {
           <div
             className={cn(
               "flex h-16 items-center border-b border-border",
-              sidebarCollapsed ? "justify-center gap-1 px-2" : "justify-between px-4"
+              // Collapsed, the bar is 64px wide: a 24px mark and a 28px button fit side by side.
+              sidebarCollapsed ? "justify-center gap-0.5 px-1" : "justify-between px-4"
             )}
           >
-            <Logo markClassName={sidebarCollapsed ? "h-7 w-7" : "h-8 w-8"} showText={!sidebarCollapsed} />
+            <Logo markClassName={sidebarCollapsed ? "h-6 w-6" : "h-8 w-8"} showText={!sidebarCollapsed} />
             <Button
               variant="ghost"
               size="icon"
+              className={cn(sidebarCollapsed && "h-7 w-7 shrink-0")}
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
               aria-label={sidebarCollapsed ? t("expand_sidebar") : t("collapse_sidebar")}
               title={sidebarCollapsed ? t("expand_sidebar") : t("collapse_sidebar")}

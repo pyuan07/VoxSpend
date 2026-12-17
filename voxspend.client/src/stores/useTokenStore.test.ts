@@ -102,6 +102,17 @@ describe("token store", () => {
     }
   });
 
+  it("retries once instead of signing out when another request won the refresh race (409)", async () => {
+    refreshToken
+      .mockRejectedValueOnce(Object.assign(new Error("conflict"), { status: 409 }))
+      .mockResolvedValueOnce({ token: "fresh-token", user: undefined });
+
+    await expect(useTokenStore.getState().refreshTokens()).resolves.toBe(true);
+
+    expect(refreshToken).toHaveBeenCalledTimes(2);
+    expect(useTokenStore.getState().token).toBe("fresh-token");
+  });
+
   it("drops an in-flight refresh result when bumpSessionEpoch is called mid-flight", async () => {
     let resolve!: (value: { token: string; user?: { id: string } }) => void;
     refreshToken.mockReturnValue(new Promise((r) => (resolve = r)));

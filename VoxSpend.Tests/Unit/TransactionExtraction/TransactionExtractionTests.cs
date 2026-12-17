@@ -152,6 +152,20 @@ public class TransactionExtractorTests
 
         result.Should().BeEmpty();
     }
+
+    [Test]
+    public async Task CancelledRequest_PassesTheTokenAndIsNotRetried()
+    {
+        using var cts = new CancellationTokenSource();
+        var ai = new Mock<IAiService>();
+        ai.Setup(a => a.ProcessAsync<ExtractionResponse>(Note, It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), cts.Token))
+            .ReturnsAsync(() => { cts.Cancel(); return null; });
+
+        var act = () => new TransactionExtractor(ai.Object).ExtractAsync(Note, TestContexts.Friday(), cts.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        ai.Verify(a => a.ProcessAsync<ExtractionResponse>(Note, It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
 }
 
 [TestFixture]
