@@ -23,7 +23,7 @@
     "mobile:release": "npm run cap:build && cd android && gradlew.bat bundleRelease"
   },
   "dependencies": {
-    "@capacitor/android": "^7.4.3",
+    "@capacitor/android": "^9.2.0",
     "@capacitor/app": "^7.0.2",
     "@capacitor/core": "^7.4.3",
     "@capacitor/haptics": "^7.0.2",
