@@ -41,6 +41,10 @@ namespace VoxSpend.Core.Services.Voices
             { "small", "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip" }
         };
 
+        // Paths are case-sensitive on Linux: a case-insensitive prefix check would accept a sibling folder.
+        private static readonly StringComparison PathComparison =
+            OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
         private static readonly ConcurrentDictionary<string, SemaphoreSlim> ModelDownloadLocks = new(StringComparer.OrdinalIgnoreCase);
         private readonly string _defaultLanguage;
 
@@ -354,8 +358,8 @@ namespace VoxSpend.Core.Services.Voices
                 foreach (var entry in archive.Entries)
                 {
                     var destinationPath = Path.GetFullPath(Path.Combine(extractRoot, entry.FullName));
-                    if (!destinationPath.Equals(extractRoot, StringComparison.OrdinalIgnoreCase)
-                        && !destinationPath.StartsWith(extractRootWithSep, StringComparison.OrdinalIgnoreCase))
+                    if (!destinationPath.Equals(extractRoot, PathComparison)
+                        && !destinationPath.StartsWith(extractRootWithSep, PathComparison))
                     {
                         throw new InvalidDataException($"Zip entry escapes target directory: '{entry.FullName}'.");
                     }

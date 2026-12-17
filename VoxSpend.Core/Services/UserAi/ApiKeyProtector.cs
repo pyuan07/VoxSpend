@@ -44,7 +44,7 @@ namespace VoxSpend.Core.Services.UserAi
 
         private static byte[][] ParsePreviousKeys(IConfiguration configuration)
         {
-            var rawValues = new List<string?>();
+            var rawValues = new List<string>();
             var csv = configuration[PreviousKeysConfigKey];
             if (!string.IsNullOrWhiteSpace(csv))
                 rawValues.AddRange(csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
@@ -55,14 +55,7 @@ namespace VoxSpend.Core.Services.UserAi
                     rawValues.Add(child.Value);
             }
 
-            var keys = new List<byte[]>();
-            foreach (var raw in rawValues)
-            {
-                var parsed = ParseKey(raw);
-                if (parsed != null)
-                    keys.Add(parsed);
-            }
-            return keys.ToArray();
+            return [.. rawValues.Select(ParseKey).OfType<byte[]>()];
         }
 
         /// <summary>The 32-byte key, or null when <paramref name="value"/> is empty, a placeholder or not 32 bytes of base64.</summary>
@@ -123,30 +116,22 @@ namespace VoxSpend.Core.Services.UserAi
             var plain = new byte[cipher.Length];
             var aad = Encoding.UTF8.GetBytes(context);
 
-            try
+            // The active key first, then any retired ones still listed for rotation.
+            CryptographicException? failure = null;
+            foreach (var candidate in _previousKeys.Prepend(key))
             {
-                using var aes = new AesGcm(key, TagSize);
-                aes.Decrypt(nonce, cipher, tag, plain, aad);
-                return Encoding.UTF8.GetString(plain);
-            }
-            catch (CryptographicException) when (_previousKeys.Length > 0)
-            {
-                foreach (var previousKey in _previousKeys)
+                try
                 {
-                    try
-                    {
-                        using var previousAes = new AesGcm(previousKey, TagSize);
-                        previousAes.Decrypt(nonce, cipher, tag, plain, aad);
-                        return Encoding.UTF8.GetString(plain);
-                    }
-                    catch (CryptographicException)
-                    {
-                        // Try remaining previous keys before failing.
-                    }
+                    using var aes = new AesGcm(candidate, TagSize);
+                    aes.Decrypt(nonce, cipher, tag, plain, aad);
+                    return Encoding.UTF8.GetString(plain);
                 }
-
-                throw;
+                catch (CryptographicException ex)
+                {
+                    failure ??= ex;
+                }
             }
+            throw failure!;
         }
     }
 }

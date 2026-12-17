@@ -37,7 +37,7 @@ Access tokens are stored **only in browser memory** (`useTokenStore.ts`), while 
 ### 2. Switchable Dual Audio Pipeline (`legacy` vs `vertex_ai`)
 `AudioPipelineService` sits behind `IAudioPipelineService` so `TransactionProcessingService.ExtractFromSpeechAsync` can switch at runtime between:
 - **`legacy`**: STT (`Vosk`, `Deepgram`, or `Azure Speech`) followed by `TransactionExtractor` calling the user's or server's LLM (`OpenRouter`, `OpenAI`, `Anthropic`, `Gemini`).
-- **`vertex_ai`**: Direct multimodal audio-to-JSON extraction via `Google.GenAI` (`VertexAiAudioProcessor`), transcoding WebM/MP4 uploads to 16 kHz mono FLAC via `FfmpegAudioTranscoder`, with automatic fallback to `legacy` on transient direct-audio failures.
+- **`vertex_ai`**: Direct multimodal audio-to-JSON extraction via `Google.GenAI` (`VertexAiAudioProcessor`), transcoding WebM/MP4 uploads to 16 kHz mono FLAC via `FfmpegAudioTranscoder`, with automatic fallback to `legacy` on any direct-audio failure (`AudioPipelineException`) while `FallbackToLegacy` is on.
 
 Both pipelines share `TransactionExtractionPrompt` and `ExtractedTransactionMapper`, emit structured privacy-safe telemetry (`VoxSpend.AudioPipeline`), and can be benchmarked with `VoxSpend.Tests/AiEval` and `VoxSpend.Tests/AudioCompare`.
 

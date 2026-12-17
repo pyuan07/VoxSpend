@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.WebApi.Models.Common;
@@ -5,6 +6,7 @@ using VoxSpend.WebApi.Models.Common;
 namespace VoxSpend.WebApi.Controllers
 {
     /// <summary>"Ask your data": answers questions about the signed-in user's own records.</summary>
+    [EnableRateLimiting("ApiPolicy")]
     public class AssistantController : BaseController
     {
         private readonly IAssistantService _assistant;

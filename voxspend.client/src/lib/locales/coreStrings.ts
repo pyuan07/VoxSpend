@@ -693,7 +693,6 @@ export const coreStrings: LocaleTable = {
   rate: ["Rate", "汇率", "匯率"],
   selectCurrency: ["Select currency", "选择货币", "選擇貨幣"],
   addTagsPlaceholder: ["Add tags…", "添加标签…", "新增標籤…"],
-  defaultTagName: ["Tag Name", "标签名称", "標籤名稱"],
   defaultTransactionName: ["Transaction", "交易", "交易"],
   mobile: {
     confirmExit: ["Are you sure you want to exit VoxSpend?", "确定要退出 VoxSpend 吗？", "確定要退出 VoxSpend 嗎？"],
@@ -701,7 +700,6 @@ export const coreStrings: LocaleTable = {
   validation: {
     accountNameRequired: ["Account name is required", "请输入账户名称", "請輸入帳戶名稱"],
     nameTooLong: ["Name is too long", "名称过长", "名稱過長"],
-    currencyRequired: ["Currency is required", "请选择货币", "請選擇貨幣"],
     invalidColor: ["Invalid color format", "颜色格式无效", "顏色格式無效"],
     invalidDateFormat: ["Invalid date format", "日期格式无效", "日期格式無效"],
     invalidYear: ["Invalid year", "年份无效", "年份無效"],

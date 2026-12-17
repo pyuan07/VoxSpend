@@ -86,14 +86,15 @@ const exportQuery = (params: ExportParams): string => {
 };
 
 /**
- * Downloads an export file via apiClient so auth headers, 401 token refresh retries,
- * and timeout handling are shared with all other API calls.
+ * Downloads an export file via apiClient so auth headers and 401 token refresh retries
+ * are shared with all other API calls. No timeout: a full export can take longer than
+ * the default request timeout.
  */
 async function downloadExport(kind: keyof typeof EXPORT_FILES, params: ExportParams): Promise<void> {
   const { path, extension } = EXPORT_FILES[kind];
   const query = exportQuery(params);
   const url = query ? `/transactions/export/${path}?${query}` : `/transactions/export/${path}`;
-  const response = await apiClient.get<Blob>(url, { responseType: "blob" });
+  const response = await apiClient.get<Blob>(url, { responseType: "blob", timeout: 0 });
 
   const href = window.URL.createObjectURL(response.data);
   const link = document.createElement("a");

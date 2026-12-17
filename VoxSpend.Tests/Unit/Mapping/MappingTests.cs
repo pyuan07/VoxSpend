@@ -89,34 +89,18 @@ public class MappingTests
     }
 
     [Test]
-    public void AccountToDtoWithStats_ComputesStatistics()
+    public void AccountToDtoWithStats_CopiesEveryMatchingPropertyAndStatistics()
     {
         var account = _fixture.Create<Account>();
-        var now = DateTimeOffset.UtcNow;
-        account.Transactions = new List<Transaction>
-        {
-            new() { Description = "salary", Amount = 1000m, Type = TransactionType.Income, TransactionDate = now.AddDays(-3) },
-            new() { Description = "food", Amount = 25.50m, Type = TransactionType.Expense, TransactionDate = now.AddDays(-1) },
-            new() { Description = "rent", Amount = 500m, Type = TransactionType.Expense, TransactionDate = now.AddDays(-2) },
-            new() { Description = "move", Amount = 50m, Type = TransactionType.TransferOut, TransactionDate = now.AddDays(-5) }
-        };
+        var last = DateTimeOffset.UtcNow.AddDays(-1);
 
-        var dto = account.ToDtoWithStats();
+        var dto = account.ToDtoWithStats(4, 1000m, 525.50m, last);
 
         AssertCopiesMatchingProperties(account, dto);
         dto.TransactionCount.Should().Be(4);
         dto.TotalIncome.Should().Be(1000m);
         dto.TotalExpenses.Should().Be(525.50m);
-        dto.LastTransactionDate.Should().Be(now.AddDays(-1));
-    }
-
-    [Test]
-    public void AccountToDtoWithStats_NoTransactions_HasNoLastTransactionDate()
-    {
-        var dto = _fixture.Create<Account>().ToDtoWithStats();
-
-        dto.TransactionCount.Should().Be(0);
-        dto.LastTransactionDate.Should().BeNull();
+        dto.LastTransactionDate.Should().Be(last);
     }
 
     [Test]

@@ -39,6 +39,8 @@ services:
       - Cors__AllowedOrigins__0=${FRONTEND_URL:-https://localhost:5173}
       - OAuth__AllowedRedirectHosts__0=${OAUTH_ALLOWED_REDIRECT_HOST:-localhost}
       - Proxy__SharedSecret=${PROXY_SHARED_SECRET:-}
+      - Auth__RefreshCookieSameSite=${REFRESH_COOKIE_SAMESITE:-}
+      - AllowedHosts=${ALLOWED_HOSTS:-*}
       # JWT & Encryption Settings
       - JwtSettings__Secret=${JWT_SECRET}
       - JwtSettings__Issuer=VoxSpend
@@ -46,6 +48,7 @@ services:
       - JwtSettings__AccessTokenExpirationMinutes=15
       - JwtSettings__RefreshTokenExpirationDays=7
       - ApiKeyEncryption__Key=${API_KEY_ENCRYPTION_KEY:-}
+      - ApiKeyEncryption__PreviousKeys=${API_KEY_ENCRYPTION_PREVIOUS_KEYS:-}
       # AI Service Settings
       - AiSettings__DefaultProvider=${AI_DEFAULT_PROVIDER:-openrouter}
       - AiSettings__OpenAI__ApiKey=${OPENAI_API_KEY:-}
@@ -59,7 +62,7 @@ services:
       # Voice & Audio Pipeline Settings
       - VoiceSettings__DefaultProvider=${VOICE_DEFAULT_PROVIDER:-vosk}
       - AzureSpeechSettings__SubscriptionKey=${AZURE_SPEECH_KEY:-}
-      - AzureSpeechSettings__Region=${AZURE_SPEECH_REGION:-}
+      - AzureSpeechSettings__Region=${AZURE_SPEECH_REGION:-southeastasia}
       - DeepgramSettings__ApiKey=${DEEPGRAM_API_KEY:-}
       - DeepgramSettings__Endpoint=https://api.deepgram.com/v1/listen
       - DeepgramSettings__Model=nova-2

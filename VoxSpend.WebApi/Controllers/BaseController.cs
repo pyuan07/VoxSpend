@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using System.Net;
 using System.Security.Claims;
 using VoxSpend.WebApi.Infrastructure;
@@ -13,7 +12,6 @@ namespace VoxSpend.WebApi.Controllers
     /// </summary>
     [ApiController]
     [Authorize]
-    [EnableRateLimiting("ApiPolicy")]
     [Route("api/[controller]")]
     public abstract class BaseController : ControllerBase
     {
@@ -84,20 +82,6 @@ namespace VoxSpend.WebApi.Controllers
         protected IActionResult ErrorResponse(string message, IEnumerable<string>? validationErrors = null)
         {
             return BadRequest(ApiResponse<object>.IsError(message, validationErrors: validationErrors));
-        }
-
-        /// <summary>
-        /// Creates a standardized validation error response from ModelState
-        /// </summary>
-        /// <returns>Validation error API response</returns>
-        protected IActionResult ValidationErrorResponse()
-        {
-            var errors = ModelState.Values
-                .SelectMany(v => v.Errors)
-                .Select(e => e.ErrorMessage)
-                .ToList();
-
-            return ErrorResponse("Invalid model state", errors);
         }
 
         /// <summary>

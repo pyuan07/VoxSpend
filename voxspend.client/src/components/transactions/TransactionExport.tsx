@@ -188,6 +188,8 @@ export const TransactionExport = ({
               <div>
                 <p id="export-date-range-label" className="text-sm font-medium">{t("ui.exportData.dateRange")}</p>
                 <DateRangePicker
+                  labelId="export-date-range-label"
+                  triggerId="export-date-range"
                   dateRange={dateRange}
                   onRangeChange={setDateRange}
                   className="w-full mt-1"
