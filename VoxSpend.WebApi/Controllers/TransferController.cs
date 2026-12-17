@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -56,7 +57,7 @@ namespace VoxSpend.WebApi.Controllers
                 DateTimeOffset? parsedTransferDate = null;
                 if (!string.IsNullOrEmpty(request.TransferDate))
                 {
-                    if (!DateTimeOffset.TryParse(request.TransferDate, out var parsed))
+                    if (!DateTimeOffset.TryParse(request.TransferDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
                     {
                         return BadRequest(new ApiResponse<TransferResult>
                         {

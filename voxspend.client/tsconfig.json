@@ -1,4 +1,10 @@
 {
+  // Solution-style root: type-checking happens in the referenced projects. The paths alias is kept here
+  // only because the shadcn CLI (components.json) reads it from this file.
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["./src/*"] }
+  },
   "files": [],
   "references": [
     { "path": "./tsconfig.app.json" },

@@ -1,9 +1,14 @@
 import axios from "axios";
 
 /**
- * Returns `error.message` when the thrown value has a non-empty string message, otherwise `fallback`.
+ * Returns `error.message` when the thrown value has a non-empty string message, otherwise `fallback`
+ * (also for an axios request that got no response).
  */
 export function getErrorMessage(error: unknown, fallback: string): string {
+  // No response (offline, server down, timeout): axios's own text ("Network Error") isn't for users.
+  if (axios.isAxiosError(error) && !error.response) {
+    return fallback;
+  }
   if (typeof error === "object" && error !== null && "message" in error) {
     const { message } = error as { message: unknown };
     if (typeof message === "string" && message) {

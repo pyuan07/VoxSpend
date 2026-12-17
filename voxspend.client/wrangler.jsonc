@@ -28,13 +28,12 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api", "/api/*", "/healthcheck"]
   },
-  // Set API_ORIGIN in Cloudflare Workers Dashboard (Variables & Secrets) or locally in gitignored .dev.vars.
-  "vars": {
-    "API_ORIGIN": ""
-  },
-  "previews": {
-    "vars": {
-      "API_ORIGIN": ""
-    }
-  }
+  // API_ORIGIN (the Azure Web App URL) is set in the Cloudflare dashboard (Variables & Secrets), or locally
+  // in the gitignored .dev.vars. It is deliberately not declared here: `wrangler deploy` replaces dashboard
+  // variables with the ones in this file, which would blank it and make every /api request return 503.
+  // keep_vars keeps the dashboard values on deploy.
+  "keep_vars": true,
+  // Pull-request preview builds (`wrangler preview`) require this block; it may be empty. Set the preview's
+  // API_ORIGIN in the dashboard as well.
+  "previews": {}
 }

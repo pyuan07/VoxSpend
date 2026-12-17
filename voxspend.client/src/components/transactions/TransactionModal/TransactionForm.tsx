@@ -37,7 +37,7 @@ import { useExchangeRateConversion } from "@/hooks/useExchangeRateConversion";
 import { CrossCurrencyFields } from "@/components/common/CrossCurrencyFields";
 
 interface TransactionFormProps {
-  transaction?: Transaction | CreateTransactionRequest;
+  transaction: Transaction | CreateTransactionRequest;
   onSubmitTransaction: (data: CreateTransactionRequest) => void;
   onCancel: () => void;
   defaultCurrency: CurrencyCodeType;
@@ -72,7 +72,7 @@ const TransactionForm = ({
   // Local state for category selection
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | undefined>(
-    transaction?.categoryId?.toString()
+    transaction.categoryId?.toString()
   );
   
   // Local state for tags
@@ -90,16 +90,16 @@ const TransactionForm = ({
     getValues,
   } = useForm<TransactionFormValues>({
     defaultValues: {
-      amount: transaction?.amount || 0,
-      description: transaction?.description || "",
-      categoryId: transaction?.categoryId?.toString() || "",
+      amount: transaction.amount || 0,
+      description: transaction.description || "",
+      categoryId: transaction.categoryId?.toString() || "",
       accountId: (transaction as Transaction)?.accountId?.toString() || "",
-      transactionDate: transaction?.transactionDate
+      transactionDate: transaction.transactionDate
         ? getLocalDateString(parseDate(transaction.transactionDate))
         : getLocalDateString(getTodayInUserTimezone()),
-      notes: transaction?.notes || "",
-      currency: (transaction?.currency as CurrencyCodeType) || defaultCurrency,
-      type: transaction?.type !== undefined ? transaction.type : TransactionType.Expense,
+      notes: transaction.notes || "",
+      currency: (transaction.currency as CurrencyCodeType) || defaultCurrency,
+      type: transaction.type !== undefined ? transaction.type : TransactionType.Expense,
       tags: (transaction as Transaction)?.tags || [],
     },
     mode: "onChange",
