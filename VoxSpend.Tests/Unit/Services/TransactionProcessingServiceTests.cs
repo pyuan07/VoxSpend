@@ -52,12 +52,12 @@ public class TransactionProcessingServiceTests : TestBase
     }
 
     private void AiReturns(params ExtractedTransaction[] extracted) =>
-        _ai.Setup(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()))
+        _ai.Setup(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ExtractionResponse { Transactions = extracted.ToList() });
 
     /// <summary>No request went to the model (reading its Name/Model for telemetry is not a call).</summary>
     private void AiWasNeverAsked() =>
-        _ai.Verify(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()), Times.Never);
+        _ai.Verify(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
 
     private static AccountDto Account(int id, bool isDefault) => new()
     {
@@ -113,7 +113,7 @@ public class TransactionProcessingServiceTests : TestBase
     [Test]
     public async Task AiReturnsNothing_ReturnsEmpty()
     {
-        _ai.Setup(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()))
+        _ai.Setup(a => a.ProcessAsync<ExtractionResponse>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ExtractionResponse?)null);
 
         var result = await _service.ExtractFromTextAsync("mumble", _userId);

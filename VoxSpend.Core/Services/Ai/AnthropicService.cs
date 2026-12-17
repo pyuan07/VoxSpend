@@ -16,7 +16,7 @@ namespace VoxSpend.Core.Services.Ai
         /// <paramref name="temperature"/> is not sent: current Claude models (including the default Haiku 5.5)
         /// reject non-default sampling parameters with a 400.
         /// </remarks>
-        protected override async Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens)
+        protected override async Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens, CancellationToken cancellationToken = default)
         {
             var body = new
             {
@@ -30,7 +30,7 @@ namespace VoxSpend.Core.Services.Ai
             {
                 request.Headers.TryAddWithoutValidation("x-api-key", Options.ApiKey);
                 request.Headers.TryAddWithoutValidation("anthropic-version", ApiVersion);
-            });
+            }, cancellationToken);
 
             return ReadReplyText(reply.RootElement);
         }

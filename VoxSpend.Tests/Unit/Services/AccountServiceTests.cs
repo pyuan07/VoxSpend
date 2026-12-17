@@ -32,6 +32,8 @@ public class AccountServiceTests
         _transactions = new Mock<ITransactionRepository>();
         _transfers = new Mock<ITransferService>();
         _accounts.Setup(a => a.AddAsync(It.IsAny<Account>())).ReturnsAsync((Account a) => a);
+        _accounts.Setup(a => a.ExecuteInTransactionAsync(It.IsAny<Func<Task<Account>>>()))
+            .Returns((Func<Task<Account>> op) => op());
         _service = new AccountService(_accounts.Object, _transactions.Object, _transfers.Object);
     }
 
@@ -108,7 +110,7 @@ public class AccountServiceTests
 
         var act = () => _service.UpdateAccountAsync(1, Update(), Me);
 
-        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
         _accounts.Verify(a => a.UpdateAsync(It.IsAny<Account>()), Times.Never);
     }
 
@@ -131,7 +133,7 @@ public class AccountServiceTests
 
         var act = () => _service.DeactivateAccountAsync(1, Me);
 
-        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
         theirs.IsActive.Should().BeTrue();
     }
 
@@ -144,7 +146,7 @@ public class AccountServiceTests
         await _service.UpdateAccountBalanceAsync(1, 50m, Me);
         var act = () => _service.UpdateAccountBalanceAsync(2, 50m, Me);
 
-        await act.Should().ThrowAsync<UnauthorizedAccessException>();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
         _accounts.Verify(a => a.UpdateBalanceAsync(1, 50m), Times.Once);
         _accounts.Verify(a => a.UpdateBalanceAsync(2, It.IsAny<decimal>()), Times.Never);
     }

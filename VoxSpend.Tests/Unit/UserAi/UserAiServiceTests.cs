@@ -34,7 +34,7 @@ public class UserAiServiceTests : TestBase
         _serverAi = new Mock<IAiService>();
         _userAi = new Mock<IAiService>();
         _userAi.SetupGet(a => a.Model).Returns("gpt-4.1-mini");
-        _userAi.Setup(a => a.ProcessAsync<It.IsAnyType>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()))
+        _userAi.Setup(a => a.ProcessAsync<It.IsAnyType>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .Returns(new InvocationFunc(inv =>
             {
                 var type = inv.Method.GetGenericArguments()[0];
@@ -155,7 +155,7 @@ public class UserAiServiceTests : TestBase
     [Test]
     public async Task KeyThatFailsTheCheck_IsNotSaved()
     {
-        _userAi.Setup(a => a.ProcessAsync<It.IsAnyType>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>()))
+        _userAi.Setup(a => a.ProcessAsync<It.IsAnyType>(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<float>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .Returns(new InvocationFunc(inv =>
             {
                 var type = inv.Method.GetGenericArguments()[0];

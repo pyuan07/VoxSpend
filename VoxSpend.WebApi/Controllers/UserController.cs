@@ -14,6 +14,7 @@ namespace VoxSpend.WebApi.Controllers
     {
         private readonly IUserService _userService;
         private readonly HashSet<Language> _availableLanguages;
+        private readonly HashSet<string> _supportedLanguageCodes;
 
         public UserController(IUserService userService, IConfiguration configuration)
         {
@@ -22,6 +23,9 @@ namespace VoxSpend.WebApi.Controllers
                                     .Get<List<Language>>() is { Count: > 0 } languages
                                     ? new HashSet<Language>(languages)
                                     : new HashSet<Language>();
+            _supportedLanguageCodes = _availableLanguages
+                .Select(x => x.Code)
+                .ToHashSet(StringComparer.Ordinal);
         }
 
         /// <summary>
@@ -88,7 +92,7 @@ namespace VoxSpend.WebApi.Controllers
                 {
                     return ErrorResponse("Invalid currency code");
                 }
-                if (!_availableLanguages.Select(x => x.Code).Contains(updateUserDto.DefaultLanguage))
+                if (!_supportedLanguageCodes.Contains(updateUserDto.DefaultLanguage))
                 {
                     return ErrorResponse("Language not supported");
                 }

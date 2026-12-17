@@ -55,6 +55,8 @@ public class RecurringTransactionExecutionRepository : Repository<RecurringTrans
         return true;
     }
 
+    // Hides the base version on purpose (see the interface): the generator keeps one context for many
+    // occurrences, so a failed occurrence must not leave its rejected rows tracked for the next SaveChanges.
     public new async Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> operation)
     {
         var strategy = _dbContext.Database.CreateExecutionStrategy();

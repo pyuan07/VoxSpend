@@ -345,5 +345,35 @@ namespace VoxSpend.Tests.Unit.Controllers
             Assert.That(response.Success, Is.False);
             Assert.That(response.Message, Is.EqualTo("Failed to get transfer history"));
         }
-    }
+    
+        [Test]
+        public async Task ExecuteTransfer_InvalidTransferDate_ReturnsBadRequestWithoutCallingTheService()
+        {
+            var request = new TransferRequestDto { FromAccountId = 1, ToAccountId = 2, Amount = 10m, TransferDate = "not-a-date" };
+
+            var result = await _controller.ExecuteTransfer(request);
+
+            Assert.That(result.Result, Is.InstanceOf<BadRequestObjectResult>());
+            var response = (ApiResponse<TransferResult>)((BadRequestObjectResult)result.Result!).Value!;
+            Assert.That(response.Message, Is.EqualTo("Invalid transfer date format."));
+            _mockTransferService.Verify(s => s.TransferTransactionsAsync(It.IsAny<TransferRequest>()), Times.Never);
+        }
+
+        [Test]
+        public async Task ExecuteTransfer_ValidTransferDate_IsPassedToTheService()
+        {
+            TransferRequest? sent = null;
+            _mockTransferService
+                .Setup(s => s.TransferTransactionsAsync(It.IsAny<TransferRequest>()))
+                .Callback<TransferRequest>(r => sent = r)
+                .ReturnsAsync(new TransferResult { Success = true, Message = "ok" });
+
+            await _controller.ExecuteTransfer(new TransferRequestDto
+            {
+                FromAccountId = 1, ToAccountId = 2, Amount = 10m, TransferDate = "2026-11-03T10:00:00+08:00"
+            });
+
+            Assert.That(sent!.TransferDate, Is.EqualTo(new DateTimeOffset(2026, 11, 3, 10, 0, 0, TimeSpan.FromHours(8))));
+        }
+}
 }

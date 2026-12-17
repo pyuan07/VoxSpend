@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -53,6 +54,20 @@ namespace VoxSpend.WebApi.Controllers
                     });
                 }
 
+                DateTimeOffset? parsedTransferDate = null;
+                if (!string.IsNullOrEmpty(request.TransferDate))
+                {
+                    if (!DateTimeOffset.TryParse(request.TransferDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+                    {
+                        return BadRequest(new ApiResponse<TransferResult>
+                        {
+                            Success = false,
+                            Message = "Invalid transfer date format."
+                        });
+                    }
+                    parsedTransferDate = parsed;
+                }
+
                 // Convert DTO to internal request
                 var internalRequest = new Core.Interfaces.TransferRequest
                 {
@@ -65,7 +80,7 @@ namespace VoxSpend.WebApi.Controllers
                     TransferType = request.TransferType ?? "MoneyTransfer",
                     TransferBalance = request.TransferBalance ?? false,
                     TransferTransactions = request.TransferTransactions ?? false,
-                    TransferDate = !string.IsNullOrEmpty(request.TransferDate) ? DateTimeOffset.Parse(request.TransferDate) : null
+                    TransferDate = parsedTransferDate
                 };
 
                 var result = await _transferService.TransferTransactionsAsync(internalRequest);

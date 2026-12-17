@@ -293,7 +293,7 @@ public class RecurringTransactionService : IRecurringTransactionService
         _ = await _executionRepository.GetByIdForUserAsync(executionId, userId)
             ?? throw new EntityNotFoundException($"Execution with ID {executionId} not found.");
 
-        await _executionRepository.ExecuteInTransactionAsync(async () =>
+        var updatedExecution = await _executionRepository.ExecuteInTransactionAsync(async () =>
         {
             // Claim the execution first: a second approve (double click, second device) finds it taken.
             if (!await _executionRepository.TryTransitionStatusAsync(executionId, ExecutionStatus.Pending, ExecutionStatus.Approved))
@@ -317,10 +317,10 @@ public class RecurringTransactionService : IRecurringTransactionService
 
             RecordExecuted(rule, execution.ScheduledDate);
             await _ruleRepository.UpdateAsync(rule);
-            return true;
+            return execution;
         });
 
-        return await MapExecutionAsync(executionId, userId);
+        return updatedExecution.ToDto();
     }
 
     public async Task<RecurringTransactionExecutionDto> RejectExecutionAsync(long executionId, RejectExecutionDto rejectionDto, Guid userId)
@@ -339,9 +339,12 @@ public class RecurringTransactionService : IRecurringTransactionService
         await _executionRepository.UpdateAsync(execution);
 
         if (rejectionDto.PauseRecurringTransaction && execution.RecurringTransaction.Status == RecurringTransactionStatus.Active)
+        {
             await PauseRecurringTransactionAsync(execution.RecurringTransactionId, userId);
+            execution.RecurringTransaction.Status = RecurringTransactionStatus.Paused;
+        }
 
-        return await MapExecutionAsync(executionId, userId);
+        return execution.ToDto();
     }
 
     #endregion
@@ -399,9 +402,9 @@ public class RecurringTransactionService : IRecurringTransactionService
             catch (DomainException ex)
             {
                 // The rule can no longer produce a transaction (e.g. its account was removed).
-                // Record the failure and move on so the rule does not retry forever.
+                // Record a single failure for this run and advance the schedule without looping over remaining overdue occurrences.
                 await RecordFailedOccurrenceAsync(ruleId, ex.Message);
-                more = true;
+                more = false;
             }
 
             if (!more)
@@ -609,13 +612,6 @@ public class RecurringTransactionService : IRecurringTransactionService
         var rule = await _ruleRepository.GetByIdForUserAsync(id, userId)
             ?? throw new EntityNotFoundException($"Recurring transaction with ID {id} not found.");
         return rule.ToDto();
-    }
-
-    private async Task<RecurringTransactionExecutionDto> MapExecutionAsync(long executionId, Guid userId)
-    {
-        var execution = await _executionRepository.GetByIdForUserAsync(executionId, userId)
-            ?? throw new EntityNotFoundException($"Execution with ID {executionId} not found.");
-        return execution.ToDto();
     }
 
     #endregion
