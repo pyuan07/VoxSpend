@@ -32,7 +32,6 @@ public static class RateLimitingExtensions
         IConfiguration configuration)
     {
         // Configure options with validation
-        services.Configure<RateLimitOptions>(configuration.GetSection(RateLimitOptions.SectionName));
         services.AddOptions<RateLimitOptions>()
                 .BindConfiguration(RateLimitOptions.SectionName)
                 .ValidateDataAnnotations()

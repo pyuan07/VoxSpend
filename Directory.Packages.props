@@ -7,7 +7,6 @@
   </PropertyGroup>
 
   <ItemGroup Label="Runtime">
-    <PackageVersion Include="Deepgram" Version="5.1.2" />
     <PackageVersion Include="FFMpegCore" Version="5.4.0" />
     <!-- Official Google Gen AI SDK: Gemini on Vertex AI (ADC) and on the Gemini API (API key) -->
     <PackageVersion Include="Google.GenAI" Version="2.5.0" />

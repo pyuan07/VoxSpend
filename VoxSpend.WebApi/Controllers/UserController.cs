@@ -82,9 +82,6 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                if (!ModelState.IsValid)
-                    return ValidationErrorResponse();
-
                 var userId = GetCurrentUserId();
 
                 // Validate and parse currency code

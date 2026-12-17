@@ -26,46 +26,52 @@ namespace VoxSpend.Core.Services
             _logger = logger;
             _configuration = configuration;
 
-            // Get update interval from configuration (default: 24 hours)
+            // Get update interval from configuration (default: 24 hours, minimum 15 minutes)
             var intervalHours = _configuration.GetValue<double>("ExchangeRates:UpdateIntervalHours", 24.0);
-            _updateInterval = TimeSpan.FromHours(intervalHours);
+            _updateInterval = TimeSpan.FromHours(Math.Max(0.25, intervalHours));
 
-            _logger.LogInformation("Exchange rate background service initialized with {IntervalHours} hour update interval", intervalHours);
+            _logger.LogInformation("Exchange rate background service initialized with {IntervalHours} hour update interval", _updateInterval.TotalHours);
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             _logger.LogInformation("Exchange rate background service starting");
 
-            // Wait a bit on startup to let the application fully initialize
-            await Task.Delay(TimeSpan.FromMinutes(2), stoppingToken);
-
-            while (!stoppingToken.IsCancellationRequested)
+            try
             {
-                try
+                // Wait a bit on startup to let the application fully initialize
+                await Task.Delay(TimeSpan.FromMinutes(2), stoppingToken);
+
+                while (!stoppingToken.IsCancellationRequested)
                 {
-                    await UpdateExchangeRatesAsync(stoppingToken);
-                    
-                    // Wait for the next update interval
-                    await Task.Delay(_updateInterval, stoppingToken);
-                }
-                catch (OperationCanceledException)
-                {
-                    // Expected when shutting down
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    _consecutiveFailures++;
-                    _logger.LogError(ex, "Error in exchange rate background service (failure #{ConsecutiveFailures})", _consecutiveFailures);
-                    
-                    // Exponential backoff: 1hr, 2hr, 4hr, 8hr, then back to normal interval
-                    var backoffHours = Math.Min(Math.Pow(2, _consecutiveFailures - 1), 8);
-                    var delay = TimeSpan.FromHours(backoffHours);
-                    
-                    _logger.LogInformation("Backing off for {BackoffHours} hours due to consecutive failures", backoffHours);
+                    var delay = _updateInterval;
+                    try
+                    {
+                        await UpdateExchangeRatesAsync(stoppingToken);
+                        _consecutiveFailures = 0;
+                    }
+                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                    catch (Exception ex)
+                    {
+                        _consecutiveFailures++;
+                        _logger.LogError(ex, "Error in exchange rate background service (failure #{ConsecutiveFailures})", _consecutiveFailures);
+
+                        // Exponential backoff: 1hr, 2hr, 4hr, 8hr, capped at 8 hours
+                        var backoffHours = Math.Min(Math.Pow(2, _consecutiveFailures - 1), 8);
+                        delay = TimeSpan.FromHours(backoffHours);
+
+                        _logger.LogInformation("Backing off for {BackoffHours} hours due to consecutive failures", backoffHours);
+                    }
+
                     await Task.Delay(delay, stoppingToken);
                 }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                // Expected when shutting down
             }
 
             _logger.LogInformation("Exchange rate background service stopping");

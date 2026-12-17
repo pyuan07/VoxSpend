@@ -143,11 +143,6 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateAccount([FromBody] CreateAccountDto createAccountDto)
         {
-            if (!ModelState.IsValid)
-            {
-                return ValidationErrorResponse();
-            }
-
             try
             {
                 var userId = GetCurrentUserId();
@@ -169,11 +164,6 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateAccount(int id, [FromBody] UpdateAccountDto updateAccountDto)
         {
-            if (!ModelState.IsValid)
-            {
-                return ValidationErrorResponse();
-            }
-
             try
             {
                 var userId = GetCurrentUserId();
@@ -215,11 +205,6 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPut("{id}/balance")]
         public async Task<IActionResult> UpdateBalance(int id, [FromBody] UpdateBalanceDto request)
         {
-            if (!ModelState.IsValid)
-            {
-                return ValidationErrorResponse();
-            }
-
             try
             {
                 var userId = GetCurrentUserId();

@@ -1,7 +1,5 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using VoxSpend.Data;
 using VoxSpend.Tests.Helpers;
 
@@ -29,8 +27,7 @@ public abstract class TestBase
             .UseInMemoryDatabase(databaseName ?? Guid.NewGuid().ToString())
             .Options;
 
-        var mockHttpContextAccessor = new Mock<IHttpContextAccessor>();
-        var context = new AppDbContext(options, mockHttpContextAccessor.Object);
+        var context = new AppDbContext(options);
         return context;
     }
 
