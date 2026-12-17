@@ -33,7 +33,7 @@ const CategorySelectModal = ({
   onClose,
   selectedCategoryIds,
   onCategoriesSelected,
-  title = "Select Categories",
+  title,
   multiple = true,
   restrictToType,
 }: CategorySelectModalProps) => {
@@ -85,12 +85,13 @@ const CategorySelectModal = ({
       filtered = filtered.filter(
         (category) =>
           category.name.toLowerCase().includes(query) ||
+          categoryDisplayName(t, category.name).toLowerCase().includes(query) ||
           (category.description && category.description.toLowerCase().includes(query))
       );
     }
     
     setFilteredCategories(filtered);
-  }, [searchQuery, categories, activeType]);
+  }, [searchQuery, categories, activeType, t]);
 
   // Handle checkbox change
   const handleCheckboxChange = (categoryId: number) => {
@@ -152,7 +153,7 @@ const CategorySelectModal = ({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-[500px] bg-card border border-border">
         <DialogHeader>
-          <DialogTitle className="text-foreground">{title}</DialogTitle>
+          <DialogTitle className="text-foreground">{title ?? t('selectCategories')}</DialogTitle>
         </DialogHeader>
         
         {/* Type Tabs - Only show if restrictToType is not provided */}

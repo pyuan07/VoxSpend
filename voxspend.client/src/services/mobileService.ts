@@ -4,6 +4,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { App } from '@capacitor/app';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { Keyboard } from '@capacitor/keyboard';
+import i18n from '@/lib/i18n';
 
 export class MobileService {
   private static instance: MobileService;
@@ -53,10 +54,6 @@ export class MobileService {
       if (this.isAndroid()) {
         this.setupAndroidBackButton();
       }
-
-      // Set up keyboard handling
-      this.setupKeyboardHandling();
-
     } catch (error) {
       console.error('Error initializing mobile service:', error);
     }
@@ -89,8 +86,9 @@ export class MobileService {
         // Show exit confirmation for main pages
         this.showExitConfirmation();
       } else {
-        // Navigate to dashboard if no back history
-        window.location.href = '/dashboard';
+        // Navigate to dashboard via SPA history without forcing a full reload
+        window.history.pushState(null, '', '/dashboard');
+        window.dispatchEvent(new PopStateEvent('popstate'));
       }
     });
   }
@@ -107,23 +105,10 @@ export class MobileService {
    * Show exit confirmation dialog
    */
   private showExitConfirmation(): void {
-    const confirmed = confirm('Are you sure you want to exit VoxSpend?');
+    const confirmed = confirm(i18n.t('mobile.confirmExit'));
     if (confirmed) {
       App.exitApp();
     }
-  }
-
-  /**
-   * Set up keyboard handling
-   */
-  private setupKeyboardHandling(): void {
-    Keyboard.addListener('keyboardWillShow', () => {
-      document.body.classList.add('keyboard-open');
-    });
-
-    Keyboard.addListener('keyboardWillHide', () => {
-      document.body.classList.remove('keyboard-open');
-    });
   }
 
   /**

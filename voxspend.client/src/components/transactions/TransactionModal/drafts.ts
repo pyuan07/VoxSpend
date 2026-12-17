@@ -147,10 +147,17 @@ export function fallbackCategoryId(categories: Category[], type: TransactionType
 }
 
 /** What gets sent to the API: drop the UI-only fields. */
-export function toRequest(draft: TransactionDraft, categories: Category[]): CreateTransactionRequest {
+export function toRequest(
+  draft: TransactionDraft,
+  categories: Category[],
+  fallbackDescription = "Transaction"
+): CreateTransactionRequest {
   const request: Partial<TransactionDraft> = {
     ...draft,
-    description: draft.description.trim() || categories.find((c) => c.id === draft.categoryId)?.name || "Transaction",
+    description:
+      draft.description.trim() ||
+      categories.find((c) => c.id === draft.categoryId)?.name ||
+      fallbackDescription,
   };
   delete request.key;
   delete request.confidence;

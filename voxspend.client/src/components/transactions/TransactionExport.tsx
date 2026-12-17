@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { DateRangePicker } from "../ui/date-range-picker";
@@ -42,9 +42,15 @@ export const TransactionExport = ({
   );
   const [searchTerm, setSearchTerm] = useState(currentFilter?.searchTerm || "");
 
-  const { categories } = useCategoryStore();
+  const { categories, fetchCategories } = useCategoryStore();
   const { toast } = useToast();
   const { t } = useTranslation();
+
+  useEffect(() => {
+    if (isOpen && categories.length === 0) {
+      void fetchCategories();
+    }
+  }, [isOpen, categories.length, fetchCategories]);
 
   const buildExportParams = (): ExportParams => {
     if (useCurrentFilters && currentFilter) {
