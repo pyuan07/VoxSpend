@@ -25,7 +25,7 @@ namespace VoxSpend.WebApi.Controllers
                                     : new HashSet<Language>();
             _supportedLanguageCodes = _availableLanguages
                 .Select(x => x.Code)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                .ToHashSet(StringComparer.Ordinal);
         }
 
         /// <summary>
