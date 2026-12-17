@@ -5,8 +5,19 @@ vi.mock("@/config/mobile.config", () => ({ getBackendUrl: () => "/api" }));
 vi.mock("@/lib/monitoring", () => ({ reportApiError: vi.fn() }));
 
 const refreshTokens = vi.fn();
-const authState = { token: null as string | null, refreshTokens: () => refreshTokens() };
-vi.mock("@/stores/useAuthStore", () => ({ useAuthStore: { getState: () => authState } }));
+const authState: { token: string | null; isAuthenticated?: boolean; refreshTokens: () => Promise<boolean> } = {
+  token: null,
+  refreshTokens: () => refreshTokens(),
+};
+vi.mock("@/stores/authBridge", () => ({
+  getAuthBridge: () => ({
+    getToken: () => authState.token,
+    isAuthenticated: () => authState.isAuthenticated ?? true,
+    refreshTokens: () => authState.refreshTokens(),
+    markAuthenticated: vi.fn(),
+    logout: vi.fn(),
+  }),
+}));
 
 const { default: apiClient } = await import("./apiClient");
 
@@ -140,6 +151,14 @@ describe("apiClient", () => {
     await expect(apiClient.get("/accounts")).rejects.toThrow("Unauthorized");
     expect(refreshTokens).not.toHaveBeenCalled();
     delete (authState as { isAuthenticated?: boolean }).isAuthenticated;
+  });
+
+  it("passes Blob responses through without ApiResponse unwrapping", async () => {
+    const blob = new Blob(["a,b\n1,2"], { type: "text/csv" });
+    replies = [{ status: 200, data: blob }];
+    await expect(apiClient.get("/transactions/export/csv", { responseType: "blob" })).resolves.toMatchObject({
+      data: blob,
+    });
   });
 
   it.each(["/auth/login", "/auth/refresh-token", "/auth/logout", "/auth/change-password", "/auth/google/callback?code=x"])(

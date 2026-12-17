@@ -99,10 +99,8 @@ export const EditTransactionBody = ({
             transaction={transaction}
             onSubmitTransaction={handleSubmit}
             onCancel={onCancel}
-            isEditing={true}
             defaultCurrency={transaction.currency as CurrencyCodeType}
             isSubmitting={localSubmitting || isSubmitting}
-            hideTitle={true}
           />
         )}
       </div>

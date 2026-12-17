@@ -1,28 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, Loader2, Mic } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { CurrencySelect } from "@/components/ui/currency-select";
-import { LanguageSwitcher } from "@/components/ui/language-switcher";
-import { VoiceLanguagePicker } from "@/components/settings/VoiceLanguagePicker";
-import { AiKeySettings } from "@/components/settings/AiKeySettings";
 import { useUserStore } from "@/stores/userStore";
 import accountService from "@/services/api/accountService";
 import voiceService from "@/services/api/voiceService";
 import type { UserProfile } from "@/services/api/userService";
-import { UserAiSettings } from "@/services/api/userAiService";
+import type { UserAiSettings } from "@/services/api/userAiService";
 import { Account, AccountType, CreateTransactionRequest } from "@/types";
 import { CurrencyCode, CurrencyCodeType } from "@/types/currency";
 import { cn } from "@/lib/utils";
-import { formatCurrency } from "@/lib/formatters";
-import { NativeSelect } from "@/components/ui/native-select";
 import { toBackendLanguage } from "@/lib/appLanguage";
 import { onboardingCurrency } from "@/lib/guessCurrency";
 import type { VoiceLanguage } from "@/lib/voiceLanguages";
+import { WelcomeStep } from "./steps/WelcomeStep";
+import { AccountStep } from "./steps/AccountStep";
+import { VoiceStep, type MicState } from "./steps/VoiceStep";
+import { AiStep } from "./steps/AiStep";
+import { TryItStep } from "./steps/TryItStep";
 
 // "Try it" comes right after the welcome: seeing a sentence turn into a transaction is the point of the app,
 // so it comes before the settings. AI setup is last (most people keep the built-in AI).
@@ -31,10 +28,7 @@ type Step = (typeof STEPS)[number];
 
 // v2: the steps were reordered, so an index saved under the old key would point at the wrong step
 const STEP_STORAGE_KEY = "onboarding-step-v2";
-const ACCOUNT_TYPES = [AccountType.Checking, AccountType.Savings, AccountType.Cash, AccountType.CreditCard, AccountType.Other];
 
-
-/** Per-viewer convenience: reopen onboarding on the step the user left. Storage may be unavailable. */
 const readStoredStep = (): number => {
   try {
     const value = Number(localStorage.getItem(STEP_STORAGE_KEY));
@@ -43,6 +37,7 @@ const readStoredStep = (): number => {
     return 0;
   }
 };
+
 const storeStep = (index: number | null) => {
   try {
     if (index === null) localStorage.removeItem(STEP_STORAGE_KEY);
@@ -52,12 +47,6 @@ const storeStep = (index: number | null) => {
   }
 };
 
-type MicState = "idle" | "checking" | "ok" | "denied" | "unsupported";
-
-/**
- * Saves the onboarding account: updates the "Default Account" registration created, or creates one.
- * It becomes the default account either way.
- */
 async function saveFirstAccount(
   existing: Account | null,
   input: { name: string; type: AccountType; balance: string; currency: CurrencyCodeType }
@@ -78,7 +67,6 @@ async function saveFirstAccount(
     : accountService.createAccount(fields);
 }
 
-/** The footer's forward button: finish on the last step, next/skip on the try-it step, else save and continue. */
 function NextButton({
   step,
   busy,
@@ -89,7 +77,6 @@ function NextButton({
 }: Readonly<{ step: Step; busy: boolean; tried: boolean; onFinish: () => void; onSkip: () => void; onSave: () => void }>) {
   const { t } = useTranslation();
   if (step === "ai") {
-    // Last step: finish whether the user keeps the built-in AI or adds a key later
     return (
       <Button onClick={onFinish} disabled={busy}>
         {t("onboarding.finish")}
@@ -131,7 +118,6 @@ export default function OnboardingPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Step state
   const [currency, setCurrency] = useState<CurrencyCodeType | null>(null);
   const selectedCurrency: CurrencyCodeType = currency ?? CurrencyCode.USD;
   const [account, setAccount] = useState<Account | null>(null);
@@ -152,7 +138,6 @@ export default function OnboardingPage() {
     [t]
   );
 
-  // Load the profile and the default account to prefill the steps
   useEffect(() => {
     if (!profile) {
       fetchProfile().catch((err) => setError(errorText(err)));
@@ -215,12 +200,10 @@ export default function OnboardingPage() {
     return true;
   };
 
-  /** Saves what the current step collected; false when the user still has to fix something. */
   const saveStep = async (current: UserProfile): Promise<boolean> => {
     switch (step) {
       case "welcome":
         await updatePreferences({ defaultCurrency: selectedCurrency, defaultLanguage: toBackendLanguage(i18n.language) });
-        // A new untouched registration account still holds USD from OAuth sign-up; update it now so "Try it" and skipping use the chosen currency
         if (account && !account.currencyLocked && Number(balance) === 0) {
           setAccountCurrency(selectedCurrency);
           if (account.name === "Default Account" && account.currency !== selectedCurrency) {
@@ -249,7 +232,6 @@ export default function OnboardingPage() {
     }
   };
 
-  /** Saves the current step, then moves on */
   const saveAndContinue = async () => {
     if (!profile) return;
     setBusy(true);
@@ -293,7 +275,6 @@ export default function OnboardingPage() {
     }
   };
 
-
   if (!profile) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">
@@ -316,7 +297,6 @@ export default function OnboardingPage() {
           </Button>
         </header>
 
-        {/* Progress */}
         <div className="mb-2 text-sm text-muted-foreground">
           {t("onboarding.stepOf", { current: stepIndex + 1, total: STEPS.length })}
         </div>
@@ -328,191 +308,44 @@ export default function OnboardingPage() {
 
         <main className="rounded-xl border border-border bg-card p-6 shadow sm:p-8">
           {step === "welcome" && (
-            <section className="space-y-6">
-              <div>
-                <h1 className="text-2xl font-semibold text-foreground">{t("onboarding.welcome.title")}</h1>
-                <p className="mt-2 text-muted-foreground">{t("onboarding.welcome.description")}</p>
-              </div>
-              <div>
-                <Label htmlFor="onboarding-currency">{t("onboarding.welcome.currency")}</Label>
-                <CurrencySelect id="onboarding-currency" value={selectedCurrency} onValueChange={setCurrency} className="mt-1" disabled={busy} />
-                <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.welcome.currencyHint")}</p>
-              </div>
-              <div>
-                <Label htmlFor="onboarding-language">{t("onboarding.welcome.appLanguage")}</Label>
-                <div className="mt-1">
-                  <LanguageSwitcher variant="select" id="onboarding-language" />
-                </div>
-              </div>
-            </section>
+            <WelcomeStep currency={selectedCurrency} onCurrencyChange={setCurrency} busy={busy} />
           )}
 
           {step === "account" && (
-            <section className="space-y-6">
-              <div>
-                <h1 className="text-2xl font-semibold text-foreground">{t("onboarding.account.title")}</h1>
-                <p className="mt-2 text-muted-foreground">{t("onboarding.account.description")}</p>
-              </div>
-              <div>
-                <Label htmlFor="account-name">{t("onboarding.account.name")}</Label>
-                <Input
-                  id="account-name"
-                  value={accountName}
-                  onChange={(e) => setAccountName(e.target.value)}
-                  placeholder={t("onboarding.account.namePlaceholder")}
-                  maxLength={100}
-                  className="mt-1"
-                  disabled={busy}
-                />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <Label htmlFor="account-type">{t("onboarding.account.type")}</Label>
-                  <NativeSelect
-                    id="account-type"
-                    value={accountType}
-                    onChange={(e) => setAccountType(Number(e.target.value) as AccountType)}
-                    className="mt-1"
-                    disabled={busy}
-                  >
-                    {ACCOUNT_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {t(`onboarding.account.types.${type}`)}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                </div>
-                <div>
-                  <Label htmlFor="account-currency">{t("onboarding.account.currency")}</Label>
-                  <CurrencySelect id="account-currency" value={accountCurrency} onValueChange={setAccountCurrency} className="mt-1" disabled={busy} />
-                </div>
-              </div>
-              <div>
-                <Label htmlFor="account-balance">{t("onboarding.account.balance")}</Label>
-                <Input
-                  id="account-balance"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.01"
-                  value={balance}
-                  onChange={(e) => setBalance(e.target.value)}
-                  className="mt-1"
-                  disabled={busy}
-                />
-                <p className="mt-1 text-sm text-muted-foreground">{t("onboarding.account.balanceHint")}</p>
-              </div>
-            </section>
+            <AccountStep
+              accountName={accountName}
+              onAccountNameChange={setAccountName}
+              accountType={accountType}
+              onAccountTypeChange={setAccountType}
+              accountCurrency={accountCurrency}
+              onAccountCurrencyChange={setAccountCurrency}
+              balance={balance}
+              onBalanceChange={setBalance}
+              busy={busy}
+            />
           )}
 
           {step === "voice" && (
-            <section className="space-y-6">
-              <div>
-                <h1 className="text-2xl font-semibold text-foreground">{t("onboarding.voice.title")}</h1>
-                <p className="mt-2 text-muted-foreground">{t("onboarding.voice.description")}</p>
-              </div>
-              <VoiceLanguagePicker value={voiceLanguage} onChange={setVoiceLanguage} disabled={busy} />
-              <div className="rounded-lg border border-border p-4">
-                <div className="mb-2 font-medium text-foreground">{t("onboarding.voice.micTitle")}</div>
-                {mic === "ok" ? (
-                  <p className="flex items-center gap-2 text-sm text-success">
-                    <CheckCircle2 className="h-4 w-4" /> {t("onboarding.voice.micOk")}
-                  </p>
-                ) : (
-                  <>
-                    <Button type="button" variant="outline" onClick={checkMicrophone} disabled={mic === "checking"}>
-                      {mic === "checking" ? <Loader2 className="animate-spin" /> : <Mic />}
-                      {t("onboarding.voice.micTest")}
-                    </Button>
-                    {mic === "denied" && <p className="mt-2 text-sm text-destructive">{t("onboarding.voice.micDenied")}</p>}
-                    {mic === "unsupported" && (
-                      <p className="mt-2 text-sm text-muted-foreground">{t("onboarding.voice.micUnsupported")}</p>
-                    )}
-                  </>
-                )}
-              </div>
-            </section>
+            <VoiceStep
+              voiceLanguage={voiceLanguage}
+              onVoiceLanguageChange={setVoiceLanguage}
+              mic={mic}
+              onCheckMicrophone={checkMicrophone}
+              busy={busy}
+            />
           )}
 
-          {step === "ai" && (
-            <section className="space-y-6">
-              <div>
-                <h1 className="text-2xl font-semibold text-foreground">{t("onboarding.ai.title")}</h1>
-                <p className="mt-2 text-muted-foreground">{t("onboarding.ai.description")}</p>
-              </div>
-              {aiSettings && (
-                <div
-                  className={cn(
-                    "rounded-lg border p-4",
-                    aiSettings.serverAiAvailable ? "border-border" : "border-destructive/40 bg-destructive/5"
-                  )}
-                >
-                  <div className="font-medium text-foreground">{t("onboarding.ai.builtIn")}</div>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {aiSettings.serverAiAvailable ? t("onboarding.ai.builtInHint") : t("onboarding.ai.builtInUnavailable")}
-                  </p>
-                </div>
-              )}
-              <div className="rounded-lg border border-border p-4">
-                <div className="mb-3 font-medium text-foreground">{t("onboarding.ai.ownKey")}</div>
-                <AiKeySettings onChange={setAiSettings} />
-              </div>
-            </section>
-          )}
+          {step === "ai" && <AiStep aiSettings={aiSettings} onAiSettingsChange={setAiSettings} />}
 
           {step === "tryIt" && (
-            <section className="space-y-6">
-              <div>
-                <h1 className="text-2xl font-semibold text-foreground">{t("onboarding.tryIt.title")}</h1>
-                <p className="mt-2 text-muted-foreground">{t("onboarding.tryIt.description")}</p>
-              </div>
-              <form
-                className="flex flex-col gap-2 sm:flex-row"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void runTry();
-                }}
-              >
-                <Label htmlFor="try-text" className="sr-only">
-                  {t("onboarding.tryIt.title")}
-                </Label>
-                <Input
-                  id="try-text"
-                  value={tryText}
-                  onChange={(e) => setTryText(e.target.value)}
-                  placeholder={t("onboarding.tryIt.placeholder")}
-                  maxLength={500}
-                  disabled={busy}
-                />
-                <Button type="submit" disabled={busy || !tryText.trim()}>
-                  {busy && <Loader2 className="animate-spin" />}
-                  {busy ? t("onboarding.tryIt.running") : t("onboarding.tryIt.run")}
-                </Button>
-              </form>
-              {tryResult && (
-                <div className="rounded-lg border border-border p-4">
-                  {tryResult.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">{t("onboarding.tryIt.noResult")}</p>
-                  ) : (
-                    <>
-                      <div className="mb-2 text-sm font-medium text-foreground">{t("onboarding.tryIt.result")}</div>
-                      <ul className="space-y-1">
-                        {tryResult.map((tx, i) => (
-                          <li key={i} className="flex justify-between gap-4 text-sm">
-                            <span className="text-foreground">{tx.description}</span>
-                            <span className="tabular-nums text-muted-foreground">
-                              {formatCurrency(tx.amount, (tx.currency || selectedCurrency) as CurrencyCodeType)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                </div>
-              )}
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Mic className="h-4 w-4" /> {t("onboarding.tryIt.voiceTip")}
-              </p>
-            </section>
+            <TryItStep
+              tryText={tryText}
+              onTryTextChange={setTryText}
+              tryResult={tryResult}
+              selectedCurrency={selectedCurrency}
+              busy={busy}
+              onRunTry={() => void runTry()}
+            />
           )}
 
           {error && (
@@ -522,7 +355,6 @@ export default function OnboardingPage() {
           )}
 
           <footer className="mt-8 flex flex-wrap items-center justify-between gap-3">
-            {/* Nothing to go back to on the first step: hidden (also from screen readers) but keeps its space */}
             <Button
               variant="ghost"
               onClick={() => goTo(stepIndex - 1)}

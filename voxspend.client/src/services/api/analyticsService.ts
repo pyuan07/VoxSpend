@@ -86,31 +86,16 @@ const exportQuery = (params: ExportParams): string => {
 };
 
 /**
- * Downloads an export file. It uses fetch, not apiClient, because the response is a file rather
- * than an ApiResponse; so it renews an expired access token itself (single-flight, like apiClient)
- * and retries once, instead of failing after the user has been idle.
+ * Downloads an export file via apiClient so auth headers, 401 token refresh retries,
+ * and timeout handling are shared with all other API calls.
  */
 async function downloadExport(kind: keyof typeof EXPORT_FILES, params: ExportParams): Promise<void> {
   const { path, extension } = EXPORT_FILES[kind];
-  const { useAuthStore } = await import("@/stores/useAuthStore");
-  const url = `${apiClient.defaults.baseURL}/transactions/export/${path}?${exportQuery(params)}`;
-  const request = () => {
-    const token = useAuthStore.getState().token;
-    return fetch(url, { method: "GET", headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  };
+  const query = exportQuery(params);
+  const url = query ? `/transactions/export/${path}?${query}` : `/transactions/export/${path}`;
+  const response = await apiClient.get<Blob>(url, { responseType: "blob" });
 
-  let response = await request();
-  if (response.status === 401 && (await useAuthStore.getState().refreshTokens())) {
-    response = await request();
-  }
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Export failed: ${response.statusText} - ${errorText}`);
-  }
-
-  const blob = await response.blob();
-  const href = window.URL.createObjectURL(blob);
+  const href = window.URL.createObjectURL(response.data);
   const link = document.createElement("a");
   link.href = href;
   link.download = `transactions_${new Date().toISOString().slice(0, 10)}.${extension}`;
