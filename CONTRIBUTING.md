@@ -17,6 +17,7 @@ Thank you for considering contributing to VoxSpend!
 Branch from `master` using `<type>/<short-kebab-description>`:
 - `feature/` — new user-facing functionality
 - `bugfix/` — bug fixes
+- `hotfix/` — urgent production fixes, merged straight away
 - `refactor/` — internal cleanup without behavior change
 - `perf/` — performance optimizations
 - `docs/` — documentation updates
