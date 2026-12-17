@@ -379,7 +379,7 @@ export function getCurrencyName(code: CurrencyCode): string {
  * Get decimal places for currency formatting
  */
 export function getCurrencyDecimalPlaces(code: CurrencyCode): number {
-  return CURRENCY_INFO[code]?.decimalPlaces || 2;
+  return CURRENCY_INFO[code]?.decimalPlaces ?? 2;
 }
 
 /**

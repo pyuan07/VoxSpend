@@ -73,7 +73,6 @@ export interface ExportParams {
 
 const EXPORT_FILES = {
   csv: { path: "csv", extension: "csv" },
-  excel: { path: "excel", extension: "xlsx" },
 } as const;
 
 /** Query string of an export: the same filter the transaction list uses. */
@@ -155,6 +154,4 @@ export const analyticsService = {
   },
 
   exportToCsv: (params: ExportParams = {}): Promise<void> => downloadExport("csv", params),
-
-  exportToExcel: (params: ExportParams = {}): Promise<void> => downloadExport("excel", params),
 };

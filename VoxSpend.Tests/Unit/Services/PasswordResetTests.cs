@@ -135,4 +135,35 @@ public class PasswordResetTests : TestBase
     {
         _service.VerifyPasswordHash("BrandNewPass123!", storedHash!).Should().BeFalse();
     }
+
+    [Test]
+    public async Task ResetPasswordAsync_InvalidPasswordDoesNotExtendTokenTtl()
+    {
+        var fakeTime = new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var cache = new MemoryCacheService(new MemoryCache(new MemoryCacheOptions()), NullLogger<MemoryCacheService>.Instance);
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["FRONTEND_URL"] = "https://app.example.com" })
+            .Build();
+        var service = new PasswordService(
+            _userServiceMock.Object, cache, _emailSenderMock.Object, _refreshTokenServiceMock.Object, config, fakeTime);
+
+        await service.ForgotPasswordAsync(_user.Email);
+        var token = ExtractToken();
+
+        fakeTime.Advance(TimeSpan.FromMinutes(25));
+        var act = () => service.ResetPasswordAsync(token, "weak");
+        await act.Should().ThrowAsync<ArgumentException>();
+
+        // 6 more minutes (31 total): original 30-min TTL must have expired despite the failed attempt at 25m
+        fakeTime.Advance(TimeSpan.FromMinutes(6));
+        (await service.ResetPasswordAsync(token, "BrandNewPass123!")).Should().BeFalse();
+    }
+
+    private sealed class FakeTimeProvider : TimeProvider
+    {
+        private DateTimeOffset _utcNow;
+        public FakeTimeProvider(DateTimeOffset start) => _utcNow = start;
+        public override DateTimeOffset GetUtcNow() => _utcNow;
+        public void Advance(TimeSpan delta) => _utcNow = _utcNow.Add(delta);
+    }
 }

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using VoxSpend.WebApi.Extensions;
 using VoxSpend.WebApi.Infrastructure;
 using VoxSpend.WebApi.Models.Common;
 
@@ -60,6 +61,7 @@ namespace VoxSpend.WebApi.Middleware
             {
                 context.Response.Headers[header.Key] = header.Value;
             }
+            HttpPipelineExtensions.ApplySecurityHeaders(context);
 
             context.Response.StatusCode = (int)error.StatusCode;
             context.Response.ContentType = "application/json";

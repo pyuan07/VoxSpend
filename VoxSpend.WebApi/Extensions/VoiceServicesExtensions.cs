@@ -35,21 +35,8 @@ public static class VoiceServicesExtensions
         services.AddScoped<IVoiceServiceProvider>(sp =>
             new VoiceServiceProvider(sp.GetRequiredService<IConfiguration>(), sp));
 
-        // Bind the active IVoiceService based on configuration
-        var provider = configuration["VoiceSettings:DefaultProvider"] ?? "vosk";
-
-        if (string.Equals(provider, "deepgram", StringComparison.OrdinalIgnoreCase))
-        {
-            services.AddScoped<IVoiceService>(sp => sp.GetRequiredService<DeepgramVoiceService>());
-        }
-        else if (string.Equals(provider, "azure", StringComparison.OrdinalIgnoreCase))
-        {
-            services.AddScoped<IVoiceService>(sp => sp.GetRequiredService<AzureSpeechVoiceService>());
-        }
-        else
-        {
-            services.AddScoped<IVoiceService>(sp => sp.GetRequiredService<VoskVoiceService>());
-        }
+        // Bind the active IVoiceService through VoiceServiceProvider so unconfigured providers fall back cleanly
+        services.AddScoped<IVoiceService>(sp => sp.GetRequiredService<IVoiceServiceProvider>().CurrentService);
 
         return services;
     }

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using VoxSpend.Core.Configuration;
 
 namespace VoxSpend.Core.Services.Ai
 {
@@ -35,7 +36,7 @@ namespace VoxSpend.Core.Services.Ai
         {
             OpenRouter => "deepseek/deepseek-r1:free",
             OpenAi => "gpt-4.1-mini",
-            Anthropic => "claude-haiku-5-5",
+            Anthropic => "claude-haiku-4-5",
             Gemini => "gemini-2.5-flash",
             _ => throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unknown AI provider"),
         };
@@ -54,10 +55,7 @@ namespace VoxSpend.Core.Services.Ai
         /// False when the key is missing or is still a placeholder such as <c>PLACEHOLDER_OPENAI_API_KEY</c> or <c>${OPENAI_API_KEY}</c>
         /// (appsettings does not expand <c>${...}</c>; set the real key through <c>AiSettings__OpenAI__ApiKey</c> instead).
         /// </summary>
-        public bool HasApiKey =>
-            !string.IsNullOrWhiteSpace(ApiKey)
-            && !ApiKey.StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase)
-            && !ApiKey.StartsWith("${", StringComparison.Ordinal);
+        public bool HasApiKey => ConfigurationPlaceholder.IsUsable(ApiKey);
 
         public static AiProviderOptions FromConfiguration(IConfiguration configuration, string provider)
         {

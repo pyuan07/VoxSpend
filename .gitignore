@@ -371,7 +371,10 @@ backups/*.sql
 .env
 .env.local
 .env.production
+**/appsettings.Local.json
 voxspend.client/.env.mobile
+voxspend.client/.dev.vars
+voxspend.client/wrangler.local.jsonc
 
 # Local dev certificates
 voxspend.client/localhost.key

@@ -1,6 +1,6 @@
 import { AuthAlert, AuthLayout } from "@/components/auth/AuthLayout";
 import { useState, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ResetPasswordRequest } from "../../types";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useTranslation } from "react-i18next";
@@ -22,6 +22,7 @@ const ResetPasswordPage = () => {
   const [passwordError, setPasswordError] = useState<{ field: "password" | "confirm"; message: string } | null>(null);
   const [resetSuccess, setResetSuccess] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   const { resetPassword, isLoading } = useAuthStore();
   const [error, setError] = useState<string | null>(null);
@@ -46,14 +47,14 @@ const ResetPasswordPage = () => {
   };
 
   useEffect(() => {
-    // Extract token from URL query parameters
     const searchParams = new URLSearchParams(location.search);
     const tokenParam = searchParams.get("token");
 
     if (tokenParam) {
       setFormData((prev) => ({ ...prev, token: tokenParam }));
+      void navigate(location.pathname, { replace: true });
     }
-  }, [location]);
+  }, [location.pathname, location.search, navigate]);
 
   const validateForm = () => {
     if (!passwordMeetsRules(formData.newPassword)) {

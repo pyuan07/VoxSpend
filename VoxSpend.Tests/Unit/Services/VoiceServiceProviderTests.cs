@@ -63,6 +63,7 @@ public class VoiceServiceProviderTests
             {
                 ["VoiceSettings:DefaultProvider"] = "azure",
                 ["VoiceSettings:EnableVosk"] = "false",
+                ["DeepgramSettings:ApiKey"] = "dg-key",
             })
             .Build();
         var sp = new Moq.Mock<IServiceProvider>(Moq.MockBehavior.Strict);
@@ -70,6 +71,26 @@ public class VoiceServiceProviderTests
 
         var act = () => provider.GetService("vosk");
         act.Should().Throw<ArgumentException>();
+        sp.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public void LazyProvider_WithPlaceholderCloudKeys_ExcludesUnconfiguredCloudProviders()
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["VoiceSettings:DefaultProvider"] = "azure",
+                ["AzureSpeechSettings:SubscriptionKey"] = "PLACEHOLDER_AZURE_SPEECH_KEY",
+                ["AzureSpeechSettings:Region"] = "southeastasia",
+                ["DeepgramSettings:ApiKey"] = "${DEEPGRAM_API_KEY}",
+            })
+            .Build();
+        var sp = new Moq.Mock<IServiceProvider>(Moq.MockBehavior.Strict);
+        var provider = new VoiceServiceProvider(config, sp.Object);
+
+        provider.GetAvailableServices().Should().Equal("vosk");
+        provider.CurrentServiceName.Should().Be("vosk");
         sp.VerifyNoOtherCalls();
     }
 }

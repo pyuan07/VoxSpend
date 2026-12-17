@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using NLog;
+using VoxSpend.Core.Configuration;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Models.OAuth;
 using VoxSpend.Data.Enums;
@@ -73,8 +74,8 @@ public abstract class OAuthServiceBase : IOAuthService
 
     public Task<string> GetAuthUrlAsync(string redirectUri, string? state = null)
     {
-        var clientId = ClientId;
-        if (string.IsNullOrEmpty(clientId))
+        var clientId = ConfigurationPlaceholder.UsableOrNull(ClientId);
+        if (clientId == null)
             throw new InvalidOperationException($"{Name} sign-in is not configured");
         if (string.IsNullOrEmpty(redirectUri))
             throw new ArgumentException("Redirect URI cannot be null or empty", nameof(redirectUri));
@@ -145,7 +146,7 @@ public abstract class OAuthServiceBase : IOAuthService
     }
 
     public Task<bool> IsAvailableAsync() =>
-        Task.FromResult(!string.IsNullOrEmpty(ClientId) && !string.IsNullOrEmpty(ClientSecret));
+        Task.FromResult(ConfigurationPlaceholder.IsUsable(ClientId) && ConfigurationPlaceholder.IsUsable(ClientSecret));
 
     private string SignInFailedMessage => $"{Name} sign-in could not be completed. Please try again.";
 
@@ -155,9 +156,9 @@ public abstract class OAuthServiceBase : IOAuthService
     /// </summary>
     private async Task<(OAuthUserInfo User, CurrencyCode Currency)> GetUserAsync(string code, string redirectUri)
     {
-        var clientId = ClientId;
-        var clientSecret = ClientSecret;
-        if (string.IsNullOrEmpty(clientId) || string.IsNullOrEmpty(clientSecret))
+        var clientId = ConfigurationPlaceholder.UsableOrNull(ClientId);
+        var clientSecret = ConfigurationPlaceholder.UsableOrNull(ClientSecret);
+        if (clientId == null || clientSecret == null)
         {
             Log.Error("{Provider} sign-in is not configured (set its ClientId and ClientSecret under Authentication)", Name);
             throw new OAuthProviderException($"{Name} sign-in isn't available right now.");

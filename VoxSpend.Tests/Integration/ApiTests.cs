@@ -519,7 +519,7 @@ public class ApiTests
     }
 
     [Test]
-    public async Task Summaries_AndExcelExport_Respond()
+    public async Task Summaries_AndCsvExport_Respond()
     {
         var session = await SignUpAsync();
         var client = session.Client;
@@ -539,9 +539,9 @@ public class ApiTests
             response.StatusCode.Should().Be(HttpStatusCode.OK, url);
         }
 
-        var excel = await client.GetAsync("/api/transactions/export/excel");
-        excel.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await excel.Content.ReadAsByteArrayAsync()).Should().NotBeEmpty();
+        var csv = await client.GetAsync("/api/transactions/export/csv");
+        csv.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await csv.Content.ReadAsStringAsync()).Should().Contain("Description");
     }
 
     [Test]

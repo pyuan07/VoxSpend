@@ -41,7 +41,7 @@ namespace VoxSpend.Core.Services
 
         public async Task<IReadOnlyList<CreateTransactionDto>> ExtractFromSpeechAsync(
             Stream audio, Guid userId, string? language = null, string? timeZoneId = null, AiSelection? ai = null, int? accountId = null,
-            string? mimeType = null)
+            string? mimeType = null, CancellationToken cancellationToken = default)
         {
             // Pick the AI / pipeline first so a bad provider choice fails before we pay for transcription
             using var plan = await _audioPipeline.PlanAsync(userId, ai);
@@ -51,11 +51,11 @@ namespace VoxSpend.Core.Services
             if (string.IsNullOrWhiteSpace(language))
                 language = user?.VoiceLanguage;
 
-            var input = await AudioInput.ReadAsync(audio, mimeType, language);
+            var input = await AudioInput.ReadAsync(audio, mimeType, language, cancellationToken);
             // Loaded once, when the pipeline first needs it (legacy: after transcription), and reused for the preview
             Task<ExtractionContext>? contextTask = null;
             Task<ExtractionContext> LoadContext() => contextTask ??= LoadContextAsync(userId, timeZoneId, accountId, user);
-            var result = await _audioPipeline.RunAsync(plan, input, LoadContext);
+            var result = await _audioPipeline.RunAsync(plan, input, LoadContext, cancellationToken);
 
             await PreviewConversionsAsync(result.Drafts, await LoadContext());
             foreach (var transaction in result.Drafts)

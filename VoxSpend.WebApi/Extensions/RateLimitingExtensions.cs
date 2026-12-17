@@ -6,6 +6,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.RateLimiting;
+using VoxSpend.Core.Configuration;
 using VoxSpend.WebApi.Configuration;
 
 namespace VoxSpend.WebApi.Extensions;
@@ -40,7 +41,7 @@ public static class RateLimitingExtensions
         // Get rate limiting options for immediate use
         var rateLimitOptions = new RateLimitOptions();
         configuration.GetSection(RateLimitOptions.SectionName).Bind(rateLimitOptions);
-        var proxySharedSecret = configuration["Proxy:SharedSecret"];
+        var proxySharedSecret = ConfigurationPlaceholder.UsableOrNull(configuration["Proxy:SharedSecret"]);
 
         // When disabled, still register every policy name (as no-op limiters): endpoints carry
         // [EnableRateLimiting("...")], and the middleware throws for a policy name it doesn't know.

@@ -149,7 +149,7 @@ The mobile app is configured to connect to your backend API through environment 
    VITE_API_BASE_URL=http://10.0.2.2:5298/api
    
    # For Physical Device (replace with your computer's IP)
-   VITE_API_BASE_URL=http://192.168.0.104:5298/api
+   VITE_API_BASE_URL=http://<your-lan-ip>:5298/api
    
    # For Production Server
    VITE_API_BASE_URL=https://your-domain.com/api
@@ -163,7 +163,7 @@ The mobile app is configured to connect to your backend API through environment 
 | Environment | Backend URL | HTTPS | Android Scheme |
 |-------------|-------------|-------|----------------|
 | **Development (Emulator)** | `http://10.0.2.2:5298/api` | `false` | `http` |
-| **Development (Device)** | `http://192.168.0.104:5298/api` | `false` | `http` |
+| **Development (Device)** | `http://<your-lan-ip>:5298/api` | `false` | `http` |
 | **Production** | `https://your-domain.com/api` | `true` | `https` |
 
 ### Finding Your Computer's IP Address
