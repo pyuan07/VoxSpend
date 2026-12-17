@@ -6,6 +6,14 @@ using VoxSpend.Data.Enums;
 
 namespace VoxSpend.Data.Interfaces.Repositories
 {
+    /// <summary>Account paired with SQL-aggregated transaction totals.</summary>
+    public sealed record AccountStats(
+        Account Account,
+        int TransactionCount,
+        decimal TotalIncome,
+        decimal TotalExpenses,
+        DateTimeOffset? LastTransactionDate);
+
     /// <summary>
     /// Repository interface for Account operations
     /// </summary>
@@ -35,6 +43,11 @@ namespace VoxSpend.Data.Interfaces.Repositories
         /// Get account with its transaction count
         /// </summary>
         Task<Account?> GetAccountWithStatsAsync(Guid userId, int accountId);
+
+        /// <summary>
+        /// Get account with database-aggregated transaction statistics without loading transaction rows.
+        /// </summary>
+        Task<AccountStats?> GetAccountStatsAsync(Guid userId, int accountId);
         
         /// <summary>
         /// Update account balance

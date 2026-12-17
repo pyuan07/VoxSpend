@@ -135,6 +135,7 @@ public class VoiceControllerTests
     [TestCase("voice.ogg", "audio/ogg", new byte[] { 0x4F, 0x67, 0x67, 0x53, 0, 0 })]
     [TestCase("voice.flac", "audio/flac", new byte[] { 0x66, 0x4C, 0x61, 0x43, 0, 0 })]
     [TestCase("voice.mp3", "audio/mpeg", new byte[] { 0x49, 0x44, 0x33, 0x04, 0, 0 })]
+    [TestCase("voice.mp3", "audio/mpeg", new byte[] { 0xFF, 0xFB, 0x90, 0x00 })]
     [TestCase("voice.mp4", "audio/mp4", new byte[] { 0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6D, 0x70, 0x34, 0x32 })]
     public async Task Transcribe_ValidContainerMagicBytes_Succeeds(string fileName, string contentType, byte[] bytes)
     {
@@ -147,5 +148,23 @@ public class VoiceControllerTests
         var result = await _controller.Transcribe(file);
 
         result.Should().BeOfType<OkObjectResult>();
+    }
+
+    [TestCase(new byte[] { 0xFF, 0xE8, 0x90, 0x00 })] // Reserved MPEG version (01)
+    [TestCase(new byte[] { 0xFF, 0xF0, 0x90, 0x00 })] // Reserved Layer (00)
+    [TestCase(new byte[] { 0xFF, 0xFB, 0xF0, 0x00 })] // Invalid Bitrate index (1111)
+    [TestCase(new byte[] { 0xFF, 0xFB, 0x9C, 0x00 })] // Reserved Sample rate index (11)
+    public async Task Transcribe_InvalidMpegFrameHeader_ReturnsBadRequest(byte[] bytes)
+    {
+        var file = new FormFile(new MemoryStream(bytes), 0, bytes.Length, "audioFile", "fake.mp3")
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = "audio/mpeg"
+        };
+
+        var result = await _controller.Transcribe(file);
+
+        result.Should().BeOfType<BadRequestObjectResult>();
+        _voiceService.Verify(s => s.ConvertSpeechToTextAsync(It.IsAny<Stream>(), It.IsAny<string?>()), Times.Never);
     }
 }

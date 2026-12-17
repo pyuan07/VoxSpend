@@ -158,6 +158,12 @@ const MainLayout = ({ children }: MainLayoutProps) => {
 
   return (
     <div className="min-h-screen bg-background">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg"
+      >
+        {t("ux.skipToContent")}
+      </a>
       {/* Desktop sidebar */}
       <div
         className={cn(
@@ -260,7 +266,11 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         </div>
 
         {/* Bottom padding keeps the last row clear of the phone's bottom bar */}
-        <main className="flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pt-6 md:px-8 md:pt-8 lg:pb-8">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 focus:outline-none sm:px-6 sm:pt-6 md:px-8 md:pt-8 lg:pb-8"
+        >
           {/* Every page shares these gutters and this width; pages add no outer padding of their own. */}
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>

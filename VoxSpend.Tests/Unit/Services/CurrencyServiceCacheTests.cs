@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -6,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NUnit.Framework;
 using VoxSpend.Core.Services;
+using VoxSpend.Data;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Interfaces.Repositories;
 
@@ -445,6 +447,46 @@ namespace VoxSpend.Tests.Unit.Services
 
             // Assert
             Assert.That(result, Is.True);
+        }
+
+        [Test]
+        public async Task GetRateOnAsync_CachesHistoricalQuotes_AndAvoidsDuplicateQueries()
+        {
+            var options = new DbContextOptionsBuilder<AppDbContext>()
+                .UseInMemoryDatabase(Guid.NewGuid().ToString())
+                .Options;
+            await using var db = new AppDbContext(options);
+            var fetchedAt = new DateTimeOffset(2025, 6, 15, 12, 0, 0, TimeSpan.Zero);
+            db.ExchangeRates.Add(new ExchangeRate
+            {
+                FromCurrency = "USD",
+                ToCurrency = "MYR",
+                Rate = 4.25m,
+                IsActive = false,
+                FetchedAt = fetchedAt
+            });
+            await db.SaveChangesAsync();
+
+            using var memoryCache = new MemoryCache(new MemoryCacheOptions { SizeLimit = 1024 });
+            var cache = new MemoryCacheService(memoryCache, NullLogger<MemoryCacheService>.Instance);
+            _mockRepository.Setup(r => r.GetQueryable()).Returns(() => db.ExchangeRates);
+
+            var service = new CurrencyRateService(
+                _mockRepository.Object,
+                _mockHttpClient.Object,
+                _mockConfiguration.Object,
+                _mockLogger.Object,
+                cacheService: cache);
+
+            var date = new DateOnly(2025, 6, 15);
+            var first = await service.GetRateOnAsync("USD", "MYR", date);
+            var second = await service.GetRateOnAsync("usd", "myr", date);
+
+            Assert.That(first, Is.Not.Null);
+            Assert.That(first!.Rate, Is.EqualTo(4.25m));
+            Assert.That(first.FetchedAt, Is.EqualTo(fetchedAt));
+            Assert.That(second, Is.EqualTo(first));
+            _mockRepository.Verify(r => r.GetQueryable(), Times.Once);
         }
     }
 }

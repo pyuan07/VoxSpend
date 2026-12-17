@@ -58,13 +58,14 @@ Set these under Settings → Environment variables (or `az webapp config appsett
 | `JWT_SECRET` | at least 32 bytes, e.g. `openssl rand -base64 48` |
 | `FRONTEND_URL` | the frontend origin, e.g. `https://voxspend.example.com` (CORS and the links in password-reset emails) |
 | `OAuth__AllowedRedirectHosts__0` | the frontend host, e.g. `voxspend.example.com` (no scheme) |
-| `Auth__RefreshCookieSameSite` | `Lax` (the cookie is first-party through the Worker) |
+| `Auth__RefreshCookieSameSite` | defaults to `Lax` when `Proxy__SharedSecret` is set (first-party Worker proxy); set `None` for cross-site API origins |
+| `AllowedHosts` | narrow from `*` to your App Service / API hostname (e.g. `voxspend-api.azurewebsites.net`) |
 | `Proxy__SharedSecret` | a long random value, e.g. `openssl rand -base64 32`; the same value as the Worker's `PROXY_SECRET` (section 3). Without it every request through the Worker looks like it comes from a few Cloudflare addresses, so all users share one login / register / password-reset limit |
 | `OPENROUTER_API_KEY` | default AI provider. Others: `AiSettings__OpenAI__ApiKey`, `AiSettings__Anthropic__ApiKey`, `AiSettings__Gemini__ApiKey` |
 | `AZURE_SPEECH_KEY` | default speech provider (region `southeastasia`, override with `AzureSpeechSettings__Region`) |
 | `DEEPGRAM_API_KEY` | optional second speech provider |
 | `FIXER_IO_API_KEY` | exchange rates |
-| `API_KEY_ENCRYPTION_KEY` | `openssl rand -base64 32`; lets users save their own AI keys. Never change it afterwards: saved keys become unreadable |
+| `API_KEY_ENCRYPTION_KEY` | `openssl rand -base64 32`; lets users save their own AI keys. When rotating, move the retiring key(s) into `ApiKeyEncryption__PreviousKeys` (comma-separated) so existing saved keys continue to decrypt |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in (section 4) |
 | `Authentication__Microsoft__ClientId`, `Authentication__Microsoft__ClientSecret` | Microsoft sign-in (section 4) |
 | `Email__SendGrid__ApiKey`, `Email__FromAddress` | password-reset emails (the sender must be verified in SendGrid) |
