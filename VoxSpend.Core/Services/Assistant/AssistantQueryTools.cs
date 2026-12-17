@@ -22,6 +22,8 @@ namespace VoxSpend.Core.Services.Assistant
         public const int MaxListRows = 50;
         private const int MaxBreakdownRows = 20;
         private const int MaxTextFilterLength = 100;
+        /// <summary>Rows one tool call may read; totals over a larger range would be wrong, so it is refused.</summary>
+        internal const int MaxRowsPerLoad = 5000;
 
         private const string From = "from";
         private const string To = "to";
@@ -195,11 +197,9 @@ namespace VoxSpend.Core.Services.Assistant
             if (flow is { } type)
                 query = query.Where(t => t.Type == type);
 
-            const int MaxRowsPerLoad = 5000;
             var raw = await query
-                .AsNoTracking()
                 .OrderByDescending(t => t.TransactionDate)
-                .Take(MaxRowsPerLoad)
+                .Take(MaxRowsPerLoad + 1)
                 .Select(t => new
                 {
                     Description = t.MerchantName == null || t.MerchantName == "" ? t.Description : t.Description + " (" + t.MerchantName + ")",
@@ -211,6 +211,12 @@ namespace VoxSpend.Core.Services.Assistant
                     Account = t.Account.Name,
                 })
                 .ToListAsync(ct);
+
+            // Every tool sums these rows in memory, so a cut-off list would give wrong totals. Tell the model to narrow
+            // the range instead (it receives this message as the tool result).
+            if (raw.Count > MaxRowsPerLoad)
+                throw new AssistantToolException(
+                    $"More than {MaxRowsPerLoad} transactions in this range. Use a shorter date range.");
 
             // One rate lookup per currency, not per row (a lookup can cost several queries)
             var rates = new Dictionary<CurrencyCode, decimal?>();

@@ -117,6 +117,9 @@ export async function signOut(page: Page) {
   const userMenu = page.getByTestId("open-user-menu");
   // Both are in the DOM at every size (one hidden by CSS), so wait for whichever is visible, not the first match
   await expect(menu.or(userMenu).filter({ visible: true }).first()).toBeVisible();
+  // Logout clears the session (the router shows /login at once), then reloads /login once the server call
+  // returns. Wait for that reload, or the test's next page.goto is aborted by it (net::ERR_ABORTED).
+  const reloaded = page.waitForEvent("load");
   if (await menu.isVisible()) {
     await menu.click();
     await page.getByRole("button", { name: "Logout", exact: true }).click();
@@ -124,5 +127,6 @@ export async function signOut(page: Page) {
     await userMenu.click();
     await page.getByRole("menuitem", { name: "Logout", exact: true }).click();
   }
+  await reloaded;
   await expect(page).toHaveURL(/\/login$/);
 }

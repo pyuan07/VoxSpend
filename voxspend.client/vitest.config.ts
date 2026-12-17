@@ -16,7 +16,8 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text-summary", "lcov"],
       reportsDirectory: "coverage",
-      // Logic only: UI components (.tsx) are exercised by the Playwright e2e suite instead.
+      // Coverage is measured on logic (.ts) only; components (.tsx) may have Vitest tests for tricky form
+      // logic, but their coverage comes from the Playwright e2e suite.
       include: ["src/**/*.ts"],
       exclude: ["src/**/*.test.ts", "src/**/*.d.ts"],
     },
