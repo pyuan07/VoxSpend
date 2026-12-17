@@ -195,7 +195,11 @@ namespace VoxSpend.Core.Services.Assistant
             if (flow is { } type)
                 query = query.Where(t => t.Type == type);
 
+            const int MaxRowsPerLoad = 5000;
             var raw = await query
+                .AsNoTracking()
+                .OrderByDescending(t => t.TransactionDate)
+                .Take(MaxRowsPerLoad)
                 .Select(t => new
                 {
                     Description = t.MerchantName == null || t.MerchantName == "" ? t.Description : t.Description + " (" + t.MerchantName + ")",

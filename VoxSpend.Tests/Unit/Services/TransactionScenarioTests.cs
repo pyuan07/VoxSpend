@@ -164,13 +164,13 @@ public class TransactionScenarioTests : TestBase
     }
 
     [Test]
-    public async Task Update_OtherUsersTransaction_IsUnauthorized()
+    public async Task Update_OtherUsersTransaction_IsNotFound()
     {
         Existing(t => t.UserId = Guid.NewGuid());
 
         var act = () => _service.UpdateTransactionAsync(5, UpdateDto(), _userId);
 
-        await act.Should().ThrowAsync<UnauthorizedException>();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
     }
 
     [Test]
@@ -206,14 +206,14 @@ public class TransactionScenarioTests : TestBase
     }
 
     [Test]
-    public async Task Delete_OtherUsersTransaction_IsUnauthorized()
+    public async Task Delete_OtherUsersTransaction_IsNotFound()
     {
         _repo.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Expression<Func<Transaction, bool>>>()))
             .ReturnsAsync(new Transaction { Id = 1, Description = "t", UserId = Guid.NewGuid() });
 
         var act = () => _service.DeleteTransactionAsync(1, _userId);
 
-        await act.Should().ThrowAsync<UnauthorizedException>();
+        await act.Should().ThrowAsync<EntityNotFoundException>();
         _repo.Verify(r => r.DeleteAsync(It.IsAny<Transaction>()), Times.Never);
     }
 
@@ -229,5 +229,12 @@ public class TransactionScenarioTests : TestBase
     public void CsvField_QuotesAndNeutralisesFormulas(string? input, string expected)
     {
         TransactionService.CsvField(input).Should().Be(expected);
+    }
+
+    [Test]
+    public void WithPaging_CapsPageSizeAtMaxPageSize()
+    {
+        var spec = new VoxSpend.Data.Filters.TransactionFilterSpecification(_userId).WithPaging(1, 5000);
+        spec.PageSize.Should().Be(VoxSpend.Data.Filters.TransactionFilterSpecification.MaxPageSize);
     }
 }

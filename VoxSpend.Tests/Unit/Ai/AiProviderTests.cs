@@ -263,6 +263,20 @@ public class AiProviderMappingTests
     }
 
     [Test]
+    public async Task ProcessAsync_PropagatesCallerCancellation()
+    {
+        var handler = new StubHandler("{}");
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        var act = () => Service("openrouter", handler)
+            .ProcessAsync<ExtractionResponse>("lunch 12", "SYSTEM PROMPT", 0f, 4096, cts.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        handler.Calls.Should().Be(0);
+    }
+
+    [Test]
     public void Provider_RoutesDefaultAndByokToSeparateHttpClientNames()
     {
         var requestedClients = new List<string>();

@@ -44,19 +44,35 @@ namespace VoxSpend.Core.Services.Ai
         public string Name => Options.Provider;
         public string Model => Options.ModelName;
 
-        public async Task<T?> ProcessAsync<T>(string inputText, string systemPrompt, float temperature = 0.1f, int maxTokens = 300)
+        public async Task<T?> ProcessAsync<T>(string inputText, string systemPrompt, float temperature = 0.1f, int maxTokens = 300, CancellationToken cancellationToken = default)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             try
             {
                 // Prompt, note and reply hold the user's financial data, so only their sizes are logged
                 _logger.Debug("AI request to {Provider}/{Model} - Temperature: {Temperature}, MaxTokens: {MaxTokens}, PromptLength: {PromptLength}, InputLength: {InputLength}",
                     Name, Model, temperature, maxTokens, systemPrompt.Length, inputText.Length);
 
-                string reply = await GetModelResponseAsync(inputText, systemPrompt, temperature, maxTokens);
+                string reply = await GetModelResponseAsync(inputText, systemPrompt, temperature, maxTokens, cancellationToken);
 
                 _logger.Debug("AI reply received ({Length} chars)", reply.Length);
 
                 return DeserializeResponse<T>(reply);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.Error(ex, "AI provider {Provider}/{Model} HTTP failure ({StatusCode})", Name, Model, (int?)ex.StatusCode);
+                return default;
+            }
+            catch (TaskCanceledException ex)
+            {
+                _logger.Error(ex, "AI provider {Provider}/{Model} request timed out", Name, Model);
+                return default;
             }
             catch (Exception ex)
             {
@@ -66,10 +82,10 @@ namespace VoxSpend.Core.Services.Ai
         }
 
         /// <summary>Sends the prompt to the provider and returns the model's text reply.</summary>
-        protected abstract Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens);
+        protected abstract Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens, CancellationToken cancellationToken = default);
 
         /// <summary>POSTs <paramref name="body"/> as JSON and returns the parsed reply. Throws on a non-2xx status without echoing auth error bodies.</summary>
-        protected async Task<JsonDocument> PostJsonAsync(string url, object body, Action<HttpRequestMessage>? addHeaders = null)
+        protected async Task<JsonDocument> PostJsonAsync(string url, object body, Action<HttpRequestMessage>? addHeaders = null, CancellationToken cancellationToken = default)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, url)
             {
@@ -77,8 +93,8 @@ namespace VoxSpend.Core.Services.Ai
             };
             addHeaders?.Invoke(request);
 
-            using var response = await HttpClient.SendAsync(request);
-            var responseText = await response.Content.ReadAsStringAsync();
+            using var response = await HttpClient.SendAsync(request, cancellationToken);
+            var responseText = await response.Content.ReadAsStringAsync(cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {

@@ -10,7 +10,7 @@ namespace VoxSpend.Core.Services.Ai
         {
         }
 
-        protected override async Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens)
+        protected override async Task<string> GetModelResponseAsync(string inputText, string systemPrompt, float temperature, int maxTokens, CancellationToken cancellationToken = default)
         {
             var body = new
             {
@@ -20,7 +20,7 @@ namespace VoxSpend.Core.Services.Ai
             };
 
             using var reply = await PostJsonAsync(BuildUrl(), body, request =>
-                request.Headers.TryAddWithoutValidation("x-goog-api-key", Options.ApiKey));
+                request.Headers.TryAddWithoutValidation("x-goog-api-key", Options.ApiKey), cancellationToken);
 
             return ReadReplyText(reply.RootElement);
         }

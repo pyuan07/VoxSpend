@@ -202,6 +202,21 @@ public class RecurringTransactionServiceTests
         (await _db.RecurringTransactions.SingleAsync()).NextExecutionDate.Should().Be(Local(2026, 2, 28));
     }
 
+    [Test]
+    public async Task Process_WhenTheAccountIsGone_CreatesOnlyOneFailureRowAcrossMultipleOverdueMonths()
+    {
+        await CreateMonthlyOn31stAsync();
+        _transactions
+            .Setup(s => s.CreateTransactionAsync(It.IsAny<CreateTransactionDto>(), It.IsAny<Guid>()))
+            .ThrowsAsync(new ValidationException("Account does not exist"));
+        _clock.Now = Local(2026, 4, 1); // Jan, Feb, Mar are all overdue
+
+        await _service.ProcessDueRecurringTransactionsAsync();
+
+        var executions = await _db.RecurringTransactionExecutions.ToListAsync();
+        executions.Should().ContainSingle().Which.Status.Should().Be(ExecutionStatus.Failed);
+    }
+
     #endregion
 
     #region Approvals

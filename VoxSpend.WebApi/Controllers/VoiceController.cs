@@ -4,14 +4,12 @@ using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Services.Voices;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using VoxSpend.Core.Interfaces.Voices;
 using VoxSpend.Core.Interfaces.AI;
 
 namespace VoxSpend.WebApi.Controllers
 {
-    [EnableRateLimiting("ApiPolicy")]
     public class VoiceController : BaseController
     {
         /// <summary>
