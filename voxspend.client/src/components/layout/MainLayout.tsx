@@ -166,8 +166,13 @@ const MainLayout = ({ children }: MainLayoutProps) => {
         )}
       >
         <div className="flex min-h-0 flex-1 flex-col border-r border-border bg-card">
-          <div className="flex h-16 items-center justify-between border-b border-border px-4">
-            {!sidebarCollapsed && <Logo markClassName="h-8 w-8" />}
+          <div
+            className={cn(
+              "flex h-16 items-center border-b border-border",
+              sidebarCollapsed ? "justify-center gap-1 px-2" : "justify-between px-4"
+            )}
+          >
+            <Logo markClassName={sidebarCollapsed ? "h-7 w-7" : "h-8 w-8"} showText={!sidebarCollapsed} />
             <Button
               variant="ghost"
               size="icon"

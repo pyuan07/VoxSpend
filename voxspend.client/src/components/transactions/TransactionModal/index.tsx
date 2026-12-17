@@ -287,7 +287,7 @@ const TransactionModal = ({
     }
     setSaving(true);
     try {
-      const requests = drafts.map((d) => toRequest(d, categories));
+      const requests = drafts.map((d) => toRequest(d, categories, t("defaultTransactionName")));
       await onSubmit(requests.length === 1 ? requests[0] : requests);
       // Used just now: keep "Pay with" for the next few hours
       rememberPayWith(payWithId);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CreditCard, LayoutDashboard, LogOut, Menu, Mic, PieChart, Settings, SunMoon } from "lucide-react";
+import { CreditCard, LayoutDashboard, LogOut, Menu, Mic, PieChart, SunMoon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useQuickAddStore } from "@/stores/quickAddStore";
@@ -58,8 +58,9 @@ export const MobileNav = () => {
   const moreGroups = navGroups
     .map((group) => ({ ...group, items: group.items.filter((item) => !inBar.has(item.href)) }))
     .filter((group) => group.items.length > 0);
-  const profileItem: NavItem = { label: t("ux.settings"), href: "/profile", icon: Settings };
-  const moreActive = [...moreGroups.flatMap((group) => group.items), profileItem].some((item) => isActive(item.href));
+  const moreActive =
+    isActive("/profile") ||
+    moreGroups.some((group) => group.items.some((item) => isActive(item.href)));
 
   const tab = (item: NavItem) => {
     const active = isActive(item.href);
@@ -136,7 +137,7 @@ export const MobileNav = () => {
                   {group.label}
                 </h3>
                 <div className="grid grid-cols-4 gap-2">
-                  {(group.id === "organise" ? [...group.items, profileItem] : group.items).map((item) => (
+                  {group.items.map((item) => (
                     <MoreLink key={item.href} item={item} active={isActive(item.href)} />
                   ))}
                 </div>

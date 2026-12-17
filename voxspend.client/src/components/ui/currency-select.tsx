@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { CurrencyCodeType, getAllCurrencies, getCommonCurrencies, getCurrencyInfo } from "../../types/currency";
 
@@ -16,12 +17,13 @@ interface CurrencySelectProps {
 export function CurrencySelect({
   value,
   onValueChange,
-  placeholder = "Select currency",
+  placeholder,
   disabled = false,
   showCommonOnly = true,
   className,
   id,
 }: Readonly<CurrencySelectProps>) {
+  const { t } = useTranslation();
   const currencies = useMemo(() => {
     if (showCommonOnly) {
       return getCommonCurrencies().map(code => getCurrencyInfo(code));
@@ -36,7 +38,7 @@ export function CurrencySelect({
   return (
     <Select value={value} onValueChange={onValueChange} disabled={disabled}>
       <SelectTrigger id={id} className={className}>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder ?? t("selectCurrency")} />
       </SelectTrigger>
       <SelectContent>
         {sortedCurrencies.map((currency) => (

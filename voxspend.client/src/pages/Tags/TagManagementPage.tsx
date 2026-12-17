@@ -336,7 +336,7 @@ const TagManagementPage: React.FC = () => {
             <TagBadge 
               tag={{ 
                 id: 0, 
-                name: formData.name || 'Tag Name', 
+                name: formData.name || t('defaultTagName'), 
                 color: formData.color,
                 createdAt: '',
                 updatedAt: ''
