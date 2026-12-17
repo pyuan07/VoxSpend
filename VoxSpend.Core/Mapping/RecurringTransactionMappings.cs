@@ -1,4 +1,4 @@
-using VoxSpend.Core.Dtos;
+using VoxSpend.Core.DTOs;
 using VoxSpend.Data.Entities;
 
 namespace VoxSpend.Core.Mapping;

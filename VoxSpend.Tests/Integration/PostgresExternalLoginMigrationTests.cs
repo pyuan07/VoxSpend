@@ -1,9 +1,7 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Moq;
 using VoxSpend.Data;
 
 namespace VoxSpend.Tests.Integration;
@@ -24,8 +22,7 @@ public class PostgresExternalLoginMigrationTests
     private static readonly string? ConnectionString = Environment.GetEnvironmentVariable("VOXSPEND_TEST_POSTGRES");
 
     private static AppDbContext NewContext() => new(
-        new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(ConnectionString).Options,
-        new Mock<IHttpContextAccessor>().Object);
+        new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(ConnectionString).Options);
 
     [SetUp]
     public void RequirePostgres()

@@ -112,8 +112,7 @@ namespace VoxSpend.WebApi.Controllers
             {
                 return BadRequest(ApiResponse.IsError("Passwords do not match"));
             }
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            if (!TryGetCurrentUserId(out var userId))
             {
                 return Unauthorized(ApiResponse.IsError("User is not authenticated"));
             }
@@ -195,25 +194,8 @@ namespace VoxSpend.WebApi.Controllers
         /// </summary>
         [HttpGet("google/url")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetGoogleUrl([FromQuery] string redirectUri, [FromQuery] string? state)
-        {
-            var redirectError = ValidateRedirectUri(redirectUri, "Google") ?? ValidateOAuthState(state);
-            if (redirectError != null) return redirectError;
-
-            try
-            {
-                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Google, redirectUri, state!);
-                return Ok(ApiResponse<string>.IsSuccess(url, "Google OAuth URL generated successfully"));
-            }
-            catch (NotSupportedException ex)
-            {
-                return BadRequest(ApiResponse.IsError($"Google OAuth is not supported: {ex.Message}"));
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ApiResponse.IsError($"Google OAuth configuration error: {ex.Message}"));
-            }
-        }
+        public Task<IActionResult> GetGoogleUrl([FromQuery] string redirectUri, [FromQuery] string? state)
+            => GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Google, "Google", redirectUri, state);
 
         /// <summary>
         /// Handle Google OAuth callback for login/signup
@@ -253,62 +235,16 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost("google/link")]
         [Authorize]
         [EnableRateLimiting("AuthPolicy")]
-        public async Task<IActionResult> LinkGoogleAccount([FromBody] OAuthCallbackRequest request)
-        {
-            var redirectError = ValidateRedirectUri(request.RedirectUri, "Google");
-            if (redirectError != null) return redirectError;
-
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
-            {
-                return Unauthorized(ApiResponse.IsError("User is not authenticated"));
-            }
-
-            try
-            {
-                var result = await _authService.LinkOAuthAccountAsync(Core.Models.OAuth.OAuthProvider.Google, userId, request.Code, request.RedirectUri);
-                
-                if (result)
-                {
-                    return Ok(ApiResponse.IsSuccess("Google account linked successfully"));
-                }
-                
-                return BadRequest(ApiResponse.IsError("Failed to link Google account"));
-            }
-            catch (NotSupportedException ex)
-            {
-                return BadRequest(ApiResponse.IsError($"Google OAuth is not supported: {ex.Message}"));
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ApiResponse.IsError(ex.Message));
-            }
-        }
+        public Task<IActionResult> LinkGoogleAccount([FromBody] OAuthCallbackRequest request)
+            => LinkOAuthAccountAsync(Core.Models.OAuth.OAuthProvider.Google, "Google", request);
 
         /// <summary>
         /// Get Microsoft OAuth URL for login/signup
         /// </summary>
         [HttpGet("microsoft/url")]
         [AllowAnonymous]
-        public async Task<IActionResult> GetMicrosoftUrl([FromQuery] string redirectUri, [FromQuery] string? state)
-        {
-            var redirectError = ValidateRedirectUri(redirectUri, "Microsoft") ?? ValidateOAuthState(state);
-            if (redirectError != null) return redirectError;
-
-            try
-            {
-                var url = await _authService.GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Microsoft, redirectUri, state!);
-                return Ok(ApiResponse<string>.IsSuccess(url, "Microsoft OAuth URL generated successfully"));
-            }
-            catch (NotSupportedException ex)
-            {
-                return BadRequest(ApiResponse.IsError($"Microsoft OAuth is not supported: {ex.Message}"));
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ApiResponse.IsError($"Microsoft OAuth configuration error: {ex.Message}"));
-            }
-        }
+        public Task<IActionResult> GetMicrosoftUrl([FromQuery] string redirectUri, [FromQuery] string? state)
+            => GetOAuthUrlAsync(Core.Models.OAuth.OAuthProvider.Microsoft, "Microsoft", redirectUri, state);
 
         /// <summary>
         /// Handle Microsoft OAuth callback for login/signup
@@ -332,38 +268,71 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost("microsoft/link")]
         [Authorize]
         [EnableRateLimiting("AuthPolicy")]
-        public async Task<IActionResult> LinkMicrosoftAccount([FromBody] OAuthCallbackRequest request)
+        public Task<IActionResult> LinkMicrosoftAccount([FromBody] OAuthCallbackRequest request)
+            => LinkOAuthAccountAsync(Core.Models.OAuth.OAuthProvider.Microsoft, "Microsoft", request);
+
+        private bool TryGetCurrentUserId(out Guid userId)
         {
-            var redirectError = ValidateRedirectUri(request.RedirectUri, "Microsoft");
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            return Guid.TryParse(userIdClaim, out userId);
+        }
+
+        private async Task<IActionResult> GetOAuthUrlAsync(
+            Core.Models.OAuth.OAuthProvider provider,
+            string providerName,
+            string redirectUri,
+            string? state)
+        {
+            var redirectError = ValidateRedirectUri(redirectUri, providerName) ?? ValidateOAuthState(state);
             if (redirectError != null) return redirectError;
 
-            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+            try
+            {
+                var url = await _authService.GetOAuthUrlAsync(provider, redirectUri, state!);
+                return Ok(ApiResponse<string>.IsSuccess(url, $"{providerName} OAuth URL generated successfully"));
+            }
+            catch (NotSupportedException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"{providerName} OAuth is not supported: {ex.Message}"));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ApiResponse.IsError($"{providerName} OAuth configuration error: {ex.Message}"));
+            }
+        }
+
+        private async Task<IActionResult> LinkOAuthAccountAsync(
+            Core.Models.OAuth.OAuthProvider provider,
+            string providerName,
+            OAuthCallbackRequest request)
+        {
+            var redirectError = ValidateRedirectUri(request.RedirectUri, providerName);
+            if (redirectError != null) return redirectError;
+
+            if (!TryGetCurrentUserId(out var userId))
             {
                 return Unauthorized(ApiResponse.IsError("User is not authenticated"));
             }
 
             try
             {
-                var result = await _authService.LinkOAuthAccountAsync(Core.Models.OAuth.OAuthProvider.Microsoft, userId, request.Code, request.RedirectUri);
-                
+                var result = await _authService.LinkOAuthAccountAsync(provider, userId, request.Code, request.RedirectUri);
+
                 if (result)
                 {
-                    return Ok(ApiResponse.IsSuccess("Microsoft account linked successfully"));
+                    return Ok(ApiResponse.IsSuccess($"{providerName} account linked successfully"));
                 }
-                
-                return BadRequest(ApiResponse.IsError("Failed to link Microsoft account"));
+
+                return BadRequest(ApiResponse.IsError($"Failed to link {providerName} account"));
             }
             catch (NotSupportedException ex)
             {
-                return BadRequest(ApiResponse.IsError($"Microsoft OAuth is not supported: {ex.Message}"));
+                return BadRequest(ApiResponse.IsError($"{providerName} OAuth is not supported: {ex.Message}"));
             }
             catch (InvalidOperationException ex)
             {
                 return BadRequest(ApiResponse.IsError(ex.Message));
             }
         }
-
-
     }
 } 

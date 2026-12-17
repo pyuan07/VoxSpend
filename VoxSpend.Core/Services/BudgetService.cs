@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using VoxSpend.Core.Dtos;
+using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;

@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Moq;
-using VoxSpend.Core.Dtos;
+using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Services;
 using VoxSpend.Data;

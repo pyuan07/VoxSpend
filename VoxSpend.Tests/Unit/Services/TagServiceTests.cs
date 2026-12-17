@@ -1,8 +1,6 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Services;
 using VoxSpend.Data;
@@ -29,7 +27,7 @@ public class TagServiceTests
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseInMemoryDatabase($"tags-{Guid.NewGuid()}")
             .Options;
-        _db = new AppDbContext(options, new Mock<IHttpContextAccessor>().Object);
+        _db = new AppDbContext(options);
         _service = new TagService(_db, NullLogger<TagService>.Instance);
     }
 

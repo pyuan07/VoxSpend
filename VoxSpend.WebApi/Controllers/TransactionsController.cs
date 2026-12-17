@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using VoxSpend.Core.Dtos;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
@@ -134,7 +133,6 @@ public class TransactionsController : BaseController
     {
         try
         {
-            if (!ModelState.IsValid) return ValidationErrorResponse();
             var userId = GetCurrentUserId();
             var createdTransaction = await _transactionService.CreateTransactionAsync(createTransactionDto, userId);
             return CreatedAtAction(
@@ -153,7 +151,6 @@ public class TransactionsController : BaseController
     {
         try
         {
-            if (!ModelState.IsValid) return ValidationErrorResponse();
             var userId = GetCurrentUserId();
             var createdTransactions = await _transactionService.CreateTransactionByBatchAsync(createTransactionDtos, userId);
             return StatusCode(StatusCodes.Status201Created,
@@ -170,7 +167,6 @@ public class TransactionsController : BaseController
     {
         try
         {
-            if (!ModelState.IsValid) return ValidationErrorResponse();
             var userId = GetCurrentUserId();
             var updatedTransaction = await _transactionService.UpdateTransactionAsync(id, updateTransactionDto, userId);
             if (updatedTransaction == null) return NotFoundResponse("Transaction not found");

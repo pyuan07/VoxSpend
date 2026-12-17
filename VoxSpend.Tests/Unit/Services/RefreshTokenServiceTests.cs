@@ -120,6 +120,49 @@ public class RefreshTokenServiceTests : TestBase
     }
 
     [Test]
+    public async Task RotateAsync_GracePeriodRaceLost_ThrowsConcurrentRefreshExceptionWithoutRevokingUser()
+    {
+        var userId = Guid.NewGuid();
+        var now = _clock.GetUtcNow();
+        var oldHash = RefreshTokenService.HashToken("old-raw");
+        var replacementHash = RefreshTokenService.HashToken("replacement-raw");
+
+        var oldToken = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            TokenHash = oldHash,
+            CreatedAt = now.AddSeconds(-10),
+            ExpiresAt = now.AddDays(7),
+            RevokedAt = now.AddSeconds(-2),
+            ReplacedByTokenHash = replacementHash
+        };
+        var replacementToken = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            TokenHash = replacementHash,
+            CreatedAt = now.AddSeconds(-2),
+            ExpiresAt = now.AddDays(7)
+        };
+
+        var repo = new Mock<VoxSpend.Data.Interfaces.Repositories.IRefreshTokenRepository>();
+        repo.Setup(r => r.GetByHashAsync(oldHash)).ReturnsAsync(oldToken);
+        repo.Setup(r => r.GetByHashAsync(replacementHash)).ReturnsAsync(replacementToken);
+        repo.Setup(r => r.TryRotateAsync(replacementToken, It.IsAny<RefreshToken>())).ReturnsAsync(false);
+
+        var tokenService = new Mock<ITokenService>();
+        tokenService.Setup(t => t.GenerateRefreshToken()).Returns("next-raw");
+
+        var service = new RefreshTokenService(repo.Object, tokenService.Object, _clock, NullLogger<RefreshTokenService>.Instance);
+
+        var act = () => service.RotateAsync("old-raw");
+
+        await act.Should().ThrowAsync<VoxSpend.Core.Exceptions.ConcurrentRefreshException>();
+        repo.Verify(r => r.RevokeAllForUserAsync(It.IsAny<Guid>(), It.IsAny<DateTimeOffset>()), Times.Never);
+    }
+
+    [Test]
     public async Task RotateAsync_OldTokenAfterItsReplacementWasUsed_RevokesAllOfTheUsersTokens()
     {
         var userId = Guid.NewGuid();
@@ -265,7 +308,7 @@ public class RefreshTokenServiceTests : TestBase
             .UseInMemoryDatabase(_databaseName)
             .AddInterceptors(interceptor)
             .Options;
-        using var racingContext = new AppDbContext(options, new Mock<IHttpContextAccessor>().Object);
+        using var racingContext = new AppDbContext(options);
         var repository = new RefreshTokenRepository(racingContext);
 
         var deleted = await repository.DeleteExpiredForUserAsync(userId, _clock.GetUtcNow());

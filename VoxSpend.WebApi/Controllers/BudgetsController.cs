@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using VoxSpend.Core.Dtos;
-using VoxSpend.Core.Exceptions;
+using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 
 namespace VoxSpend.WebApi.Controllers
@@ -11,12 +10,10 @@ namespace VoxSpend.WebApi.Controllers
     public class BudgetsController : BaseController
     {
         private readonly IBudgetService _budgetService;
-        private readonly ILogger<BudgetsController> _logger;
 
-        public BudgetsController(IBudgetService budgetService, ILogger<BudgetsController> logger)
+        public BudgetsController(IBudgetService budgetService)
         {
             _budgetService = budgetService;
-            _logger = logger;
         }
 
         /// <summary>
@@ -25,15 +22,8 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet]
         public async Task<IActionResult> GetBudgets()
         {
-            try
-            {
-                var budgets = await _budgetService.GetBudgetsAsync(GetCurrentUserId());
-                return SuccessResponse(budgets);
-            }
-            catch (Exception ex)
-            {
-                return HandleBudgetException(ex, "Error retrieving budgets");
-            }
+            var budgets = await _budgetService.GetBudgetsAsync(GetCurrentUserId());
+            return SuccessResponse(budgets);
         }
 
         /// <summary>
@@ -46,17 +36,10 @@ namespace VoxSpend.WebApi.Controllers
             [FromQuery] int? month = null,
             [FromQuery] string? timeZone = null)
         {
-            try
-            {
-                var today = DateTime.UtcNow;
-                var status = await _budgetService.GetStatusAsync(
-                    GetCurrentUserId(), year ?? today.Year, month ?? today.Month, timeZone);
-                return SuccessResponse(status);
-            }
-            catch (Exception ex)
-            {
-                return HandleBudgetException(ex, "Error retrieving budget status");
-            }
+            var today = DateTime.UtcNow;
+            var status = await _budgetService.GetStatusAsync(
+                GetCurrentUserId(), year ?? today.Year, month ?? today.Month, timeZone);
+            return SuccessResponse(status);
         }
 
         /// <summary>
@@ -65,15 +48,8 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetBudget(int id)
         {
-            try
-            {
-                var budget = await _budgetService.GetBudgetByIdAsync(id, GetCurrentUserId());
-                return budget == null ? NotFoundResponse("Budget not found") : SuccessResponse(budget);
-            }
-            catch (Exception ex)
-            {
-                return HandleBudgetException(ex, "Error retrieving budget");
-            }
+            var budget = await _budgetService.GetBudgetByIdAsync(id, GetCurrentUserId());
+            return budget == null ? NotFoundResponse("Budget not found") : SuccessResponse(budget);
         }
 
         /// <summary>
@@ -82,18 +58,8 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateBudget([FromBody] SaveBudgetDto dto)
         {
-            if (!ModelState.IsValid)
-                return ValidationErrorResponse();
-
-            try
-            {
-                var budget = await _budgetService.CreateBudgetAsync(dto, GetCurrentUserId());
-                return SuccessResponse(budget, "Budget created");
-            }
-            catch (Exception ex)
-            {
-                return HandleBudgetException(ex, "Error creating budget");
-            }
+            var budget = await _budgetService.CreateBudgetAsync(dto, GetCurrentUserId());
+            return SuccessResponse(budget, "Budget created");
         }
 
         /// <summary>
@@ -102,18 +68,8 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPut("{id:int}")]
         public async Task<IActionResult> UpdateBudget(int id, [FromBody] SaveBudgetDto dto)
         {
-            if (!ModelState.IsValid)
-                return ValidationErrorResponse();
-
-            try
-            {
-                var budget = await _budgetService.UpdateBudgetAsync(id, dto, GetCurrentUserId());
-                return SuccessResponse(budget, "Budget updated");
-            }
-            catch (Exception ex)
-            {
-                return HandleBudgetException(ex, "Error updating budget");
-            }
+            var budget = await _budgetService.UpdateBudgetAsync(id, dto, GetCurrentUserId());
+            return SuccessResponse(budget, "Budget updated");
         }
 
         /// <summary>
@@ -122,29 +78,8 @@ namespace VoxSpend.WebApi.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteBudget(int id)
         {
-            try
-            {
-                await _budgetService.DeleteBudgetAsync(id, GetCurrentUserId());
-                return SuccessResponse("Budget deleted");
-            }
-            catch (Exception ex)
-            {
-                return HandleBudgetException(ex, "Error deleting budget");
-            }
-        }
-
-        private IActionResult HandleBudgetException(Exception ex, string message)
-        {
-            switch (ex)
-            {
-                case EntityNotFoundException:
-                    return NotFoundResponse("Budget not found");
-                case ValidationException validation:
-                    return ErrorResponse(validation.Message, validation.ValidationErrors);
-                default:
-                    _logger.LogError(ex, "{Message}", message);
-                    return HandleException(ex, message);
-            }
+            await _budgetService.DeleteBudgetAsync(id, GetCurrentUserId());
+            return SuccessResponse("Budget deleted");
         }
     }
 }

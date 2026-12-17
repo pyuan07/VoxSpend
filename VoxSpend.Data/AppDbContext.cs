@@ -1,8 +1,6 @@
-using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.AspNetCore.Http;
 using VoxSpend.Data.Configurations;
 using VoxSpend.Data.Entities;
 
@@ -13,12 +11,9 @@ namespace VoxSpend.Data
     /// </summary>
     public class AppDbContext : DbContext
     {
-        private readonly IHttpContextAccessor _httpContextAccessor;
-
-        public AppDbContext(DbContextOptions<AppDbContext> options, IHttpContextAccessor httpContextAccessor) : base(options)
+        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
-            _httpContextAccessor = httpContextAccessor;
-		}
+        }
 
         public DbSet<User> Users { get; set; }
         public DbSet<Transaction> Transactions { get; set; }
@@ -39,7 +34,6 @@ namespace VoxSpend.Data
 
         public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
-            var currentUserId = Guid.TryParse(_httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId) ? userId : Guid.Empty;
             var entries = ChangeTracker.Entries().Where(e => e.Entity is Transaction || e.Entity is User || e.Entity is Tag || e.Entity is TransactionTag || e.Entity is Account || e.Entity is ExchangeRate || e.Entity is RecurringTransaction || e.Entity is RecurringTransactionExecution);
 
             foreach (var entry in entries)

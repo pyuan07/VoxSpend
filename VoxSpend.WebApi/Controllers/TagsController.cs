@@ -101,11 +101,6 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                if (!ModelState.IsValid)
-                {
-                    return ValidationErrorResponse();
-                }
-
                 var userId = GetCurrentUserId();
                 var createdTag = await _tagService.CreateTagAsync(createTagDto, userId);
 
@@ -132,11 +127,6 @@ namespace VoxSpend.WebApi.Controllers
         {
             try
             {
-                if (!ModelState.IsValid)
-                {
-                    return ValidationErrorResponse();
-                }
-
                 var userId = GetCurrentUserId();
                 var updatedTag = await _tagService.UpdateTagAsync(id, updateTagDto, userId);
 
