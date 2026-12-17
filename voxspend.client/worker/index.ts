@@ -8,7 +8,7 @@
  * - Azure App Service Free (F1) does not support custom domains or custom HTTPS certs.
  * - VoxSpend stores the short-lived JWT access token in memory only and restores sessions
  *   on page reload using an HTTP-only refresh cookie scoped to `/api/auth`.
- * - If the frontend (`voxspend.pyuan07.com`) called Azure (`voxspend.azurewebsites.net`)
+ * - If the frontend (`voxspend.example.com`) called the API host (`your-api.azurewebsites.net`)
  *   directly, that cookie would be cross-site (`SameSite=None`), which Safari ITP and
  *   browsers blocking third-party cookies drop on every reload.
  * - Proxying `/api/*` under the frontend's own origin makes the refresh cookie first-party,
@@ -33,7 +33,17 @@ type WorkerRequestInit = RequestInit & {
   };
 };
 
-const DEFAULT_API_ORIGIN = "https://voxspend.azurewebsites.net";
+function resolveApiOrigin(rawOrigin?: string): string | null {
+  const trimmed = rawOrigin?.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
 
 const STRIPPED_REQUEST_HEADERS = [
   "host",
@@ -76,6 +86,7 @@ function jsonError(status: number, message: string): Response {
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",
       "Referrer-Policy": "no-referrer",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
     },
   });
 }
@@ -99,7 +110,10 @@ export default {
       return env.ASSETS.fetch(request);
     }
 
-    const origin = (env.API_ORIGIN || DEFAULT_API_ORIGIN).replace(/\/$/, "");
+    const origin = resolveApiOrigin(env.API_ORIGIN);
+    if (!origin) {
+      return jsonError(503, "API origin is not configured");
+    }
     const targetUrl = `${origin}${url.pathname}${url.search}`;
 
     // Strip host, hop-by-hop, and client-spoofable forwarding headers before proxying to Azure App Service.
@@ -151,6 +165,7 @@ export default {
     responseHeaders.set("X-Content-Type-Options", "nosniff");
     responseHeaders.set("X-Frame-Options", "DENY");
     responseHeaders.set("Referrer-Policy", "no-referrer");
+    responseHeaders.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
 
     return new Response(upstream.body, {
       status: upstream.status,

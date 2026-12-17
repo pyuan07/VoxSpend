@@ -41,6 +41,7 @@ public static class HttpPipelineExtensions
         {
             headers.CacheControl = "no-store";
             headers.Pragma = "no-cache";
+            headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
         }
     }
 

@@ -6,7 +6,7 @@
   // 2. VoxSpend keeps the JWT access token in memory only and restores sessions on reload via an
   //    HTTP-only refresh cookie (/api/auth). Calling Azure on another root domain makes it a
   //    third-party cookie, which Safari ITP / privacy browsers block on every page refresh.
-  // 3. Serving /api/* under the frontend's own domain (e.g. voxspend.pyuan07.com/api/*) makes
+  // 3. Serving /api/* under the frontend's own domain (e.g. voxspend.example.com/api/*) makes
   //    the refresh cookie first-party (SameSite=Lax works everywhere, including Safari/iOS)
   //    while keeping hosting free (Azure F1 + Cloudflare Workers Free tier).
   // 4. Keeping an explicit wrangler.jsonc also prevents Cloudflare from auto-generating a
@@ -28,12 +28,13 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api", "/api/*", "/healthcheck"]
   },
+  // Set API_ORIGIN in Cloudflare Workers Dashboard (Variables & Secrets) or locally in gitignored .dev.vars.
   "vars": {
-    "API_ORIGIN": "https://voxspend.azurewebsites.net"
+    "API_ORIGIN": ""
   },
   "previews": {
     "vars": {
-      "API_ORIGIN": "https://voxspend.azurewebsites.net"
+      "API_ORIGIN": ""
     }
   }
 }

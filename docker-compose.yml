@@ -5,8 +5,8 @@ services:
     container_name: voxspend-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB:-voxspend}
+      POSTGRES_USER: ${POSTGRES_USER:-voxspend}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -16,7 +16,7 @@ services:
     networks:
       - voxspend-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U voxspend -d voxspend"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-voxspend} -d $${POSTGRES_DB:-voxspend}"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -29,42 +29,55 @@ services:
     ports:
       - "5000:8080"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
       - ASPNETCORE_URLS=http://+:8080
       # Database Connection (overrides appsettings.json)
-      - ConnectionStrings__DefaultConnection=Host=db;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD};Port=5432
-      # JWT Settings (overrides appsettings.json)
+      - ConnectionStrings__DefaultConnection=Host=db;Database=${POSTGRES_DB:-voxspend};Username=${POSTGRES_USER:-voxspend};Password=${POSTGRES_PASSWORD};Port=5432
+      # Frontend & Proxy Settings
+      - FRONTEND_URL=${FRONTEND_URL:-https://localhost:5173}
+      - App__FrontendUrl=${FRONTEND_URL:-https://localhost:5173}
+      - Cors__AllowedOrigins__0=${FRONTEND_URL:-https://localhost:5173}
+      - OAuth__AllowedRedirectHosts__0=${OAUTH_ALLOWED_REDIRECT_HOST:-localhost}
+      - Proxy__SharedSecret=${PROXY_SHARED_SECRET:-}
+      # JWT & Encryption Settings
       - JwtSettings__Secret=${JWT_SECRET}
       - JwtSettings__Issuer=VoxSpend
       - JwtSettings__Audience=VoxSpendClient
-      - JwtSettings__AccessTokenExpirationMinutes=10
+      - JwtSettings__AccessTokenExpirationMinutes=15
       - JwtSettings__RefreshTokenExpirationDays=7
-      # AI Service Settings (overrides appsettings.json)
-      # Provider used when a request doesn't pick one: openrouter | openai | anthropic | gemini
+      - ApiKeyEncryption__Key=${API_KEY_ENCRYPTION_KEY:-}
+      # AI Service Settings
       - AiSettings__DefaultProvider=${AI_DEFAULT_PROVIDER:-openrouter}
-      # A provider is only selectable when its key is set
       - AiSettings__OpenAI__ApiKey=${OPENAI_API_KEY:-}
       - AiSettings__Anthropic__ApiKey=${ANTHROPIC_API_KEY:-}
       - AiSettings__Gemini__ApiKey=${GEMINI_API_KEY:-}
-      - AiSettings__OpenRouter__ApiKey=${OPENROUTER_API_KEY}
+      - AiSettings__OpenRouter__ApiKey=${OPENROUTER_API_KEY:-}
       - AiSettings__OpenRouter__Endpoint=https://openrouter.ai/api/v1/chat/completions
       - AiSettings__OpenRouter__ModelName=deepseek/deepseek-r1:free
       - AiSettings__OpenRouter__SiteUrl=
       - AiSettings__OpenRouter__SiteName=VoxSpend
-      # Voice Settings (overrides appsettings.json)
-      - DeepgramSettings__ApiKey=${DEEPGRAM_API_KEY}
+      # Voice & Audio Pipeline Settings
+      - VoiceSettings__DefaultProvider=${VOICE_DEFAULT_PROVIDER:-vosk}
+      - AzureSpeechSettings__SubscriptionKey=${AZURE_SPEECH_KEY:-}
+      - AzureSpeechSettings__Region=${AZURE_SPEECH_REGION:-}
+      - DeepgramSettings__ApiKey=${DEEPGRAM_API_KEY:-}
       - DeepgramSettings__Endpoint=https://api.deepgram.com/v1/listen
       - DeepgramSettings__Model=nova-2
       - DeepgramSettings__Timeout=120
-      # External Services (overrides appsettings.json)
-      - ExternalServices__FixerIO__ApiKey=${FIXER_IO_API_KEY}
-      # OAuth (overrides appsettings.json)
+      - AUDIO_PIPELINE_PROVIDER=${AUDIO_PIPELINE_PROVIDER:-legacy}
+      # Email (optional)
+      - Email__SendGrid__ApiKey=${SENDGRID_API_KEY:-}
+      - Email__FromAddress=${EMAIL_FROM_ADDRESS:-}
+      # External Services
+      - ExternalServices__FixerIO__ApiKey=${FIXER_IO_API_KEY:-}
+      # OAuth (optional)
       - Authentication__Google__ClientId=${GOOGLE_CLIENT_ID:-}
       - Authentication__Google__ClientSecret=${GOOGLE_CLIENT_SECRET:-}
       - Authentication__Microsoft__ClientId=${MICROSOFT_CLIENT_ID:-}
       - Authentication__Microsoft__ClientSecret=${MICROSOFT_CLIENT_SECRET:-}
-      # Feature Flags
-      - FeatureFlags__EnableRecurringTransactions=false
+      # Feature Flags & Monitoring
+      - FeatureFlags__EnableRecurringTransactions=${ENABLE_RECURRING_TRANSACTIONS:-true}
+      - Sentry__Dsn=${SENTRY_DSN:-}
     depends_on:
       db:
         condition: service_healthy
@@ -74,7 +87,7 @@ services:
       - ./VoskModels:/app/VoskModels
       - ./logs:/app/logs
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/healthcheck"]
       interval: 30s
       timeout: 10s
       retries: 5

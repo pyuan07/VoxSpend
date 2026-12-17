@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using VoxSpend.Core.Configuration;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Data.Entities;
 using VoxSpend.Data.Interfaces.Repositories;
@@ -50,7 +51,7 @@ namespace VoxSpend.Core.Services
             _httpClient = httpClient;
             _configuration = configuration;
             _logger = logger;
-            _apiKey = _configuration["ExternalServices:FixerIO:ApiKey"] ?? "";
+            _apiKey = ConfigurationPlaceholder.UsableOrNull(_configuration["ExternalServices:FixerIO:ApiKey"]) ?? "";
         }
 
         public async Task<decimal?> GetExchangeRateAsync(string fromCurrency, string toCurrency)
@@ -186,17 +187,7 @@ namespace VoxSpend.Core.Services
 
             try
             {
-                // Get configurable supported currencies from appsettings
-                var configured = _configuration.GetSection("ExchangeRates:SupportedCurrencies").Get<string[]>() 
-                    ?? new[] { "USD", "GBP", "JPY", "AUD", "CAD", "CHF", "CNY", "SEK", "NZD", "MXN", "SGD", "HKD", "NOK", "TRY", "RUB", "INR", "BRL", "ZAR", "KRW", "MYR", "THB", "PHP" };
-                // Plus every currency someone actually holds or reports in, so any account can be converted
-                var supportedCurrencies = configured
-                    .Concat(await GetCurrenciesInUseAsync())
-                    .Select(c => c.ToUpperInvariant())
-                    .Where(c => c != "EUR")
-                    .Distinct()
-                    .Take(MaxFetchedCurrencies)
-                    .ToArray();
+                var supportedCurrencies = await GetSupportedCurrenciesInternalAsync(includeEur: false);
                 
                 var symbolsParam = string.Join(",", supportedCurrencies);
                 var url = $"{_baseUrl}/latest?access_key={_apiKey}&base=EUR&symbols={symbolsParam}";
@@ -364,6 +355,55 @@ namespace VoxSpend.Core.Services
                 return true; // Default to updating on error
             }
         }
+
+        private async Task<string[]> GetSupportedCurrenciesInternalAsync(bool includeEur)
+        {
+            var configured = _configuration.GetSection("ExchangeRates:SupportedCurrencies").Get<string[]>()
+                ?? new[] { "USD", "GBP", "JPY", "AUD", "CAD", "CHF", "CNY", "SEK", "NZD", "MXN", "SGD", "HKD", "NOK", "TRY", "RUB", "INR", "BRL", "ZAR", "KRW", "MYR", "THB", "PHP" };
+
+            var merged = configured
+                .Concat(await GetCurrenciesInUseAsync())
+                .Select(c => c.Trim().ToUpperInvariant())
+                .Where(c => c.Length > 0);
+
+            if (includeEur)
+            {
+                merged = merged.Append("EUR");
+            }
+            else
+            {
+                merged = merged.Where(c => c != "EUR");
+            }
+
+            return merged.Distinct().Take(MaxFetchedCurrencies).ToArray();
+        }
+
+        public async Task<DateTimeOffset?> GetLastUpdatedAtAsync(string? fromCurrency = null, string? toCurrency = null)
+        {
+            if (!string.IsNullOrWhiteSpace(fromCurrency) && !string.IsNullOrWhiteSpace(toCurrency))
+            {
+                var from = fromCurrency.ToUpperInvariant();
+                var to = toCurrency.ToUpperInvariant();
+                if (from != to)
+                {
+                    var direct = await _exchangeRateRepository.GetLatestActiveRateAsync(from, to);
+                    if (direct != null)
+                        return direct.FetchedAt;
+
+                    var reverse = await _exchangeRateRepository.GetLatestActiveRateAsync(to, from);
+                    if (reverse != null)
+                        return reverse.FetchedAt;
+                }
+            }
+
+            return await _exchangeRateRepository.GetLatestActiveFetchedAtAsync();
+        }
+
+        public Task<int> GetActiveRateCountAsync() =>
+            _exchangeRateRepository.CountAsync(r => r.IsActive);
+
+        public async Task<IReadOnlyList<string>> GetSupportedCurrenciesAsync() =>
+            await GetSupportedCurrenciesInternalAsync(includeEur: true);
 
         private static bool IsRateValid(ExchangeRate rate)
         {

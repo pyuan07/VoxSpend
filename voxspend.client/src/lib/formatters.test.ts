@@ -16,4 +16,10 @@ describe("formatCurrency", () => {
   it("can leave the symbol out", () => {
     expect(formatCurrency(-5, CurrencyCode.USD, false)).toBe("−5.00");
   });
+
+  it("formats zero-decimal currencies without decimal places", () => {
+    expect(formatCurrency(1500, CurrencyCode.JPY)).toBe("¥1,500");
+    expect(formatCurrency(25000, CurrencyCode.KRW)).toBe("₩25,000");
+    expect(formatCurrency(50000, CurrencyCode.VND)).toBe("₫50,000");
+  });
 });

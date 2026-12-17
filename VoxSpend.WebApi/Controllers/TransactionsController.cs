@@ -123,7 +123,7 @@ public class TransactionsController : BaseController
             var userId = GetCurrentUserId();
             var transaction = await _transactionService.GetTransactionByIdAsync(id, userId);
             if (transaction == null) return NotFoundResponse("Transaction not found");
-            return SuccessResponse(transaction, "Transaction retrieved successfully");
+            return SuccessResponse(transaction.ToDto(), "Transaction retrieved successfully");
         }
         catch (Exception ex)
         {
@@ -176,7 +176,7 @@ public class TransactionsController : BaseController
             var userId = GetCurrentUserId();
             var updatedTransaction = await _transactionService.UpdateTransactionAsync(id, updateTransactionDto, userId);
             if (updatedTransaction == null) return NotFoundResponse("Transaction not found");
-            return SuccessResponse(updatedTransaction, "Transaction updated successfully");
+            return SuccessResponse(updatedTransaction.ToDto(), "Transaction updated successfully");
         }
         catch (Exception ex)
         {
@@ -322,31 +322,6 @@ public class TransactionsController : BaseController
             var csvContent = await _transactionService.ExportTransactionsToCsvAsync(filter);
             var fileName = $"transactions_{DateTime.UtcNow:yyyyMMdd_HHmmss}.csv";
             return File(System.Text.Encoding.UTF8.GetBytes(csvContent), "text/csv", fileName);
-        }
-        catch (Exception ex)
-        {
-            return HandleException(ex, "Error exporting transactions");
-        }
-    }
-
-    [HttpGet("export/excel")]
-    public async Task<IActionResult> ExportTransactionsExcel(
-        [FromQuery] DateTime? startDate = null,
-        [FromQuery] DateTime? endDate = null,
-        [FromQuery] List<int>? categoryIds = null,
-        [FromQuery] string? searchTerm = null)
-    {
-        try
-        {
-            var userId = GetCurrentUserId();
-            var filter = new TransactionFilterSpecification(userId)
-                .WithDateRange(startDate, endDate)
-                .WithCategories(categoryIds)
-                .WithSearchTerm(searchTerm);
-
-            var excelContent = await _transactionService.ExportTransactionsToExcelAsync(filter);
-            var fileName = $"transactions_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx";
-            return File(excelContent, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
         }
         catch (Exception ex)
         {

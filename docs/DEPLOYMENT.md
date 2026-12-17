@@ -8,8 +8,8 @@ Browser ──HTTPS──▶ Cloudflare Worker (voxspend.client/worker)         
                    └─ forwards /api/* and /healthcheck to the API ─────────┘
 ```
 
-- **API**: Azure Web App `voxspend` (`https://voxspend.azurewebsites.net`), deployed by GitHub Actions (`.github/workflows/voxspend.yml`) on every push to `master` once the backend and frontend jobs pass.
-- **Frontend**: a Cloudflare Worker with static assets (`voxspend.client/wrangler.jsonc`, `voxspend.client/worker/index.ts`), on a custom domain such as `voxspend.pyuan07.com`.
+- **API**: Azure Web App (e.g. `https://<your-api-app>.azurewebsites.net`), deployed by GitHub Actions (`.github/workflows/voxspend.yml`) on every push to `master` once the backend and frontend jobs pass.
+- **Frontend**: a Cloudflare Worker with static assets (`voxspend.client/wrangler.jsonc`, `voxspend.client/worker/index.ts`), on a custom domain such as `voxspend.example.com`.
 - **Database**: Supabase PostgreSQL.
 
 Why the Worker forwards `/api`: the SPA keeps the access token in memory and restores the session on reload from an HTTP-only refresh cookie. If the browser called `*.azurewebsites.net` directly, that cookie would be third-party and Safari (and any browser that blocks third-party cookies) would sign users out on every reload. Through the Worker the API is on the frontend's own origin, so the cookie is first-party. The web build therefore calls the relative `/api` (`src/config/mobile.config.ts`) and needs no `VITE_API_BASE_URL`.
@@ -56,8 +56,8 @@ Set these under Settings → Environment variables (or `az webapp config appsett
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
 | `DATABASE_URL` | the Supabase connection string from step 1 |
 | `JWT_SECRET` | at least 32 bytes, e.g. `openssl rand -base64 48` |
-| `FRONTEND_URL` | the frontend origin, e.g. `https://voxspend.pyuan07.com` (CORS and the links in password-reset emails) |
-| `OAuth__AllowedRedirectHosts__0` | the frontend host, e.g. `voxspend.pyuan07.com` (no scheme) |
+| `FRONTEND_URL` | the frontend origin, e.g. `https://voxspend.example.com` (CORS and the links in password-reset emails) |
+| `OAuth__AllowedRedirectHosts__0` | the frontend host, e.g. `voxspend.example.com` (no scheme) |
 | `Auth__RefreshCookieSameSite` | `Lax` (the cookie is first-party through the Worker) |
 | `Proxy__SharedSecret` | a long random value, e.g. `openssl rand -base64 32`; the same value as the Worker's `PROXY_SECRET` (section 3). Without it every request through the Worker looks like it comes from a few Cloudflare addresses, so all users share one login / register / password-reset limit |
 | `OPENROUTER_API_KEY` | default AI provider. Others: `AiSettings__OpenAI__ApiKey`, `AiSettings__Anthropic__ApiKey`, `AiSettings__Gemini__ApiKey` |
@@ -82,7 +82,7 @@ Set these under Settings → Environment variables (or `az webapp config appsett
    ```bash
    az ad sp create-for-rbac --name voxspend-github --role contributor --scopes /subscriptions/<subscription-id>/resourceGroups/voxspend-rg --sdk-auth
    ```
-2. GitHub → Settings → Secrets and variables → Actions → add `VOXSPEND_SPN` with the JSON output (the workflow reads `secrets.voxspend_SPN`; secret names are case-insensitive).
+2. GitHub → Settings → Secrets and variables → Actions → add `AZURE_CREDENTIALS` with the JSON output (for `secrets.AZURE_CREDENTIALS`), and add repository variable `AZURE_WEBAPP_NAME` with your Azure Web App name.
 3. Push to `master`. The workflow builds, runs the tests and the frontend lint/test/build, then deploys `VoxSpend.WebApi` if the push changed API files (`VoxSpend.Core/`, `VoxSpend.Data/`, `VoxSpend.WebApi/`, `Directory.*.props`, `global.json`, `VoxSpend.sln`). Frontend-, test- or docs-only pushes don't restart the API; the job summary says which it did. To deploy anyway, run the workflow from the Actions tab (Run workflow on `master`).
 
 ### 2.4 FFmpeg for Azure Speech
@@ -124,9 +124,9 @@ Each attempt logs one `VoxSpend.AudioPipeline` line with `provider`, `backend`, 
    | Deploy command | `npx wrangler deploy` |
 
 3. Build variables: `NODE_VERSION=22`, optionally `VITE_SENTRY_DSN`. Leave `VITE_API_BASE_URL` unset. `VITE_*` values are baked in at build time, so redeploy after changing them.
-4. Runtime variable `API_ORIGIN` (already in `wrangler.jsonc`): the API origin the Worker forwards to, `https://voxspend.azurewebsites.net`.
+4. Runtime variable `API_ORIGIN` (Settings → Variables and Secrets): the API origin the Worker forwards to, e.g. `https://<your-api-app>.azurewebsites.net` (or put it in `voxspend.client/.dev.vars` locally).
    Secret `PROXY_SECRET` (Settings → Variables and Secrets → add, type **Secret**, or `npx wrangler secret put PROXY_SECRET`): the same value as the API's `Proxy__SharedSecret`. The Worker sends it as `X-VoxSpend-Proxy-Secret` with the visitor's `CF-Connecting-IP`, and the API trusts that address for rate limiting only when the secret matches (the Worker strips any copy a visitor sends). Set both together; change both together.
-5. Settings → Domains & Routes → add the custom domain (e.g. `voxspend.pyuan07.com`), then make sure the API's `FRONTEND_URL` and `OAuth__AllowedRedirectHosts__0` (section 2.2) and the OAuth apps (section 4) use it.
+5. Settings → Domains & Routes → add the custom domain (e.g. `voxspend.example.com`), then make sure the API's `FRONTEND_URL` and `OAuth__AllowedRedirectHosts__0` (section 2.2) and the OAuth apps (section 4) use it.
 
 A new frontend origin always needs those three updates. Preview URLs are deliberately not allowed as OAuth redirect targets.
 
@@ -139,7 +139,7 @@ The SPA's redirect URI is `<frontend origin>/login`, so register `https://<front
 
 ## 5. Check the deployment
 
-- `https://<frontend host>/healthcheck` and `https://voxspend.azurewebsites.net/healthcheck` return 200.
+- `https://<frontend host>/healthcheck` and `https://<your-api-app>.azurewebsites.net/healthcheck` return 200.
 - The Web App's log stream shows no configuration errors and no pending-migration warning.
 - Register, sign in, then **reload the page in Safari**: you stay signed in (this proves the cookie is first-party).
 - Add a transaction by text and by voice (Chrome, so FFmpeg is exercised).

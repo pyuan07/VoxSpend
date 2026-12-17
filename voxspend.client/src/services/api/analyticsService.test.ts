@@ -52,11 +52,11 @@ describe("analyticsService exports", () => {
     expect(window.URL.revokeObjectURL).toHaveBeenCalledWith("blob:file");
   });
 
-  it("downloads Excel as .xlsx with no filter", async () => {
+  it("downloads CSV with no filter", async () => {
     fetchMock.mockResolvedValueOnce(file());
-    await analyticsService.exportToExcel();
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/transactions/export/excel?");
-    expect(clicked[0].download).toMatch(/\.xlsx$/);
+    await analyticsService.exportToCsv();
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/transactions/export/csv?");
+    expect(clicked[0].download).toMatch(/\.csv$/);
   });
 
   it("renews an expired access token and retries once", async () => {
@@ -74,7 +74,7 @@ describe("analyticsService exports", () => {
   it("fails without retrying when the session can't be renewed", async () => {
     fetchMock.mockResolvedValueOnce(file(401));
     auth.refreshTokens.mockResolvedValue(false);
-    await expect(analyticsService.exportToExcel()).rejects.toThrow("Export failed: Unauthorized - nope");
+    await expect(analyticsService.exportToCsv()).rejects.toThrow("Export failed: Unauthorized - nope");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(clicked).toHaveLength(0);
   });

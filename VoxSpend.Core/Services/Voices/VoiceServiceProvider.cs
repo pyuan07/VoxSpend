@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
+using VoxSpend.Core.Configuration;
 using VoxSpend.Core.Interfaces.Voices;
 
 namespace VoxSpend.Core.Services.Voices
@@ -35,15 +36,13 @@ namespace VoxSpend.Core.Services.Voices
                 _factories["vosk"] = () => serviceProvider.GetRequiredService<VoskVoiceService>();
             }
 
-            if (HasRealValue(configuration["DeepgramSettings:ApiKey"])
-                || string.Equals(configuredDefault, "deepgram", StringComparison.OrdinalIgnoreCase))
+            if (ConfigurationPlaceholder.IsUsable(configuration["DeepgramSettings:ApiKey"]))
             {
                 _factories["deepgram"] = () => serviceProvider.GetRequiredService<DeepgramVoiceService>();
             }
 
-            if ((HasRealValue(configuration["AzureSpeechSettings:SubscriptionKey"])
-                 && HasRealValue(configuration["AzureSpeechSettings:Region"]))
-                || string.Equals(configuredDefault, "azure", StringComparison.OrdinalIgnoreCase))
+            if (ConfigurationPlaceholder.IsUsable(configuration["AzureSpeechSettings:SubscriptionKey"])
+                && ConfigurationPlaceholder.IsUsable(configuration["AzureSpeechSettings:Region"]))
             {
                 _factories["azure"] = () => serviceProvider.GetRequiredService<AzureSpeechVoiceService>();
             }
@@ -104,10 +103,5 @@ namespace VoxSpend.Core.Services.Voices
 
             throw new ArgumentException($"Unsupported voice service provider '{serviceName}'. Available: {string.Join(", ", _factories.Keys)}.", nameof(serviceName));
         }
-
-        private static bool HasRealValue(string? value) =>
-            !string.IsNullOrWhiteSpace(value)
-            && !value.TrimStart().StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase)
-            && !value.Contains("${", StringComparison.Ordinal);
     }
 }

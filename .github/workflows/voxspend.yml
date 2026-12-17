@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 env:
-  AZURE_WEBAPP_NAME: voxspend
+  AZURE_WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME }}
   AZURE_WEBAPP_PACKAGE_PATH: VoxSpend.WebApi/publish
   CONFIGURATION: Release
   DOTNET_CORE_VERSION: 10.0.x
@@ -110,20 +110,20 @@ jobs:
           echo "Skipped deploy: no API files changed (frontend, tests or docs only). Run the workflow manually to deploy anyway." >> "$GITHUB_STEP_SUMMARY"
         fi
     - name: Setup .NET SDK
-      if: steps.changes.outputs.backend == 'true'
+      if: steps.changes.outputs.backend == 'true' && vars.AZURE_WEBAPP_NAME != ''
       uses: actions/setup-dotnet@v4
       with:
         dotnet-version: ${{ env.DOTNET_CORE_VERSION }}
     - name: Publish
-      if: steps.changes.outputs.backend == 'true'
+      if: steps.changes.outputs.backend == 'true' && vars.AZURE_WEBAPP_NAME != ''
       run: dotnet publish "${{ env.WORKING_DIRECTORY }}" --configuration ${{ env.CONFIGURATION }} --output "${{ env.AZURE_WEBAPP_PACKAGE_PATH }}"
     - name: Azure Login
-      if: steps.changes.outputs.backend == 'true'
+      if: steps.changes.outputs.backend == 'true' && vars.AZURE_WEBAPP_NAME != ''
       uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
       with:
-        creds: ${{ secrets.voxspend_SPN }}
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
     - name: Deploy to Azure WebApp
-      if: steps.changes.outputs.backend == 'true'
+      if: steps.changes.outputs.backend == 'true' && vars.AZURE_WEBAPP_NAME != ''
       uses: azure/webapps-deploy@5cfb776471c748b351e1ebf5770e208a54ace016 # v2.2.19
       with:
         app-name: ${{ env.AZURE_WEBAPP_NAME }}

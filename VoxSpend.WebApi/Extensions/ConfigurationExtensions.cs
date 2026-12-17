@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using VoxSpend.Core.Configuration;
 
 namespace VoxSpend.WebApi.Extensions;
 
@@ -86,7 +87,5 @@ public static class ConfigurationExtensions
     }
 
     private static bool IsMissingOrPlaceholder(string? value) =>
-        string.IsNullOrWhiteSpace(value)
-        || value.StartsWith("PLACEHOLDER", StringComparison.OrdinalIgnoreCase)
-        || PlaceholderPattern.IsMatch(value);
+        !ConfigurationPlaceholder.IsUsable(value);
 }

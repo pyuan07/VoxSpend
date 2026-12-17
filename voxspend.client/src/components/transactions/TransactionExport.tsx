@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { DateRangePicker } from "../ui/date-range-picker";
 import { analyticsService, ExportParams } from "../../services/api/analyticsService";
 import { useCategoryStore } from "../../stores/categoryStore";
-import { DownloadIcon, FileTextIcon, TableIcon, FilterIcon } from "lucide-react";
+import { DownloadIcon, FileTextIcon, FilterIcon } from "lucide-react";
 import { useToast } from "../../hooks/use-toast";
 import { DateRange } from "react-day-picker";
 import { TransactionFilter } from "../../types";
@@ -67,24 +67,15 @@ export const TransactionExport = ({
     }
   };
 
-  const handleExport = async (format: 'csv' | 'excel') => {
+  const handleExport = async () => {
     setIsExporting(true);
     try {
       const params = buildExportParams();
-
-      if (format === 'csv') {
-        await analyticsService.exportToCsv(params);
-        toast({
-          variant: "success",
-          title: t("ui.exportData.csvDone"),
-        });
-      } else {
-        await analyticsService.exportToExcel(params);
-        toast({
-          variant: "success",
-          title: t("ui.exportData.excelDone"),
-        });
-      }
+      await analyticsService.exportToCsv(params);
+      toast({
+        variant: "success",
+        title: t("ui.exportData.csvDone"),
+      });
 
       setIsOpen(false);
     } catch (error) {
@@ -233,24 +224,14 @@ export const TransactionExport = ({
             </>
           )}
 
-          {/* Export Buttons */}
           <DialogFooter>
             <Button
-              onClick={() => handleExport('csv')}
+              onClick={handleExport}
               disabled={isExporting}
               className="gap-2"
-              variant="outline"
             >
               <FileTextIcon className="h-4 w-4" />
               {isExporting ? t("ui.exportData.exporting") : `${t("export")} CSV`}
-            </Button>
-            <Button
-              onClick={() => handleExport('excel')}
-              disabled={isExporting}
-              className="gap-2"
-            >
-              <TableIcon className="h-4 w-4" />
-              {isExporting ? t("ui.exportData.exporting") : `${t("export")} Excel`}
             </Button>
           </DialogFooter>
         </div>
