@@ -83,8 +83,8 @@ public static class TestMockFactory
             ["JwtSettings:Issuer"] = "VoxSpend",
             ["JwtSettings:Audience"] = "VoxSpendClient",
             ["JwtSettings:Secret"] = "SuperSecretKeyForTestingPurposesOnly12345678901234567890",
-            ["JwtSettings:TokenExpiryMinutes"] = "60",
-            ["JwtSettings:RefreshTokenExpiryDays"] = "7"
+            ["JwtSettings:AccessTokenExpirationMinutes"] = "15",
+            ["JwtSettings:RefreshTokenExpirationDays"] = "7"
         };
 
         foreach (var kvp in defaultConfig)
@@ -133,14 +133,6 @@ public static class TestMockFactory
         }
         
         mock.Setup(x => x.User).Returns(user);
-        return mock;
-    }
-
-    public static Mock<IHttpContextAccessor> CreateHttpContextAccessorMock(Guid? userId = null, string? email = null)
-    {
-        var mock = new Mock<IHttpContextAccessor>();
-        var httpContext = CreateHttpContextMock(userId, email);
-        mock.Setup(x => x.HttpContext).Returns(httpContext.Object);
         return mock;
     }
 }
