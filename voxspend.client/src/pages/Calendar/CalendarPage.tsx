@@ -65,13 +65,13 @@ const CalendarPage: React.FC = () => {
     try {
       const startDate = dayKey(startOfMonth(month));
       const endDate = dayKey(endOfMonth(month));
+      // The API caps a page at 200 rows, so read the whole month page by page.
       const pageSize = 200;
-      const maxPages = 10;
       const allItems: Transaction[] = [];
       let page = 1;
       let totalPages = 1;
 
-      while (page <= totalPages && page <= maxPages) {
+      while (page <= totalPages) {
         const response = await transactionService.getTransactions({
           startDate,
           endDate,
