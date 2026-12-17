@@ -23,6 +23,7 @@ import accountService from '../../services/api/accountService';
 import { useToast } from '../ui';
 import { getErrorMessage } from "@/lib/errors";
 import { useLatestCallback } from '@/hooks/useLatestCallback';
+import { CrossCurrencyFields } from '@/components/common/CrossCurrencyFields';
 
 interface TransferModalProps {
   isOpen: boolean;
@@ -304,82 +305,31 @@ export const TransferModal: React.FC<TransferModalProps> = ({
           {(() => {
             const selectedAccount = availableAccounts.find(acc => acc.id.toString() === selectedAccountId);
             const requiresConversion = sourceAccount && selectedAccount && sourceAccount.currency !== selectedAccount.currency;
-            
+
             if (!requiresConversion) return null;
-            
+
             return (
-              <div className="space-y-4 p-4 border border-primary/30 bg-primary/10 rounded-lg">
-                <div className="flex items-center gap-4">
-                  <h4 className="font-medium text-sm">{t('ux.currencyConversion')}</h4>
-                  <div className="flex items-center gap-2">
-                    <label className="flex items-center gap-1 text-xs">
-                      <input
-                        type="radio"
-                        name="rateMode"
-                        checked={rateMode === 'rate'}
-                        onChange={() => setRateMode('rate')}
-                        className="text-xs"
-                      />
-                      {t("ui.transfer.setRate")}
-                    </label>
-                    <label className="flex items-center gap-1 text-xs">
-                      <input
-                        type="radio"
-                        name="rateMode"
-                        checked={rateMode === 'amount'}
-                        onChange={() => setRateMode('amount')}
-                        className="text-xs"
-                      />
-                      {t("ui.transfer.setAmount")}
-                    </label>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  {/* Exchange Rate Input */}
-                  <div className="space-y-2">
-                    <Label htmlFor="exchangeRate" className="text-sm">
-                      {t("ui.transfer.exchangeRate")}
-                      <span className="text-muted-foreground ml-1 text-xs">
-                        (1 {sourceAccount.currency} = ? {selectedAccount.currency})
-                      </span>
-                    </Label>
-                    <Input
-                      id="exchangeRate"
-                      type="number"
-                      step="0.0001"
-                      min="0.0001"
-                      value={exchangeRate}
-                      onChange={(e) => handleRateChange(e.target.value)}
-                      placeholder={t("ui.transaction.rate")}
-                      disabled={rateMode === 'amount'}
-                      className={rateMode === 'amount' ? 'bg-muted' : ''}
-                    />
-                  </div>
-
-                  {/* Converted Amount Input */}
-                  <div className="space-y-2">
-                    <Label htmlFor="convertedAmount" className="text-sm">
-                      {t("ui.transfer.recipientReceives")}
-                      <span className="text-muted-foreground ml-1 text-xs">
-                        ({selectedAccount.currency})
-                      </span>
-                    </Label>
-                    <Input
-                      id="convertedAmount"
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      value={convertedAmount}
-                      onChange={(e) => handleConvertedAmountChange(e.target.value)}
-                      placeholder={t("ui.transaction.amount")}
-                      disabled={rateMode === 'rate'}
-                      className={rateMode === 'rate' ? 'bg-muted' : ''}
-                    />
-                  </div>
-                </div>
-
-                {/* Quick preview */}
+              <CrossCurrencyFields
+                title={t('ux.currencyConversion')}
+                radioGroupName="rateMode"
+                setRateLabel={t("ui.transfer.setRate")}
+                setAmountLabel={t("ui.transfer.setAmount")}
+                rateMode={rateMode}
+                onRateModeChange={setRateMode}
+                rateInputId="exchangeRate"
+                rateLabel={t("ui.transfer.exchangeRate")}
+                rateValue={exchangeRate}
+                onRateChange={handleRateChange}
+                ratePlaceholder={t("ui.transaction.rate")}
+                amountInputId="convertedAmount"
+                amountLabel={t("ui.transfer.recipientReceives")}
+                amountValue={convertedAmount}
+                onAmountChange={handleConvertedAmountChange}
+                amountPlaceholder={t("ui.transaction.amount")}
+                baseCurrency={sourceAccount.currency}
+                quoteCurrency={selectedAccount.currency}
+                amountCurrency={selectedAccount.currency}
+              >
                 {amount && Number.parseFloat(amount) > 0 && (
                   <div className="text-xs text-muted-foreground bg-card p-2 rounded border">
                     {formatCurrency(Number.parseFloat(amount), sourceAccount.currency as CurrencyCode)} <ArrowRight className="inline h-3 w-3 mx-1 align-[-2px]" aria-hidden="true" /> {formatCurrency(Number.parseFloat(convertedAmount) || 0, selectedAccount.currency as CurrencyCode)}
@@ -390,7 +340,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                     )}
                   </div>
                 )}
-              </div>
+              </CrossCurrencyFields>
             );
           })()}
 

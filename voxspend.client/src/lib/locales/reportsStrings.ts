@@ -1,0 +1,41 @@
+import type { LocaleTable } from "./types";
+
+export const reportsStrings: LocaleTable = {
+  title: ["Reports", "统计报表", "統計報表"],
+  description: ["Where your money came from and where it went", "钱从哪里来，花到了哪里", "錢從哪裡來，花到了哪裡"],
+  period: ["Period", "时间范围", "時間範圍"],
+  periods: {
+    thisMonth: ["This month", "本月", "本月"],
+    lastMonth: ["Last month", "上月", "上月"],
+    last3Months: ["Last 3 months", "最近 3 个月", "最近 3 個月"],
+    last6Months: ["Last 6 months", "最近 6 个月", "最近 6 個月"],
+    last12Months: ["Last 12 months", "最近 12 个月", "最近 12 個月"],
+    custom: ["Custom range", "自定义范围", "自訂範圍"],
+  },
+  from: ["From", "开始", "開始"],
+  to: ["To", "结束", "結束"],
+  account: ["Account", "账户", "帳戶"],
+  allAccounts: ["All accounts", "全部账户", "全部帳戶"],
+  income: ["Income", "收入", "收入"],
+  expenses: ["Expenses", "支出", "支出"],
+  net: ["Net", "结余", "結餘"],
+  // Chinese has no plural forms; i18next only uses the _other key for zh.
+  transactionCount_one: ["{{count}} transaction", "{{count}} 笔交易", "{{count}} 筆交易"],
+  transactionCount_other: ["{{count}} transactions", "{{count}} 笔交易", "{{count}} 筆交易"],
+  monthlyIncomeVsExpense: ["Monthly income vs expenses", "每月收支对比", "每月收支對比"],
+  expenseByCategory: ["Expenses by category", "分类支出", "分類支出"],
+  topCategories: ["Top categories", "支出排行", "支出排行"],
+  viewTransactions: ["View {{category}} transactions", "查看「{{category}}」的交易", "查看「{{category}}」的交易"],
+  noExpenses: ["No expenses in this period.", "这段时间没有支出。", "這段時間沒有支出。"],
+  emptyTitle: ["No income or expenses in this period", "这段时间没有收入或支出", "這段時間沒有收入或支出"],
+  emptyHint: ["Try a longer period or another account.", "试试更长的时间范围或其他账户。", "試試更長的時間範圍或其他帳戶。"],
+  invalidRange: ["The end date must be on or after the start date.", "结束日期不能早于开始日期。", "結束日期不能早於開始日期。"],
+  loading: ["Loading report...", "正在加载报表…", "正在載入報表…"],
+  errorTitle: ["Couldn't load the report", "报表加载失败", "報表載入失敗"],
+  errorGeneric: ["Something went wrong. Please try again.", "出错了，请重试。", "出錯了，請重試。"],
+  footnote: [
+    "Amounts are converted to {{currency}}. Transfers between your accounts are not counted.",
+    "金额已换算为 {{currency}}。账户之间的转账不计入统计。",
+    "金額已換算為 {{currency}}。帳戶之間的轉帳不計入統計。",
+  ],
+};

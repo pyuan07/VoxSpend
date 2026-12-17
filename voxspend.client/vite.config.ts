@@ -114,7 +114,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
       output: {
         manualChunks: {
           // Vendor chunks
-          'react-vendor': ['react', 'react-dom'],
+          'react-vendor': ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'],
           'ui-vendor': [
             '@radix-ui/react-checkbox',
             '@radix-ui/react-dialog',

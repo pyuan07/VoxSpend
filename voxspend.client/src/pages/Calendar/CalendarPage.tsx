@@ -14,7 +14,7 @@ import {
 } from "date-fns";
 import { useTranslation } from "react-i18next";
 import MainLayout from "@/components/layout/MainLayout";
-import { transactionService } from "@/services/api";
+import transactionService from "@/services/api/transactionService";
 import { Transaction, TransactionType } from "@/types";
 import TransactionDetail from "@/components/transactions/TransactionDetail";
 import { CurrencyCode } from "@/types/currency";
