@@ -5,7 +5,7 @@ export interface ExchangeRateResponse {
   toCurrency: string;
   rate?: number;
   isAvailable: boolean;
-  lastUpdated: string;
+  lastUpdated: string | null;
   source: string;
   age: string; // Will be converted from TimeSpan
 }
