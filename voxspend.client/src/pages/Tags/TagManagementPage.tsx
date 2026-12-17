@@ -125,7 +125,7 @@ const TagManagementPage: React.FC = () => {
     setFormOpen(true);
   };
 
-  const handleSaveTag = async (values: TagFormValues) => {
+  const handleSaveTag = async (values: TagFormValues): Promise<boolean> => {
     try {
       if (editingTag) {
         await updateTag(editingTag.id, values);
@@ -134,10 +134,11 @@ const TagManagementPage: React.FC = () => {
         await createTag(values);
         toast({ variant: "success", title: t("tagCreatedSuccessfully", "Tag created successfully!") });
       }
+      return true;
     } catch (err: unknown) {
       const fallback = editingTag ? t("failedToUpdateTag", "Failed to update tag") : t("failedToCreateTag", "Failed to create tag");
       toast({ title: t("error", "Error"), description: getErrorMessage(err, fallback), variant: "destructive" });
-      throw err;
+      return false;
     }
   };
 
@@ -198,10 +199,9 @@ const TagManagementPage: React.FC = () => {
 
         <TagFormDialog
           open={formOpen}
-          onOpenChange={(open) => {
-            setFormOpen(open);
-            if (!open) setEditingTag(null);
-          }}
+          // editingTag is set again when the dialog opens; keeping it while closing avoids the title
+          // switching to "Create" during the close animation.
+          onOpenChange={setFormOpen}
           editingTag={editingTag}
           onSubmit={handleSaveTag}
         />

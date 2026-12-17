@@ -73,15 +73,6 @@ namespace VoxSpend.Data.Repositories.Implementations
             await _dbContext.SaveChangesAsync();
         }
 
-        public async Task<Account?> GetAccountWithStatsAsync(Guid userId, int accountId)
-        {
-            return await _dbSet
-                .AsNoTracking()
-                .Where(a => a.Id == accountId && a.UserId == userId)
-                .Include(a => a.Transactions)
-                .FirstOrDefaultAsync();
-        }
-
         public async Task<AccountStats?> GetAccountStatsAsync(Guid userId, int accountId)
         {
             var account = await _dbSet

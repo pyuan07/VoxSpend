@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { AxiosError, AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { getErrorMessage, getErrorStatus } from "./errors";
 
 describe("errors", () => {
@@ -14,6 +14,17 @@ describe("errors", () => {
       expect(getErrorMessage({ message: 123 }, "Fallback")).toBe("Fallback");
       expect(getErrorMessage(null, "Fallback")).toBe("Fallback");
       expect(getErrorMessage("raw string", "Fallback")).toBe("Fallback");
+    });
+
+    it("falls back when an axios request got no response", () => {
+      expect(getErrorMessage(new AxiosError("Network Error", "ERR_NETWORK"), "Fallback")).toBe("Fallback");
+    });
+
+    it("keeps the server message of an axios error with a response", () => {
+      const response = { status: 400, statusText: "", headers: {}, config: { headers: new AxiosHeaders() }, data: {} };
+      const error = new AxiosError("Budget exists", "ERR_BAD_REQUEST", undefined, undefined, response);
+      expect(getErrorMessage(error, "Fallback")).toBe("Budget exists");
+      expect(getErrorStatus(error)).toBe(400);
     });
   });
 

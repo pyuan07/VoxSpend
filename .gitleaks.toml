@@ -14,6 +14,8 @@ paths = [
 
 [[allowlists]]
 description = "Allow explicit placeholder tokens only in templates, configs, docs, and tests"
+# Both must match (a placeholder in one of these paths); the default "OR" would allowlist these paths entirely.
+condition = "AND"
 paths = [
   '''^\.env\.template$''',
   '''^VoxSpend\.WebApi/appsettings(\.[^/]+)?\.json$''',

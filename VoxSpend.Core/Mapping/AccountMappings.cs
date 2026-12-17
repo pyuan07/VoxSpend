@@ -14,18 +14,7 @@ public static class AccountMappings
         Color = account.Color
     }, account);
 
-    /// <summary>Includes transaction statistics; <see cref="Account.Transactions"/> must be loaded.</summary>
-    public static AccountWithStatsDto ToDtoWithStats(this Account account)
-    {
-        var transactions = account.Transactions;
-        return account.ToDtoWithStats(
-            transactions.Count,
-            transactions.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount),
-            transactions.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount),
-            transactions.Count > 0 ? transactions.Max(t => t.TransactionDate) : null);
-    }
-
-    /// <summary>Includes pre-aggregated transaction statistics without loading transaction entities.</summary>
+    /// <summary>Includes transaction statistics aggregated in the database (<c>IAccountRepository.GetAccountStatsAsync</c>).</summary>
     public static AccountWithStatsDto ToDtoWithStats(
         this Account account,
         int transactionCount,

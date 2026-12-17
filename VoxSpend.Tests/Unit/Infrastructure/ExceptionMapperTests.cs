@@ -28,6 +28,15 @@ public class ExceptionMapperTests
     }
 
     [Test]
+    public void Map_ConcurrentRefreshException_Returns409SoTheCookieIsKept()
+    {
+        var error = ExceptionMapper.Map(new ConcurrentRefreshException("Token was refreshed by another request"));
+
+        error.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        error.ErrorCode.Should().Be("CONCURRENT_REFRESH");
+    }
+
+    [Test]
     public void EntityNotFoundException_KeepsTheEntityTypeAndId()
     {
         var withEntity = new EntityNotFoundException(typeof(VoxSpend.Data.Entities.Transaction), 42);

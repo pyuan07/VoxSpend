@@ -65,8 +65,8 @@ export const useAuthStore = create<AuthStore>()(
       isLoading: false,
 
       // -----------------------------------------------------------------------
-      // Pass-through token state — kept in sync via useTokenStore subscriptions
-      // but also mirrored here so that getState().token works for apiClient.ts
+      // Pass-through token state, mirrored from useTokenStore by the subscription below so
+      // components reading useAuthStore(s => s.token) re-render (apiClient reads it via authBridge)
       // -----------------------------------------------------------------------
       token: null,
       refreshToken: null,

@@ -40,11 +40,6 @@ namespace VoxSpend.Data.Interfaces.Repositories
         Task SetDefaultAccountAsync(Guid userId, int accountId);
         
         /// <summary>
-        /// Get account with its transaction count
-        /// </summary>
-        Task<Account?> GetAccountWithStatsAsync(Guid userId, int accountId);
-
-        /// <summary>
         /// Get account with database-aggregated transaction statistics without loading transaction rows.
         /// </summary>
         Task<AccountStats?> GetAccountStatsAsync(Guid userId, int accountId);

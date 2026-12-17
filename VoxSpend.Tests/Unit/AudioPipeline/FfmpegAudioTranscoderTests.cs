@@ -7,7 +7,7 @@ namespace VoxSpend.Tests.Unit.AudioPipeline;
 public class FfmpegAudioTranscoderTests
 {
     [Test]
-    public async Task ToFlacAsync_WhenCallerTokenCancelled_ThrowsOperationCanceledExceptionWithoutLeavingTempFiles()
+    public async Task ToFlacAsync_WhenCallerTokenCancelled_ThrowsOperationCanceledException()
     {
         var transcoder = new FfmpegAudioTranscoder();
         var input = new AudioInput(new byte[] { 1, 2, 3, 4 }, AudioMimeTypes.Webm, "en");

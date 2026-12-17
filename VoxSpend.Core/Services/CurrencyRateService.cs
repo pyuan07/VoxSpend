@@ -227,7 +227,7 @@ namespace VoxSpend.Core.Services
 
             try
             {
-                var supportedCurrencies = await GetSupportedCurrenciesInternalAsync(includeEur: false);
+                var supportedCurrencies = await GetFetchedCurrenciesAsync();
                 
                 var symbolsParam = string.Join(",", supportedCurrencies);
                 var url = $"{_baseUrl}/latest?access_key={_apiKey}&base=EUR&symbols={symbolsParam}";
@@ -396,26 +396,19 @@ namespace VoxSpend.Core.Services
             }
         }
 
-        private async Task<string[]> GetSupportedCurrenciesInternalAsync(bool includeEur)
+        /// <summary>The currencies fetched against the EUR base: configured ones plus every one in use (max 40, EUR excluded).</summary>
+        private async Task<string[]> GetFetchedCurrenciesAsync()
         {
             var configured = _configuration.GetSection("ExchangeRates:SupportedCurrencies").Get<string[]>()
                 ?? new[] { "USD", "GBP", "JPY", "AUD", "CAD", "CHF", "CNY", "SEK", "NZD", "MXN", "SGD", "HKD", "NOK", "TRY", "RUB", "INR", "BRL", "ZAR", "KRW", "MYR", "THB", "PHP" };
 
-            var merged = configured
+            return configured
                 .Concat(await GetCurrenciesInUseAsync())
                 .Select(c => c.Trim().ToUpperInvariant())
-                .Where(c => c.Length > 0);
-
-            if (includeEur)
-            {
-                merged = merged.Append("EUR");
-            }
-            else
-            {
-                merged = merged.Where(c => c != "EUR");
-            }
-
-            return merged.Distinct().Take(MaxFetchedCurrencies).ToArray();
+                .Where(c => c.Length > 0 && c != "EUR")
+                .Distinct()
+                .Take(MaxFetchedCurrencies)
+                .ToArray();
         }
 
         public async Task<DateTimeOffset?> GetLastUpdatedAtAsync(string? fromCurrency = null, string? toCurrency = null)
@@ -443,7 +436,7 @@ namespace VoxSpend.Core.Services
             _exchangeRateRepository.CountAsync(r => r.IsActive);
 
         public async Task<IReadOnlyList<string>> GetSupportedCurrenciesAsync() =>
-            await GetSupportedCurrenciesInternalAsync(includeEur: true);
+            [.. await GetFetchedCurrenciesAsync(), "EUR"];
 
         private static bool IsRateValid(ExchangeRate rate)
         {
