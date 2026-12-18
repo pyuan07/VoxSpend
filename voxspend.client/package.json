@@ -75,7 +75,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^18.2.69",
     "@types/react-dom": "^18.2.22",
-    "@vitejs/plugin-react": "^4.3.4",
+    "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "^5.1.2",
     "autoprefixer": "^10.7.1",
     "eslint": "^9.21.0",
