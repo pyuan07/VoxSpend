@@ -3,7 +3,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <AspNetCoreVersion>10.0.15</AspNetCoreVersion>
-    <EfCoreVersion>10.0.15</EfCoreVersion>
+    <EfCoreVersion>11.0.1</EfCoreVersion>
   </PropertyGroup>
 
   <ItemGroup Label="Runtime">
