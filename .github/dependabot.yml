@@ -1,19 +1,44 @@
 version: 2
+# Monthly, with minor and patch updates grouped into one PR per ecosystem.
+# Major versions still arrive as separate PRs so they can be reviewed one by one.
 updates:
   - package-ecosystem: "nuget"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     open-pull-requests-limit: 5
+    groups:
+      nuget-minor-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # 8+ needs a paid commercial licence; stay on 7.x (see CLAUDE.md)
+      - dependency-name: "FluentAssertions"
+        versions: [">= 8.0.0"]
+      # 6.x needs code changes in the audio transcoders; upgrade as its own change
+      - dependency-name: "FFMpegCore"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/voxspend.client"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Capacitor packages must move together; a major upgrade is its own change
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
+      # 10.x changes the component API; migrate the date pickers separately
+      - dependency-name: "react-day-picker"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns: ["*"]
