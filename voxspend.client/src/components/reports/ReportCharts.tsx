@@ -135,7 +135,7 @@ export const MonthlyBarChart = ({ months, currency }: MonthlyBarChartProps) => {
         },
         tooltip: {
           callbacks: {
-            label: (context) => ` ${context.dataset.label}: ${formatCurrency(context.parsed.y, currency)}`,
+            label: (context) => ` ${context.dataset.label}: ${formatCurrency(context.parsed.y ?? 0, currency)}`,
           },
         },
       },
