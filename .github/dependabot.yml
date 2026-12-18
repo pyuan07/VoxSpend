@@ -53,6 +53,22 @@ updates:
       # Type definitions follow the Node version the app is built with (22.x)
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Tailwind 4 moves its PostCSS plugin to @tailwindcss/postcss and to CSS-first configuration;
+      # migrate the styling setup as its own change
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      # ESLint 10 (and @eslint/js 10) can't install alongside eslint-plugin-react-hooks 5, and
+      # react-hooks 7 adds React Compiler rules that fail lint across the frontend:
+      # upgrade the lint stack together
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@eslint/js"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint-plugin-react-hooks"
+        update-types: ["version-update:semver-major"]
+      # TypeScript 7 (native compiler) fails the frontend checks; wait until the toolchain supports it
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
