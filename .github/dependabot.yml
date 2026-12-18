@@ -53,6 +53,14 @@ updates:
       # Type definitions follow the Node version the app is built with (22.x)
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Tailwind 4 moves to a CSS-first configuration; migrate the styling setup as its own change
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      # ESLint 10 and react-hooks 7 fail the current lint setup; upgrade the lint stack together
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint-plugin-react-hooks"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
