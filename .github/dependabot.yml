@@ -25,6 +25,12 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      # AutoFixture.NUnit3 requires NUnit < 4; upgrade NUnit when that package is replaced or removed
+      - dependency-name: "NUnit"
+        update-types: ["version-update:semver-major"]
+      # NLog 6 has breaking changes and its three packages must move together
+      - dependency-name: "NLog*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/voxspend.client"
