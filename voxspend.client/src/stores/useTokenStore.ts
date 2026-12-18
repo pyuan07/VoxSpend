@@ -60,7 +60,10 @@ const refreshOnce = async () => {
 // Browsers without the Web Locks API fall back to refreshing without the cross-tab lock.
 const withCrossTabRefreshLock = <T>(refresh: () => Promise<T>): Promise<T> => {
   const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
-  return locks ? locks.request(REFRESH_LOCK_NAME, refresh) : refresh();
+  if (!locks) return refresh();
+  // lib.dom types request() as resolving to the callback's return value (here a Promise<T>), but like any promise
+  // it resolves to that promise's result; then() flattens the type to match.
+  return locks.request(REFRESH_LOCK_NAME, refresh).then((result) => result);
 };
 
 interface TokenStore {
