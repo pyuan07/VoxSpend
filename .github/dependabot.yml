@@ -25,6 +25,12 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      # NUnit 4+ drops the classic assertions the tests use; migrate the suite as its own change
+      - dependency-name: "NUnit"
+        update-types: ["version-update:semver-major"]
+      # NLog 6 has breaking changes and its three packages must move together
+      - dependency-name: "NLog*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/voxspend.client"
