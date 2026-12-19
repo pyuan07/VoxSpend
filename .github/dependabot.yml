@@ -25,6 +25,11 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.Extensions.*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.*"
+        update-types: ["version-update:semver-major"]
+      # The Npgsql EF Core provider's major tracks EF Core's (11.x needs EF Core 11)
+      - dependency-name: "Npgsql.EntityFrameworkCore.PostgreSQL"
+        update-types: ["version-update:semver-major"]
       # NLog 6 has breaking changes and its three packages must move together
       - dependency-name: "NLog*"
         update-types: ["version-update:semver-major"]
