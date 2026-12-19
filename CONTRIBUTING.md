@@ -4,7 +4,7 @@ Thank you for considering contributing to VoxSpend!
 
 ## Getting Started
 
-1. Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Node.js 22+](https://nodejs.org/), and [Docker](https://www.docker.com/) (for local PostgreSQL).
+1. Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Node.js 22.22.2+, 24.15+ or 26+ (not 23 or 25)](https://nodejs.org/), and [Docker](https://www.docker.com/) (for local PostgreSQL).
 2. Start the database and configure local backend secrets using `dotnet user-secrets` or a gitignored `VoxSpend.WebApi/appsettings.Local.json` (see [README.md](README.md#quick-start)).
 3. Install frontend dependencies:
    ```bash

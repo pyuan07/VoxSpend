@@ -62,7 +62,7 @@ PostgreSQL (Supabase in production)
 
 ## Quick start
 
-Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Node.js 20+](https://nodejs.org/), [Docker](https://www.docker.com/).
+Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Node.js 22.22.2+, 24.15+ or 26+ (not 23 or 25)](https://nodejs.org/), [Docker](https://www.docker.com/).
 
 ```bash
 git clone https://github.com/pyuan07/VoxSpend.git
