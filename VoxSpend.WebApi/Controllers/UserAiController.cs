@@ -23,14 +23,7 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet]
         public async Task<IActionResult> GetSettings()
         {
-            try
-            {
-                return SuccessResponse(await _userAi.GetSettingsAsync(GetCurrentUserId()));
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Error loading AI settings");
-            }
+            return SuccessResponse(await _userAi.GetSettingsAsync(GetCurrentUserId()));
         }
 
         /// <summary>Checks the key with one tiny request to the provider, then saves it encrypted.</summary>
@@ -38,45 +31,24 @@ namespace VoxSpend.WebApi.Controllers
         [EnableRateLimiting("ApiPolicy")]
         public async Task<IActionResult> SaveKey(string provider, [FromBody] SaveUserAiKeyDto request)
         {
-            try
-            {
-                var saved = await _userAi.SaveKeyAsync(GetCurrentUserId(), provider, request);
-                return SuccessResponse(saved, "API key saved");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Error saving AI key");
-            }
+            var saved = await _userAi.SaveKeyAsync(GetCurrentUserId(), provider, request);
+            return SuccessResponse(saved, "API key saved");
         }
 
         [HttpDelete("keys/{provider}")]
         public async Task<IActionResult> DeleteKey(string provider)
         {
-            try
-            {
-                return await _userAi.DeleteKeyAsync(GetCurrentUserId(), provider)
-                    ? SuccessResponse("API key removed")
-                    : NotFoundResponse("No saved key for this provider");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Error removing AI key");
-            }
+            return await _userAi.DeleteKeyAsync(GetCurrentUserId(), provider)
+                ? SuccessResponse("API key removed")
+                : NotFoundResponse("No saved key for this provider");
         }
 
         [HttpPost("keys/{provider}/default")]
         public async Task<IActionResult> SetDefault(string provider)
         {
-            try
-            {
-                return await _userAi.SetDefaultAsync(GetCurrentUserId(), provider)
-                    ? SuccessResponse("Default AI provider updated")
-                    : NotFoundResponse("No saved key for this provider");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Error updating default AI provider");
-            }
+            return await _userAi.SetDefaultAsync(GetCurrentUserId(), provider)
+                ? SuccessResponse("Default AI provider updated")
+                : NotFoundResponse("No saved key for this provider");
         }
     }
 }
