@@ -17,7 +17,7 @@ namespace VoxSpend.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -97,6 +97,22 @@ namespace VoxSpend.Data.Migrations
                         .HasDatabaseName("IX_Accounts_UserId_IsDefault");
 
                     b.ToTable("Accounts", (string)null);
+                });
+
+            modelBuilder.Entity("VoxSpend.Data.Entities.AiDailyUsage", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("UsageDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "UsageDate");
+
+                    b.ToTable("AiDailyUsages", (string)null);
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.Budget", b =>
@@ -1164,6 +1180,15 @@ namespace VoxSpend.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("VoxSpend.Data.Entities.AiDailyUsage", b =>
+                {
+                    b.HasOne("VoxSpend.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("VoxSpend.Data.Entities.Budget", b =>

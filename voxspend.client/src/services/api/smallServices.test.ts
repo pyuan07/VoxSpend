@@ -14,7 +14,7 @@ vi.mock("./apiClient", () => ({
 }));
 
 const { budgetService } = await import("./budgetService");
-const { default: userAiService, aiProviderName } = await import("./userAiService");
+const { default: userAiService, aiProviderName, builtInRequestsLeft } = await import("./userAiService");
 const { default: recurring } = await import("./recurringTransactionService");
 
 beforeEach(() => {
@@ -72,6 +72,29 @@ describe("userAiService", () => {
     expect(del).toHaveBeenCalledWith("/user/ai/keys/open%2Fai");
     await userAiService.setDefault("gemini");
     expect(post).toHaveBeenCalledWith("/user/ai/keys/gemini/default");
+  });
+
+  describe("builtInRequestsLeft", () => {
+    const settings = {
+      userKeysEnabled: true,
+      serverAiAvailable: true,
+      providers: [],
+      keys: [],
+      dailyLimit: 5,
+      usedToday: 2,
+    };
+    const key = { provider: "openai", keyHint: "1234", modelName: null, effectiveModel: "m", isDefault: true, updatedAt: "" };
+
+    it("counts down from the daily limit and stops at zero", () => {
+      expect(builtInRequestsLeft(settings)).toBe(3);
+      expect(builtInRequestsLeft({ ...settings, usedToday: 7 })).toBe(0);
+    });
+
+    it("is null when there is no limit, no built-in AI, or the user has their own key", () => {
+      expect(builtInRequestsLeft({ ...settings, dailyLimit: null })).toBeNull();
+      expect(builtInRequestsLeft({ ...settings, serverAiAvailable: false })).toBeNull();
+      expect(builtInRequestsLeft({ ...settings, keys: [key] })).toBeNull();
+    });
   });
 });
 

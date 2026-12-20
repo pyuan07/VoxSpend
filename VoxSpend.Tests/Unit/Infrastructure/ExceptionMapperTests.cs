@@ -58,6 +58,16 @@ public class ExceptionMapperTests
     }
 
     [Test]
+    public void Map_AiDailyLimitExceededException_Returns429WithCode()
+    {
+        var error = ExceptionMapper.Map(new AiDailyLimitExceededException("You've used today's 5 free AI requests."));
+
+        error.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        error.Message.Should().Be("You've used today's 5 free AI requests.");
+        error.ErrorCode.Should().Be(AiDailyLimitExceededException.Code);
+    }
+
+    [Test]
     public void Map_ArgumentException_Returns400WithMessage()
     {
         var error = ExceptionMapper.Map(new ArgumentException("Insufficient balance"));

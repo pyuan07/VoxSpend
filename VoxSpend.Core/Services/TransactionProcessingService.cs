@@ -45,24 +45,32 @@ namespace VoxSpend.Core.Services
         {
             // Pick the AI / pipeline first so a bad provider choice fails before we pay for transcription
             using var plan = await _audioPipeline.PlanAsync(userId, ai);
-
-            // Load the user once for both their voice language fallback and extraction context
-            var user = await _userService.GetUserByIdAsync(userId);
-            if (string.IsNullOrWhiteSpace(language))
-                language = user?.VoiceLanguage;
-
-            var input = await AudioInput.ReadAsync(audio, mimeType, language, cancellationToken);
-            // Loaded once, when the pipeline first needs it (legacy: after transcription), and reused for the preview
-            Task<ExtractionContext>? contextTask = null;
-            Task<ExtractionContext> LoadContext() => contextTask ??= LoadContextAsync(userId, timeZoneId, accountId, user);
-            var result = await _audioPipeline.RunAsync(plan, input, LoadContext, cancellationToken);
-
-            await PreviewConversionsAsync(result.Drafts, await LoadContext());
-            foreach (var transaction in result.Drafts)
+            var lease = await _userAi.ReserveAsync(userId, ai);
+            try
             {
-                transaction.OriginalVoiceText = result.Transcript;
+                // Load the user once for both their voice language fallback and extraction context
+                var user = await _userService.GetUserByIdAsync(userId);
+                if (string.IsNullOrWhiteSpace(language))
+                    language = user?.VoiceLanguage;
+
+                var input = await AudioInput.ReadAsync(audio, mimeType, language, cancellationToken);
+                // Loaded once, when the pipeline first needs it (legacy: after transcription), and reused for the preview
+                Task<ExtractionContext>? contextTask = null;
+                Task<ExtractionContext> LoadContext() => contextTask ??= LoadContextAsync(userId, timeZoneId, accountId, user);
+                var result = await _audioPipeline.RunAsync(plan, input, LoadContext, cancellationToken);
+
+                await PreviewConversionsAsync(result.Drafts, await LoadContext());
+                foreach (var transaction in result.Drafts)
+                {
+                    transaction.OriginalVoiceText = result.Transcript;
+                }
+                return result.Drafts;
             }
-            return result.Drafts;
+            catch
+            {
+                await lease.RefundAsync();
+                throw;
+            }
         }
 
         public async Task<IReadOnlyList<CreateTransactionDto>> ExtractFromTextAsync(
@@ -71,7 +79,17 @@ namespace VoxSpend.Core.Services
             if (string.IsNullOrWhiteSpace(note))
                 throw new ArgumentException("Text cannot be empty", nameof(note));
 
-            return await ExtractAsync(await CreateExtractorAsync(userId, ai), note, userId, timeZoneId, accountId);
+            var extractor = await CreateExtractorAsync(userId, ai);
+            var lease = await _userAi.ReserveAsync(userId, ai);
+            try
+            {
+                return await ExtractAsync(extractor, note, userId, timeZoneId, accountId);
+            }
+            catch
+            {
+                await lease.RefundAsync();
+                throw;
+            }
         }
 
         private async Task<TransactionExtractor> CreateExtractorAsync(Guid userId, AiSelection? ai) =>

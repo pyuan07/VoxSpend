@@ -25,6 +25,8 @@ public class TransactionProcessingServiceTests : TestBase
     private Mock<ICategoryService> _categories = null!;
     private TransactionProcessingService _service = null!;
     private VoxSpend.Data.Entities.User _user = null!;
+    private Mock<IUserAiService> _userAi = null!;
+    private int _refunds;
 
     [SetUp]
     public override void Setup()
@@ -44,11 +46,14 @@ public class TransactionProcessingServiceTests : TestBase
         _categories.Setup(c => c.GetCategoriesAsync(_userId))
             .ReturnsAsync(new[] { new CategoryDto { Id = 1, Name = "Food", Type = TransactionType.Expense } });
 
-        var aiProvider = new Mock<IUserAiService>();
-        aiProvider.Setup(p => p.GetAsync(It.IsAny<Guid>(), It.IsAny<AiSelection?>())).ReturnsAsync(_ai.Object);
+        _refunds = 0;
+        _userAi = new Mock<IUserAiService>();
+        _userAi.Setup(p => p.GetAsync(It.IsAny<Guid>(), It.IsAny<AiSelection?>())).ReturnsAsync(_ai.Object);
+        _userAi.Setup(p => p.ReserveAsync(It.IsAny<Guid>(), It.IsAny<AiSelection?>()))
+            .ReturnsAsync(() => new AiUsageLease(() => { _refunds++; return Task.CompletedTask; }));
 
         _service = new TransactionProcessingService(
-            aiProvider.Object, _voice.Object, users.Object, _accounts.Object, _categories.Object);
+            _userAi.Object, _voice.Object, users.Object, _accounts.Object, _categories.Object);
     }
 
     private void AiReturns(params ExtractedTransaction[] extracted) =>
@@ -153,6 +158,31 @@ public class TransactionProcessingServiceTests : TestBase
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("STT service unavailable");
         AiWasNeverAsked();
+    }
+
+    [Test]
+    public async Task ExtractFromSpeech_Failure_GivesTheAiRequestBackToTheDailyLimit()
+    {
+        _voice.Setup(v => v.ConvertSpeechToTextAsync(It.IsAny<Stream>(), It.IsAny<string>()))
+            .ReturnsAsync(SpeechTranscriptionResult.NoSpeechDetected());
+
+        using var audio = new MemoryStream(new byte[] { 1, 2, 3 });
+        var act = () => _service.ExtractFromSpeechAsync(audio, _userId);
+
+        await act.Should().ThrowAsync<InvalidOperationException>();
+        _userAi.Verify(p => p.ReserveAsync(_userId, It.IsAny<AiSelection?>()), Times.Once);
+        _refunds.Should().Be(1);
+    }
+
+    [Test]
+    public async Task ExtractFromText_Success_CountsOneAiRequest()
+    {
+        AiReturns(Lunch());
+
+        await _service.ExtractFromTextAsync("lunch 12", _userId);
+
+        _userAi.Verify(p => p.ReserveAsync(_userId, It.IsAny<AiSelection?>()), Times.Once);
+        _refunds.Should().Be(0);
     }
 
     [Test]

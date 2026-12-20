@@ -29,6 +29,7 @@ public static class ExceptionMapper
                 ex.ValidationErrors.Count > 0 ? ex.ValidationErrors : null),
             EntityNotFoundException ex => new(HttpStatusCode.NotFound, ex.Message, ex.ErrorCode),
             ConcurrentRefreshException ex => new(HttpStatusCode.Conflict, ex.Message, ex.ErrorCode),
+            AiDailyLimitExceededException ex => new(HttpStatusCode.TooManyRequests, ex.Message, ex.ErrorCode),
             UnauthorizedException ex => new(HttpStatusCode.Unauthorized, ex.Message, ex.ErrorCode),
             DomainException ex => new(HttpStatusCode.BadRequest, ex.Message, ex.ErrorCode),
 

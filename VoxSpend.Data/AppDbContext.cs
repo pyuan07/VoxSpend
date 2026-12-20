@@ -28,6 +28,7 @@ namespace VoxSpend.Data
         public DbSet<RefreshToken> RefreshTokens { get; set; }
         public DbSet<UserExternalLogin> UserExternalLogins { get; set; }
         public DbSet<UserAiCredential> UserAiCredentials { get; set; }
+        public DbSet<AiDailyUsage> AiDailyUsages { get; set; }
 
 
 
@@ -153,6 +154,7 @@ namespace VoxSpend.Data
             modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
             modelBuilder.ApplyConfiguration(new UserExternalLoginConfiguration());
             modelBuilder.ApplyConfiguration(new UserAiCredentialConfiguration());
+            modelBuilder.ApplyConfiguration(new AiDailyUsageConfiguration());
 
 
         }

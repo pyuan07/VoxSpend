@@ -14,6 +14,7 @@ namespace VoxSpend.Core.Services.UserAi
     public class UserAiService : IUserAiService
     {
         public const string AllowServerKeyConfigKey = "AiSettings:AllowServerKeyForUsers";
+        public const string DailyLimitConfigKey = "AiSettings:DailyServerRequestLimit";
         internal const int MinKeyLength = 8;
         internal const int MaxKeyLength = 512;
 
@@ -25,18 +26,31 @@ namespace VoxSpend.Core.Services.UserAi
         private readonly IUserAiCredentialRepository _repository;
         private readonly IApiKeyProtector _protector;
         private readonly bool _allowServerKey;
+        private readonly int _dailyLimit;
+        private readonly IAiDailyUsageRepository? _usage;
+        private readonly TimeProvider _time;
 
+        /// <param name="usage">Where daily counts are kept; null = no daily limit.</param>
         public UserAiService(
             IAiServiceProvider aiProvider,
             IUserAiCredentialRepository repository,
             IApiKeyProtector protector,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAiDailyUsageRepository? usage = null,
+            TimeProvider? time = null)
         {
             _aiProvider = aiProvider;
             _repository = repository;
             _protector = protector;
             _allowServerKey = configuration.GetValue(AllowServerKeyConfigKey, true);
+            _dailyLimit = Math.Max(0, configuration.GetValue(DailyLimitConfigKey, 0));
+            _usage = usage;
+            _time = time ?? TimeProvider.System;
         }
+
+        private bool HasDailyLimit => _dailyLimit > 0 && _usage != null;
+
+        private DateOnly Today => DateOnly.FromDateTime(_time.GetUtcNow().UtcDateTime);
 
         public async Task<IAiService> GetAsync(Guid userId, AiSelection? selection = null)
         {
@@ -81,17 +95,41 @@ namespace VoxSpend.Core.Services.UserAi
                 string.IsNullOrWhiteSpace(selection?.Model) ? null : selection.Model);
         }
 
+        public async Task<AiUsageLease> ReserveAsync(Guid userId, AiSelection? selection = null)
+        {
+            if (!HasDailyLimit)
+                return default;
+
+            var choice = await ResolveAsync(userId, selection);
+            if (choice.IsUserKey)
+                return default;
+
+            var day = Today;
+            if (!await _usage!.TryIncrementAsync(userId, day, _dailyLimit))
+            {
+                Log.Info("Daily AI limit reached for user {UserId}", userId);
+                throw new AiDailyLimitExceededException(
+                    $"You've used today's {_dailyLimit} free AI requests. They reset at 00:00 UTC."
+                    + (_protector.IsConfigured ? " To keep going now, add your own API key in Settings → AI." : ""));
+            }
+
+            return new AiUsageLease(() => _usage.DecrementAsync(userId, day));
+        }
+
         public async Task<UserAiSettingsDto> GetSettingsAsync(Guid userId)
         {
             var credentials = await _repository.GetForUserAsync(userId);
             var serverAvailable = _allowServerKey &&
                 _aiProvider.GetAvailableProviders().Any(p => p.Name == _aiProvider.DefaultProvider);
 
+            var limited = serverAvailable && HasDailyLimit;
             return new UserAiSettingsDto(
                 _protector.IsConfigured,
                 serverAvailable,
                 AiProviders.All.Select(p => new UserAiProviderDto(p, _aiProvider.DefaultModelFor(p))).ToList(),
-                credentials.Select(ToDto).ToList());
+                credentials.Select(ToDto).ToList(),
+                limited ? _dailyLimit : null,
+                limited ? await _usage!.GetCountAsync(userId, Today) : 0);
         }
 
         public async Task<UserAiKeyDto> SaveKeyAsync(Guid userId, string provider, SaveUserAiKeyDto request)

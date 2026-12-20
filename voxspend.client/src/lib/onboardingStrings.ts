@@ -100,6 +100,16 @@ export const onboardingStrings: LocaleTable = {
     ],
     builtIn: ["Use the built-in AI", "使用内建 AI", "使用內建 AI"],
     builtInHint: ["Nothing to set up.", "不用做任何设置。", "不用做任何設定。"],
+    builtInLimitHint: [
+      "Nothing to set up. Free for {{limit}} requests a day; add your own key for more.",
+      "不用做任何设置。每天可免费使用 {{limit}} 次；想用更多次，可以添加自己的 key。",
+      "不用做任何設定。每天可免費使用 {{limit}} 次；想用更多次，可以新增自己的 key。",
+    ],
+    builtInLeft: [
+      "Built-in AI: {{left}} of {{limit}} free requests left today (resets at 00:00 UTC). Your own key has no daily limit.",
+      "内建 AI：今天还剩 {{left}} / {{limit}} 次免费使用（UTC 00:00 重置）。用自己的 key 没有每日次数限制。",
+      "內建 AI：今天還剩 {{left}} / {{limit}} 次免費使用（UTC 00:00 重置）。用自己的 key 沒有每日次數限制。",
+    ],
     builtInUnavailable: [
       "This server has no built-in AI. Add your own key to use AI features.",
       "这个服务器没有内建 AI。要使用 AI 功能，请添加你自己的 key。",
