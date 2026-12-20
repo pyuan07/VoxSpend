@@ -9,8 +9,9 @@
  *
  * Needs, as for the e2e suite (docs/TESTING.md): the API on http://localhost:5298 in Development (it seeds
  * the demo account) and `npm run build && npm run preview -- --port 5173` with
- * VITE_API_BASE_URL=http://localhost:5173/api. Also ffmpeg and espeak-ng on the PATH. Then:
- *   node scripts/record-voice-demo.mjs
+ * VITE_API_BASE_URL=http://localhost:5173/api. Also ffmpeg and espeak-ng (in /usr/bin, or set FFMPEG_PATH /
+ * ESPEAK_PATH). Then, in voxspend.client:
+ *   node e2e/record-voice-demo.mjs
  * Optional: CHROMIUM_PATH (a Chrome binary other than Playwright's), DEMO_BASE_URL, DEMO_WORK_DIR, DEMO_KEEP_WORK=1.
  */
 import { execFileSync } from "node:child_process";
@@ -26,12 +27,15 @@ const baseURL = process.env.DEMO_BASE_URL ?? "http://localhost:5173";
 const demoUser = { email: "demo@voxspend.com", password: "DemoPassword123!" };
 const sentence = "Lunch chicken rice twelve fifty, and Grab home eight.";
 const viewport = { width: 390, height: 844 };
+// Absolute paths, not a PATH lookup
+const ffmpeg = process.env.FFMPEG_PATH ?? "/usr/bin/ffmpeg";
+const espeak = process.env.ESPEAK_PATH ?? "/usr/bin/espeak-ng";
 
 const work = fs.mkdtempSync(path.join(process.env.DEMO_WORK_DIR ?? os.tmpdir(), "voxspend-demo-"));
 const speech = path.join(work, "speech.wav");
 // A pause first, so the meter starts moving after the tap rather than before it
-execFileSync("espeak-ng", ["-v", "en-us", "-s", "150", "-g", "4", "-w", path.join(work, "raw.wav"), sentence]);
-execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "lavfi", "-t", "0.8", "-i", "anullsrc=r=22050:cl=mono",
+execFileSync(espeak, ["-v", "en-us", "-s", "150", "-g", "4", "-w", path.join(work, "raw.wav"), sentence]);
+execFileSync(ffmpeg, ["-y", "-loglevel", "error", "-f", "lavfi", "-t", "0.8", "-i", "anullsrc=r=22050:cl=mono",
   "-i", path.join(work, "raw.wav"), "-filter_complex", "[0:a][1:a]concat=n=2:v=0:a=1", speech]);
 
 const browser = await chromium.launch({
@@ -74,7 +78,7 @@ await page.addInitScript(() => {
 });
 
 // Ids for the fixed reply come from the demo account itself
-const api = await context.request;
+const api = context.request;
 const login = await (await api.post("/api/auth/login", { data: demoUser })).json();
 const headers = { Authorization: `Bearer ${login.data.token}` };
 const categories = (await (await api.get("/api/categories", { headers })).json()).data;
@@ -150,8 +154,8 @@ const length = frames.at(-1).time - frames[0].time;
 const palette = path.join(work, "palette.png");
 const filters = "fps=12,scale=390:-1:flags=lanczos";
 const input = ["-f", "concat", "-safe", "0", "-i", list];
-execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...input, "-vf", `${filters},palettegen=stats_mode=diff`, palette]);
-execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...input, "-i", palette,
+execFileSync(ffmpeg, ["-y", "-loglevel", "error", ...input, "-vf", `${filters},palettegen=stats_mode=diff`, palette]);
+execFileSync(ffmpeg, ["-y", "-loglevel", "error", ...input, "-i", palette,
   "-lavfi", `${filters}[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle`, "-loop", "0", output]);
 
 if (!process.env.DEMO_KEEP_WORK) fs.rmSync(work, { recursive: true, force: true });

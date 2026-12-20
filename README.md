@@ -10,7 +10,7 @@
 <p align="center">
   <img src="docs/images/voice-demo.gif" alt="Tapping Record, saying a sentence, and saving the two transactions it became" width="300">
   <br>
-  <sub>Voice entry on a phone. Recorded by <code>voxspend.client/scripts/record-voice-demo.mjs</code> against the real app; the speech-to-text and LLM reply is scripted, as in the e2e tests.</sub>
+  <sub>Voice entry on a phone. Recorded by <code>voxspend.client/e2e/record-voice-demo.mjs</code> against the real app; the speech-to-text and LLM reply is scripted, as in the e2e tests.</sub>
 </p>
 
 <p align="center">
