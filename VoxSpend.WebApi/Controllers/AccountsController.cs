@@ -26,16 +26,9 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAccounts()
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var accounts = await _accountService.GetUserAccountsAsync(userId);
-                return SuccessResponse(accounts);
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to retrieve accounts");
-            }
+            var userId = GetCurrentUserId();
+            var accounts = await _accountService.GetUserAccountsAsync(userId);
+            return SuccessResponse(accounts);
         }
 
         /// <summary>
@@ -46,22 +39,15 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetAccount(int id)
         {
-            try
+            var userId = GetCurrentUserId();
+            var account = await _accountService.GetAccountByIdAsync(id, userId);
+            
+            if (account == null)
             {
-                var userId = GetCurrentUserId();
-                var account = await _accountService.GetAccountByIdAsync(id, userId);
-                
-                if (account == null)
-                {
-                    return NotFoundResponse("Account not found");
-                }
+                return NotFoundResponse("Account not found");
+            }
 
-                return SuccessResponse(account);
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to retrieve account");
-            }
+            return SuccessResponse(account);
         }
 
         /// <summary>
@@ -72,22 +58,15 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet("{id}/stats")]
         public async Task<IActionResult> GetAccountWithStats(int id)
         {
-            try
+            var userId = GetCurrentUserId();
+            var account = await _accountService.GetAccountWithStatsAsync(id, userId);
+            
+            if (account == null)
             {
-                var userId = GetCurrentUserId();
-                var account = await _accountService.GetAccountWithStatsAsync(id, userId);
-                
-                if (account == null)
-                {
-                    return NotFoundResponse("Account not found");
-                }
+                return NotFoundResponse("Account not found");
+            }
 
-                return SuccessResponse(account);
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to retrieve account statistics");
-            }
+            return SuccessResponse(account);
         }
 
         /// <summary>
@@ -98,16 +77,9 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet("type/{type}")]
         public async Task<IActionResult> GetAccountsByType(AccountType type)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var accounts = await _accountService.GetAccountsByTypeAsync(userId, type);
-                return SuccessResponse(accounts);
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to retrieve accounts by type");
-            }
+            var userId = GetCurrentUserId();
+            var accounts = await _accountService.GetAccountsByTypeAsync(userId, type);
+            return SuccessResponse(accounts);
         }
 
         /// <summary>
@@ -117,22 +89,15 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet("default")]
         public async Task<IActionResult> GetDefaultAccount()
         {
-            try
+            var userId = GetCurrentUserId();
+            var account = await _accountService.GetDefaultAccountAsync(userId);
+            
+            if (account == null)
             {
-                var userId = GetCurrentUserId();
-                var account = await _accountService.GetDefaultAccountAsync(userId);
-                
-                if (account == null)
-                {
-                    return NotFoundResponse("No default account found");
-                }
+                return NotFoundResponse("No default account found");
+            }
 
-                return SuccessResponse(account);
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to retrieve default account");
-            }
+            return SuccessResponse(account);
         }
 
         /// <summary>
@@ -143,16 +108,9 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateAccount([FromBody] CreateAccountDto createAccountDto)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var account = await _accountService.CreateAccountAsync(createAccountDto, userId);
-                return SuccessResponse(account, "Account created successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to create account");
-            }
+            var userId = GetCurrentUserId();
+            var account = await _accountService.CreateAccountAsync(createAccountDto, userId);
+            return SuccessResponse(account, "Account created successfully");
         }
 
         /// <summary>
@@ -164,16 +122,9 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateAccount(int id, [FromBody] UpdateAccountDto updateAccountDto)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var account = await _accountService.UpdateAccountAsync(id, updateAccountDto, userId);
-                return SuccessResponse(account, "Account updated successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to update account");
-            }
+            var userId = GetCurrentUserId();
+            var account = await _accountService.UpdateAccountAsync(id, updateAccountDto, userId);
+            return SuccessResponse(account, "Account updated successfully");
         }
 
         /// <summary>
@@ -184,16 +135,9 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPut("{id}/set-default")]
         public async Task<IActionResult> SetDefaultAccount(int id)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                await _accountService.SetDefaultAccountAsync(id, userId);
-                return SuccessResponse("Default account updated successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to set default account");
-            }
+            var userId = GetCurrentUserId();
+            await _accountService.SetDefaultAccountAsync(id, userId);
+            return SuccessResponse("Default account updated successfully");
         }
 
         /// <summary>
@@ -205,16 +149,9 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPut("{id}/balance")]
         public async Task<IActionResult> UpdateBalance(int id, [FromBody] UpdateBalanceDto request)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                await _accountService.UpdateAccountBalanceAsync(id, request.Balance, userId);
-                return SuccessResponse("Account balance updated successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to update account balance");
-            }
+            var userId = GetCurrentUserId();
+            await _accountService.UpdateAccountBalanceAsync(id, request.Balance, userId);
+            return SuccessResponse("Account balance updated successfully");
         }
 
         /// <summary>
@@ -225,16 +162,9 @@ namespace VoxSpend.WebApi.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeactivateAccount(int id)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                await _accountService.DeactivateAccountAsync(id, userId);
-                return SuccessResponse("Account deactivated successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to deactivate account");
-            }
+            var userId = GetCurrentUserId();
+            await _accountService.DeactivateAccountAsync(id, userId);
+            return SuccessResponse("Account deactivated successfully");
         }
 
         /// <summary>
@@ -246,23 +176,16 @@ namespace VoxSpend.WebApi.Controllers
         [HttpDelete("{id}/delete-with-transfer")]
         public async Task<IActionResult> DeleteAccountWithTransfer(int id, [FromQuery] int transferToAccountId)
         {
-            try
+            var userId = GetCurrentUserId();
+            var result = await _accountService.DeleteAccountAsync(id, transferToAccountId, userId);
+            
+            if (result)
             {
-                var userId = GetCurrentUserId();
-                var result = await _accountService.DeleteAccountAsync(id, transferToAccountId, userId);
-                
-                if (result)
-                {
-                    return SuccessResponse("Account deleted successfully and transactions transferred");
-                }
-                else
-                {
-                    return ErrorResponse("Failed to delete account");
-                }
+                return SuccessResponse("Account deleted successfully and transactions transferred");
             }
-            catch (Exception ex)
+            else
             {
-                return HandleException(ex, "Failed to delete account");
+                return ErrorResponse("Failed to delete account");
             }
         }
     }

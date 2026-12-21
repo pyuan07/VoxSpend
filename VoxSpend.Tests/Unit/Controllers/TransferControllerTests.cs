@@ -231,7 +231,7 @@ namespace VoxSpend.Tests.Unit.Controllers
         }
 
         [Test]
-        public async Task ExecuteTransfer_ServiceThrowsException_ReturnsServerError()
+        public void ExecuteTransfer_ServiceThrowsException_PropagatesToTheMiddleware()
         {
             // Arrange
             var request = new TransferRequestDto
@@ -245,17 +245,8 @@ namespace VoxSpend.Tests.Unit.Controllers
                 .Setup(s => s.TransferTransactionsAsync(It.IsAny<TransferRequest>()))
                 .ThrowsAsync(new Exception("Database connection error"));
 
-            // Act
-            var result = await _controller.ExecuteTransfer(request);
-
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<ObjectResult>());
-            var objectResult = (ObjectResult)result.Result!;
-            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status500InternalServerError));
-            var response = (ApiResponse)objectResult.Value!;
-
-            Assert.That(response.Success, Is.False);
-            Assert.That(response.Message, Is.EqualTo("Failed to execute transfer"));
+            // Act & Assert: ExceptionHandlingMiddleware turns it into a 500
+            Assert.ThrowsAsync<Exception>(() => _controller.ExecuteTransfer(request));
         }
 
         [Test]
@@ -326,24 +317,15 @@ namespace VoxSpend.Tests.Unit.Controllers
         }
 
         [Test]
-        public async Task GetTransferHistory_ServiceThrowsException_ReturnsServerError()
+        public void GetTransferHistory_ServiceThrowsException_PropagatesToTheMiddleware()
         {
             // Arrange
             _mockTransferService
                 .Setup(s => s.GetTransferHistoryAsync(_testUserId))
                 .ThrowsAsync(new Exception("Database error"));
 
-            // Act
-            var result = await _controller.GetTransferHistory();
-
-            // Assert
-            Assert.That(result.Result, Is.InstanceOf<ObjectResult>());
-            var objectResult = (ObjectResult)result.Result!;
-            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status500InternalServerError));
-            var response = (ApiResponse)objectResult.Value!;
-
-            Assert.That(response.Success, Is.False);
-            Assert.That(response.Message, Is.EqualTo("Failed to get transfer history"));
+            // Act & Assert: ExceptionHandlingMiddleware turns it into a 500
+            Assert.ThrowsAsync<Exception>(() => _controller.GetTransferHistory());
         }
     
         [Test]

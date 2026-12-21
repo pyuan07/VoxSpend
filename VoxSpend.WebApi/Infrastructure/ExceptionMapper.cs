@@ -5,9 +5,8 @@ namespace VoxSpend.WebApi.Infrastructure;
 
 /// <summary>
 /// Single source of truth for turning an exception into an HTTP status and a client-safe error.
-/// Used by both <c>ExceptionHandlingMiddleware</c> (uncaught exceptions) and
-/// <c>BaseController.HandleException</c> (exceptions caught in actions), so the same failure
-/// produces the same response no matter where it is handled.
+/// Controllers don't catch exceptions: they reach <c>ExceptionHandlingMiddleware</c>, which uses this
+/// mapping, so every endpoint answers the same failure with the same status and message.
 /// </summary>
 public static class ExceptionMapper
 {

@@ -34,22 +34,15 @@ namespace VoxSpend.WebApi.Controllers
             [FromQuery] int pageSize = 20,
             [FromQuery] string? status = null)
         {
-            try
+            var userId = GetCurrentUserId();
+            var filter = new RecurringTransactionFilterDto { PageNumber = pageNumber, PageSize = pageSize };
+            if (!string.IsNullOrEmpty(status) && Enum.TryParse<RecurringTransactionStatus>(status, true, out var statusEnum))
             {
-                var userId = GetCurrentUserId();
-                var filter = new RecurringTransactionFilterDto { PageNumber = pageNumber, PageSize = pageSize };
-                if (!string.IsNullOrEmpty(status) && Enum.TryParse<RecurringTransactionStatus>(status, true, out var statusEnum))
-                {
-                    filter.Status = statusEnum;
-                }
+                filter.Status = statusEnum;
+            }
 
-                var result = await _recurringTransactionService.GetUserRecurringTransactionsAsync(userId, filter);
-                return SuccessResponse(result, "Recurring transactions retrieved successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to retrieve recurring transactions");
-            }
+            var result = await _recurringTransactionService.GetUserRecurringTransactionsAsync(userId, filter);
+            return SuccessResponse(result, "Recurring transactions retrieved successfully");
         }
 
         /// <summary>
@@ -61,21 +54,14 @@ namespace VoxSpend.WebApi.Controllers
         [ProducesResponseType(typeof(ApiResponse<object>), 401)]
         public async Task<IActionResult> GetRecurringTransaction(long id)
         {
-            try
+            var userId = GetCurrentUserId();
+            var recurringTransaction = await _recurringTransactionService.GetRecurringTransactionByIdAsync(id, userId);
+            if (recurringTransaction == null)
             {
-                var userId = GetCurrentUserId();
-                var recurringTransaction = await _recurringTransactionService.GetRecurringTransactionByIdAsync(id, userId);
-                if (recurringTransaction == null)
-                {
-                    return NotFoundResponse("Recurring transaction not found");
-                }
+                return NotFoundResponse("Recurring transaction not found");
+            }
 
-                return SuccessResponse(recurringTransaction, "Recurring transaction retrieved successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to retrieve recurring transaction");
-            }
+            return SuccessResponse(recurringTransaction, "Recurring transaction retrieved successfully");
         }
 
         /// <summary>
@@ -87,20 +73,13 @@ namespace VoxSpend.WebApi.Controllers
         [ProducesResponseType(typeof(ApiResponse<object>), 401)]
         public async Task<IActionResult> CreateRecurringTransaction([FromBody] CreateRecurringTransactionDto createDto)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var recurringTransaction = await _recurringTransactionService.CreateRecurringTransactionAsync(createDto, userId);
+            var userId = GetCurrentUserId();
+            var recurringTransaction = await _recurringTransactionService.CreateRecurringTransactionAsync(createDto, userId);
 
-                return CreatedAtAction(
-                    nameof(GetRecurringTransaction),
-                    new { id = recurringTransaction.Id },
-                    ApiResponse<RecurringTransactionDto>.IsSuccess(recurringTransaction, "Recurring transaction created successfully"));
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to create recurring transaction");
-            }
+            return CreatedAtAction(
+                nameof(GetRecurringTransaction),
+                new { id = recurringTransaction.Id },
+                ApiResponse<RecurringTransactionDto>.IsSuccess(recurringTransaction, "Recurring transaction created successfully"));
         }
 
         /// <summary>
@@ -113,16 +92,9 @@ namespace VoxSpend.WebApi.Controllers
         [ProducesResponseType(typeof(ApiResponse<object>), 401)]
         public async Task<IActionResult> UpdateRecurringTransaction(long id, [FromBody] UpdateRecurringTransactionDto updateDto)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var recurringTransaction = await _recurringTransactionService.UpdateRecurringTransactionAsync(id, updateDto, userId);
-                return SuccessResponse(recurringTransaction, "Recurring transaction updated successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to update recurring transaction");
-            }
+            var userId = GetCurrentUserId();
+            var recurringTransaction = await _recurringTransactionService.UpdateRecurringTransactionAsync(id, updateDto, userId);
+            return SuccessResponse(recurringTransaction, "Recurring transaction updated successfully");
         }
 
         /// <summary>
@@ -134,21 +106,14 @@ namespace VoxSpend.WebApi.Controllers
         [ProducesResponseType(typeof(ApiResponse<object>), 401)]
         public async Task<IActionResult> DeleteRecurringTransaction(long id)
         {
-            try
+            var userId = GetCurrentUserId();
+            var success = await _recurringTransactionService.DeleteRecurringTransactionAsync(id, userId);
+            if (!success)
             {
-                var userId = GetCurrentUserId();
-                var success = await _recurringTransactionService.DeleteRecurringTransactionAsync(id, userId);
-                if (!success)
-                {
-                    return NotFoundResponse("Recurring transaction not found");
-                }
+                return NotFoundResponse("Recurring transaction not found");
+            }
 
-                return SuccessResponse("Recurring transaction deleted successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to delete recurring transaction");
-            }
+            return SuccessResponse("Recurring transaction deleted successfully");
         }
 
         /// <summary>
@@ -161,30 +126,23 @@ namespace VoxSpend.WebApi.Controllers
             [FromQuery] int pageNumber = 1,
             [FromQuery] int pageSize = 20)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var page = Math.Max(1, pageNumber);
-                var size = Math.Clamp(pageSize, 1, 100);
-                var pending = (await _recurringTransactionService.GetPendingExecutionsAsync(userId)).ToList();
+            var userId = GetCurrentUserId();
+            var page = Math.Max(1, pageNumber);
+            var size = Math.Clamp(pageSize, 1, 100);
+            var pending = (await _recurringTransactionService.GetPendingExecutionsAsync(userId)).ToList();
 
-                var result = new PagedResult<RecurringTransactionExecutionDto>
-                {
-                    Items = pending.Skip((page - 1) * size).Take(size).ToList(),
-                    Pagination = new PaginationMetadata
-                    {
-                        Page = page,
-                        PageSize = size,
-                        TotalCount = pending.Count,
-                        TotalPages = (int)Math.Ceiling(pending.Count / (double)size)
-                    }
-                };
-                return SuccessResponse(result, "Pending recurring transactions retrieved successfully");
-            }
-            catch (Exception ex)
+            var result = new PagedResult<RecurringTransactionExecutionDto>
             {
-                return HandleException(ex, "Failed to retrieve pending recurring transactions");
-            }
+                Items = pending.Skip((page - 1) * size).Take(size).ToList(),
+                Pagination = new PaginationMetadata
+                {
+                    Page = page,
+                    PageSize = size,
+                    TotalCount = pending.Count,
+                    TotalPages = (int)Math.Ceiling(pending.Count / (double)size)
+                }
+            };
+            return SuccessResponse(result, "Pending recurring transactions retrieved successfully");
         }
 
         /// <summary>
@@ -199,16 +157,9 @@ namespace VoxSpend.WebApi.Controllers
             [FromQuery] int pageNumber = 1,
             [FromQuery] int pageSize = 20)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var result = await _recurringTransactionService.GetExecutionHistoryAsync(id, userId, pageNumber, pageSize);
-                return SuccessResponse(result, "Execution history retrieved successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to retrieve execution history");
-            }
+            var userId = GetCurrentUserId();
+            var result = await _recurringTransactionService.GetExecutionHistoryAsync(id, userId, pageNumber, pageSize);
+            return SuccessResponse(result, "Execution history retrieved successfully");
         }
 
         /// <summary>
@@ -221,16 +172,9 @@ namespace VoxSpend.WebApi.Controllers
         [ProducesResponseType(typeof(ApiResponse<object>), 401)]
         public async Task<IActionResult> ApproveExecution(long executionId, [FromBody] ApproveExecutionDto approvalDto)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var result = await _recurringTransactionService.ApproveExecutionAsync(executionId, approvalDto, userId);
-                return SuccessResponse(result, "Execution approved successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to approve execution");
-            }
+            var userId = GetCurrentUserId();
+            var result = await _recurringTransactionService.ApproveExecutionAsync(executionId, approvalDto, userId);
+            return SuccessResponse(result, "Execution approved successfully");
         }
 
         /// <summary>
@@ -243,16 +187,9 @@ namespace VoxSpend.WebApi.Controllers
         [ProducesResponseType(typeof(ApiResponse<object>), 401)]
         public async Task<IActionResult> RejectExecution(long executionId, [FromBody] RejectExecutionDto rejectionDto)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var result = await _recurringTransactionService.RejectExecutionAsync(executionId, rejectionDto, userId);
-                return SuccessResponse(result, "Execution skipped successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to skip execution");
-            }
+            var userId = GetCurrentUserId();
+            var result = await _recurringTransactionService.RejectExecutionAsync(executionId, rejectionDto, userId);
+            return SuccessResponse(result, "Execution skipped successfully");
         }
 
         /// <summary>
@@ -265,16 +202,9 @@ namespace VoxSpend.WebApi.Controllers
         [ProducesResponseType(typeof(ApiResponse<object>), 401)]
         public async Task<IActionResult> PauseRecurringTransaction(long id)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var result = await _recurringTransactionService.PauseRecurringTransactionAsync(id, userId);
-                return SuccessResponse(result, "Recurring transaction paused successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to pause recurring transaction");
-            }
+            var userId = GetCurrentUserId();
+            var result = await _recurringTransactionService.PauseRecurringTransactionAsync(id, userId);
+            return SuccessResponse(result, "Recurring transaction paused successfully");
         }
 
         /// <summary>
@@ -287,16 +217,9 @@ namespace VoxSpend.WebApi.Controllers
         [ProducesResponseType(typeof(ApiResponse<object>), 401)]
         public async Task<IActionResult> ResumeRecurringTransaction(long id)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var result = await _recurringTransactionService.ResumeRecurringTransactionAsync(id, userId);
-                return SuccessResponse(result, "Recurring transaction resumed successfully");
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to resume recurring transaction");
-            }
+            var userId = GetCurrentUserId();
+            var result = await _recurringTransactionService.ResumeRecurringTransactionAsync(id, userId);
+            return SuccessResponse(result, "Recurring transaction resumed successfully");
         }
     }
 }

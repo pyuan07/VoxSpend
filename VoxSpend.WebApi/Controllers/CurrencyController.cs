@@ -31,77 +31,70 @@ namespace VoxSpend.WebApi.Controllers
             string fromCurrency, 
             string toCurrency)
         {
-            try
+            // Validate currency codes
+            if (string.IsNullOrWhiteSpace(fromCurrency) || string.IsNullOrWhiteSpace(toCurrency))
             {
-                // Validate currency codes
-                if (string.IsNullOrWhiteSpace(fromCurrency) || string.IsNullOrWhiteSpace(toCurrency))
+                return BadRequest(new ApiResponse<ExchangeRateResponse>
                 {
-                    return BadRequest(new ApiResponse<ExchangeRateResponse>
-                    {
-                        Success = false,
-                        Message = "Invalid currency codes provided"
-                    });
-                }
+                    Success = false,
+                    Message = "Invalid currency codes provided"
+                });
+            }
 
-                // Normalize currency codes
-                fromCurrency = fromCurrency.ToUpperInvariant();
-                toCurrency = toCurrency.ToUpperInvariant();
+            // Normalize currency codes
+            fromCurrency = fromCurrency.ToUpperInvariant();
+            toCurrency = toCurrency.ToUpperInvariant();
 
-                // Same currency check
-                if (fromCurrency == toCurrency)
-                {
-                    return Ok(new ApiResponse<ExchangeRateResponse>
-                    {
-                        Success = true,
-                        Data = new ExchangeRateResponse
-                        {
-                            FromCurrency = fromCurrency,
-                            ToCurrency = toCurrency,
-                            Rate = 1.0m,
-                            IsAvailable = true,
-                            LastUpdated = DateTimeOffset.UtcNow,
-                            Source = "Same currency",
-                            Age = TimeSpan.Zero
-                        },
-                        Message = "Same currency - no conversion needed"
-                    });
-                }
-
-                // Get exchange rate and metadata from service
-                var rate = await _currencyRateService.GetExchangeRateAsync(fromCurrency, toCurrency);
-                var lastUpdated = await _currencyRateService.GetLastUpdatedAtAsync(fromCurrency, toCurrency);
-                var age = lastUpdated.HasValue ? DateTimeOffset.UtcNow - lastUpdated.Value : TimeSpan.Zero;
-
-                var response = new ExchangeRateResponse
-                {
-                    FromCurrency = fromCurrency,
-                    ToCurrency = toCurrency,
-                    Rate = rate,
-                    IsAvailable = rate.HasValue,
-                    LastUpdated = lastUpdated,
-                    Source = rate.HasValue ? "fixer.io" : "Not available",
-                    Age = age
-                };
-
-                string message;
-                if (!rate.HasValue)
-                    message = $"Exchange rate not available for {fromCurrency} to {toCurrency}";
-                else if (lastUpdated.HasValue)
-                    message = $"Exchange rate retrieved successfully (last updated {age.TotalHours:F1} hours ago)";
-                else
-                    message = "Exchange rate retrieved successfully";
-
+            // Same currency check
+            if (fromCurrency == toCurrency)
+            {
                 return Ok(new ApiResponse<ExchangeRateResponse>
                 {
                     Success = true,
-                    Data = response,
-                    Message = message
+                    Data = new ExchangeRateResponse
+                    {
+                        FromCurrency = fromCurrency,
+                        ToCurrency = toCurrency,
+                        Rate = 1.0m,
+                        IsAvailable = true,
+                        LastUpdated = DateTimeOffset.UtcNow,
+                        Source = "Same currency",
+                        Age = TimeSpan.Zero
+                    },
+                    Message = "Same currency - no conversion needed"
                 });
             }
-            catch (Exception ex)
+
+            // Get exchange rate and metadata from service
+            var rate = await _currencyRateService.GetExchangeRateAsync(fromCurrency, toCurrency);
+            var lastUpdated = await _currencyRateService.GetLastUpdatedAtAsync(fromCurrency, toCurrency);
+            var age = lastUpdated.HasValue ? DateTimeOffset.UtcNow - lastUpdated.Value : TimeSpan.Zero;
+
+            var response = new ExchangeRateResponse
             {
-                return HandleException(ex, "Failed to retrieve exchange rate");
-            }
+                FromCurrency = fromCurrency,
+                ToCurrency = toCurrency,
+                Rate = rate,
+                IsAvailable = rate.HasValue,
+                LastUpdated = lastUpdated,
+                Source = rate.HasValue ? "fixer.io" : "Not available",
+                Age = age
+            };
+
+            string message;
+            if (!rate.HasValue)
+                message = $"Exchange rate not available for {fromCurrency} to {toCurrency}";
+            else if (lastUpdated.HasValue)
+                message = $"Exchange rate retrieved successfully (last updated {age.TotalHours:F1} hours ago)";
+            else
+                message = "Exchange rate retrieved successfully";
+
+            return Ok(new ApiResponse<ExchangeRateResponse>
+            {
+                Success = true,
+                Data = response,
+                Message = message
+            });
         }
 
         /// <summary>
@@ -111,47 +104,40 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost("update-rates")]
         public async Task<ActionResult<ApiResponse<ExchangeRateUpdateResult>>> UpdateExchangeRates()
         {
-            try
+            // Check if rates actually need updating to avoid wasting API calls
+            var shouldUpdate = await _currencyRateService.ShouldUpdateRatesAsync();
+            if (!shouldUpdate)
             {
-                // Check if rates actually need updating to avoid wasting API calls
-                var shouldUpdate = await _currencyRateService.ShouldUpdateRatesAsync();
-                if (!shouldUpdate)
-                {
-                    return Ok(new ApiResponse<ExchangeRateUpdateResult>
-                    {
-                        Success = true,
-                        Data = new ExchangeRateUpdateResult
-                        {
-                            Updated = false,
-                            Message = "Exchange rates are current - no update needed",
-                            RatesCount = 0,
-                            LastUpdate = DateTimeOffset.UtcNow
-                        },
-                        Message = "Exchange rates are current"
-                    });
-                }
-
-                var success = await _currencyRateService.UpdateExchangeRatesAsync();
-                
-                var result = new ExchangeRateUpdateResult
-                {
-                    Updated = success,
-                    Message = success ? "Exchange rates updated successfully" : "Failed to update exchange rates",
-                    RatesCount = success ? await _currencyRateService.GetActiveRateCountAsync() : 0,
-                    LastUpdate = DateTimeOffset.UtcNow
-                };
-
                 return Ok(new ApiResponse<ExchangeRateUpdateResult>
                 {
-                    Success = success,
-                    Data = result,
-                    Message = result.Message
+                    Success = true,
+                    Data = new ExchangeRateUpdateResult
+                    {
+                        Updated = false,
+                        Message = "Exchange rates are current - no update needed",
+                        RatesCount = 0,
+                        LastUpdate = DateTimeOffset.UtcNow
+                    },
+                    Message = "Exchange rates are current"
                 });
             }
-            catch (Exception ex)
+
+            var success = await _currencyRateService.UpdateExchangeRatesAsync();
+            
+            var result = new ExchangeRateUpdateResult
             {
-                return HandleException(ex, "Failed to update exchange rates");
-            }
+                Updated = success,
+                Message = success ? "Exchange rates updated successfully" : "Failed to update exchange rates",
+                RatesCount = success ? await _currencyRateService.GetActiveRateCountAsync() : 0,
+                LastUpdate = DateTimeOffset.UtcNow
+            };
+
+            return Ok(new ApiResponse<ExchangeRateUpdateResult>
+            {
+                Success = success,
+                Data = result,
+                Message = result.Message
+            });
         }
 
         /// <summary>
@@ -160,29 +146,22 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet("supported")]
         public async Task<ActionResult<ApiResponse<SupportedCurrenciesResponse>>> GetSupportedCurrencies()
         {
-            try
-            {
-                var supportedCurrencies = (await _currencyRateService.GetSupportedCurrenciesAsync()).ToArray();
-                var lastUpdated = await _currencyRateService.GetLastUpdatedAtAsync();
+            var supportedCurrencies = (await _currencyRateService.GetSupportedCurrenciesAsync()).ToArray();
+            var lastUpdated = await _currencyRateService.GetLastUpdatedAtAsync();
 
-                var response = new SupportedCurrenciesResponse
-                {
-                    Currencies = supportedCurrencies,
-                    LastUpdated = lastUpdated,
-                    TotalCount = supportedCurrencies.Length
-                };
-
-                return Ok(new ApiResponse<SupportedCurrenciesResponse>
-                {
-                    Success = true,
-                    Data = response,
-                    Message = $"Retrieved {supportedCurrencies.Length} supported currencies"
-                });
-            }
-            catch (Exception ex)
+            var response = new SupportedCurrenciesResponse
             {
-                return HandleException(ex, "Failed to get supported currencies");
-            }
+                Currencies = supportedCurrencies,
+                LastUpdated = lastUpdated,
+                TotalCount = supportedCurrencies.Length
+            };
+
+            return Ok(new ApiResponse<SupportedCurrenciesResponse>
+            {
+                Success = true,
+                Data = response,
+                Message = $"Retrieved {supportedCurrencies.Length} supported currencies"
+            });
         }
     }
 
