@@ -66,20 +66,6 @@ public class PostgresAiUsageTests : TestBase
     }
 
     [Test]
-    public async Task Decrement_GivesOneBack_AndNeverGoesBelowZero()
-    {
-        await TryIncrementAsync(Today, 5);
-
-        for (var i = 0; i < 3; i++)
-        {
-            await using var db = NewContext();
-            await new AiDailyUsageRepository(db).DecrementAsync(_userId, Today);
-        }
-
-        (await CountAsync(Today)).Should().Be(0);
-    }
-
-    [Test]
     public async Task TryIncrement_NewDay_StartsAtOneAndDropsOlderRows()
     {
         await TryIncrementAsync(Today, 1);

@@ -291,18 +291,6 @@ public class UserAiServiceTests : TestBase
     }
 
     [Test]
-    public async Task DailyLimit_RefundedRequest_IsGivenBack()
-    {
-        var service = Create(dailyLimit: 1);
-
-        var lease = await service.ReserveAsync(_alice);
-        await lease.RefundAsync();
-        var act = () => service.ReserveAsync(_alice);
-
-        await act.Should().NotThrowAsync();
-    }
-
-    [Test]
     public async Task DailyLimit_ResetsOnTheNextUtcDay()
     {
         var clock = new SettableTime(new DateTimeOffset(2026, 12, 20, 23, 59, 0, TimeSpan.Zero));

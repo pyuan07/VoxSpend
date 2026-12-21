@@ -278,6 +278,11 @@ export const coreStrings: LocaleTable = {
   ],
   processingVoiceInput: ["Processing voice input...", "正在处理语音输入...", "正在處理語音輸入..."],
   recordingInProgress: ["Recording...", "录音中...", "錄音中..."],
+  aiDailyLimitReached: [
+    "You've used today's free AI requests. They reset at 00:00 UTC, or add your own API key in Settings → AI to keep going.",
+    "今天的免费 AI 次数已用完。将于 UTC 00:00 重置，或在 设置 → AI 中添加你自己的 API 密钥继续使用。",
+    "今天的免費 AI 次數已用完。將於 UTC 00:00 重置，或在 設定 → AI 中加入你自己的 API 金鑰繼續使用。",
+  ],
   voiceProcessingFailed: ["Voice processing failed. Please try again.", "语音处理失败。请重试。", "語音處理失敗。請重試。"],
   failedToUpdateTransaction: ["Failed to update transaction", "更新交易失败", "更新交易失敗"],
   notes: ["Notes", "备注", "備註"],

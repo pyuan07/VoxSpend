@@ -25,12 +25,13 @@ namespace VoxSpend.Core.Interfaces.AI
         Task<UserAiChoice> ResolveAsync(Guid userId, AiSelection? selection = null);
 
         /// <summary>
-        /// Counts one request against the user's daily allowance on the server's key, before any AI is called.
-        /// Requests on the user's own key, or with no limit configured, aren't counted. Call
-        /// <see cref="AiUsageLease.RefundAsync"/> if the request then fails, so a failure doesn't use up the allowance.
+        /// Counts one request against the user's daily allowance on the server's key. Call it once per request, after
+        /// the input is validated and right before the first paid call (speech-to-text or AI). A request that fails
+        /// after that still counts, because the provider was already paid. Requests on the user's own key, or with
+        /// no limit configured, aren't counted.
         /// </summary>
         /// <exception cref="VoxSpend.Core.Exceptions.AiDailyLimitExceededException">Today's allowance is used up.</exception>
-        Task<AiUsageLease> ReserveAsync(Guid userId, AiSelection? selection = null);
+        Task ReserveAsync(Guid userId, AiSelection? selection = null);
 
         Task<UserAiSettingsDto> GetSettingsAsync(Guid userId);
 
@@ -51,16 +52,5 @@ namespace VoxSpend.Core.Interfaces.AI
         public bool IsUserKey => UserApiKey != null;
 
         public override string ToString() => $"{Provider} ({(IsUserKey ? "user key" : "server key")}, model {Model ?? "default"})";
-    }
-
-    /// <summary>One counted AI request (see <see cref="IUserAiService.ReserveAsync"/>). The default value counts nothing.</summary>
-    public readonly struct AiUsageLease
-    {
-        private readonly Func<Task>? _refund;
-
-        public AiUsageLease(Func<Task> refund) => _refund = refund;
-
-        /// <summary>Gives the request back to today's allowance; does nothing when it wasn't counted.</summary>
-        public Task RefundAsync() => _refund?.Invoke() ?? Task.CompletedTask;
     }
 }

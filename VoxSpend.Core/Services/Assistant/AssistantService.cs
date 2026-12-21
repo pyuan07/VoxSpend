@@ -53,7 +53,8 @@ namespace VoxSpend.Core.Services.Assistant
                 _tools.Catalog, TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone), timeZone.Id,
                 user.DefaultCurrency.ToString(), _options.MaxToolCalls);
 
-            var lease = await _userAi.ReserveAsync(userId);
+            // Counted even if the loop then fails: the model calls are already paid for
+            await _userAi.ReserveAsync(userId);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_options.Timeout);
             try
@@ -63,13 +64,7 @@ namespace VoxSpend.Core.Services.Assistant
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
                 Log.Warn("Assistant timed out after {Timeout} for user {UserId}", _options.Timeout, userId);
-                await lease.RefundAsync();
                 throw new TimeoutException("The assistant took too long to answer. Please try a simpler question.");
-            }
-            catch
-            {
-                await lease.RefundAsync();
-                throw;
             }
         }
 

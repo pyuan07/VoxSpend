@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Moq;
 using VoxSpend.Core.DTOs;
+using VoxSpend.Core.Exceptions;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Interfaces.AI;
 using VoxSpend.Core.Interfaces.Voices;
@@ -26,7 +27,6 @@ public class TransactionProcessingServiceTests : TestBase
     private TransactionProcessingService _service = null!;
     private VoxSpend.Data.Entities.User _user = null!;
     private Mock<IUserAiService> _userAi = null!;
-    private int _refunds;
 
     [SetUp]
     public override void Setup()
@@ -46,11 +46,9 @@ public class TransactionProcessingServiceTests : TestBase
         _categories.Setup(c => c.GetCategoriesAsync(_userId))
             .ReturnsAsync(new[] { new CategoryDto { Id = 1, Name = "Food", Type = TransactionType.Expense } });
 
-        _refunds = 0;
         _userAi = new Mock<IUserAiService>();
         _userAi.Setup(p => p.GetAsync(It.IsAny<Guid>(), It.IsAny<AiSelection?>())).ReturnsAsync(_ai.Object);
-        _userAi.Setup(p => p.ReserveAsync(It.IsAny<Guid>(), It.IsAny<AiSelection?>()))
-            .ReturnsAsync(() => new AiUsageLease(() => { _refunds++; return Task.CompletedTask; }));
+        _userAi.Setup(p => p.ReserveAsync(It.IsAny<Guid>(), It.IsAny<AiSelection?>())).Returns(Task.CompletedTask);
 
         _service = new TransactionProcessingService(
             _userAi.Object, _voice.Object, users.Object, _accounts.Object, _categories.Object);
@@ -161,7 +159,7 @@ public class TransactionProcessingServiceTests : TestBase
     }
 
     [Test]
-    public async Task ExtractFromSpeech_Failure_GivesTheAiRequestBackToTheDailyLimit()
+    public async Task ExtractFromSpeech_FailureAfterTranscribing_StillCountsTheRequest()
     {
         _voice.Setup(v => v.ConvertSpeechToTextAsync(It.IsAny<Stream>(), It.IsAny<string>()))
             .ReturnsAsync(SpeechTranscriptionResult.NoSpeechDetected());
@@ -171,7 +169,31 @@ public class TransactionProcessingServiceTests : TestBase
 
         await act.Should().ThrowAsync<InvalidOperationException>();
         _userAi.Verify(p => p.ReserveAsync(_userId, It.IsAny<AiSelection?>()), Times.Once);
-        _refunds.Should().Be(1);
+    }
+
+    [Test]
+    public async Task ExtractFromSpeech_DailyLimitReached_NeverTranscribes()
+    {
+        _userAi.Setup(p => p.ReserveAsync(It.IsAny<Guid>(), It.IsAny<AiSelection?>()))
+            .ThrowsAsync(new AiDailyLimitExceededException("limit"));
+
+        using var audio = new MemoryStream(new byte[] { 1, 2, 3 });
+        var act = () => _service.ExtractFromSpeechAsync(audio, _userId);
+
+        await act.Should().ThrowAsync<AiDailyLimitExceededException>();
+        _voice.Verify(v => v.ConvertSpeechToTextAsync(It.IsAny<Stream>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Test]
+    public async Task ExtractFromText_NoAccounts_DoesNotCountTheRequest()
+    {
+        _accounts.Setup(a => a.GetUserAccountsAsync(_userId)).ReturnsAsync(Array.Empty<AccountDto>());
+
+        var act = () => _service.ExtractFromTextAsync("lunch 12", _userId);
+
+        await act.Should().ThrowAsync<ValidationException>();
+        _userAi.Verify(p => p.ReserveAsync(It.IsAny<Guid>(), It.IsAny<AiSelection?>()), Times.Never);
+        AiWasNeverAsked();
     }
 
     [Test]
@@ -182,7 +204,6 @@ public class TransactionProcessingServiceTests : TestBase
         await _service.ExtractFromTextAsync("lunch 12", _userId);
 
         _userAi.Verify(p => p.ReserveAsync(_userId, It.IsAny<AiSelection?>()), Times.Once);
-        _refunds.Should().Be(0);
     }
 
     [Test]

@@ -95,25 +95,22 @@ namespace VoxSpend.Core.Services.UserAi
                 string.IsNullOrWhiteSpace(selection?.Model) ? null : selection.Model);
         }
 
-        public async Task<AiUsageLease> ReserveAsync(Guid userId, AiSelection? selection = null)
+        public async Task ReserveAsync(Guid userId, AiSelection? selection = null)
         {
             if (!HasDailyLimit)
-                return default;
+                return;
 
             var choice = await ResolveAsync(userId, selection);
             if (choice.IsUserKey)
-                return default;
+                return;
 
-            var day = Today;
-            if (!await _usage!.TryIncrementAsync(userId, day, _dailyLimit))
+            if (!await _usage!.TryIncrementAsync(userId, Today, _dailyLimit))
             {
                 Log.Info("Daily AI limit reached for user {UserId}", userId);
                 throw new AiDailyLimitExceededException(
                     $"You've used today's {_dailyLimit} free AI requests. They reset at 00:00 UTC."
                     + (_protector.IsConfigured ? " To keep going now, add your own API key in Settings → AI." : ""));
             }
-
-            return new AiUsageLease(() => _usage.DecrementAsync(userId, day));
         }
 
         public async Task<UserAiSettingsDto> GetSettingsAsync(Guid userId)

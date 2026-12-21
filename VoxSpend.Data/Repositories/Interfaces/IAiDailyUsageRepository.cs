@@ -9,9 +9,6 @@ namespace VoxSpend.Data.Interfaces.Repositories
         /// </summary>
         Task<bool> TryIncrementAsync(Guid userId, DateOnly day, int limit);
 
-        /// <summary>Takes one back (never below zero), for a request that failed.</summary>
-        Task DecrementAsync(Guid userId, DateOnly day);
-
         /// <summary>The user's count for <paramref name="day"/> (0 when there is no row).</summary>
         Task<int> GetCountAsync(Guid userId, DateOnly day);
     }

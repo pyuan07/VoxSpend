@@ -36,24 +36,6 @@ namespace VoxSpend.Data.Repositories.Implementations
             return changed == 1;
         }
 
-        public async Task DecrementAsync(Guid userId, DateOnly day)
-        {
-            if (!_dbContext.Database.IsRelational())
-            {
-                var row = await _dbContext.AiDailyUsages.FindAsync(userId, day);
-                if (row is { Count: > 0 })
-                {
-                    row.Count--;
-                    await _dbContext.SaveChangesAsync();
-                }
-                return;
-            }
-
-            await _dbContext.AiDailyUsages
-                .Where(u => u.UserId == userId && u.UsageDate == day && u.Count > 0)
-                .ExecuteUpdateAsync(s => s.SetProperty(u => u.Count, u => u.Count - 1));
-        }
-
         public async Task<int> GetCountAsync(Guid userId, DateOnly day) =>
             await _dbContext.AiDailyUsages
                 .AsNoTracking()
