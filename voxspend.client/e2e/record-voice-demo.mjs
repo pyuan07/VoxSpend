@@ -58,6 +58,13 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 
+// Never let the UI reach a deployed API (same guard as e2e/fixtures.ts)
+const appOrigin = new URL(baseURL).origin;
+await page.route(
+  (url) => url.pathname.startsWith("/api/") && url.origin !== appOrigin,
+  (route) => route.abort()
+);
+
 // Show each tap as a ring, so the GIF shows what was pressed
 await page.addInitScript(() => {
   window.addEventListener(
@@ -85,7 +92,8 @@ const categories = (await (await api.get("/api/categories", { headers })).json()
 const accounts = (await (await api.get("/api/accounts", { headers })).json()).data;
 const account = accounts.find((a) => a.isDefault) ?? accounts[0];
 const categoryId = (name) => categories.find((c) => c.name === name).id;
-const today = new Date().toISOString();
+// Today in the browser's time zone, not UTC, so evening runs don't date the drafts tomorrow
+const today = `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date())}T12:00:00Z`;
 const draft = (description, amount, category) => ({
   description, amount, currency: account.currency, type: 0, transactionDate: today,
   categoryId: categoryId(category), accountId: account.id, confidence: 0.95, originalVoiceText: sentence,
