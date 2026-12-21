@@ -31,82 +31,75 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost("execute")]
         public async Task<ActionResult<ApiResponse<TransferResult>>> ExecuteTransfer([FromBody] TransferRequestDto request)
         {
-            try
+            var userId = GetCurrentUserId();
+
+            // Validate request
+            if (!request.Amount.HasValue || request.Amount <= 0)
             {
-                var userId = GetCurrentUserId();
-
-                // Validate request
-                if (!request.Amount.HasValue || request.Amount <= 0)
+                return BadRequest(new ApiResponse<TransferResult>
                 {
-                    return BadRequest(new ApiResponse<TransferResult>
-                    {
-                        Success = false,
-                        Message = "Transfer amount must be greater than zero"
-                    });
-                }
-
-                if (request.FromAccountId == request.ToAccountId)
-                {
-                    return BadRequest(new ApiResponse<TransferResult>
-                    {
-                        Success = false,
-                        Message = "Cannot transfer to the same account"
-                    });
-                }
-
-                DateTimeOffset? parsedTransferDate = null;
-                if (!string.IsNullOrEmpty(request.TransferDate))
-                {
-                    if (!DateTimeOffset.TryParse(request.TransferDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
-                    {
-                        return BadRequest(new ApiResponse<TransferResult>
-                        {
-                            Success = false,
-                            Message = "Invalid transfer date format."
-                        });
-                    }
-                    parsedTransferDate = parsed;
-                }
-
-                // Convert DTO to internal request
-                var internalRequest = new Core.Interfaces.TransferRequest
-                {
-                    UserId = userId,
-                    FromAccountId = request.FromAccountId,
-                    ToAccountId = request.ToAccountId,
-                    Amount = request.Amount,
-                    CustomExchangeRate = request.CustomExchangeRate,
-                    Description = request.Description,
-                    TransferType = request.TransferType ?? "MoneyTransfer",
-                    TransferBalance = request.TransferBalance ?? false,
-                    TransferTransactions = request.TransferTransactions ?? false,
-                    TransferDate = parsedTransferDate
-                };
-
-                var result = await _transferService.TransferTransactionsAsync(internalRequest);
-                
-                if (result.Success)
-                {
-                    return Ok(new ApiResponse<TransferResult>
-                    {
-                        Success = true,
-                        Data = result,
-                        Message = result.Message
-                    });
-                }
-                else
-                {
-                    return BadRequest(new ApiResponse<TransferResult>
-                    {
-                        Success = false,
-                        Data = result,
-                        Message = result.Message
-                    });
-                }
+                    Success = false,
+                    Message = "Transfer amount must be greater than zero"
+                });
             }
-            catch (Exception ex)
+
+            if (request.FromAccountId == request.ToAccountId)
             {
-                return HandleException(ex, "Failed to execute transfer");
+                return BadRequest(new ApiResponse<TransferResult>
+                {
+                    Success = false,
+                    Message = "Cannot transfer to the same account"
+                });
+            }
+
+            DateTimeOffset? parsedTransferDate = null;
+            if (!string.IsNullOrEmpty(request.TransferDate))
+            {
+                if (!DateTimeOffset.TryParse(request.TransferDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+                {
+                    return BadRequest(new ApiResponse<TransferResult>
+                    {
+                        Success = false,
+                        Message = "Invalid transfer date format."
+                    });
+                }
+                parsedTransferDate = parsed;
+            }
+
+            // Convert DTO to internal request
+            var internalRequest = new Core.Interfaces.TransferRequest
+            {
+                UserId = userId,
+                FromAccountId = request.FromAccountId,
+                ToAccountId = request.ToAccountId,
+                Amount = request.Amount,
+                CustomExchangeRate = request.CustomExchangeRate,
+                Description = request.Description,
+                TransferType = request.TransferType ?? "MoneyTransfer",
+                TransferBalance = request.TransferBalance ?? false,
+                TransferTransactions = request.TransferTransactions ?? false,
+                TransferDate = parsedTransferDate
+            };
+
+            var result = await _transferService.TransferTransactionsAsync(internalRequest);
+            
+            if (result.Success)
+            {
+                return Ok(new ApiResponse<TransferResult>
+                {
+                    Success = true,
+                    Data = result,
+                    Message = result.Message
+                });
+            }
+            else
+            {
+                return BadRequest(new ApiResponse<TransferResult>
+                {
+                    Success = false,
+                    Data = result,
+                    Message = result.Message
+                });
             }
         }
 
@@ -118,22 +111,15 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet("history")]
         public async Task<ActionResult<ApiResponse<IReadOnlyList<TransferSummary>>>> GetTransferHistory()
         {
-            try
+            var userId = GetCurrentUserId();
+            var history = await _transferService.GetTransferHistoryAsync(userId);
+            
+            return Ok(new ApiResponse<IReadOnlyList<TransferSummary>>
             {
-                var userId = GetCurrentUserId();
-                var history = await _transferService.GetTransferHistoryAsync(userId);
-                
-                return Ok(new ApiResponse<IReadOnlyList<TransferSummary>>
-                {
-                    Success = true,
-                    Data = history,
-                    Message = $"Retrieved {history.Count} transfer records"
-                });
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Failed to get transfer history");
-            }
+                Success = true,
+                Data = history,
+                Message = $"Retrieved {history.Count} transfer records"
+            });
         }
     }
 }

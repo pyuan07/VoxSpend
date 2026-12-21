@@ -141,26 +141,16 @@ public class CurrencyControllerTests
     }
 
     [Test]
-    public async Task Endpoints_WhenServiceThrows_Return500WithoutExceptionDetails()
+    public async Task Endpoints_WhenServiceThrows_LeaveTheExceptionToTheMiddleware()
     {
+        // ExceptionHandlingMiddleware turns it into a 500 with a generic message (HttpPipelineTests)
         var boom = new Exception("db connection string leaked");
         _rateService.Setup(s => s.GetExchangeRateAsync(It.IsAny<string>(), It.IsAny<string>())).ThrowsAsync(boom);
         _rateService.Setup(s => s.ShouldUpdateRatesAsync()).ThrowsAsync(boom);
         _rateService.Setup(s => s.GetSupportedCurrenciesAsync()).ThrowsAsync(boom);
 
-        var results = new ActionResult?[]
-        {
-            (await _controller.GetExchangeRate("USD", "MYR")).Result,
-            (await _controller.UpdateExchangeRates()).Result,
-            (await _controller.GetSupportedCurrencies()).Result,
-        };
-
-        foreach (var result in results)
-        {
-            var error = result.Should().BeOfType<ObjectResult>().Subject;
-            error.StatusCode.Should().Be(500);
-            error.Value.Should().BeAssignableTo<ApiResponse>()
-                .Which.Message.Should().NotContain("leaked");
-        }
+        await FluentActions.Awaiting(() => _controller.GetExchangeRate("USD", "MYR")).Should().ThrowAsync<Exception>();
+        await FluentActions.Awaiting(() => _controller.UpdateExchangeRates()).Should().ThrowAsync<Exception>();
+        await FluentActions.Awaiting(() => _controller.GetSupportedCurrencies()).Should().ThrowAsync<Exception>();
     }
 }

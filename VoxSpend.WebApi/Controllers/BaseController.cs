@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Net;
 using System.Security.Claims;
-using VoxSpend.WebApi.Infrastructure;
 using VoxSpend.WebApi.Models.Common;
 
 namespace VoxSpend.WebApi.Controllers
@@ -102,34 +100,6 @@ namespace VoxSpend.WebApi.Controllers
         protected IActionResult UnauthorizedResponse(string message = "Unauthorized access")
         {
             return Unauthorized(ApiResponse<object>.IsError(message));
-        }
-
-        /// <summary>
-        /// Handles common exceptions and returns appropriate responses
-        /// </summary>
-        /// <param name="exception">The exception to handle</param>
-        /// <param name="defaultMessage">Default error message if none specified</param>
-        /// <returns>Error API response</returns>
-        protected ActionResult HandleException(Exception exception, string defaultMessage = "An error occurred")
-        {
-            if (exception is OperationCanceledException && HttpContext?.RequestAborted.IsCancellationRequested == true)
-            {
-                // Let ExceptionHandlingMiddleware handle client disconnects without logging a 500 error
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception).Throw();
-            }
-
-            var error = ExceptionMapper.Map(exception, defaultMessage);
-
-            if (error.StatusCode == HttpStatusCode.InternalServerError)
-            {
-                // The action swallowed this exception, so it must be logged here or it is lost
-                HttpContext?.RequestServices?.GetService<ILogger<BaseController>>()
-                    ?.LogError(exception, "Unhandled error in {Action}: {DefaultMessage}",
-                        ControllerContext?.ActionDescriptor?.DisplayName, defaultMessage);
-            }
-
-            return StatusCode((int)error.StatusCode,
-                ApiResponse<object>.IsError(error.Message, error.ErrorCode, error.ValidationErrors));
         }
     }
 }

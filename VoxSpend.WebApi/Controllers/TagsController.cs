@@ -14,12 +14,10 @@ namespace VoxSpend.WebApi.Controllers
     public class TagsController : BaseController
     {
         private readonly ITagService _tagService;
-        private readonly ILogger<TagsController> _logger;
 
-        public TagsController(ITagService tagService, ILogger<TagsController> logger)
+        public TagsController(ITagService tagService)
         {
             _tagService = tagService;
-            _logger = logger;
         }
 
         /// <summary>
@@ -29,17 +27,9 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet]
         public async Task<IActionResult> GetTags()
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var tags = await _tagService.GetTagsAsync(userId);
-                return SuccessResponse(tags);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error retrieving tags");
-                return HandleException(ex, "Error retrieving tags");
-            }
+            var userId = GetCurrentUserId();
+            var tags = await _tagService.GetTagsAsync(userId);
+            return SuccessResponse(tags);
         }
 
         /// <summary>
@@ -51,17 +41,9 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet("suggestions")]
         public async Task<IActionResult> GetTagSuggestions([FromQuery] string? searchTerm = null, [FromQuery] int limit = 10)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var suggestions = await _tagService.GetTagSuggestionsAsync(userId, searchTerm, limit);
-                return SuccessResponse(suggestions);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error retrieving tag suggestions");
-                return HandleException(ex, "Error retrieving tag suggestions");
-            }
+            var userId = GetCurrentUserId();
+            var suggestions = await _tagService.GetTagSuggestionsAsync(userId, searchTerm, limit);
+            return SuccessResponse(suggestions);
         }
 
         /// <summary>
@@ -72,23 +54,15 @@ namespace VoxSpend.WebApi.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetTag(int id)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var tag = await _tagService.GetTagByIdAsync(id, userId);
+            var userId = GetCurrentUserId();
+            var tag = await _tagService.GetTagByIdAsync(id, userId);
 
-                if (tag == null)
-                {
-                    return NotFoundResponse("Tag not found");
-                }
-
-                return SuccessResponse(tag);
-            }
-            catch (Exception ex)
+            if (tag == null)
             {
-                _logger.LogError(ex, "Error retrieving tag {TagId}", id);
-                return HandleException(ex, "Error retrieving tag");
+                return NotFoundResponse("Tag not found");
             }
+
+            return SuccessResponse(tag);
         }
 
         /// <summary>
@@ -99,21 +73,13 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateTag([FromBody] CreateTagDto createTagDto)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var createdTag = await _tagService.CreateTagAsync(createTagDto, userId);
+            var userId = GetCurrentUserId();
+            var createdTag = await _tagService.CreateTagAsync(createTagDto, userId);
 
-                return CreatedAtAction(
-                    nameof(GetTag),
-                    new { id = createdTag.Id },
-                    ApiResponse<TagDto>.IsSuccess(createdTag.ToDto(), "Tag created successfully"));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error creating tag");
-                return HandleException(ex, "Error creating tag");
-            }
+            return CreatedAtAction(
+                nameof(GetTag),
+                new { id = createdTag.Id },
+                ApiResponse<TagDto>.IsSuccess(createdTag.ToDto(), "Tag created successfully"));
         }
 
         /// <summary>
@@ -125,18 +91,10 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateTag(int id, [FromBody] UpdateTagDto updateTagDto)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var updatedTag = await _tagService.UpdateTagAsync(id, updateTagDto, userId);
+            var userId = GetCurrentUserId();
+            var updatedTag = await _tagService.UpdateTagAsync(id, updateTagDto, userId);
 
-                return SuccessResponse(new { id = updatedTag.Id, name = updatedTag.Name }, "Tag updated successfully");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error updating tag {TagId}", id);
-                return HandleException(ex, "Error updating tag");
-            }
+            return SuccessResponse(new { id = updatedTag.Id, name = updatedTag.Name }, "Tag updated successfully");
         }
 
         /// <summary>
@@ -147,23 +105,15 @@ namespace VoxSpend.WebApi.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteTag(int id)
         {
-            try
-            {
-                var userId = GetCurrentUserId();
-                var deleted = await _tagService.DeleteTagAsync(id, userId);
+            var userId = GetCurrentUserId();
+            var deleted = await _tagService.DeleteTagAsync(id, userId);
 
-                if (!deleted)
-                {
-                    return NotFoundResponse("Tag not found");
-                }
-
-                return SuccessResponse("Tag deleted successfully");
-            }
-            catch (Exception ex)
+            if (!deleted)
             {
-                _logger.LogError(ex, "Error deleting tag {TagId}", id);
-                return HandleException(ex, "Error deleting tag");
+                return NotFoundResponse("Tag not found");
             }
+
+            return SuccessResponse("Tag deleted successfully");
         }
     }
 }

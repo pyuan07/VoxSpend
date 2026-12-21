@@ -91,9 +91,9 @@ When a change mixes types, use the one that describes its main purpose.
 All authenticated controllers extend `BaseController` (`VoxSpend.WebApi/Controllers/BaseController.cs`), which provides:
 - `GetCurrentUserId()` — extracts `Guid` from JWT `ClaimTypes.NameIdentifier` (throws on failure)
 - `GetCurrentUserIdOrNull()` — same but returns `null` instead of throwing
-- `SuccessResponse<T>()`, `ErrorResponse()`, `NotFoundResponse()`, `HandleException()` — standardized `ApiResponse<T>` wrappers
+- `SuccessResponse<T>()`, `ErrorResponse()`, `NotFoundResponse()` — standardized `ApiResponse<T>` wrappers
 
-Error mapping lives in one place, `VoxSpend.WebApi/Infrastructure/ExceptionMapper.cs`, used by both `HandleException()` and `ExceptionHandlingMiddleware`. Domain exceptions (`VoxSpend.Core/Exceptions`) and `UnauthorizedAccessException`/`ArgumentException`/`InvalidOperationException` surface their message with the matching status; anything else returns 500 with a generic message (the exception is logged, never echoed).
+Actions don't wrap their bodies in `try`/`catch`: exceptions reach `ExceptionHandlingMiddleware`, which maps them through `VoxSpend.WebApi/Infrastructure/ExceptionMapper.cs` (the one place for error mapping). Catch only a specific exception that needs a different response (e.g. a unique-constraint violation on register). Domain exceptions (`VoxSpend.Core/Exceptions`) and `UnauthorizedAccessException`/`ArgumentException`/`InvalidOperationException` surface their message with the matching status; anything else returns 500 with a generic message (the exception is logged, never echoed).
 
 Auth-specific routes extend `BaseAuthController` (`Controllers/BaseAuthController.cs`) instead, which adds:
 - `ValidateRedirectUri()` — checks OAuth redirect URIs against `UriValidationService`

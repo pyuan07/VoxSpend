@@ -59,23 +59,16 @@ namespace VoxSpend.WebApi.Controllers
                 return ErrorResponse(validationError);
             }
 
-            try
-            {
-                var voiceService = _voiceServiceProvider.GetService(provider);
-                using var stream = audioFile.OpenReadStream();
-                var transcription = await voiceService.ConvertSpeechToTextAsync(stream, NormalizeLanguage(language));
+            var voiceService = _voiceServiceProvider.GetService(provider);
+            using var stream = audioFile.OpenReadStream();
+            var transcription = await voiceService.ConvertSpeechToTextAsync(stream, NormalizeLanguage(language));
 
-                if (!transcription.IsSuccess)
-                {
-                    return ErrorResponse(transcription.ErrorMessage ?? SpeechTranscriptionResult.NoSpeechMessage);
-                }
-
-                return SuccessResponse<string>(transcription.Transcript!);
-            }
-            catch (Exception ex)
+            if (!transcription.IsSuccess)
             {
-                return HandleException(ex, "Error transcribing audio");
+                return ErrorResponse(transcription.ErrorMessage ?? SpeechTranscriptionResult.NoSpeechMessage);
             }
+
+            return SuccessResponse<string>(transcription.Transcript!);
         }
 
         /// <param name="timeZone">The user's IANA time zone (e.g. "Asia/Kuala_Lumpur"), so "yesterday" means the user's yesterday.</param>
@@ -98,23 +91,16 @@ namespace VoxSpend.WebApi.Controllers
                 return ErrorResponse(validationError);
             }
 
-            try
+            var userId = GetCurrentUserId();
+            using var stream = audioFile.OpenReadStream();
+            var transactions = await _transactionProcessing.ExtractFromSpeechAsync(
+                stream, userId, NormalizeLanguage(language), timeZone, new AiSelection(aiProvider, aiModel), accountId, audioFile.ContentType, HttpContext.RequestAborted);
+            if (transactions.Count == 0)
             {
-                var userId = GetCurrentUserId();
-                using var stream = audioFile.OpenReadStream();
-                var transactions = await _transactionProcessing.ExtractFromSpeechAsync(
-                    stream, userId, NormalizeLanguage(language), timeZone, new AiSelection(aiProvider, aiModel), accountId, audioFile.ContentType, HttpContext.RequestAborted);
-                if (transactions.Count == 0)
-                {
-                    return ErrorResponse("Failed to extract transaction details. Could not understand the speech.");
-                }
+                return ErrorResponse("Failed to extract transaction details. Could not understand the speech.");
+            }
 
-                return SuccessResponse(transactions);
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Error extracting transaction details");
-            }
+            return SuccessResponse(transactions);
         }
 
         /// <param name="AiProvider">Optional AI provider; defaults to AiSettings:DefaultProvider.</param>
@@ -136,21 +122,14 @@ namespace VoxSpend.WebApi.Controllers
                 return ErrorResponse($"Text is too long (max {MaxNoteLength} characters).");
             }
 
-            try
+            var transactions = await _transactionProcessing.ExtractFromTextAsync(
+                request.Text, GetCurrentUserId(), request.TimeZone, new AiSelection(request.AiProvider, request.AiModel), request.AccountId);
+            if (transactions.Count == 0)
             {
-                var transactions = await _transactionProcessing.ExtractFromTextAsync(
-                    request.Text, GetCurrentUserId(), request.TimeZone, new AiSelection(request.AiProvider, request.AiModel), request.AccountId);
-                if (transactions.Count == 0)
-                {
-                    return ErrorResponse("No transaction found in the text.");
-                }
+                return ErrorResponse("No transaction found in the text.");
+            }
 
-                return SuccessResponse(transactions);
-            }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Error extracting transaction details");
-            }
+            return SuccessResponse(transactions);
         }
 
         /// <summary>

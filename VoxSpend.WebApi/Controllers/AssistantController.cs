@@ -34,10 +34,6 @@ namespace VoxSpend.WebApi.Controllers
             {
                 return StatusCode(StatusCodes.Status504GatewayTimeout, ApiResponse<object>.IsError(ex.Message));
             }
-            catch (Exception ex)
-            {
-                return HandleException(ex, "Error answering the question");
-            }
         }
     }
 }
