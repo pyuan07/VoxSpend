@@ -2,7 +2,7 @@
 
 **Say what you spent and VoxSpend records it.** "Lunch chicken rice 12.50, Grab home 8" becomes two categorised transactions ready to save. Speech is transcribed, then an LLM turns the sentence into structured transactions you can review before saving.
 
-**Live demo: [voxspend.pyuan07.com](https://voxspend.pyuan07.com)**. Create an account to try it; setup takes about a minute. The API runs on a free hosting plan, so the first request after a quiet period can take a few seconds.
+**Live demo: [voxspend.pyuan07.com](https://voxspend.pyuan07.com)**. Create an account to try it; setup takes about a minute. The API runs on a free hosting plan, so the first request after a quiet period can take up to half a minute.
 
 [![CI](https://github.com/pyuan07/VoxSpend/actions/workflows/voxspend.yml/badge.svg)](https://github.com/pyuan07/VoxSpend/actions/workflows/voxspend.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.txt)
