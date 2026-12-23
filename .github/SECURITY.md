@@ -15,4 +15,4 @@ Include:
 - Steps to reproduce or a proof-of-concept.
 - Affected files, endpoints, or configuration settings.
 
-For details on VoxSpend's implemented security controls and production hardening checklist, see [docs/SECURITY-CONFIGURATION.md](docs/SECURITY-CONFIGURATION.md).
+For details on VoxSpend's implemented security controls and production hardening checklist, see [docs/SECURITY-CONFIGURATION.md](../docs/SECURITY-CONFIGURATION.md).

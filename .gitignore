@@ -362,8 +362,10 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 
+# Downloaded Vosk speech models (large)
+VoskModels/
+
 # Docker-related files
-**/.dockerignore
 logs/
 backups/*.sql
 

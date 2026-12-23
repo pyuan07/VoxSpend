@@ -87,7 +87,7 @@ services:
     networks:
       - voxspend-network
     volumes:
-      - ./VoskModels:/app/VoskModels
+      - ./VoxSpend.WebApi/VoskModels:/app/VoskModels
       - ./logs:/app/logs
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/healthcheck"]
