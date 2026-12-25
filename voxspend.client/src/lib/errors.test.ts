@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AxiosError, AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
-import { getErrorMessage, getErrorStatus } from "./errors";
+import { getErrorMessage, getErrorStatus, isAiDailyLimitError } from "./errors";
+import i18n from "./i18n";
 
 describe("errors", () => {
   describe("getErrorMessage", () => {
@@ -25,6 +26,17 @@ describe("errors", () => {
       const error = new AxiosError("Budget exists", "ERR_BAD_REQUEST", undefined, undefined, response);
       expect(getErrorMessage(error, "Fallback")).toBe("Budget exists");
       expect(getErrorStatus(error)).toBe(400);
+    });
+
+    it("explains the daily AI limit in the user's language instead of the server text", () => {
+      const limited = (errorCode: string) => new AxiosError("server text", "ERR_BAD_REQUEST", undefined, undefined,
+        { status: 429, statusText: "", headers: {}, config: { headers: new AxiosHeaders() }, data: { errorCode } });
+
+      expect(isAiDailyLimitError(limited("AI_DAILY_LIMIT"))).toBe(true);
+      expect(getErrorMessage(limited("AI_DAILY_LIMIT"), "Fallback")).toBe(i18n.t("aiDailyLimitReached"));
+      expect(i18n.t("aiDailyLimitReached")).toContain("00:00");
+      expect(isAiDailyLimitError(limited("RATE_LIMITED"))).toBe(false);
+      expect(isAiDailyLimitError(new Error("AI_DAILY_LIMIT"))).toBe(false);
     });
   });
 

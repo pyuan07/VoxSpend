@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { CreateTransactionRequest } from "../types";
-import { getErrorMessage } from "../lib/errors";
+import { getErrorMessage, isAiDailyLimitError } from "../lib/errors";
 import i18n from "../lib/i18n";
 import voiceService from "../services/api/voiceService";
 import { VoiceErrorHandler } from "../utils/voiceErrorHandler";
@@ -15,6 +15,8 @@ interface VoiceState {
   selectedLanguage: string;
   setSelectedLanguage: (language: string) => void;
   error: string | null;
+  /** The last extraction was refused because today's free AI requests are used up (no point retrying). */
+  aiLimitReached: boolean;
   audioBlob: Blob | null;
   
   // Audio recording refs
@@ -86,6 +88,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   recordingTime: 0,
   selectedLanguage: "auto", // Default to auto-detect
   error: null,
+  aiLimitReached: false,
   audioBlob: null,
   mediaRecorder: null,
   audioChunks: [],
@@ -296,7 +299,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
     const extractSession = recordingSessionId;
     
     try {
-      set({ isProcessing: true, processingStage: "uploading", error: null });
+      set({ isProcessing: true, processingStage: "uploading", error: null, aiLimitReached: false });
     
       const blobCopy = audioBlob.slice(0, audioBlob.size, audioBlob.type);
       const { selectedLanguage } = get();
@@ -330,10 +333,12 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       const errorMessage = getErrorMessage(error, i18n.t("failedToProcess"));
       console.error("Error extracting transactions:", error);
       
-      const userMessage = VoiceErrorHandler.getProcessingError(errorMessage);
+      const aiLimitReached = isAiDailyLimitError(error);
+      const userMessage = aiLimitReached ? errorMessage : VoiceErrorHandler.getProcessingError(errorMessage);
       
       set({ 
         error: userMessage,
+        aiLimitReached,
         isProcessing: false,
         processingStage: null
       });

@@ -53,6 +53,8 @@ namespace VoxSpend.Core.Services.Assistant
                 _tools.Catalog, TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone), timeZone.Id,
                 user.DefaultCurrency.ToString(), _options.MaxToolCalls);
 
+            // Counted even if the loop then fails: the model calls are already paid for
+            await _userAi.ReserveAsync(userId);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_options.Timeout);
             try

@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import userAiService, { UserAiSettings, aiProviderName } from "@/services/api/userAiService";
+import userAiService, { UserAiSettings, aiProviderName, builtInRequestsLeft } from "@/services/api/userAiService";
 import { NativeSelect } from "@/components/ui/native-select";
 
 interface AiKeySettingsProps {
   /** Called after the settings load or change, e.g. so onboarding knows whether AI is usable */
   onChange?: (settings: UserAiSettings) => void;
+  /** Show how many free built-in AI requests are left today (onboarding says it in its own words) */
+  showBuiltInUsage?: boolean;
 }
 
 
@@ -18,7 +20,7 @@ interface AiKeySettingsProps {
  * Lists the user's own AI keys and adds new ones. Keys are write-only: after saving, only the
  * last characters come back from the API.
  */
-export function AiKeySettings({ onChange }: AiKeySettingsProps) {
+export function AiKeySettings({ onChange, showBuiltInUsage = true }: Readonly<AiKeySettingsProps>) {
   const { t } = useTranslation();
   const [settings, setSettings] = useState<UserAiSettings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -113,8 +115,15 @@ export function AiKeySettings({ onChange }: AiKeySettingsProps) {
     );
   }
 
+  const requestsLeft = showBuiltInUsage ? builtInRequestsLeft(settings) : null;
+
   return (
     <div className="space-y-6">
+      {requestsLeft !== null && (
+        <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+          {t("onboarding.ai.builtInLeft", { left: requestsLeft, limit: settings.dailyLimit })}
+        </p>
+      )}
       {settings.keys.length > 0 && (
         <div>
           <h3 className="text-sm font-medium text-foreground mb-2">{t("onboarding.ai.savedKeys")}</h3>

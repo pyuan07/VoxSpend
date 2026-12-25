@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AxiosError, AxiosHeaders } from "axios";
+import i18n from "../lib/i18n";
 
 const extractTransactions = vi.fn();
 vi.mock("../services/api/voiceService", () => ({
@@ -169,6 +171,19 @@ describe("voice store", () => {
       await expect(state().extractTransactions()).resolves.toEqual([]);
       expect(state()).toMatchObject({ isProcessing: false, processingStage: null });
       expect(state().error).toBeTruthy();
+      expect(state().aiLimitReached).toBe(false);
+    });
+
+    it("says today's free AI requests are used up when the server refuses with AI_DAILY_LIMIT", async () => {
+      useVoiceStore.setState({ audioBlob: audio });
+      const response = {
+        status: 429, statusText: "", headers: {}, config: { headers: new AxiosHeaders() },
+        data: { success: false, message: "limit", errorCode: "AI_DAILY_LIMIT" },
+      };
+      extractTransactions.mockRejectedValue(new AxiosError("limit", "ERR_BAD_REQUEST", undefined, undefined, response));
+
+      await expect(state().extractTransactions()).resolves.toEqual([]);
+      expect(state()).toMatchObject({ aiLimitReached: true, error: i18n.t("aiDailyLimitReached") });
     });
   });
 

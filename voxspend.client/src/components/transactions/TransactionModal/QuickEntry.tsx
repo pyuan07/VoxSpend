@@ -75,11 +75,14 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
     void extractTransactions(accountId).then(async (transactions) => {
       if (cancelled) return;
       // A failed request has already set the store's error, which the modal shows.
-      const failed = !!useVoiceStore.getState().error;
+      const { error, aiLimitReached } = useVoiceStore.getState();
+      const failed = !!error;
       if (!failed && transactions.length > 0) {
         onExtracted(transactions);
         return;
       }
+      // Out of free AI requests: transcribing for a retry would only fail again (and cost a paid call)
+      if (aiLimitReached) return;
       // Nothing usable: put the words in the box so the user can fix them rather than say it all again.
       setIsRecovering(true);
       const transcript = await transcriptForRetry(recording, voiceLanguage, (a, p, l) => voiceService.transcribeAudio(a, p, l));

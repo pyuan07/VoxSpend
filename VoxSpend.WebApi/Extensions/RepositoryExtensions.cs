@@ -19,6 +19,7 @@ public static class RepositoryExtensions
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUserAiCredentialRepository, UserAiCredentialRepository>();
+        services.AddScoped<IAiDailyUsageRepository, AiDailyUsageRepository>();
         services.AddScoped<IRepository<ExchangeRate>, Repository<ExchangeRate>>();
         services.AddScoped<IExchangeRateRepository, ExchangeRateRepository>();
 

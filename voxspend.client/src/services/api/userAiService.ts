@@ -17,6 +17,10 @@ export interface UserAiSettings {
   serverAiAvailable: boolean;
   providers: { name: string; defaultModel: string }[];
   keys: UserAiKey[];
+  /** Free requests a day on the built-in AI (UTC day); null when it isn't limited */
+  dailyLimit: number | null;
+  /** Requests on the built-in AI so far today */
+  usedToday: number;
 }
 
 export interface SaveUserAiKeyRequest {
@@ -34,6 +38,15 @@ export const AI_PROVIDER_NAMES: Record<string, string> = {
 };
 
 export const aiProviderName = (provider: string) => AI_PROVIDER_NAMES[provider] ?? provider;
+
+/**
+ * Free built-in AI requests the user has left today, or null when that doesn't apply: the built-in AI
+ * isn't available or isn't limited, or the user has their own key (never limited).
+ */
+export function builtInRequestsLeft(settings: UserAiSettings): number | null {
+  if (!settings.serverAiAvailable || !settings.dailyLimit || settings.keys.length > 0) return null;
+  return Math.max(0, settings.dailyLimit - settings.usedToday);
+}
 
 const userAiService = {
   getSettings: async (): Promise<UserAiSettings> => {

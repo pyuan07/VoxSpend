@@ -24,6 +24,15 @@ namespace VoxSpend.Core.Interfaces.AI
         /// </exception>
         Task<UserAiChoice> ResolveAsync(Guid userId, AiSelection? selection = null);
 
+        /// <summary>
+        /// Counts one request against the user's daily allowance on the server's key. Call it once per request, after
+        /// the input is validated and right before the first paid call (speech-to-text or AI). A request that fails
+        /// after that still counts, because the provider was already paid. Requests on the user's own key, or with
+        /// no limit configured, aren't counted.
+        /// </summary>
+        /// <exception cref="VoxSpend.Core.Exceptions.AiDailyLimitExceededException">Today's allowance is used up.</exception>
+        Task ReserveAsync(Guid userId, AiSelection? selection = null);
+
         Task<UserAiSettingsDto> GetSettingsAsync(Guid userId);
 
         /// <summary>Checks the key with a tiny request, then stores it encrypted.</summary>

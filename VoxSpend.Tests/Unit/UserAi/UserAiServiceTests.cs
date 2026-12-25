@@ -53,14 +53,16 @@ public class UserAiServiceTests : TestBase
     [TearDown]
     public override void TearDown() => _db.Dispose();
 
-    private UserAiService Create(bool allowServerKey = true, string? encryptionKey = null)
+    private UserAiService Create(bool allowServerKey = true, string? encryptionKey = null, int dailyLimit = 0, TimeProvider? time = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             [UserAiService.AllowServerKeyConfigKey] = allowServerKey.ToString(),
             [AesGcmApiKeyProtector.ConfigKey] = encryptionKey ?? EncryptionKey,
+            [UserAiService.DailyLimitConfigKey] = dailyLimit.ToString(),
         }).Build();
-        return new UserAiService(_provider.Object, new UserAiCredentialRepository(_db), new AesGcmApiKeyProtector(config), config);
+        return new UserAiService(_provider.Object, new UserAiCredentialRepository(_db), new AesGcmApiKeyProtector(config), config,
+            new AiDailyUsageRepository(_db), time);
     }
 
     [Test]
@@ -247,5 +249,75 @@ public class UserAiServiceTests : TestBase
         var act = () => Create(allowServerKey: false).ResolveAsync(_alice);
 
         await act.Should().ThrowAsync<AiProviderUnavailableException>().WithMessage("*Settings → AI*");
+    }
+
+    // Daily limit on the server's key (AiSettings:DailyServerRequestLimit)
+
+    [Test]
+    public async Task DailyLimit_ServerKey_AllowsTheLimitThenRefusesWith429Code()
+    {
+        var service = Create(dailyLimit: 2);
+
+        await service.ReserveAsync(_alice);
+        await service.ReserveAsync(_alice);
+        var act = () => service.ReserveAsync(_alice);
+
+        (await act.Should().ThrowAsync<AiDailyLimitExceededException>())
+            .Which.Message.Should().Contain("2 free AI requests").And.Contain("Settings → AI");
+        (await service.GetSettingsAsync(_alice)).Should().BeEquivalentTo(new { DailyLimit = 2, UsedToday = 2 });
+    }
+
+    [Test]
+    public async Task DailyLimit_IsPerUser()
+    {
+        var service = Create(dailyLimit: 1);
+        await service.ReserveAsync(_alice);
+
+        var act = () => service.ReserveAsync(_bob);
+
+        await act.Should().NotThrowAsync();
+    }
+
+    [Test]
+    public async Task DailyLimit_OwnKey_IsNeverCounted()
+    {
+        var service = Create(dailyLimit: 1);
+        await service.SaveKeyAsync(_alice, "openai", new SaveUserAiKeyDto("sk-alice-0000-1234", null));
+
+        for (var i = 0; i < 3; i++)
+            await service.ReserveAsync(_alice);
+
+        (await service.GetSettingsAsync(_alice)).UsedToday.Should().Be(0);
+    }
+
+    [Test]
+    public async Task DailyLimit_ResetsOnTheNextUtcDay()
+    {
+        var clock = new SettableTime(new DateTimeOffset(2026, 12, 20, 23, 59, 0, TimeSpan.Zero));
+        var service = Create(dailyLimit: 1, time: clock);
+        await service.ReserveAsync(_alice);
+
+        clock.Now = clock.Now.AddMinutes(2);
+        var act = () => service.ReserveAsync(_alice);
+
+        await act.Should().NotThrowAsync();
+    }
+
+    [Test]
+    public async Task DailyLimit_Zero_CountsNothingAndReportsNoLimit()
+    {
+        var service = Create(dailyLimit: 0);
+
+        for (var i = 0; i < 10; i++)
+            await service.ReserveAsync(_alice);
+
+        (await service.GetSettingsAsync(_alice)).Should().BeEquivalentTo(new { DailyLimit = (int?)null, UsedToday = 0 });
+    }
+
+    private sealed class SettableTime(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 }

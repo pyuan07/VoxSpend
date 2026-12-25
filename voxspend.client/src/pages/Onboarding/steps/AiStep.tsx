@@ -10,6 +10,12 @@ interface AiStepProps {
 
 export function AiStep({ aiSettings, onAiSettingsChange }: Readonly<AiStepProps>) {
   const { t } = useTranslation();
+  const builtInHint = (settings: UserAiSettings) => {
+    if (!settings.serverAiAvailable) return t("onboarding.ai.builtInUnavailable");
+    return settings.dailyLimit
+      ? t("onboarding.ai.builtInLimitHint", { limit: settings.dailyLimit })
+      : t("onboarding.ai.builtInHint");
+  };
 
   return (
     <section className="space-y-6">
@@ -26,13 +32,13 @@ export function AiStep({ aiSettings, onAiSettingsChange }: Readonly<AiStepProps>
         >
           <div className="font-medium text-foreground">{t("onboarding.ai.builtIn")}</div>
           <p className="mt-1 text-sm text-muted-foreground">
-            {aiSettings.serverAiAvailable ? t("onboarding.ai.builtInHint") : t("onboarding.ai.builtInUnavailable")}
+            {builtInHint(aiSettings)}
           </p>
         </div>
       )}
       <div className="rounded-lg border border-border p-4">
         <div className="mb-3 font-medium text-foreground">{t("onboarding.ai.ownKey")}</div>
-        <AiKeySettings onChange={onAiSettingsChange} />
+        <AiKeySettings onChange={onAiSettingsChange} showBuiltInUsage={false} />
       </div>
     </section>
   );
