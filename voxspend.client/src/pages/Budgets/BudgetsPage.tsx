@@ -166,6 +166,14 @@ const BudgetsPage = () => {
           </CardContent>
         </Card>
 
+        {pace != null && (
+          <p className="flex items-start gap-2 px-1 text-xs text-muted-foreground">
+            {/* The same tick as on the bars */}
+            <span className="mt-0.5 h-3 w-0.5 shrink-0 rounded-full bg-foreground/70" aria-hidden />
+            {t("ux.budgetPaceLegend", { percent: pace })}
+          </p>
+        )}
+
         <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {status.items.map((item) => {
             const budget = budgetsById.get(item.budgetId);

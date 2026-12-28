@@ -5,6 +5,8 @@ import { DateRange } from "react-day-picker";
 import { Loader2, Mic, Receipt, X } from "lucide-react";
 import { useTransactionStore } from "../../stores/transactionStore";
 import { useCategoryStore } from "../../stores/categoryStore";
+import { useAccountStore } from "../../stores/accountStore";
+import { useTagStore } from "../../stores/tagStore";
 import { useQuickAddStore } from "../../stores/quickAddStore";
 import { useJustSaved } from "../../hooks/useJustSaved";
 import { useTransactionModals } from "../../hooks/useTransactionModals";
@@ -110,6 +112,18 @@ const TransactionListPage = () => {
     void fetchCategories();
   }, [fetchCategories]);
 
+  const { accounts, fetchAccounts } = useAccountStore();
+  useEffect(() => {
+    if (accounts.length === 0) void fetchAccounts();
+  }, [accounts.length, fetchAccounts]);
+
+  // Only needed to name the tag the list is filtered to (a link from the Tags page)
+  const { tags, getTags } = useTagStore();
+  const tagMissing = filter.tagId !== undefined && tags.length === 0;
+  useEffect(() => {
+    if (tagMissing) void getTags();
+  }, [tagMissing, getTags]);
+
   // Load on arrival, and again after something is recorded from the bottom bar or header.
   useEffect(() => {
     void fetchTransactions();
@@ -129,8 +143,16 @@ const TransactionListPage = () => {
   );
 
   const handleFilterChange = useCallback(
-    (name: string, value: string | number | boolean | undefined) => setFilter({ [name]: value }),
-    [setFilter]
+    (name: string, value: string | number | boolean | undefined) => {
+      if (name === "type" && value !== undefined && filter.categoryIds?.length) {
+        // Categories of the other type would leave the list empty
+        const categoryIds = filter.categoryIds.filter((id) => categories.find((c) => c.id === id)?.type === value);
+        setFilter({ type: value as TransactionType, categoryIds });
+        return;
+      }
+      setFilter({ [name]: value });
+    },
+    [setFilter, filter.categoryIds, categories]
   );
 
   const handleCategoriesSelected = useCallback(
@@ -146,6 +168,8 @@ const TransactionListPage = () => {
     filter.endDate ||
     filter.categoryIds?.length ||
     filter.type !== undefined ||
+    filter.accountId !== undefined ||
+    filter.tagId !== undefined ||
     filter.currency ||
     filter.minAmount !== undefined ||
     filter.maxAmount !== undefined
@@ -160,6 +184,8 @@ const TransactionListPage = () => {
       categoryId: undefined,
       categoryIds: [],
       type: undefined,
+      accountId: undefined,
+      tagId: undefined,
       currency: undefined,
       minAmount: undefined,
       maxAmount: undefined,
@@ -198,7 +224,7 @@ const TransactionListPage = () => {
     };
     // Only the filters the server applies
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter.startDate, filter.endDate, categoryKey, filter.searchTerm, savedAt]);
+  }, [filter.startDate, filter.endDate, categoryKey, filter.type, filter.accountId, filter.tagId, filter.searchTerm, savedAt]);
   const totalLines = nonEmptyTotals(totals);
 
   // Load the next page when the end of the list scrolls into view (the button stays as a fallback)
@@ -229,12 +255,16 @@ const TransactionListPage = () => {
       const category = categories.find((c) => c.id === chip.categoryId);
       return category ? categoryDisplayName(t, category.name) : `#${chip.categoryId}`;
     }
+    if (chip.kind === "type") return t(chip.type === TransactionType.Income ? "income" : "expense");
+    if (chip.kind === "account") return accounts.find((a) => a.id === chip.accountId)?.name ?? `#${chip.accountId}`;
+    if (chip.kind === "tag") return `#${tags.find((tag) => tag.id === chip.tagId)?.name ?? chip.tagId}`;
     const fmt = (d?: string) => (d ? formatDate(parseDate(d), { month: "short", day: "numeric", year: "numeric" }) : "…");
     return `${fmt(chip.startDate)} – ${fmt(chip.endDate)}`;
   };
   const removeChip = (chip: (typeof chips)[number]) => {
     if (chip.kind === "date") handleDateRangeChange(undefined);
-    else removeCategoryFilter(chip.categoryId);
+    else if (chip.kind === "category") removeCategoryFilter(chip.categoryId);
+    else setFilter({ [chip.kind === "type" ? "type" : `${chip.kind}Id`]: undefined });
   };
 
   const renderBody = () => {
@@ -327,6 +357,7 @@ const TransactionListPage = () => {
           <>
             <TransactionFilters
               filter={filter}
+              accounts={accounts.filter((a) => a.isActive || a.id === filter.accountId)}
               onFilterChange={handleFilterChange}
               onDateRangeChange={handleDateRangeChange}
               dateRange={dateRange}

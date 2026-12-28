@@ -4,6 +4,7 @@ import {
   categorySections,
   iconTileStyle,
   isDuplicateName,
+  mostUsedFirst,
   moveTargets,
   suggestedMoveTarget,
   usageCount,
@@ -31,6 +32,12 @@ const all = [food, other, salary, coffee, pets];
 
 /** Stands in for the translated name: built-ins get a prefix so sorting and search see the shown name. */
 const shown = (c: Category) => (c.isSystem ? `~${c.name}` : c.name);
+
+describe("mostUsedFirst", () => {
+  it("puts used categories first and keeps the order of the rest", () => {
+    expect(mostUsedFirst([food, other, pets, coffee]).map((c) => c.id)).toEqual([coffee.id, pets.id, food.id, other.id]);
+  });
+});
 
 describe("categorySections", () => {
   it("splits one type into the user's own and built-in categories, sorted by the shown name", () => {

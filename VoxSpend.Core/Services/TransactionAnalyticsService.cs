@@ -178,16 +178,81 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         };
     }
 
+    public async Task<DashboardAnalyticsDto> GetMonthlyAnalyticsAsync(Guid userId, int year, int month, DateOnly? today = null)
+    {
+        if (year is < 2 or > 9998 || month is < 1 or > 12)
+            throw new ArgumentException("Not a valid month.");
+
+        var now = today ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var start = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var previousStart = start.AddMonths(-1);
+        var previousEnd = start.AddDays(-1);
+        var sameDays = now.Year == year && now.Month == month && now.Day < DateTime.DaysInMonth(year, month);
+        if (sameDays && now.Day < previousEnd.Day)
+            previousEnd = previousStart.AddDays(now.Day - 1);
+
+        var analytics = await GetDashboardAnalyticsAsync(userId, start, start.AddMonths(1).AddDays(-1));
+        var previous = await GetDashboardAnalyticsAsync(userId, previousStart, previousEnd);
+
+        analytics.PreviousExpenses = previous.TotalExpenses;
+        analytics.PreviousIncome = previous.TotalIncome;
+        analytics.ComparedToSameDays = sameDays;
+        analytics.PercentageChange = PercentChange(analytics.TotalExpenses, previous.TotalExpenses);
+        analytics.IncomePercentageChange = PercentChange(analytics.TotalIncome, previous.TotalIncome);
+        analytics.NetIncomePercentageChange = PercentChange(analytics.NetIncome, previous.NetIncome);
+        analytics.Period = $"{start:MMM yyyy}";
+        return analytics;
+    }
+
+    private static decimal PercentChange(decimal current, decimal previous)
+        => previous == 0 ? 0 : (current - previous) / Math.Abs(previous) * 100;
+
+    public async Task<List<DayRateDto>> GetDayRatesAsync(Guid userId, DateOnly startDate, DateOnly endDate)
+    {
+        ValidatePeriod(startDate, endDate);
+        var user = await _userService.GetUserByIdAsync(userId)
+            ?? throw new ArgumentException($"User with ID {userId} not found");
+
+        var from = new DateTimeOffset(startDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var to = new DateTimeOffset(endDate.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var foreign = await _transactionRepository.GetQueryable()
+            .AsNoTracking()
+            .Where(t => t.UserId == userId && t.TransactionDate >= from && t.TransactionDate < to
+                        && t.Currency != user.DefaultCurrency)
+            .Select(t => new { t.Currency, t.TransactionDate })
+            .ToListAsync();
+
+        var target = user.DefaultCurrency.ToString();
+        var rates = new List<DayRateDto>();
+        foreach (var (currency, day) in foreign
+                     .Select(t => (t.Currency.ToString(), DateOnly.FromDateTime(t.TransactionDate.UtcDateTime)))
+                     .Distinct()
+                     .OrderBy(k => k.Item2)
+                     .ThenBy(k => k.Item1, StringComparer.Ordinal))
+        {
+            var rate = (await _currencyRateService.GetRateOnAsync(currency, target, day))?.Rate
+                ?? await _currencyRateService.GetExchangeRateAsync(currency, target);
+            if (rate is > 0)
+                rates.Add(new DayRateDto(day, currency, rate.Value));
+        }
+        return rates;
+    }
+
+    private static void ValidatePeriod(DateOnly start, DateOnly end)
+    {
+        if (end < start)
+            throw new ArgumentException("End date must not be before start date.");
+        if (end.DayNumber - start.DayNumber >= MaxReportDays)
+            throw new ArgumentException($"A report can cover at most {MaxReportDays} days.");
+    }
+
     /// <summary>Longest period (in days) a single report may cover.</summary>
     public const int MaxReportDays = 366 * 5;
 
     public async Task<ReportDto> GetReportAsync(Guid userId, ReportQuery query)
     {
         ArgumentNullException.ThrowIfNull(query);
-        if (query.EndDate < query.StartDate)
-            throw new ArgumentException("End date must not be before start date.", nameof(query));
-        if (query.EndDate.DayNumber - query.StartDate.DayNumber >= MaxReportDays)
-            throw new ArgumentException($"A report can cover at most {MaxReportDays} days.", nameof(query));
+        ValidatePeriod(query.StartDate, query.EndDate);
 
         var user = await _userService.GetUserByIdAsync(userId)
             ?? throw new ArgumentException($"User with ID {userId} not found");

@@ -90,7 +90,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
 
   // One compact row (icon, name and type, balance, menu), so a phone shows several accounts without scrolling
   return (
-    <Card className="transition-shadow hover:shadow-md">
+    <Card className="relative transition-shadow hover:shadow-md">
       <div className="flex items-center gap-3 p-4">
         <div
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
@@ -100,8 +100,22 @@ export const AccountCard: React.FC<AccountCardProps> = ({
           {getAccountTypeIcon(account.type)}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-semibold text-foreground">{account.name}</h3>
-          {/* The Default pill sits on the second line so it never squeezes the name */}
+          <h3 className="font-semibold leading-snug text-foreground">
+            {onViewDetails ? (
+              // Stretched over the whole card, so a tap anywhere but the menu opens the account's transactions
+              <button
+                type="button"
+                onClick={() => onViewDetails(account)}
+                aria-label={t('ux.viewTransactionsOf', { name: account.name })}
+                className="block min-h-0 w-full text-left after:absolute after:inset-0 after:rounded-xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+              >
+                <span className="line-clamp-2 break-words">{account.name}</span>
+              </button>
+            ) : (
+              <span className="line-clamp-2 break-words">{account.name}</span>
+            )}
+          </h3>
+          {/* The Default pill and the balance sit on the second line so they never squeeze the name */}
           <div className="flex min-w-0 items-center gap-2">
             <p className="truncate text-sm text-muted-foreground">
               {t(`accountTypes.${accountTypeKey(account.type)}`)}
@@ -112,19 +126,19 @@ export const AccountCard: React.FC<AccountCardProps> = ({
                 {t('isDefault', 'Default')}
               </Badge>
             )}
+            <p className={`ml-auto shrink-0 text-base font-semibold tabular-nums ${getBalanceColor(account.balance)}`}>
+              <span className="sr-only">{t('accountBalance', 'Balance')}: </span>
+              {formatCurrency(account.balance, account.currency as CurrencyCode)}
+            </p>
           </div>
         </div>
-        <p className={`shrink-0 text-right text-base font-semibold tabular-nums ${getBalanceColor(account.balance)}`}>
-          <span className="sr-only">{t('accountBalance', 'Balance')}: </span>
-          {formatCurrency(account.balance, account.currency as CurrencyCode)}
-        </p>
         {showActions && (
           <DropdownMenu open={isDropdownOpen} onOpenChange={setIsDropdownOpen}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 w-8 p-0"
+                className="relative z-[1] h-8 w-8 p-0"
                 aria-label={t('accountActions', { name: account.name })}
               >
                 <MoreVertical className="h-4 w-4" aria-hidden />
@@ -134,7 +148,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
               {onViewDetails && (
                 <DropdownMenuItem onClick={handleViewDetailsClick}>
                   <Eye className="mr-2 h-4 w-4" />
-                  {t('viewDetails', 'View Details')}
+                  {t('ux.viewTransactions')}
                 </DropdownMenuItem>
               )}
               {onEdit && (

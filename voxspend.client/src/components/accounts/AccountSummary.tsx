@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAccountStore } from '../../stores/accountStore';
 import { useUserStore } from '@/stores/userStore';
-import currencyService from '@/services/api/currencyService';
+import { useRatesTo } from '@/hooks/useRatesTo';
 import { totalIn } from '@/lib/money';
 import { Card, CardContent } from '../ui';
 import { formatCurrency } from '../../lib/formatters';
@@ -94,32 +94,7 @@ export const AccountSummary: React.FC = () => {
 
   // Several currencies: one total in the report currency at today's rates (a balance is a "now" figure)
   const reportCurrency = profile?.defaultCurrency;
-  const [rates, setRates] = useState<Record<string, number | undefined>>({});
-  const currencyKey = allCurrencies.join(",");
-  useEffect(() => {
-    if (!reportCurrency || allCurrencies.length < 2) return;
-    let current = true;
-    Promise.all(
-      allCurrencies
-        .filter((c) => c !== reportCurrency)
-        .map(async (c) => {
-          try {
-            const r = await currencyService.getExchangeRate(c, reportCurrency);
-            return [c, r.isAvailable ? r.rate : undefined] as const;
-          } catch {
-            return [c, undefined] as const;
-          }
-        })
-    )
-      .then((pairs) => {
-        if (current) setRates(Object.fromEntries(pairs));
-      })
-      .catch(() => undefined); // each rate already falls back to undefined; nothing else can fail
-    return () => {
-      current = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reportCurrency, currencyKey]);
+  const rates = useRatesTo(reportCurrency, allCurrencies.length > 1 ? allCurrencies : []);
   const convertedNetWorth =
     reportCurrency && allCurrencies.length > 1 ? totalIn(summarySection.netWorth, reportCurrency, rates) : null;
 

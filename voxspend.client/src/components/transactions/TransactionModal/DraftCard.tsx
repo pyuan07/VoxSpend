@@ -1,6 +1,6 @@
 import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangleIcon, ArrowRightLeftIcon, MinusIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { AlertTriangleIcon, ArrowRightLeftIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { categoryDisplayName } from "@/lib/categoryName";
@@ -45,24 +45,30 @@ function cardStateClass(invalid: boolean, unsure: boolean): string {
   return "border-border";
 }
 
-/** The round +/− button that flips a draft between income and expense. */
+/** "Expense | Income": says which one the draft is, and switches it. */
 const TypeToggle = ({ isIncome, onToggle }: Readonly<{ isIncome: boolean; onToggle: () => void }>) => {
   const { t } = useTranslation();
-  const label = isIncome ? t("switchToExpense") : t("switchToIncome");
-  const Icon = isIncome ? PlusIcon : MinusIcon;
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      title={label}
-      aria-label={label}
-      className={cn(
-        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition-transform active:scale-95",
-        isIncome ? "bg-income" : "bg-expense"
-      )}
-    >
-      <Icon className="h-4 w-4" />
-    </button>
+    <fieldset className="m-0 inline-flex h-10 shrink-0 rounded-md border-0 bg-muted p-1" aria-label={t("type")}>
+      {[false, true].map((income) => {
+        const selected = income === isIncome;
+        return (
+          <button
+            key={String(income)}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => !selected && onToggle()}
+            className={cn(
+              "min-h-0 rounded px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              selected ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground",
+              selected && (income ? "text-income" : "text-expense")
+            )}
+          >
+            {t(income ? "income" : "expense")}
+          </button>
+        );
+      })}
+    </fieldset>
   );
 };
 
@@ -116,10 +122,11 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
         </div>
       )}
 
-      <div className="flex items-center gap-2">
+      {/* Phones: the description gets a row of its own under the type and the delete button */}
+      <div className="flex flex-wrap items-center gap-2">
         <TypeToggle isIncome={isIncome} onToggle={toggleType} />
         <input
-          className={fieldClass}
+          className={cn(fieldClass, "order-last basis-full sm:order-none sm:flex-1 sm:basis-0")}
           value={draft.description}
           placeholder={t("description")}
           aria-label={t("description")}
@@ -131,7 +138,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
           onClick={() => onRemove(draft.key)}
           aria-label={t("remove")}
           title={t("remove")}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+          className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2Icon className="h-4 w-4" />
         </button>

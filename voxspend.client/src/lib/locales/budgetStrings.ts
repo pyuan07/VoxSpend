@@ -32,8 +32,8 @@ export const budgetStrings: LocaleTable = {
   budgetAlert: {
     warningTitle_one: ["{{count}} budget is at 80% or more", "{{count}} 项预算已使用 80% 以上", "{{count}} 項預算已使用 80% 以上"],
     warningTitle_other: ["{{count}} budgets are at 80% or more", "{{count}} 项预算已使用 80% 以上", "{{count}} 項預算已使用 80% 以上"],
-    exceededTitle_one: ["{{count}} budget is over its limit", "{{count}} 项预算已超支", "{{count}} 項預算已超支"],
-    exceededTitle_other: ["{{count}} budgets are over their limit", "{{count}} 项预算已超支", "{{count}} 項預算已超支"],
+    exceededTitle_one: ["{{count}} budget is over by {{amount}}", "{{count}} 项预算共超支 {{amount}}", "{{count}} 項預算共超支 {{amount}}"],
+    exceededTitle_other: ["{{count}} budgets are over by {{amount}} in total", "{{count}} 项预算共超支 {{amount}}", "{{count}} 項預算共超支 {{amount}}"],
     viewBudgets: ["View budgets", "查看预算", "查看預算"],
     overList: ["Over: {{names}}", "已超支：{{names}}", "已超支：{{names}}"],
     nearList: ["Near limit: {{names}}", "接近上限：{{names}}", "接近上限：{{names}}"],

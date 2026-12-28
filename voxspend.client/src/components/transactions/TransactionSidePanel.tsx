@@ -1,6 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import type { TransactionTotals } from "@/services/api/transactionService";
+import { mergeCategoryTotals } from "@/lib/categoryTotals";
+import { useRatesTo } from "@/hooks/useRatesTo";
+import { useUserStore } from "@/stores/userStore";
 import { nonEmptyTotals } from "@/lib/transactionFilterChips";
 import { categoryDisplayName } from "@/lib/categoryName";
 import { formatCurrency } from "@/lib/formatters";
@@ -21,10 +24,14 @@ interface TransactionSidePanelProps {
  */
 export const TransactionSidePanel = ({ totals, selectedCategoryIds, onToggleCategory }: TransactionSidePanelProps) => {
   const { t } = useTranslation();
+  const reportCurrency = useUserStore((state) => state.profile?.defaultCurrency);
+  const rows = totals?.topCategories ?? [];
+  const currencies = [...new Set(rows.map((r) => r.currency))];
+  // One currency compares with itself: no rates needed
+  const rates = useRatesTo(reportCurrency, currencies.length > 1 ? currencies : []);
   if (!totals) return null;
   const lines = nonEmptyTotals(totals);
-  const categories = totals.topCategories ?? [];
-  const largest = Math.max(1, ...categories.map((c) => c.total));
+  const categories = mergeCategoryTotals(rows, reportCurrency, rates);
 
   return (
     <div className="space-y-4">
@@ -71,7 +78,7 @@ export const TransactionSidePanel = ({ totals, selectedCategoryIds, onToggleCate
               const selected = selectedCategoryIds.includes(c.categoryId);
               const name = categoryDisplayName(t, c.name);
               return (
-                <li key={`${c.categoryId}-${c.currency}-${c.type}`}>
+                <li key={`${c.categoryId}-${c.type}`}>
                   <button
                     type="button"
                     onClick={() => onToggleCategory(c.categoryId)}
@@ -82,21 +89,27 @@ export const TransactionSidePanel = ({ totals, selectedCategoryIds, onToggleCate
                       selected && "bg-primary/10"
                     )}
                   >
-                    <span className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color || "#9ca3af" }} aria-hidden />
+                    <span className="flex items-start gap-2">
+                      <span className="mt-[5px] h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.color || "#9ca3af" }} aria-hidden />
                       <span className="min-w-0 flex-1 truncate text-foreground">{name}</span>
-                      <span className={cn("shrink-0 tabular-nums", c.type === "Income" ? "text-income" : "text-foreground")}>
-                        {c.type === "Income" ? "+" : ""}
-                        {formatCurrency(c.total, c.currency as CurrencyCodeType)}
+                      <span className={cn("shrink-0 text-right tabular-nums", c.type === "Income" ? "text-income" : "text-foreground")}>
+                        {c.amounts.map(({ currency, total }) => (
+                          <span key={currency} className="block">
+                            {c.type === "Income" ? "+" : ""}
+                            {formatCurrency(total, currency as CurrencyCodeType)}
+                          </span>
+                        ))}
                       </span>
-                      {selected && <X className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />}
+                      {selected && <X className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />}
                     </span>
+                    {c.share !== null && (
                     <span className="mt-1 block h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
                       <span
                         className={cn("block h-full rounded-full", c.type === "Income" ? "bg-income" : "bg-expense/70")}
-                        style={{ width: `${Math.max(4, (c.total / largest) * 100)}%` }}
+                        style={{ width: `${Math.max(4, c.share * 100)}%` }}
                       />
                     </span>
+                    )}
                   </button>
                 </li>
               );

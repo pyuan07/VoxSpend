@@ -44,6 +44,8 @@ export interface Tag {
   color: string;
   createdAt: string;
   updatedAt: string;
+  /** Transactions with this tag; only the tag list has it. */
+  transactionCount?: number;
 }
 
 export interface CreateTagRequest {

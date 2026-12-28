@@ -64,6 +64,10 @@ export function categorySections(
   };
 }
 
+/** Most used first; categories used equally often keep their order (by name). */
+export const mostUsedFirst = (categories: readonly Category[]): Category[] =>
+  [...categories].sort((a, b) => usageCount(b) - usageCount(a));
+
 /**
  * Where a deleted category's transactions may go: another category of the same kind, the user's own
  * first, then the built-in ones, each sorted by the name the user sees.

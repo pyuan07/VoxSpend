@@ -38,6 +38,8 @@ interface TransactionStore {
   hideTransaction: (id: number) => void;
   setFilter: (filter: Partial<TransactionFilter>) => void;
   resetFilter: () => void;
+  /** Start the list over with only these filters, for a link to it from another page (which loads it on arrival). */
+  showOnly: (filter: Partial<TransactionFilter>) => void;
   setSelectedTransaction: (transaction: Transaction | null) => void;
   fetchSummary: (startDate: string, endDate: string, groupBy?: string) => Promise<void>;
   clearError: () => void;
@@ -239,6 +241,10 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
   resetFilter: () => {
     set({ filter: { ...defaultFilter }, loadedPages: 1 });
     void get().fetchTransactions();
+  },
+
+  showOnly: (filter: Partial<TransactionFilter>) => {
+    set({ filter: { ...defaultFilter, ...filter }, loadedPages: 1 });
   },
 
   hideTransaction: (id: number) => {

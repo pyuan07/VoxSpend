@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Edit2, Plus, Search, Shapes, Trash2 } from "lucide-react";
+import { AlertCircle, Edit2, Plus, Search, Trash2 } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -15,7 +15,7 @@ import { CategoryKindToggle } from "@/components/categories/CategoryKindToggle";
 import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
 import { DeleteCategoryDialog } from "@/components/categories/DeleteCategoryDialog";
 import { categoryDisplayName } from "@/lib/categoryName";
-import { CategoryKind, categorySections, usageCount } from "@/lib/categoryManagement";
+import { CategoryKind, categorySections, mostUsedFirst, usageCount } from "@/lib/categoryManagement";
 import { useCategoryStore } from "@/stores/categoryStore";
 import { Category, TransactionType } from "@/types";
 
@@ -34,6 +34,9 @@ const UsageLine = ({ category }: Readonly<{ category: Category }>) => {
   return <span className="text-xs tabular-nums text-muted-foreground">{parts.join(" · ")}</span>;
 };
 
+/** One column on phones, up to three on desktops; the last row's borders are tucked under the card's edge. */
+const LIST_CLASS = "-mb-px grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3";
+
 interface CategoryRowProps {
   category: Category;
   onEdit?: (category: Category) => void;
@@ -44,7 +47,7 @@ const CategoryRow = ({ category, onEdit, onDelete }: Readonly<CategoryRowProps>)
   const { t } = useTranslation();
   const name = categoryDisplayName(t, category.name);
   return (
-    <li className="flex items-center gap-3 px-4 py-3" data-testid="category-row">
+    <li className="flex min-w-0 items-center gap-3 border-b border-border px-4 py-3" data-testid="category-row">
       <CategoryIconTile icon={category.icon} color={category.color} type={category.type} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{name}</p>
@@ -97,10 +100,10 @@ const CategoriesPage = () => {
     void fetchCategories(true);
   }, [fetchCategories]);
 
-  const { own, builtIn } = useMemo(
-    () => categorySections(categories, kind, search, (c) => categoryDisplayName(t, c.name)),
-    [categories, kind, search, t]
-  );
+  const { own, builtIn } = useMemo(() => {
+    const sections = categorySections(categories, kind, search, (c) => categoryDisplayName(t, c.name));
+    return { own: mostUsedFirst(sections.own), builtIn: mostUsedFirst(sections.builtIn) };
+  }, [categories, kind, search, t]);
   const searching = search.trim().length > 0;
 
   const openCreate = () => {
@@ -139,16 +142,15 @@ const CategoriesPage = () => {
           </h2>
           {own.length === 0 ? (
             !searching && (
-              <EmptyState
-                icon={Shapes}
-                title={t("categoriesPage.emptyTitle")}
-                description={t("categoriesPage.emptyHint")}
-                action={addButton}
-              />
+              // One line, not a full empty state: the built-in categories below are what most people use
+              <p className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">{t("categoriesPage.emptyTitle")}</span>{" "}
+                {t("categoriesPage.emptyHint")}
+              </p>
             )
           ) : (
             <Card className="overflow-hidden">
-              <ul className="divide-y divide-border">
+              <ul className={LIST_CLASS}>
                 {own.map((c) => (
                   <CategoryRow key={c.id} category={c} onEdit={openEdit} onDelete={setDeleting} />
                 ))}
@@ -167,7 +169,7 @@ const CategoriesPage = () => {
             </div>
             <p className="mb-2 text-xs text-muted-foreground">{t("categoriesPage.builtInHint")}</p>
             <Card className="overflow-hidden">
-              <ul className="divide-y divide-border">
+              <ul className={LIST_CLASS}>
                 {builtIn.map((c) => (
                   <CategoryRow key={c.id} category={c} />
                 ))}

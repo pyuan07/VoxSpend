@@ -11,7 +11,7 @@ import {
 export interface TransactionTotals {
   count: number;
   byCurrency: { currency: string; income: number; expense: number }[];
-  /** Largest categories first, expenses before income. */
+  /** One row per category and currency; merge them with `mergeCategoryTotals`. */
   topCategories?: {
     categoryId: number;
     name: string;
@@ -37,6 +37,13 @@ export interface CurrencyMismatch {
   suggestedAccountAmount: number | null;
 }
 
+/** The type, account and tag filters, shared by the list and its totals. */
+const appendCommonFilters = (params: URLSearchParams, filter: TransactionFilter) => {
+  if (filter.type !== undefined) params.append("type", filter.type.toString());
+  if (filter.accountId !== undefined) params.append("accountId", filter.accountId.toString());
+  if (filter.tagId !== undefined) params.append("tagId", filter.tagId.toString());
+};
+
 const transactionService = {
   getCurrencyReview: async (): Promise<CurrencyMismatch[]> => {
     const response = await apiClient.get<CurrencyMismatch[]>("/transactions/currency-review");
@@ -55,6 +62,7 @@ const transactionService = {
     if (filter.startDate) params.append("startDate", filter.startDate);
     if (filter.endDate) params.append("endDate", filter.endDate);
     (filter.categoryIds ?? []).forEach((id) => params.append("categoryIds", id.toString()));
+    appendCommonFilters(params, filter);
     if (filter.searchTerm) params.append("searchTerm", filter.searchTerm);
     const response = await apiClient.get<TransactionTotals>(`/transactions/totals?${params}`);
     return response.data;
@@ -86,7 +94,7 @@ const transactionService = {
         searchParams.append('categoryIds', filter.categoryId.toString());
       }
 
-      if (filter.type !== undefined) searchParams.append('type', filter.type.toString());
+      appendCommonFilters(searchParams, filter);
       if (filter.currency) searchParams.append('currency', filter.currency);
       if (filter.minAmount !== undefined) searchParams.append('minAmount', filter.minAmount.toString());
       if (filter.maxAmount !== undefined) searchParams.append('maxAmount', filter.maxAmount.toString());

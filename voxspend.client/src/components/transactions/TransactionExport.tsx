@@ -59,6 +59,9 @@ export const TransactionExport = ({
         startDate: currentFilter.startDate,
         endDate: currentFilter.endDate,
         categoryIds: currentFilter.categoryIds?.length ? currentFilter.categoryIds : undefined,
+        type: currentFilter.type,
+        accountId: currentFilter.accountId,
+        tagId: currentFilter.tagId,
         searchTerm: currentFilter.searchTerm?.trim() || undefined,
       };
     } else {

@@ -166,7 +166,7 @@ describe("OnboardingPage", () => {
     render(<OnboardingPage />);
 
     expect(await screen.findByText("Step 4 of 4")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Go to my dashboard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Go to Home" }));
 
     // The voice language is saved before leaving
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/dashboard", { replace: true }));
@@ -184,7 +184,7 @@ describe("OnboardingPage", () => {
 
     expect(await screen.findByTestId("ai-key-settings")).toBeTruthy();
     expect(completeOnboarding).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Go to my dashboard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Go to Home" }));
     await waitFor(() => expect(completeOnboarding).toHaveBeenCalledTimes(1));
   });
 

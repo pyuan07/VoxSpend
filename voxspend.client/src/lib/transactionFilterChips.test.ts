@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TransactionType } from "@/types";
 import { filterChips, nonEmptyTotals } from "./transactionFilterChips";
 
 describe("filterChips", () => {
@@ -13,6 +14,10 @@ describe("filterChips", () => {
       { kind: "category", key: "category-4", categoryId: 4 },
       { kind: "category", key: "category-9", categoryId: 9 },
     ]);
+  });
+
+  it("lists the type, account and tag, including the type whose value is 0", () => {
+    expect(filterChips({ type: TransactionType.Expense, accountId: 3, tagId: 8 }).map((c) => c.kind)).toEqual(["type", "account", "tag"]);
   });
 });
 

@@ -13,6 +13,9 @@ namespace VoxSpend.Core.DTOs
         public string Color { get; set; } = "#6B7280";
         public DateTimeOffset CreatedAt { get; set; }
         public DateTimeOffset UpdatedAt { get; set; }
+
+        /// <summary>How many transactions carry this tag; filled in by the tag list only.</summary>
+        public int TransactionCount { get; set; }
     }
 
     /// <summary>

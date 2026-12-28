@@ -7,7 +7,7 @@ export const onboardingStrings: LocaleTable = {
   back: ["Back", "上一步", "上一步"],
   skip: ["Skip for now", "暂时跳过", "暫時跳過"],
   skipAll: ["Skip setup", "跳过设置", "跳過設定"],
-  finish: ["Go to my dashboard", "进入我的首页", "進入我的首頁"],
+  finish: ["Go to Home", "进入首页", "進入首頁"],
   saving: ["Saving…", "正在保存…", "正在儲存…"],
   loading: ["Loading…", "正在加载…", "正在載入…"],
   errorFallback: ["Something went wrong. Please try again.", "出了点问题，请再试一次。", "出了點問題，請再試一次。"],
@@ -157,7 +157,7 @@ export const onboardingStrings: LocaleTable = {
     result: ["VoxSpend understood:", "VoxSpend 理解为：", "VoxSpend 理解為："],
     noResult: ["No transaction found in that text.", "没有从这句话里找到交易。", "沒有從這句話裡找到交易。"],
     voiceTip: [
-      "On the dashboard, press the microphone and just say it.",
+      "On Home, press the microphone and just say it.",
       "在首页按下麦克风，直接说出来就可以了。",
       "在首頁按下麥克風，直接說出來就可以了。",
     ],

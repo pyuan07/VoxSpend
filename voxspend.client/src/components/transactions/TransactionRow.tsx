@@ -184,7 +184,15 @@ function SwipeActions({ actions, children }: Readonly<{ actions: (SwipeAction | 
 
   return (
     <li ref={ref} className="group/row relative overflow-hidden">
-      <div className="absolute inset-y-0 right-0 flex" style={{ width }} aria-hidden={!open}>
+      {/* Hidden while closed (after the slide back), or their red shows through at the card's rounded corners */}
+      <div
+        className={cn(
+          "absolute inset-y-0 right-0 flex transition-[visibility]",
+          open || dragging ? "visible" : "invisible delay-200"
+        )}
+        style={{ width }}
+        aria-hidden={!open}
+      >
         {items.map((action) => (
           <button
             key={action.label}

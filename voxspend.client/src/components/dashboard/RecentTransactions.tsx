@@ -110,7 +110,7 @@ export const RecentTransactions = ({ refreshKey, onChanged }: RecentTransactions
   };
 
   return (
-    <Card className="mb-6">
+    <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4 pb-2 sm:p-6 sm:pb-2">
         <CardTitle className="text-base">{t("ux.recentTitle")}</CardTitle>
         <Button asChild variant="ghost" size="sm" className="-mr-2 gap-1 text-primary hover:text-primary">

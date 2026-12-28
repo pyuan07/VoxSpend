@@ -1,7 +1,7 @@
 import type { LocaleTable } from "./types";
 
 export const coreStrings: LocaleTable = {
-  dashboard: ["Dashboard", "仪表板", "儀表板"],
+  dashboard: ["Home", "首页", "首頁"],
   transactions: ["Transactions", "交易记录", "交易記錄"],
   recurring_transactions: ["Recurring Transactions", "重复交易", "重複交易"],
   accounts: ["Accounts", "账户", "帳戶"],
@@ -297,7 +297,6 @@ export const coreStrings: LocaleTable = {
 
   // Pending transactions
   pendingTransactions: ["Pending Transactions", "待处理交易", "待處理交易"],
-  noPendingTransactions: ["No pending transactions", "无待处理交易", "無待處理交易"],
   expandFirst: ["Expand First", "展开首项", "展開首項"],
   collapseAll: ["Collapse All", "收起全部", "收起全部"],
   noCategory: ["No category", "无分类", "無分類"],

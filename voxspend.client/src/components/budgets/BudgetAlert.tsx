@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, ChevronRight } from "lucide-react";
+import { formatCurrency } from "@/lib/formatters";
+import type { CurrencyCodeType } from "@/types";
 import { cn } from "@/lib/utils";
 import { budgetService, type BudgetStatus } from "@/services/api/budgetService";
 import { useCategoryDisplayName } from "./budgetStyles";
@@ -34,7 +36,13 @@ export const BudgetAlertBanner = ({ status, showLink = false, className }: Budge
   const over = namesIn("exceeded");
   const near = namesIn("warning");
   const title = exceeded
-    ? t("budgetAlert.exceededTitle", { count: exceededCount })
+    ? t("budgetAlert.exceededTitle", {
+        count: exceededCount,
+        amount: formatCurrency(
+          inState("exceeded").reduce((sum, item) => sum - item.remaining, 0),
+          status.currency as CurrencyCodeType
+        ),
+      })
     : t("budgetAlert.warningTitle", { count: warningCount });
 
   return (

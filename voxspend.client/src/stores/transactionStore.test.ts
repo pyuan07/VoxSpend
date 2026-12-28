@@ -114,6 +114,13 @@ describe("transaction store: load more, refresh and hide", () => {
     expect(state().pagination.totalCount).toBe(2);
   });
 
+  it("starts over with only the given filters for a link from another page", () => {
+    state().setFilter({ searchTerm: "coffee", categoryIds: [1] });
+    state().showOnly({ accountId: 7 });
+    expect(state().filter).toMatchObject({ accountId: 7, searchTerm: "", categoryIds: [] });
+    expect(state().loadedPages).toBe(1);
+  });
+
   it("deletes through the API and reloads", async () => {
     serve(3);
     deleteTransaction.mockResolvedValueOnce(undefined);

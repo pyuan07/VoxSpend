@@ -8,7 +8,7 @@ namespace VoxSpend.Core.DTOs
     {
         public int Count { get; set; }
         public List<CurrencyTotalDto> ByCurrency { get; set; } = new();
-        /// <summary>Largest categories first (expense and income separately), at most <c>TopCategoryLimit</c>.</summary>
+        /// <summary>Largest categories first (expense and income separately): every category, one row per currency.</summary>
         public List<CategoryTotalDto> TopCategories { get; set; } = new();
     }
 
