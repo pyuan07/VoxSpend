@@ -6,7 +6,7 @@ import { AlertCircle, Info, Loader2 } from "lucide-react";
 import MainLayout from "../../components/layout/MainLayout";
 import { useUserStore } from "@/stores/userStore";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { getCommonCurrencies } from "../../types/currency";
+import { currencyChoices } from "../../types/currency";
 import { currencyName } from "@/lib/travelHint";
 import { useAutoSavedPreferences } from "@/hooks/useAutoSavedPreferences";
 import authService from "@/services/api/authService";
@@ -180,7 +180,7 @@ const ProfilePage: React.FC = () => {
                     disabled={!profile}
                     onChange={(e) => void changePreference({ defaultCurrency: e.target.value })}
                   >
-                    {getCommonCurrencies().map((code) => (
+                    {currencyChoices(profile?.defaultCurrency).map((code) => (
                       <option key={code} value={code}>
                         {code} - {currencyName(code, i18n.language)}
                       </option>

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { currencyName } from "@/lib/travelHint";
-import { CurrencyCodeType, getAllCurrencies, getCommonCurrencies, getCurrencyInfo } from "../../types/currency";
+import { CurrencyCodeType, getAllCurrencies, currencyChoices, getCurrencyInfo } from "../../types/currency";
 
 interface CurrencySelectProps {
   value?: CurrencyCodeType;
@@ -28,10 +28,10 @@ export function CurrencySelect({
   const language = i18n.language;
   const currencies = useMemo(() => {
     if (showCommonOnly) {
-      return getCommonCurrencies().map(code => getCurrencyInfo(code));
+      return currencyChoices(value).map(code => getCurrencyInfo(code));
     }
     return getAllCurrencies();
-  }, [showCommonOnly]);
+  }, [showCommonOnly, value]);
 
   const sortedCurrencies = useMemo(() => {
     return currencies

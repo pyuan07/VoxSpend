@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
@@ -116,6 +116,9 @@ export default function OnboardingPage() {
   const [voiceLanguage, setVoiceLanguage] = useState<string | null>(null);
   const [mic, setMic] = useState<MicState>("idle");
   const [aiSettings, setAiSettings] = useState<UserAiSettings | null>(null);
+  /** False until the server said whether it has a built-in AI (or the request failed) */
+  const [aiChecked, setAiChecked] = useState(false);
+  const aiRequest = useRef<Promise<UserAiSettings | null>>(Promise.resolve(null));
   const [tryText, setTryText] = useState("");
   const [tryResult, setTryResult] = useState<CreateTransactionRequest[] | null>(null);
 
@@ -163,8 +166,12 @@ export default function OnboardingPage() {
   }, [errorText]);
 
   useEffect(() => {
-    // Unknown is treated as available: the step would have nothing to offer without its settings
-    userAiService.getSettings().then(setAiSettings).catch(() => undefined);
+    // A failed request is treated as available: the step would have nothing to offer without its settings
+    aiRequest.current = userAiService.getSettings().catch(() => null);
+    void aiRequest.current.then((settings) => {
+      setAiSettings(settings);
+      setAiChecked(true);
+    });
   }, []);
 
   const goTo = (index: number) => {
@@ -237,7 +244,9 @@ export default function OnboardingPage() {
     try {
       const saved = await saveStep(profile);
       if (!saved) return;
-      if (isLast) await finish();
+      // Only finish once it is known that no AI step follows
+      const aiStepFollows = step === "voice" && (await aiRequest.current)?.serverAiAvailable === false;
+      if (isLast && !aiStepFollows) await finish();
       else goTo(stepIndex + 1);
     } catch (err) {
       setError(errorText(err));
@@ -275,7 +284,10 @@ export default function OnboardingPage() {
     }
   };
 
-  if (!profile) {
+  // Reloaded on the AI step: wait to learn whether it is shown, instead of flashing the step before it
+  const waitingForAiStep = !aiChecked && storedStepIndex >= steps.length;
+
+  if (!profile || waitingForAiStep) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground">
         {error ?? (
@@ -370,7 +382,7 @@ export default function OnboardingPage() {
             <div className="flex flex-wrap gap-2">
               <NextButton
                 step={step}
-                isLast={isLast}
+                isLast={isLast && aiChecked}
                 busy={busy}
                 tried={!!tryResult?.length}
                 onSkip={() => goTo(stepIndex + 1)}
