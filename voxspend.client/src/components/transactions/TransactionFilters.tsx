@@ -58,14 +58,9 @@ export const TransactionFilters = ({
 
   return (
     <>
-    {/* Desktop: the filters sit in the page header, no dialog to open */}
+    {/* Desktop: the filters sit in the page header, no dialog to open. Clearing them is done from the chips under the search box. */}
     <fieldset className="m-0 hidden min-w-0 items-center gap-2 border-0 p-0 xl:flex" aria-label={t("ui.common.filters")}>
       <FilterFields idPrefix="bar" inline {...fieldProps} />
-      {onClearFilters && hasActiveFilters && (
-        <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
-          {t("ux.clearFilters")}
-        </Button>
-      )}
     </fieldset>
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>

@@ -353,6 +353,8 @@ const TransactionListPage = () => {
       <PageHeader
         title={t("transactions")}
         description={t("ux.transactionsDescription")}
+        // The filter bar takes its own row on laptops where it doesn't fit beside the title
+        className="xl:flex-wrap"
         actions={
           <>
             <TransactionFilters

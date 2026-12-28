@@ -34,6 +34,7 @@ describe("clearSessionState", () => {
 
     useAccountStore.setState({ accounts: [{ id: 1 } as never], defaultAccount: { id: 1 } as never, error: "err", isLoading: true });
     useCategoryStore.setState({ categories: [{ id: 1 } as never], filteredCategories: [{ id: 1 } as never], isInitialized: true, error: "err", isLoading: true });
+    useTransactionStore.getState().showOnly({ accountId: 5, tagId: 3 });
     useTransactionStore.setState({ transactions: [{ id: 1 } as never], selectedTransaction: { id: 1 } as never, loadedPages: 3, isLoadingMore: true, error: "err" });
     useTagStore.setState({ tags: [{ id: 1 } as never], suggestions: [{ id: 1 } as never], error: "err", isLoading: true });
     useRecurringTransactionStore.setState({ rules: [{ id: 1 } as never], pending: [{ id: 2 } as never], isLoading: false, loadError: "err" });
@@ -56,6 +57,8 @@ describe("clearSessionState", () => {
     expect(useAccountStore.getState()).toMatchObject({ accounts: [], defaultAccount: null, isLoading: false, error: null });
     expect(useCategoryStore.getState()).toMatchObject({ categories: [], filteredCategories: [], isLoading: false, error: null, isInitialized: false });
     expect(useTransactionStore.getState()).toMatchObject({ transactions: [], selectedTransaction: null, isLoading: false, error: null, loadedPages: 1, isLoadingMore: false });
+    expect(useTransactionStore.getState().filter.accountId).toBeUndefined();
+    expect(useTransactionStore.getState().filter.tagId).toBeUndefined();
     expect(useTagStore.getState()).toMatchObject({ tags: [], suggestions: [], isLoading: false, error: null });
     expect(useRecurringTransactionStore.getState()).toMatchObject({ rules: [], pending: [], isLoading: true, loadError: null });
     expect(useQuickAddStore.getState()).toMatchObject({ isOpen: false, savedAt: 0, defaultDate: undefined, lastSavedIds: [] });

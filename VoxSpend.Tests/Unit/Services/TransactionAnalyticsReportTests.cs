@@ -333,6 +333,13 @@ public class TransactionAnalyticsReportTests : TestBase
     }
 
     [Test]
+    public async Task DayRates_LongPeriod_IsRejected()
+    {
+        var act = () => _service.GetDayRatesAsync(_userId, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Test]
     public async Task DayRates_OneRatePerDayAndForeignCurrency_LeavingOutUnknownOnes()
     {
         AddTransaction(10m, Utc(2026, 5, 3, 4, 0), TransactionType.Expense, currency: CurrencyCode.MYR);

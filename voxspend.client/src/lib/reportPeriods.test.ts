@@ -14,6 +14,13 @@ describe("getPreviousRange", () => {
     });
   });
 
+  it("compares all of a short month with all of a longer one", () => {
+    expect(getPreviousRange("thisMonth", { startDate: "2026-04-01", endDate: "2026-04-30" })).toEqual({
+      startDate: "2026-03-01",
+      endDate: "2026-03-31",
+    });
+  });
+
   it("compares a finished month with the whole month before", () => {
     const february = getPresetRange("lastMonth", today);
     expect(getPreviousRange("lastMonth", february)).toEqual({ startDate: "2026-01-01", endDate: "2026-01-31" });

@@ -48,6 +48,9 @@ interface TransactionStore {
   clearCategoryFilter: () => void;
 }
 
+/** Number of the newest list request: when filters change quickly, an older answer may arrive last and is ignored. */
+let latestFetch = 0;
+
 const defaultFilter: TransactionFilter = {
   startDate: "",
   endDate: "",
@@ -78,6 +81,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
   isLoadingMore: false,
 
   fetchTransactions: async () => {
+    const request = ++latestFetch;
     set({ isLoading: true, error: null });
     try {
       // Reload everything currently shown in one request, so a refresh (after an edit, delete or
@@ -89,6 +93,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
         pageNumber: 1,
         pageSize: basePageSize * loadedPages,
       });
+      if (request !== latestFetch) return;
       // Handle backend response pagination data (camelCase)
       const totalCount = response.pagination?.totalCount || 0;
 
@@ -103,6 +108,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
         isLoading: false,
       });
     } catch (error: unknown) {
+      if (request !== latestFetch) return;
       set({
         isLoading: false,
         error: getErrorMessage(error, "Failed to load transactions"),
@@ -121,6 +127,11 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
         pageNumber: loadedPages + 1,
         pageSize: basePageSize,
       });
+      // The filter changed meanwhile: these rows belong to the old list
+      if (get().filter !== filter) {
+        set({ isLoadingMore: false });
+        return;
+      }
       set((state) => {
         // A row can shift pages if something was added meanwhile; don't show it twice.
         const seen = new Set(state.transactions.map((t) => t.id));

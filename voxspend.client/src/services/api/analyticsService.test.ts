@@ -84,7 +84,9 @@ describe("analyticsService reports", () => {
 
   it("asks for a month", async () => {
     await analyticsService.getMonthlyAnalytics(2026, 3);
-    expect(get).toHaveBeenCalledWith("/transactions/analytics/monthly?year=2026&month=3");
+    expect(get).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/transactions\/analytics\/monthly\?year=2026&month=3&today=\d{4}-\d{2}-\d{2}$/)
+    );
   });
 
   it("asks for a report in the given or the browser's time zone", async () => {

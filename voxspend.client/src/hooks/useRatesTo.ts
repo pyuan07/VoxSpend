@@ -7,7 +7,7 @@ import currencyService from "@/services/api/currencyService";
  */
 export function useRatesTo(target: string | undefined, currencies: string[]): Record<string, number | undefined> {
   const [loaded, setLoaded] = useState<{ target?: string; rates: Record<string, number | undefined> }>({ rates: {} });
-  const key = [...new Set(currencies)].filter((c) => c !== target).sort().join(",");
+  const key = [...new Set(currencies)].filter((c) => c !== target).sort((a, b) => a.localeCompare(b)).join(",");
 
   useEffect(() => {
     if (!target || !key) return;

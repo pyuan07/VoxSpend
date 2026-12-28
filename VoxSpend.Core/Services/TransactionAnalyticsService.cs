@@ -209,7 +209,7 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
 
     public async Task<List<DayRateDto>> GetDayRatesAsync(Guid userId, DateOnly startDate, DateOnly endDate)
     {
-        ValidatePeriod(startDate, endDate);
+        ValidatePeriod(startDate, endDate, MaxDayRateDays);
         var user = await _userService.GetUserByIdAsync(userId)
             ?? throw new ArgumentException($"User with ID {userId} not found");
 
@@ -238,13 +238,16 @@ public class TransactionAnalyticsService : ITransactionAnalyticsService
         return rates;
     }
 
-    private static void ValidatePeriod(DateOnly start, DateOnly end)
+    private static void ValidatePeriod(DateOnly start, DateOnly end, int maxDays = MaxReportDays)
     {
         if (end < start)
             throw new ArgumentException("End date must not be before start date.");
-        if (end.DayNumber - start.DayNumber >= MaxReportDays)
-            throw new ArgumentException($"A report can cover at most {MaxReportDays} days.");
+        if (end.DayNumber - start.DayNumber >= maxDays)
+            throw new ArgumentException($"A report can cover at most {maxDays} days.");
     }
+
+    /// <summary>Longest period for day rates: each day and currency is its own lookup, and the calendar shows one month.</summary>
+    public const int MaxDayRateDays = 62;
 
     /// <summary>Longest period (in days) a single report may cover.</summary>
     public const int MaxReportDays = 366 * 5;

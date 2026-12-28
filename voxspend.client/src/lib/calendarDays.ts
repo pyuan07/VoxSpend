@@ -6,6 +6,8 @@ export interface CalendarDay {
   transactions: Transaction[];
   income: number;
   expense: number;
+  /** Some of the day's amounts have no rate, so its figures leave them out. */
+  missingRate: boolean;
 }
 
 export interface CalendarDays {
@@ -33,7 +35,7 @@ export function groupCalendarDays(
 
   for (const tx of transactions) {
     const key = calendarDayKey(tx);
-    const day = days.get(key) ?? { transactions: [], income: 0, expense: 0 };
+    const day = days.get(key) ?? { transactions: [], income: 0, expense: 0, missingRate: false };
     days.set(key, day);
     day.transactions.push(tx);
     if (tx.type !== TransactionType.Income && tx.type !== TransactionType.Expense) continue;
@@ -42,6 +44,7 @@ export function groupCalendarDays(
     const rate = foreign ? rates.get(`${key} ${tx.currency}`) : 1;
     if (rate === undefined) {
       missingRates = true;
+      day.missingRate = true;
       continue;
     }
     converted ||= foreign;

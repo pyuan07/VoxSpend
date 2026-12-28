@@ -361,7 +361,6 @@ export const coreStrings: LocaleTable = {
   optionalAccountDescription: ["Optional description for this account", "账户的可选描述", "帳戶的可選描述"],
   defaultAccountSet: ["is now your default account", "现在是您的默认账户", "現在是您的預設帳戶"],
   failedToSetDefaultAccount: ["Failed to set default account", "设置默认账户失败", "設定預設帳戶失敗"],
-  viewDetails: ["View Details", "查看详情", "查看詳情"],
 
   // Delete-account dialog
   failedToSaveAccount: ["Failed to save account", "保存账户失败", "儲存帳戶失敗"],
@@ -497,7 +496,6 @@ export const coreStrings: LocaleTable = {
   descriptionLabel: ["Description", "描述", "描述"],
   createdLabel: ["Created", "创建时间", "建立時間"],
   actionsLabel: ["Actions", "操作", "操作"],
-  noDescription: ["No description", "无描述", "無描述"],
   loadingTags: ["Loading tags...", "加载标签中...", "載入標籤中..."],
   saving: ["Saving...", "保存中...", "儲存中..."],
   charactersCount: ["{{count}}/{{max}} characters", "{{count}}/{{max}} 个字符", "{{count}}/{{max}} 個字元"],

@@ -9,6 +9,7 @@ public interface ITransactionAnalyticsService
     /// <summary>
     /// A calendar month's figures compared with the month before. The current month is compared with the
     /// same days of the previous one, so its first days aren't measured against a whole month.
+    /// <paramref name="today"/> is the user's local date (transactions are stored under it); UTC when not given.
     /// </summary>
     Task<DashboardAnalyticsDto> GetMonthlyAnalyticsAsync(Guid userId, int year, int month, DateOnly? today = null);
 

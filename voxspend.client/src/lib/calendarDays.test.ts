@@ -26,8 +26,8 @@ describe("groupCalendarDays", () => {
       "USD",
       []
     );
-    expect(days.get("2026-03-05")).toMatchObject({ expense: 0, transactions: [{ id: 1 }] });
-    expect(days.get("2026-03-06")?.transactions).toHaveLength(1);
+    expect(days.get("2026-03-05")).toMatchObject({ expense: 0, missingRate: true, transactions: [{ id: 1 }] });
+    expect(days.get("2026-03-06")).toMatchObject({ missingRate: false, transactions: [{ id: 2 }] });
     expect([converted, missingRates]).toEqual([false, true]);
   });
 });

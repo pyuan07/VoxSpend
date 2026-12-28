@@ -35,15 +35,18 @@ export const BudgetAlertBanner = ({ status, showLink = false, className }: Budge
     inState(state).map((item) => categoryName(item.categoryName)).join(", ");
   const over = namesIn("exceeded");
   const near = namesIn("warning");
-  const title = exceeded
-    ? t("budgetAlert.exceededTitle", {
-        count: exceededCount,
-        amount: formatCurrency(
-          inState("exceeded").reduce((sum, item) => sum - item.remaining, 0),
-          status.currency as CurrencyCodeType
-        ),
-      })
-    : t("budgetAlert.warningTitle", { count: warningCount });
+  const overAmount = inState("exceeded").reduce((sum, item) => sum - item.remaining, 0);
+  let title = t("budgetAlert.warningTitle", { count: warningCount });
+  if (exceeded) {
+    // A budget counts as exceeded once it is fully spent, so nothing may be over yet
+    title =
+      overAmount > 0
+        ? t("budgetAlert.exceededTitle", {
+            count: exceededCount,
+            amount: formatCurrency(overAmount, status.currency as CurrencyCodeType),
+          })
+        : t("budgetAlert.usedUpTitle", { count: exceededCount });
+  }
 
   return (
     <div
@@ -60,7 +63,7 @@ export const BudgetAlertBanner = ({ status, showLink = false, className }: Budge
       />
       <div className="min-w-0 flex-1">
         <p className="font-medium text-foreground">{title}</p>
-        {over && <p className="mt-0.5 break-words text-sm text-muted-foreground">{t("budgetAlert.overList", { names: over })}</p>}
+        {over && <p className="mt-0.5 break-words text-sm text-muted-foreground">{t(overAmount > 0 ? "budgetAlert.overList" : "budgetAlert.usedUpList", { names: over })}</p>}
         {near && <p className="mt-0.5 break-words text-sm text-muted-foreground">{t("budgetAlert.nearList", { names: near })}</p>}
       </div>
       {showLink && (

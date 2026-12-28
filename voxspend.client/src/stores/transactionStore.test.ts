@@ -121,6 +121,27 @@ describe("transaction store: load more, refresh and hide", () => {
     expect(state().loadedPages).toBe(1);
   });
 
+  it("ignores an older answer that arrives after a newer one", async () => {
+    let answerFirst: (page: unknown) => void = () => undefined;
+    getTransactions.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)));
+    const first = state().fetchTransactions();
+    serve(2);
+    await state().fetchTransactions();
+    answerFirst({ items: [{ id: 99 }], pagination: { totalCount: 1 } });
+    await first;
+    expect(state().transactions.map((t) => t.id)).toEqual([1, 2]);
+  });
+
+  it("drops a further page of a list whose filter has changed", async () => {
+    serve(45);
+    await state().fetchTransactions();
+    const more = state().loadMoreTransactions();
+    state().setFilter({ searchTerm: "coffee" });
+    await more;
+    expect(state()).toMatchObject({ isLoadingMore: false, loadedPages: 1 });
+    expect(state().transactions).toHaveLength(20);
+  });
+
   it("deletes through the API and reloads", async () => {
     serve(3);
     deleteTransaction.mockResolvedValueOnce(undefined);

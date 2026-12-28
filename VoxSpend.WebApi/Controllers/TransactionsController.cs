@@ -207,10 +207,11 @@ public class TransactionsController : BaseController
     [HttpGet("analytics/monthly")]
     public async Task<IActionResult> GetMonthlyAnalytics(
         [FromQuery] int year,
-        [FromQuery] int month)
+        [FromQuery] int month,
+        [FromQuery] DateOnly? today = null)
     {
         var userId = GetCurrentUserId();
-        var analytics = await _analyticsService.GetMonthlyAnalyticsAsync(userId, year, month);
+        var analytics = await _analyticsService.GetMonthlyAnalyticsAsync(userId, year, month, today);
         return SuccessResponse(analytics);
     }
 
