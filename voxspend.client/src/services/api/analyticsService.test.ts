@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TransactionType } from "@/types";
 
 const get = vi.fn();
 vi.mock("./apiClient", () => ({
@@ -18,6 +19,18 @@ describe("analyticsService exports", () => {
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
       clicked.push(this);
     });
+  });
+
+  it("exports with the list's type, account and tag filters", async () => {
+    get.mockResolvedValueOnce({ data: new Blob([]) });
+    await analyticsService.exportToCsv({ type: TransactionType.Expense, accountId: 2, tagId: 5 });
+    expect(get.mock.calls[0][0]).toBe(`/transactions/export/csv?type=${TransactionType.Expense}&accountId=2&tagId=5`);
+  });
+
+  it("asks for a period's day rates, and takes no answer as none", async () => {
+    get.mockResolvedValueOnce({ data: null });
+    await expect(analyticsService.getDayRates("2026-03-01", "2026-03-31")).resolves.toEqual([]);
+    expect(get).toHaveBeenCalledWith("/transactions/analytics/day-rates?startDate=2026-03-01&endDate=2026-03-31");
   });
 
   it("downloads a CSV of the filtered transactions via apiClient", async () => {
@@ -71,7 +84,9 @@ describe("analyticsService reports", () => {
 
   it("asks for a month", async () => {
     await analyticsService.getMonthlyAnalytics(2026, 3);
-    expect(get).toHaveBeenCalledWith("/transactions/analytics/monthly?year=2026&month=3");
+    expect(get).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/transactions\/analytics\/monthly\?year=2026&month=3&today=\d{4}-\d{2}-\d{2}$/)
+    );
   });
 
   it("asks for a report in the given or the browser's time zone", async () => {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { AlertCircle, Plus, Repeat, RefreshCw } from 'lucide-react';
+import { AlertCircle, BellRing, Plus, Repeat, RefreshCw } from 'lucide-react';
 import MainLayout from '../../components/layout/MainLayout';
 import { PageHeader } from '../../components/ui/page-header';
 import { Button } from '../../components/ui/button';
@@ -180,13 +180,27 @@ const RecurringTransactionsPage = () => {
           <TabsTrigger value="pending" className="gap-1.5">
             {t('recurring.tabs.pending')}
             {pending.length > 0 && (
-              <span className="rounded-full bg-primary px-1.5 text-xs leading-5 text-primary-foreground">
+              <span className="rounded-full bg-destructive px-1.5 text-xs leading-5 text-destructive-foreground">
                 {pending.length}
               </span>
             )}
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="rules">{renderRules()}</TabsContent>
+        <TabsContent value="rules">
+          {/* Nothing is recorded until the user approves it, so say so where they land */}
+          {pending.length > 0 && (
+            <div className="mb-4 flex items-center gap-3 rounded-lg border border-warning-surface/40 bg-warning-surface/15 p-4">
+              <BellRing className="h-5 w-5 shrink-0 text-warning" aria-hidden />
+              <p className="min-w-0 flex-1 text-sm font-medium text-foreground">
+                {t('recurring.waiting', { count: pending.length })}
+              </p>
+              <Button size="sm" onClick={() => setSearchParams({ tab: 'pending' }, { replace: true })}>
+                {t('recurring.review')}
+              </Button>
+            </div>
+          )}
+          {renderRules()}
+        </TabsContent>
         <TabsContent value="pending">
           <PendingApprovalList
             executions={pending}

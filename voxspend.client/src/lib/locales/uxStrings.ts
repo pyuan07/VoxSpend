@@ -52,6 +52,27 @@ export const uxStrings: LocaleTable = {
     previousYear: ["Previous year", "上一年", "上一年"],
     nextYear: ["Next year", "下一年", "下一年"],
   },
+  change: {
+    more: {
+      lastMonth: ["{{amount}} more than last month", "比上月多 {{amount}}", "比上月多 {{amount}}"],
+      sameDays: ["{{amount}} more than by this day last month", "比上月同期多 {{amount}}", "比上月同期多 {{amount}}"],
+      previousPeriod: ["{{amount}} more than the period before", "比上期多 {{amount}}", "比上期多 {{amount}}"],
+    },
+    less: {
+      lastMonth: ["{{amount}} less than last month", "比上月少 {{amount}}", "比上月少 {{amount}}"],
+      sameDays: ["{{amount}} less than by this day last month", "比上月同期少 {{amount}}", "比上月同期少 {{amount}}"],
+      previousPeriod: ["{{amount}} less than the period before", "比上期少 {{amount}}", "比上期少 {{amount}}"],
+    },
+    same: {
+      lastMonth: ["Same as last month", "与上月持平", "與上月持平"],
+      sameDays: ["Same as by this day last month", "与上月同期持平", "與上月同期持平"],
+      previousPeriod: ["Same as the period before", "与上期持平", "與上期持平"],
+    },
+  },
+  allTypes: ["All types", "全部类型", "全部類型"],
+  allAccounts: ["All accounts", "全部账户", "全部帳戶"],
+  viewTransactions: ["View transactions", "查看交易", "查看交易"],
+  viewTransactionsOf: ["View transactions: {{name}}", "查看「{{name}}」的交易", "查看「{{name}}」的交易"],
   allCategories: ["All categories", "全部分类", "全部分類"],
   userMenu: ["Account menu for {{name}}", "{{name}} 的账户菜单", "{{name}} 的帳戶選單"],
   activeFilterCount: ["{{count}} active", "{{count}} 项已启用", "{{count}} 項已啟用"],
@@ -83,6 +104,11 @@ export const uxStrings: LocaleTable = {
   currencyConversion: ["Currency conversion", "货币换算", "貨幣換算"],
   next: ["Next", "下一步", "下一步"],
   back: ["Back", "上一步", "上一步"],
+  budgetPaceLegend: [
+    "The line on each bar is today: {{percent}}% of the month has passed. Spending left of it is on track.",
+    "进度条上的竖线代表今天：本月已过 {{percent}}%。没超过竖线，就是进度正常。",
+    "進度條上的豎線代表今天：本月已過 {{percent}}%。沒超過豎線，就是進度正常。",
+  ],
   budgetPaceTick: ["Today: {{percent}}% of the month", "今天：本月已过 {{percent}}%", "今天：本月已過 {{percent}}%"],
   budgetPace: {
     ahead: [

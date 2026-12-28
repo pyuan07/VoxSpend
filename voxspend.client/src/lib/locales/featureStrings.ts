@@ -18,8 +18,6 @@ export const quickAddStrings: LocaleTable = {
   noDraftsExample: ["Try: \"Coffee 6 and parking 4 this morning, salary 5000 on Friday\"", "试试：「早上咖啡 6 块、停车 4 块，周五工资 5000」", "試試：「早上咖啡 6 塊、停車 4 塊，週五薪水 5000」"],
   draftsNeedReview: ["{{count}} highlighted item(s) need a quick check", "{{count}} 笔标黄的交易请确认一下", "{{count}} 筆標黃的交易請確認一下"],
   pleaseCheck: ["Please check:", "请确认：", "請確認："],
-  switchToIncome: ["Switch to income", "改为收入", "改為收入"],
-  switchToExpense: ["Switch to expense", "改为支出", "改為支出"],
   addManually: ["Add manually", "手动添加", "手動新增"],
   saveCount: ["Save ({{count}})", "保存（{{count}}）", "儲存（{{count}}）"],
   fixHighlightedItems: ["Fill in the amount for the highlighted items", "请填写标红交易的金额", "請填寫標紅交易的金額"],
@@ -32,8 +30,6 @@ export const quickAddStrings: LocaleTable = {
 export const dashboardStrings: LocaleTable = {
   subtitle: ["Your month at a glance", "本月收支一览", "本月收支一覽"],
   netIncome: ["Net Income", "净收入", "淨收入"],
-  vsLastMonth: ["vs last month", "较上月", "較上月"],
-  noChange: ["Same as last month", "与上月持平", "與上月持平"],
   // Chinese has no plural forms; i18next only uses the _other key for zh.
   lastMonths_one: ["Last month", "最近 {{count}} 个月", "最近 {{count}} 個月"],
   lastMonths_other: ["Last {{count}} months", "最近 {{count}} 个月", "最近 {{count}} 個月"],
@@ -72,9 +68,14 @@ export const calendarStrings: LocaleTable = {
   noTransactions: ["No transactions on this day.", "这一天没有交易。", "這一天沒有交易。"],
   loadFailed: ["Couldn't load this month.", "无法加载这个月的数据。", "無法載入這個月的資料。"],
   currencyNote: [
-    "Daily and monthly totals only add up {{currency}} transactions.",
-    "每日和每月合计只计算 {{currency}} 的交易。",
-    "每日和每月合計只計算 {{currency}} 的交易。",
+    "Other currencies are converted to {{currency}} at each day's rate.",
+    "其他币种已按当天汇率换算为 {{currency}}。",
+    "其他幣種已按當天匯率換算為 {{currency}}。",
+  ],
+  missingRates: [
+    "Some transactions have no exchange rate, so they are marked with a dot and not added up.",
+    "部分交易没有汇率，只用小圆点标示，未计入合计。",
+    "部分交易沒有匯率，只用小圓點標示，未計入合計。",
   ],
   // Chinese has no plural forms; i18next only uses the _other key for zh.
   transactionCount_one: ["{{count}} transaction", "{{count}} 笔交易", "{{count}} 筆交易"],

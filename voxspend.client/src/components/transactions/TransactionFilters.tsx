@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { DateRange } from "react-day-picker";
-import { TransactionFilter } from "../../types";
+import { Account, TransactionFilter, TransactionType } from "../../types";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Filter, ArrowDown, ArrowUp } from "lucide-react";
@@ -16,22 +17,24 @@ import {
 
 interface TransactionFiltersProps {
   filter: TransactionFilter;
+  accounts: Account[];
   onFilterChange: (_name: string, _value: string | number | boolean | undefined) => void;
   onDateRangeChange: (_range: DateRange | undefined) => void;
   dateRange: DateRange | undefined;
   onOpenCategoryModal: () => void;
   isOpen?: boolean;
   onOpenChange?: (_open: boolean) => void;
-  /** Resets categories and dates (and the search box); shown as "Clear filters" when any are set. */
+  /** Resets every filter (and the search box); shown as "Clear filters" when any are set. */
   onClearFilters?: () => void;
 }
 
 /**
- * "Filters" button and sheet for the transaction list: categories, date range and sort order.
+ * "Filters" button and sheet for the transaction list: type, account, categories, date range and sort order.
  * Search lives on the page itself (TransactionSearch), so it's always one tap away.
  */
 export const TransactionFilters = ({
   filter,
+  accounts,
   onFilterChange,
   onDateRangeChange,
   dateRange,
@@ -42,21 +45,22 @@ export const TransactionFilters = ({
 }: TransactionFiltersProps) => {
   const { t } = useTranslation();
   const categoryCount = filter.categoryIds?.length ?? 0;
-  const activeFilterCount = (categoryCount > 0 ? 1 : 0) + (dateRange?.from || dateRange?.to ? 1 : 0);
+  const activeFilterCount = [
+    categoryCount > 0,
+    dateRange?.from || dateRange?.to,
+    filter.type !== undefined,
+    filter.accountId !== undefined,
+    filter.tagId !== undefined,
+  ].filter(Boolean).length;
   const hasActiveFilters = activeFilterCount > 0;
 
-  const fieldProps = { filter, onFilterChange, onDateRangeChange, dateRange, onOpenCategoryModal, categoryCount };
+  const fieldProps = { filter, accounts, onFilterChange, onDateRangeChange, dateRange, onOpenCategoryModal, categoryCount };
 
   return (
     <>
-    {/* Desktop: the filters sit in the page header, no dialog to open */}
+    {/* Desktop: the filters sit in the page header, no dialog to open. Clearing them is done from the chips under the search box. */}
     <fieldset className="m-0 hidden min-w-0 items-center gap-2 border-0 p-0 xl:flex" aria-label={t("ui.common.filters")}>
       <FilterFields idPrefix="bar" inline {...fieldProps} />
-      {onClearFilters && hasActiveFilters && (
-        <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
-          {t("ux.clearFilters")}
-        </Button>
-      )}
     </fieldset>
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
@@ -99,6 +103,7 @@ interface FilterFieldsProps {
   /** One row of compact controls without visible labels (desktop header) instead of a labelled column. */
   inline?: boolean;
   filter: TransactionFilter;
+  accounts: Account[];
   onFilterChange: TransactionFiltersProps["onFilterChange"];
   onDateRangeChange: TransactionFiltersProps["onDateRangeChange"];
   dateRange: DateRange | undefined;
@@ -106,11 +111,12 @@ interface FilterFieldsProps {
   categoryCount: number;
 }
 
-/** Category, date range and sort order: in the filter sheet (phones) or inline in the page header (desktop). */
+/** Type, account, category, date range and sort order: in the filter sheet (phones) or inline in the page header (desktop). */
 const FilterFields = ({
   idPrefix,
   inline = false,
   filter,
+  accounts,
   onFilterChange,
   onDateRangeChange,
   dateRange,
@@ -123,6 +129,43 @@ const FilterFields = ({
 
   return (
         <div className={inline ? "flex items-center gap-2" : "flex flex-col gap-4"}>
+          <div>
+            <label htmlFor={id("type")} className={labelClass}>
+              {t("type")}
+            </label>
+            <NativeSelect
+              id={id("type")}
+              value={filter.type ?? ""}
+              onChange={(e) => onFilterChange("type", e.target.value === "" ? undefined : Number(e.target.value))}
+              className={inline ? "w-32" : undefined}
+            >
+              <option value="">{t("ux.allTypes")}</option>
+              <option value={TransactionType.Expense}>{t("expense")}</option>
+              <option value={TransactionType.Income}>{t("income")}</option>
+            </NativeSelect>
+          </div>
+
+          {(accounts.length > 1 || filter.accountId !== undefined) && (
+            <div>
+              <label htmlFor={id("account")} className={labelClass}>
+                {t("account")}
+              </label>
+              <NativeSelect
+                id={id("account")}
+                value={filter.accountId ?? ""}
+                onChange={(e) => onFilterChange("accountId", e.target.value === "" ? undefined : Number(e.target.value))}
+                className={inline ? "w-40" : undefined}
+              >
+                <option value="">{t("ux.allAccounts")}</option>
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          )}
+
       {/* Buttons: named "<label> <current value>" via aria-labelledby, since <label for> would hide the value */}
           <div>
             <span id={id("category-label")} className={labelClass}>

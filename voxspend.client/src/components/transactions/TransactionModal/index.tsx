@@ -370,7 +370,13 @@ const TransactionModal = ({
           )}
         </DialogHeader>
 
-        <div className="order-3 border-t border-border px-4 pb-2 pt-3 sm:order-1 sm:border-b sm:border-t-0 sm:px-6 sm:pb-4 sm:pt-0">
+        <div
+          className={cn(
+            "order-3 border-t border-border px-4 pt-3 sm:order-1 sm:border-b sm:border-t-0 sm:px-6 sm:pt-0",
+            // Without the save bar this is the bottom of the phone's sheet
+            drafts.length > 0 ? "pb-2 sm:pb-4" : "safe-area-bottom"
+          )}
+        >
           {activeAccounts.length > 1 && payWithId !== undefined && (
             <label className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-muted/50 py-1 pl-3 pr-1 text-xs [@media(pointer:coarse)]:py-0 text-muted-foreground">
               <span className="shrink-0">{t("ux.payWith")}</span>
@@ -470,12 +476,11 @@ const TransactionModal = ({
           )}
         </div>
 
+        {/* Nothing to save yet: no bar */}
+        {drafts.length > 0 && (
         <div className="safe-area-bottom order-4 flex items-center gap-3 border-t border-border bg-card px-4 pt-3 sm:px-6 sm:pb-4">
           <div className="min-w-0 flex-1 text-sm">
-            {totals.length === 0 ? (
-              <span className="text-muted-foreground">{t("noPendingTransactions")}</span>
-            ) : (
-              totals.map(([code, amount]) => (
+            {totals.map(([code, amount]) => (
                 <div
                   key={code}
                   className={cn(
@@ -486,13 +491,12 @@ const TransactionModal = ({
                   {amountSign(amount)}
                   {formatCurrency(Math.abs(amount), code)}
                 </div>
-              ))
-            )}
+            ))}
           </div>
           <Button
             type="button"
             onClick={saveAll}
-            disabled={drafts.length === 0 || isBusy}
+            disabled={isBusy}
             className="h-12 shrink-0 px-5 text-base sm:h-10 sm:text-sm"
           >
             {isBusy && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
@@ -502,6 +506,7 @@ const TransactionModal = ({
             </kbd>
           </Button>
         </div>
+        )}
       </DialogContent>
     </Dialog>
     <ConfirmDialog

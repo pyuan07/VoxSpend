@@ -65,9 +65,6 @@ public class TransactionService : ITransactionService
         };
     }
 
-    /// <summary>How many categories the totals list (the transaction list's side panel).</summary>
-    public const int TopCategoryLimit = 8;
-
     public async Task<TransactionTotalsDto> GetTotalsAsync(TransactionFilterSpecification filter)
     {
         var query = filter.ApplyFilters(_transactionRepository.GetQueryable());
@@ -105,6 +102,8 @@ public class TransactionService : ITransactionService
             })
             .ToListAsync();
 
+        // Every category, one row per currency: which are largest depends on exchange rates, so the client
+        // converts and picks (cutting here could drop a category's other currency)
         var topCategories = categories
             .Select(c => new CategoryTotalDto
             {
@@ -119,7 +118,6 @@ public class TransactionService : ITransactionService
             .OrderBy(c => c.Type == nameof(TransactionType.Expense) ? 0 : 1)
             .ThenByDescending(c => c.Total)
             .ThenBy(c => c.Name, StringComparer.Ordinal)
-            .Take(TopCategoryLimit)
             .ToList();
 
         return new TransactionTotalsDto { Count = count, ByCurrency = byCurrency, TopCategories = topCategories };

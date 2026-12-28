@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, ChevronRight } from "lucide-react";
+import { formatCurrency } from "@/lib/formatters";
+import type { CurrencyCodeType } from "@/types";
 import { cn } from "@/lib/utils";
 import { budgetService, type BudgetStatus } from "@/services/api/budgetService";
 import { useCategoryDisplayName } from "./budgetStyles";
@@ -33,9 +35,18 @@ export const BudgetAlertBanner = ({ status, showLink = false, className }: Budge
     inState(state).map((item) => categoryName(item.categoryName)).join(", ");
   const over = namesIn("exceeded");
   const near = namesIn("warning");
-  const title = exceeded
-    ? t("budgetAlert.exceededTitle", { count: exceededCount })
-    : t("budgetAlert.warningTitle", { count: warningCount });
+  const overAmount = inState("exceeded").reduce((sum, item) => sum - item.remaining, 0);
+  let title = t("budgetAlert.warningTitle", { count: warningCount });
+  if (exceeded) {
+    // A budget counts as exceeded once it is fully spent, so nothing may be over yet
+    title =
+      overAmount > 0
+        ? t("budgetAlert.exceededTitle", {
+            count: exceededCount,
+            amount: formatCurrency(overAmount, status.currency as CurrencyCodeType),
+          })
+        : t("budgetAlert.usedUpTitle", { count: exceededCount });
+  }
 
   return (
     <div
@@ -52,7 +63,7 @@ export const BudgetAlertBanner = ({ status, showLink = false, className }: Budge
       />
       <div className="min-w-0 flex-1">
         <p className="font-medium text-foreground">{title}</p>
-        {over && <p className="mt-0.5 break-words text-sm text-muted-foreground">{t("budgetAlert.overList", { names: over })}</p>}
+        {over && <p className="mt-0.5 break-words text-sm text-muted-foreground">{t(overAmount > 0 ? "budgetAlert.overList" : "budgetAlert.usedUpList", { names: over })}</p>}
         {near && <p className="mt-0.5 break-words text-sm text-muted-foreground">{t("budgetAlert.nearList", { names: near })}</p>}
       </div>
       {showLink && (

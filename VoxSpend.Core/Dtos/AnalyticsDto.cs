@@ -9,6 +9,14 @@ public class DashboardAnalyticsDto
     public decimal PercentageChange { get; set; } // Expense percentage change
     public decimal IncomePercentageChange { get; set; } // Income percentage change
     public decimal NetIncomePercentageChange { get; set; } // Net income percentage change
+
+    /// <summary>Totals of the period compared with (monthly analytics only).</summary>
+    public decimal PreviousExpenses { get; set; }
+    public decimal PreviousIncome { get; set; }
+
+    /// <summary>True when the current month is compared with the same days of last month, not all of it.</summary>
+    public bool ComparedToSameDays { get; set; }
+
     public string Period { get; set; } = string.Empty;
     public List<MonthlySummaryDto> MonthlyTrends { get; set; } = new();
     public List<CategorySummaryDto> CategoryBreakdown { get; set; } = new();
@@ -19,6 +27,9 @@ public class DashboardAnalyticsDto
     /// </summary>
     public string Currency { get; set; } = string.Empty;
 }
+
+/// <summary>1 unit of <paramref name="Currency"/> = <paramref name="Rate"/> units of the report currency on <paramref name="Date"/> (UTC).</summary>
+public sealed record DayRateDto(DateOnly Date, string Currency, decimal Rate);
 
 public class MonthlySummaryDto
 {

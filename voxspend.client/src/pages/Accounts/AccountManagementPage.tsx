@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { useTransactionStore } from '../../stores/transactionStore';
 import { useAccountStore } from '../../stores/accountStore';
 import { Account } from '../../types';
 import { PageWrapper } from '../../components/layout/PageWrapper';
@@ -42,6 +44,13 @@ const AccountManagementPage: React.FC = () => {
   const handleEditAccount = (account: Account) => {
     setEditingAccount(account);
     setIsFormOpen(true);
+  };
+
+  const navigate = useNavigate();
+  const showOnly = useTransactionStore((state) => state.showOnly);
+  const handleViewTransactions = (account: Account) => {
+    showOnly({ accountId: account.id });
+    void navigate('/transactions');
   };
 
   const handleSetDefault = async (account: Account) => {
@@ -158,6 +167,7 @@ const AccountManagementPage: React.FC = () => {
               <AccountCard
                 key={account.id}
                 account={account}
+                onViewDetails={handleViewTransactions}
                 onEdit={handleEditAccount}
                 onSetDefault={handleSetDefault}
                 onDelete={handleDelete}

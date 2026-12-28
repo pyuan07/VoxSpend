@@ -55,6 +55,21 @@ public class TagServiceTests
     }
 
     [Test]
+    public async Task GetTags_CountsTheTransactionsOfEachTag()
+    {
+        var coffee = await AddTagAsync("coffee", Me);
+        await AddTagAsync("travel", Me);
+        _db.TransactionTags.AddRange(
+            new TransactionTag { TransactionId = 1, TagId = coffee.Id },
+            new TransactionTag { TransactionId = 2, TagId = coffee.Id });
+        await _db.SaveChangesAsync();
+
+        var tags = await _service.GetTagsAsync(Me);
+
+        tags.Select(t => (t.Name, t.TransactionCount)).Should().Equal(("coffee", 2), ("travel", 0));
+    }
+
+    [Test]
     public async Task GetTagById_SomeoneElsesTag_IsNotFound()
     {
         var theirs = await AddTagAsync("work", SomeoneElse);

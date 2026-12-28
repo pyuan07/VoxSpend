@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useQuickAddStore } from "@/stores/quickAddStore";
 import { useTranslation } from "react-i18next";
 import TransactionSummary from "../../components/dashboard/TransactionSummary";
-import { DashboardCharts } from "../../components/dashboard/DashboardCharts";
+import { CategoryBreakdownCard, TrendCard } from "../../components/dashboard/DashboardCharts";
 import { RecentTransactions } from "../../components/dashboard/RecentTransactions";
 import { CaptureBar } from "../../components/dashboard/CaptureBar";
 import { MonthSummaryCard } from "../../components/dashboard/MonthSummaryCard";
@@ -55,26 +55,35 @@ const DashboardPage = () => {
   const isCurrentMonth = selectedYear === currentDate.getFullYear() && selectedMonth === currentDate.getMonth() + 1;
   const nothingThisMonth = !!analytics && analytics.totalExpenses === 0 && analytics.totalIncome === 0;
   
+  // The running month is compared with the same days of last month, not with all of it
+  const basis = analytics?.comparedToSameDays ? "sameDays" : "lastMonth";
+  // Nothing recorded then (a new user), or an API that doesn't send it yet: no comparison to show
+  const previous =
+    analytics && (analytics.previousExpenses || analytics.previousIncome)
+      ? { expenses: analytics.previousExpenses ?? 0, income: analytics.previousIncome ?? 0 }
+      : undefined;
+  const previousNet = previous && previous.income - previous.expenses;
+
   const summaries = analytics ? [
     {
       id: 1,
       title: t('totalExpense'),
       amount: analytics.totalExpenses,
-      change: analytics.percentageChange,
+      previous: previous?.expenses,
       currency: currencyCode,
     },
     {
       id: 2,
       title: t('totalIncome'), 
       amount: analytics.totalIncome,
-      change: analytics.incomePercentageChange,
+      previous: previous?.income,
       currency: currencyCode,
     },
     {
       id: 3, 
       title: t('dashboardSummary.netIncome'),
       amount: analytics.netIncome,
-      change: analytics.netIncomePercentageChange,
+      previous: previousNet,
       currency: currencyCode,
     },
   ] : [];
@@ -111,9 +120,10 @@ const DashboardPage = () => {
           {analytics && (
             <div className="mb-6 md:hidden">
               <MonthSummaryCard
-                expense={{ amount: analytics.totalExpenses, change: analytics.percentageChange }}
-                income={{ amount: analytics.totalIncome, change: analytics.incomePercentageChange }}
-                net={{ amount: analytics.netIncome, change: analytics.netIncomePercentageChange }}
+                expense={{ amount: analytics.totalExpenses, previous: previous?.expenses }}
+                income={{ amount: analytics.totalIncome, previous: previous?.income }}
+                net={{ amount: analytics.netIncome, previous: previousNet }}
+                basis={basis}
                 currency={currencyCode}
               />
             </div>
@@ -126,30 +136,42 @@ const DashboardPage = () => {
                 key={summary.id}
                 title={summary.title}
                 amount={summary.amount}
-                change={summary.change}
+                previous={summary.previous}
+                basis={basis}
                 currency={summary.currency}
                 metricType={summary.id === 1 ? 'expense' : summary.id === 2 ? 'income' : 'net'}
               />
             ))}
           </div>
 
-          {/* Wide screens: recent transactions beside the charts instead of above them, so both fit without scrolling */}
-          <div className="xl:grid xl:grid-cols-3 xl:items-start xl:gap-6">
+          {/*
+            Wide screens: recent transactions with the trend under them, and the categories beside both.
+            Narrower ones: recent transactions, then the two charts.
+          */}
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 xl:grid-cols-3 xl:grid-rows-[auto_1fr] xl:items-start">
             {/* What was just recorded, right under the month's totals */}
-            <div className="xl:col-span-2">
+            <div className="min-w-0 lg:col-span-2">
               <RecentTransactions refreshKey={savedAt} onChanged={() => execute(loadAnalytics).catch(() => undefined)} />
             </div>
 
             {analytics && (
-              <DashboardCharts
-                year={selectedYear}
-                month={selectedMonth}
-                categories={analytics.categoryBreakdown}
-                totalExpenses={analytics.totalExpenses}
-                currency={currencyCode}
-                refreshKey={savedAt}
-                className="xl:grid-cols-1"
-              />
+              <>
+                <CategoryBreakdownCard
+                  year={selectedYear}
+                  month={selectedMonth}
+                  categories={analytics.categoryBreakdown}
+                  totalExpenses={analytics.totalExpenses}
+                  currency={currencyCode}
+                  className="min-w-0 xl:col-start-3 xl:row-span-2 xl:row-start-1"
+                />
+                <TrendCard
+                  year={selectedYear}
+                  month={selectedMonth}
+                  currency={currencyCode}
+                  refreshKey={savedAt}
+                  className="min-w-0 xl:col-span-2"
+                />
+              </>
             )}
           </div>
           </div>

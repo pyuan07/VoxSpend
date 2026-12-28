@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using VoxSpend.Data.Entities;
+using VoxSpend.Data.Enums;
 
 namespace VoxSpend.Data.Filters
 {
@@ -13,6 +14,9 @@ namespace VoxSpend.Data.Filters
         public DateTimeOffset? StartDate { get; private set; }
         public DateTimeOffset? EndDate { get; private set; }
         public List<int> CategoryIds { get; private set; } = new List<int>();
+        public TransactionType? Type { get; private set; }
+        public int? AccountId { get; private set; }
+        public int? TagId { get; private set; }
         public string? SearchTerm { get; private set; }
         public string SortBy { get; private set; } = "Date";
         public bool SortDescending { get; private set; } = true;
@@ -53,6 +57,24 @@ namespace VoxSpend.Data.Filters
             return this;
         }
 
+        public TransactionFilterSpecification WithType(TransactionType? type)
+        {
+            Type = type;
+            return this;
+        }
+
+        public TransactionFilterSpecification WithAccount(int? accountId)
+        {
+            AccountId = accountId;
+            return this;
+        }
+
+        public TransactionFilterSpecification WithTag(int? tagId)
+        {
+            TagId = tagId;
+            return this;
+        }
+
         public TransactionFilterSpecification WithSearchTerm(string? searchTerm)
         {
             SearchTerm = searchTerm;
@@ -82,7 +104,7 @@ namespace VoxSpend.Data.Filters
             return ApplyOrdering(query);
         }
 
-        /// <summary>The user, date, category and search filters only (no sorting or paging), e.g. for totals.</summary>
+        /// <summary>The user, date, category, type, account, tag and search filters only (no sorting or paging), e.g. for totals.</summary>
         public IQueryable<Transaction> ApplyFilters(IQueryable<Transaction> query)
         {
             // Base filter by user ID
@@ -98,6 +120,15 @@ namespace VoxSpend.Data.Filters
             // Category and search filters
             if (CategoryIds.Any())
                 query = query.Where(e => CategoryIds.Contains(e.CategoryId));
+
+            if (Type is TransactionType type)
+                query = query.Where(e => e.Type == type);
+
+            if (AccountId is int accountId)
+                query = query.Where(e => e.AccountId == accountId);
+
+            if (TagId is int tagId)
+                query = query.Where(e => e.TransactionTags.Any(tt => tt.TagId == tagId));
 
             if (!string.IsNullOrWhiteSpace(SearchTerm))
                 query = query.Where(e =>

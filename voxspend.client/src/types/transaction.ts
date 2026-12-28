@@ -80,6 +80,8 @@ export interface TransactionFilter {
   categoryId?: number;
   categoryIds?: number[];
   type?: TransactionType;
+  accountId?: number;
+  tagId?: number;
   currency?: string;
   minAmount?: number;
   maxAmount?: number;

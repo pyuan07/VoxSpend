@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "react-i18next";
-import { Plus, Edit2, Trash2, Tag as TagIcon, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ChevronRight, Plus, Edit2, Trash2, Tag as TagIcon, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -15,7 +16,8 @@ import { useToast } from "@/hooks/use-toast";
 import MainLayout from "@/components/layout/MainLayout";
 import { PageHeader } from "@/components/ui/page-header";
 import { getErrorMessage } from "@/lib/errors";
-import { formatDate } from "@/lib/dateLocale";
+import { cn } from "@/lib/utils";
+import { useTransactionStore } from "@/stores/transactionStore";
 
 const TagsEmptyState = ({ searching, onCreate }: Readonly<{ searching: boolean; onCreate: () => void }>) => {
   const { t } = useTranslation();
@@ -43,28 +45,41 @@ const TagsEmptyState = ({ searching, onCreate }: Readonly<{ searching: boolean; 
 
 interface TagRowProps {
   tag: Tag;
+  onOpen: (tag: Tag) => void;
   onEdit: (tag: Tag) => void;
   onDelete: (tag: Tag) => void;
 }
 
-const TagRow = ({ tag, onEdit, onDelete }: Readonly<TagRowProps>) => {
+const TagRow = ({ tag, onOpen, onEdit, onDelete }: Readonly<TagRowProps>) => {
   const { t } = useTranslation();
+  const used = tag.transactionCount !== 0;
   return (
-    <li className="flex items-center gap-3 px-4 py-3">
+    <li className={cn("relative flex items-center gap-3 px-4 py-3", used && "transition-colors hover:bg-muted/50")}>
       <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-6">
         <div className="sm:w-48 sm:shrink-0">
           <TagBadge tag={tag} size="md" />
         </div>
-        {tag.description ? (
+        {tag.description && (
           <p className="mt-1 truncate text-sm text-muted-foreground sm:mt-0 sm:flex-1">{tag.description}</p>
-        ) : (
-          <p className="hidden text-sm text-muted-foreground/70 sm:block sm:flex-1">{t("noDescription", "No description")}</p>
         )}
-        <p className="hidden shrink-0 text-sm tabular-nums text-muted-foreground sm:block">
-          {formatDate(tag.createdAt, { dateStyle: "medium" })}
-        </p>
+        {used ? (
+          // Stretched over the row, so a tap anywhere but the buttons opens the tag's transactions
+          <button
+            type="button"
+            onClick={() => onOpen(tag)}
+            aria-label={t("ux.viewTransactionsOf", { name: tag.name })}
+            className="mt-1 flex min-h-0 items-center gap-0.5 text-sm tabular-nums text-primary after:absolute after:inset-0 focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring sm:ml-auto sm:mt-0 sm:shrink-0"
+          >
+            {tag.transactionCount === undefined
+              ? t("ux.viewTransactions")
+              : t("ux.transactionCount", { count: tag.transactionCount })}
+            <ChevronRight className="h-4 w-4" aria-hidden />
+          </button>
+        ) : (
+          <p className="mt-1 text-sm text-muted-foreground sm:ml-auto sm:mt-0 sm:shrink-0">{t("categoriesPage.usage", { count: 0 })}</p>
+        )}
       </div>
-      <div className="flex shrink-0 gap-1">
+      <div className="relative z-[1] flex shrink-0 gap-1">
         <Button
           variant="ghost"
           size="sm"
@@ -115,6 +130,13 @@ const TagManagementPage: React.FC = () => {
       )
     : tags;
 
+  const navigate = useNavigate();
+  const showOnly = useTransactionStore((state) => state.showOnly);
+  const openTransactions = (tag: Tag) => {
+    showOnly({ tagId: tag.id });
+    void navigate("/transactions");
+  };
+
   const openCreateModal = () => {
     setEditingTag(null);
     setFormOpen(true);
@@ -162,7 +184,7 @@ const TagManagementPage: React.FC = () => {
     return (
       <ul className="divide-y divide-border">
         {filteredTags.map((tag) => (
-          <TagRow key={tag.id} tag={tag} onEdit={openEditModal} onDelete={setDeletingTag} />
+          <TagRow key={tag.id} tag={tag} onOpen={openTransactions} onEdit={openEditModal} onDelete={setDeletingTag} />
         ))}
       </ul>
     );

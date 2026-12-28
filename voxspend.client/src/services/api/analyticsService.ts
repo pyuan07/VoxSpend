@@ -1,4 +1,6 @@
 import apiClient from './apiClient';
+import { getLocalDateString } from "@/lib/dateUtils";
+import type { TransactionType } from "@/types";
 
 export interface DashboardAnalytics {
   totalExpenses: number;
@@ -8,6 +10,10 @@ export interface DashboardAnalytics {
   percentageChange: number; // Expense percentage change
   incomePercentageChange: number; // Income percentage change
   netIncomePercentageChange: number; // Net income percentage change
+  /** The previous month's totals (its same days, when `comparedToSameDays`). Missing from an older API. */
+  previousExpenses?: number;
+  previousIncome?: number;
+  comparedToSameDays?: boolean;
   period: string;
   monthlyTrends: MonthlySummary[];
   categoryBreakdown: CategorySummary[];
@@ -29,6 +35,13 @@ export interface CategorySummary {
   totalAmount: number;
   transactionCount: number;
   percentage: number;
+}
+
+/** 1 unit of `currency` = `rate` units of the report currency on `date` (yyyy-MM-dd). */
+export interface DayRate {
+  date: string;
+  currency: string;
+  rate: number;
 }
 
 export interface ReportMonth {
@@ -68,6 +81,9 @@ export interface ExportParams {
   startDate?: string;
   endDate?: string;
   categoryIds?: number[];
+  type?: TransactionType;
+  accountId?: number;
+  tagId?: number;
   searchTerm?: string;
 }
 
@@ -82,6 +98,10 @@ const exportQuery = (params: ExportParams): string => {
   if (params.endDate) query.append("endDate", params.endDate);
   if (params.searchTerm) query.append("searchTerm", params.searchTerm);
   params.categoryIds?.forEach((id) => query.append("categoryIds", id.toString()));
+  for (const key of ["type", "accountId", "tagId"] as const) {
+    const value = params[key];
+    if (value !== undefined) query.append(key, value.toString());
+  }
   return query.toString();
 };
 
@@ -122,9 +142,18 @@ export const analyticsService = {
     const params = new URLSearchParams();
     params.append('year', year.toString());
     params.append('month', month.toString());
+    // The user's own date: the server's (UTC) day can be another one, or even another month
+    params.append('today', getLocalDateString(new Date()));
 
     const response = await apiClient.get(`/transactions/analytics/monthly?${params.toString()}`);
     return response.data;
+  },
+
+  /** Rates to the report currency for the days and foreign currencies the user has transactions in. */
+  getDayRates: async (startDate: string, endDate: string): Promise<DayRate[]> => {
+    const params = new URLSearchParams({ startDate, endDate });
+    const response = await apiClient.get<DayRate[]>(`/transactions/analytics/day-rates?${params.toString()}`);
+    return response.data ?? [];
   },
 
   getReport: async ({ startDate, endDate, accountId, timeZone }: ReportParams): Promise<Report> => {

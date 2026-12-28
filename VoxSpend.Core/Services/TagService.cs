@@ -30,9 +30,15 @@ namespace VoxSpend.Core.Services
                 var tags = await _context.Tags
                     .Where(t => t.UserId == userId)
                     .OrderBy(t => t.Name)
+                    .Select(t => new { Tag = t, Count = _context.TransactionTags.Count(tt => tt.TagId == t.Id) })
                     .ToListAsync();
 
-                return tags.Select(tag => tag.ToDto());
+                return tags.Select(t =>
+                {
+                    var dto = t.Tag.ToDto();
+                    dto.TransactionCount = t.Count;
+                    return dto;
+                }).ToList();
             }
             catch (Exception ex)
             {

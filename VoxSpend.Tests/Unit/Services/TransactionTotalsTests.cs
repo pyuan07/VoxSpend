@@ -103,6 +103,30 @@ public class TransactionTotalsTests : TestBase
     }
 
     [Test]
+    public async Task GetTotalsAsync_FiltersByTypeAccountAndTag()
+    {
+        Add(12m, TransactionType.Expense, "Lunch");
+        Add(100m, TransactionType.Income, "Pay", categoryId: 2);
+        Add(30m, TransactionType.Expense, "Bus", categoryId: 3);
+        await _db.SaveChangesAsync();
+        var bus = _db.Transactions.Single(t => t.Description == "Bus");
+        bus.AccountId = 2;
+        _db.TransactionTags.Add(new TransactionTag { TransactionId = bus.Id, TagId = 7 });
+        await _db.SaveChangesAsync();
+
+        async Task<decimal> SpentAsync(TransactionFilterSpecification filter) =>
+            (await _service.GetTotalsAsync(filter)).ByCurrency.Sum(c => c.Expense - c.Income);
+        TransactionFilterSpecification Mine() => new(_userId);
+
+        (await SpentAsync(Mine().WithType(TransactionType.Expense))).Should().Be(42m);
+        (await SpentAsync(Mine().WithType(TransactionType.Income))).Should().Be(-100m);
+        (await SpentAsync(Mine().WithAccount(2))).Should().Be(30m);
+        (await SpentAsync(Mine().WithTag(7))).Should().Be(30m);
+        (await SpentAsync(Mine().WithTag(8))).Should().Be(0m);
+        (await SpentAsync(Mine().WithType(null).WithAccount(null).WithTag(null))).Should().Be(-58m);
+    }
+
+    [Test]
     public async Task GetTotalsAsync_IsEmptyWhenNothingMatches()
     {
         var totals = await _service.GetTotalsAsync(new TransactionFilterSpecification(_userId));

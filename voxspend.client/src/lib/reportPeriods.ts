@@ -1,4 +1,4 @@
-import { endOfMonth, format, startOfMonth, subMonths } from "date-fns";
+import { differenceInCalendarDays, endOfMonth, format, parseISO, startOfMonth, subDays, subMonths } from "date-fns";
 
 export const REPORT_PERIODS = [
   "thisMonth",
@@ -37,5 +37,30 @@ export const getPresetRange = (
   return {
     startDate: toDateString(startOfMonth(subMonths(today, monthsBack))),
     endDate: toDateString(today),
+  };
+};
+
+/**
+ * The period to compare with: as many months earlier for the presets (a running month against the same
+ * days of the one before), or the same number of days right before a custom range.
+ */
+export const getPreviousRange = (period: ReportPeriod, range: DateRangeStrings): DateRangeStrings => {
+  const start = parseISO(range.startDate);
+  const end = parseISO(range.endDate);
+  if (period === "custom") {
+    const days = differenceInCalendarDays(end, start) + 1;
+    return { startDate: toDateString(subDays(start, days)), endDate: toDateString(subDays(end, days)) };
+  }
+  if (period === "lastMonth") {
+    const previous = subMonths(start, 1);
+    return { startDate: toDateString(previous), endDate: toDateString(endOfMonth(previous)) };
+  }
+  const months = { thisMonth: 1, last3Months: 3, last6Months: 6, last12Months: 12 }[period];
+  const previousEnd = subMonths(end, months);
+  // A finished month against the whole earlier one, also when that is longer (30 April against 31 March)
+  const finished = toDateString(end) === toDateString(endOfMonth(end));
+  return {
+    startDate: toDateString(subMonths(start, months)),
+    endDate: toDateString(finished ? endOfMonth(previousEnd) : previousEnd),
   };
 };

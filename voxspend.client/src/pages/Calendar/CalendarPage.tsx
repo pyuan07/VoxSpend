@@ -15,7 +15,7 @@ import {
 import { useTranslation } from "react-i18next";
 import MainLayout from "@/components/layout/MainLayout";
 import transactionService from "@/services/api/transactionService";
-import { Transaction, TransactionType } from "@/types";
+import { Transaction } from "@/types";
 import TransactionDetail from "@/components/transactions/TransactionDetail";
 import { CurrencyCode } from "@/types/currency";
 import { useTransactionModals } from "@/hooks/useTransactionModals";
@@ -30,20 +30,15 @@ import { useUserStore } from "@/stores/userStore";
 import { useQuickAddStore } from "@/stores/quickAddStore";
 import { cn } from "@/lib/utils";
 import { amountSign, amountTextClass } from "@/lib/transactionTone";
-import { parseDate } from "@/lib/dateUtils";
-
-interface DayTotals {
-  transactions: Transaction[];
-  income: number;
-  expense: number;
-}
+import { groupCalendarDays } from "@/lib/calendarDays";
+import { analyticsService, type DayRate } from "@/services/api/analyticsService";
 
 const dayKey = (date: Date) => format(date, "yyyy-MM-dd");
 
 /**
  * A month grid with each day's spending, and the selected day's transactions beside it (desktop)
- * or below it (phone). Days are grouped in the browser's time zone. Totals count only transactions
- * in the user's default currency; others are listed but not added up.
+ * or below it (phone). Totals are in the report currency: other currencies are converted at the day's
+ * rate, and what has no rate is listed and marked with a dot, but not added up.
  */
 const CalendarPage: React.FC = () => {
   const { t } = useTranslation();
@@ -56,6 +51,7 @@ const CalendarPage: React.FC = () => {
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [dayRates, setDayRates] = useState<DayRate[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -65,6 +61,8 @@ const CalendarPage: React.FC = () => {
     try {
       const startDate = dayKey(startOfMonth(month));
       const endDate = dayKey(endOfMonth(month));
+      // Without rates the month still loads; the page then says what isn't added up
+      const ratesRequest = analyticsService.getDayRates(startDate, endDate).catch((): DayRate[] => []);
       // The API caps a page at 200 rows, so read the whole month page by page.
       const pageSize = 200;
       const allItems: Transaction[] = [];
@@ -83,6 +81,7 @@ const CalendarPage: React.FC = () => {
         page += 1;
       }
 
+      setDayRates(await ratesRequest);
       setTransactions(allItems);
     } catch (error) {
       console.error("Failed to load month data:", error);
@@ -113,20 +112,11 @@ const CalendarPage: React.FC = () => {
     onRemoved: (id) => setTransactions((current) => current.filter((tx) => tx.id !== id)),
   });
 
-  const byDay = useMemo(() => {
-    const map = new Map<string, DayTotals>();
-    for (const tx of transactions) {
-      const key = dayKey(parseDate(tx.transactionDate));
-      const day = map.get(key) ?? { transactions: [], income: 0, expense: 0 };
-      day.transactions.push(tx);
-      if (tx.currency === currency) {
-        if (tx.type === TransactionType.Income) day.income += tx.amount;
-        else if (tx.type === TransactionType.Expense) day.expense += tx.amount;
-      }
-      map.set(key, day);
-    }
-    return map;
-  }, [transactions, currency]);
+  const {
+    days: byDay,
+    converted,
+    missingRates,
+  } = useMemo(() => groupCalendarDays(transactions, currency, dayRates), [transactions, currency, dayRates]);
 
   const monthTotals = useMemo(() => {
     let income = 0;
@@ -137,8 +127,6 @@ const CalendarPage: React.FC = () => {
     });
     return { income, expense, net: income - expense };
   }, [byDay]);
-
-  const hasOtherCurrencies = transactions.some((tx) => tx.currency !== currency);
 
   // Whole weeks, starting on the locale's first weekday (Sunday in English, Monday in Chinese).
   const weekStartsOn = locale.options?.weekStartsOn ?? 0;
@@ -154,7 +142,11 @@ const CalendarPage: React.FC = () => {
 
   const compact = useMemo(
     // en-US on purpose: "6.3K" fits a phone's day cell; Chinese compact notation only shortens from 万.
-    () => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }),
+    () => {
+      const oneDecimal = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+      // "473.2" is cut off in a 360 px wide phone's cell; "473" fits
+      return (amount: number) => oneDecimal.format(amount >= 100 && amount < 1000 ? Math.round(amount) : amount);
+    },
     []
   );
 
@@ -172,12 +164,13 @@ const CalendarPage: React.FC = () => {
     <MainLayout>
       <PageHeader title={t("calendar")} description={t("ux.calendarDescription")} />
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-6">
         {/* Month */}
         <section className="rounded-xl border border-border bg-card shadow-sm" aria-label={t("calendar")}>
           <div className="flex items-center gap-2 border-b border-border p-3 sm:p-4">
             <h2 className="min-w-0 flex-1 truncate text-lg font-semibold text-foreground sm:text-xl">
-              {formatDate(month, { year: "numeric", month: "long" })}
+              <span className="sm:hidden">{formatDate(month, { year: "numeric", month: "short" })}</span>
+              <span className="hidden sm:inline">{formatDate(month, { year: "numeric", month: "long" })}</span>
             </h2>
             {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden />}
             <Button
@@ -247,7 +240,7 @@ const CalendarPage: React.FC = () => {
                     onClick={() => setSelectedDate(date)}
                     className={cn(
                       // min-h-0: the touch-device 44px button minimum is applied through the row height instead
-                      "flex h-14 min-h-0 min-w-0 flex-col items-center rounded-lg border p-1 text-left transition-colors sm:h-20 sm:items-stretch md:h-24",
+                      "relative flex h-14 min-h-0 min-w-0 flex-col items-center rounded-lg border p-1 text-left transition-colors sm:h-20 sm:items-stretch md:h-24",
                       inMonth ? "border-transparent hover:bg-muted/60 sm:border-border/70" : "invisible",
                       isSelected && "border-primary bg-primary/10 hover:bg-primary/10"
                     )}
@@ -269,11 +262,19 @@ const CalendarPage: React.FC = () => {
                         )}
                       >
                         {day.income > day.expense ? "+" : "−"}
-                        {compact.format(Math.abs(day.income - day.expense))}
+                        {compact(Math.abs(day.income - day.expense))}
                       </span>
                     )}
+                    {/* Something happened that has no figure to show: a transfer, or an amount without a rate */}
+                    {day?.expense === 0 && day.income === 0 && (
+                      <span className="mx-auto mb-1 mt-auto h-1.5 w-1.5 rounded-full bg-muted-foreground/60 sm:mx-1" aria-hidden />
+                    )}
+                    {/* The figures leave out an amount without a rate */}
+                    {day?.missingRate && (day.expense > 0 || day.income > 0) && (
+                      <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-muted-foreground/60" aria-hidden />
+                    )}
                     {/* Wider screens: income and expense separately */}
-                    {day && (
+                    {day && (day.expense > 0 || day.income > 0) && (
                       <span className="mt-auto hidden space-y-0.5 text-xs leading-tight tabular-nums sm:block">
                         {day.income > 0 && (
                           <span className="block truncate text-income">+{formatCurrency(day.income, currency)}</span>
@@ -296,8 +297,12 @@ const CalendarPage: React.FC = () => {
                 </Button>
               </div>
             )}
-            {hasOtherCurrencies && (
-              <p className="mt-3 px-1 text-xs text-muted-foreground">{t("calendarPage.currencyNote", { currency })}</p>
+            {(converted || missingRates) && !loading && (
+              <p className="mt-3 px-1 text-xs text-muted-foreground">
+                {[converted && t("calendarPage.currencyNote", { currency }), missingRates && t("calendarPage.missingRates")]
+                  .filter(Boolean)
+                  .join(" ")}
+              </p>
             )}
           </div>
         </section>

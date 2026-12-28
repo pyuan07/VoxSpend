@@ -33,6 +33,7 @@ export const reportsStrings: LocaleTable = {
   loading: ["Loading report...", "正在加载报表…", "正在載入報表…"],
   errorTitle: ["Couldn't load the report", "报表加载失败", "報表載入失敗"],
   errorGeneric: ["Something went wrong. Please try again.", "出错了，请重试。", "出錯了，請重試。"],
+  comparedWith: ["Compared with {{from}} – {{to}}.", "对比上期：{{from}} – {{to}}。", "對比上期：{{from}} – {{to}}。"],
   footnote: [
     "Amounts are converted to {{currency}}. Transfers between your accounts are not counted.",
     "金额已换算为 {{currency}}。账户之间的转账不计入统计。",

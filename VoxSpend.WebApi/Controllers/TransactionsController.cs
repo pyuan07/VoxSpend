@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
 using VoxSpend.Core.Mapping;
+using VoxSpend.Data.Enums;
 using VoxSpend.Data.Filters;
 using VoxSpend.WebApi.Models.Common;
 
@@ -33,6 +34,9 @@ public class TransactionsController : BaseController
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
         [FromQuery] List<int>? categoryIds = null,
+        [FromQuery] TransactionType? type = null,
+        [FromQuery] int? accountId = null,
+        [FromQuery] int? tagId = null,
         [FromQuery] string? searchTerm = null,
         [FromQuery] string sortBy = "date",
         [FromQuery] bool sortDescending = true,
@@ -43,6 +47,9 @@ public class TransactionsController : BaseController
         var filter = new TransactionFilterSpecification(userId)
             .WithDateRange(startDate, endDate)
             .WithCategories(categoryIds)
+            .WithType(type)
+            .WithAccount(accountId)
+            .WithTag(tagId)
             .WithSearchTerm(searchTerm)
             .WithSorting(sortBy, sortDescending)
             .WithPaging(page, pageSize);
@@ -57,11 +64,17 @@ public class TransactionsController : BaseController
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
         [FromQuery] List<int>? categoryIds = null,
+        [FromQuery] TransactionType? type = null,
+        [FromQuery] int? accountId = null,
+        [FromQuery] int? tagId = null,
         [FromQuery] string? searchTerm = null)
     {
         var filter = new TransactionFilterSpecification(GetCurrentUserId())
             .WithDateRange(startDate, endDate)
             .WithCategories(categoryIds)
+            .WithType(type)
+            .WithAccount(accountId)
+            .WithTag(tagId)
             .WithSearchTerm(searchTerm);
 
         return SuccessResponse(await _transactionService.GetTotalsAsync(filter));
@@ -181,31 +194,24 @@ public class TransactionsController : BaseController
         return SuccessResponse(report);
     }
 
+    /// <summary>
+    /// The exchange rate to the user's report currency for each day and foreign currency they have
+    /// transactions in, so the calendar can add up days with several currencies.
+    /// </summary>
+    [HttpGet("analytics/day-rates")]
+    public async Task<IActionResult> GetDayRates([FromQuery] DateOnly startDate, [FromQuery] DateOnly endDate)
+    {
+        return SuccessResponse(await _analyticsService.GetDayRatesAsync(GetCurrentUserId(), startDate, endDate));
+    }
+
     [HttpGet("analytics/monthly")]
     public async Task<IActionResult> GetMonthlyAnalytics(
         [FromQuery] int year,
-        [FromQuery] int month)
+        [FromQuery] int month,
+        [FromQuery] DateOnly? today = null)
     {
         var userId = GetCurrentUserId();
-        var startDate = new DateTime(year, month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var endDate = startDate.AddMonths(1).AddDays(-1).Date.AddHours(23).AddMinutes(59).AddSeconds(59);
-        var prevStart = startDate.AddMonths(-1);
-        var prevEnd = prevStart.AddMonths(1).AddDays(-1).Date.AddHours(23).AddMinutes(59).AddSeconds(59);
-
-        var analytics = await _analyticsService.GetDashboardAnalyticsAsync(userId, startDate, endDate);
-        var prevAnalytics = await _analyticsService.GetDashboardAnalyticsAsync(userId, prevStart, prevEnd);
-
-        analytics.PercentageChange = prevAnalytics.TotalExpenses > 0
-            ? ((analytics.TotalExpenses - prevAnalytics.TotalExpenses) / prevAnalytics.TotalExpenses) * 100
-            : 0;
-        analytics.IncomePercentageChange = prevAnalytics.TotalIncome > 0
-            ? ((analytics.TotalIncome - prevAnalytics.TotalIncome) / prevAnalytics.TotalIncome) * 100
-            : 0;
-        analytics.NetIncomePercentageChange = prevAnalytics.NetIncome != 0
-            ? ((analytics.NetIncome - prevAnalytics.NetIncome) / Math.Abs(prevAnalytics.NetIncome)) * 100
-            : 0;
-        analytics.Period = $"{startDate:MMM yyyy}";
-
+        var analytics = await _analyticsService.GetMonthlyAnalyticsAsync(userId, year, month, today);
         return SuccessResponse(analytics);
     }
 
@@ -214,12 +220,18 @@ public class TransactionsController : BaseController
         [FromQuery] DateTime? startDate = null,
         [FromQuery] DateTime? endDate = null,
         [FromQuery] List<int>? categoryIds = null,
+        [FromQuery] TransactionType? type = null,
+        [FromQuery] int? accountId = null,
+        [FromQuery] int? tagId = null,
         [FromQuery] string? searchTerm = null)
     {
         var userId = GetCurrentUserId();
         var filter = new TransactionFilterSpecification(userId)
             .WithDateRange(startDate, endDate)
             .WithCategories(categoryIds)
+            .WithType(type)
+            .WithAccount(accountId)
+            .WithTag(tagId)
             .WithSearchTerm(searchTerm);
 
         var csvContent = await _transactionService.ExportTransactionsToCsvAsync(filter);

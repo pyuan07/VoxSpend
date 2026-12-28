@@ -15,7 +15,7 @@ export const uiStrings: LocaleTable = {
     pickDate: ["Pick a date", "选择日期", "選擇日期"],
     checkingSignIn: ["Checking your sign-in…", "正在验证登录…", "正在驗證登入…"],
     loadingSettings: ["Loading your settings…", "正在加载设置…", "正在載入設定…"],
-    loadingDashboard: ["Loading your dashboard…", "正在加载仪表盘…", "正在載入儀表板…"],
+    loadingDashboard: ["Loading your month…", "正在加载首页…", "正在載入首頁…"],
     loadingCalendar: ["Loading calendar…", "正在加载日历…", "正在載入日曆…"],
   },
   tags: {

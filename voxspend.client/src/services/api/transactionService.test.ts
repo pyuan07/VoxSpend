@@ -68,6 +68,15 @@ describe("transactionService", () => {
     expect(get).toHaveBeenCalledWith("/transactions/totals?startDate=2026-02-01&categoryIds=1&searchTerm=a+b");
   });
 
+  it("sends the account and tag filters to the list and its totals", async () => {
+    get.mockResolvedValue({ data: null });
+    await transactionService.getTransactions({ type: TransactionType.Income, accountId: 2, tagId: 5 });
+    expect(sentParams()).toBe(`type=${TransactionType.Income}&accountId=2&tagId=5`);
+    get.mockClear();
+    await transactionService.getTotals({ type: TransactionType.Income, accountId: 2, tagId: 5 });
+    expect(get).toHaveBeenCalledWith(`/transactions/totals?type=${TransactionType.Income}&accountId=2&tagId=5`);
+  });
+
   it("reads the currency review and the number fixed, defaulting when empty", async () => {
     get.mockResolvedValueOnce({ data: null });
     await expect(transactionService.getCurrencyReview()).resolves.toEqual([]);

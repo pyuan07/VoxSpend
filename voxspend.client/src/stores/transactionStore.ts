@@ -38,6 +38,8 @@ interface TransactionStore {
   hideTransaction: (id: number) => void;
   setFilter: (filter: Partial<TransactionFilter>) => void;
   resetFilter: () => void;
+  /** Start the list over with only these filters, for a link to it from another page (which loads it on arrival). */
+  showOnly: (filter: Partial<TransactionFilter>) => void;
   setSelectedTransaction: (transaction: Transaction | null) => void;
   fetchSummary: (startDate: string, endDate: string, groupBy?: string) => Promise<void>;
   clearError: () => void;
@@ -45,6 +47,9 @@ interface TransactionStore {
   removeCategoryFilter: (categoryId: number) => void;
   clearCategoryFilter: () => void;
 }
+
+/** Number of the newest list request: when filters change quickly, an older answer may arrive last and is ignored. */
+let latestFetch = 0;
 
 const defaultFilter: TransactionFilter = {
   startDate: "",
@@ -76,6 +81,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
   isLoadingMore: false,
 
   fetchTransactions: async () => {
+    const request = ++latestFetch;
     set({ isLoading: true, error: null });
     try {
       // Reload everything currently shown in one request, so a refresh (after an edit, delete or
@@ -87,6 +93,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
         pageNumber: 1,
         pageSize: basePageSize * loadedPages,
       });
+      if (request !== latestFetch) return;
       // Handle backend response pagination data (camelCase)
       const totalCount = response.pagination?.totalCount || 0;
 
@@ -101,6 +108,7 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
         isLoading: false,
       });
     } catch (error: unknown) {
+      if (request !== latestFetch) return;
       set({
         isLoading: false,
         error: getErrorMessage(error, "Failed to load transactions"),
@@ -119,6 +127,11 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
         pageNumber: loadedPages + 1,
         pageSize: basePageSize,
       });
+      // The filter changed meanwhile: these rows belong to the old list
+      if (get().filter !== filter) {
+        set({ isLoadingMore: false });
+        return;
+      }
       set((state) => {
         // A row can shift pages if something was added meanwhile; don't show it twice.
         const seen = new Set(state.transactions.map((t) => t.id));
@@ -239,6 +252,10 @@ export const useTransactionStore = create<TransactionStore>((set, get) => ({
   resetFilter: () => {
     set({ filter: { ...defaultFilter }, loadedPages: 1 });
     void get().fetchTransactions();
+  },
+
+  showOnly: (filter: Partial<TransactionFilter>) => {
+    set({ filter: { ...defaultFilter, ...filter }, loadedPages: 1 });
   },
 
   hideTransaction: (id: number) => {

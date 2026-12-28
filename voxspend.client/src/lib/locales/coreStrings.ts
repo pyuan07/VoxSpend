@@ -1,7 +1,7 @@
 import type { LocaleTable } from "./types";
 
 export const coreStrings: LocaleTable = {
-  dashboard: ["Dashboard", "仪表板", "儀表板"],
+  dashboard: ["Home", "首页", "首頁"],
   transactions: ["Transactions", "交易记录", "交易記錄"],
   recurring_transactions: ["Recurring Transactions", "重复交易", "重複交易"],
   accounts: ["Accounts", "账户", "帳戶"],
@@ -297,7 +297,6 @@ export const coreStrings: LocaleTable = {
 
   // Pending transactions
   pendingTransactions: ["Pending Transactions", "待处理交易", "待處理交易"],
-  noPendingTransactions: ["No pending transactions", "无待处理交易", "無待處理交易"],
   expandFirst: ["Expand First", "展开首项", "展開首項"],
   collapseAll: ["Collapse All", "收起全部", "收起全部"],
   noCategory: ["No category", "无分类", "無分類"],
@@ -362,7 +361,6 @@ export const coreStrings: LocaleTable = {
   optionalAccountDescription: ["Optional description for this account", "账户的可选描述", "帳戶的可選描述"],
   defaultAccountSet: ["is now your default account", "现在是您的默认账户", "現在是您的預設帳戶"],
   failedToSetDefaultAccount: ["Failed to set default account", "设置默认账户失败", "設定預設帳戶失敗"],
-  viewDetails: ["View Details", "查看详情", "查看詳情"],
 
   // Delete-account dialog
   failedToSaveAccount: ["Failed to save account", "保存账户失败", "儲存帳戶失敗"],
@@ -498,7 +496,6 @@ export const coreStrings: LocaleTable = {
   descriptionLabel: ["Description", "描述", "描述"],
   createdLabel: ["Created", "创建时间", "建立時間"],
   actionsLabel: ["Actions", "操作", "操作"],
-  noDescription: ["No description", "无描述", "無描述"],
   loadingTags: ["Loading tags...", "加载标签中...", "載入標籤中..."],
   saving: ["Saving...", "保存中...", "儲存中..."],
   charactersCount: ["{{count}}/{{max}} characters", "{{count}}/{{max}} 个字符", "{{count}}/{{max}} 個字元"],

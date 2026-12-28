@@ -15,7 +15,8 @@ import { TopCategoryList } from "@/components/reports/TopCategoryList";
 import { analyticsService, Report } from "@/services/api/analyticsService";
 import { useAccountStore } from "@/stores/accountStore";
 import { useTransactionStore } from "@/stores/transactionStore";
-import { DateRangeStrings, getPresetRange, REPORT_PERIODS, ReportPeriod } from "@/lib/reportPeriods";
+import { DateRangeStrings, getPresetRange, getPreviousRange, REPORT_PERIODS, ReportPeriod } from "@/lib/reportPeriods";
+import { formatDate } from "@/lib/dateLocale";
 import { cn } from "@/lib/utils";
 import { CurrencyCodeType } from "@/types";
 
@@ -25,6 +26,7 @@ const ReportsPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { accounts, fetchAccounts } = useAccountStore();
+  const showOnly = useTransactionStore((state) => state.showOnly);
 
   const [period, setPeriod] = useState<ReportPeriod>("thisMonth");
   const [customRange, setCustomRange] = useState<DateRangeStrings>(() => getPresetRange("thisMonth"));
@@ -71,28 +73,36 @@ const ReportsPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range.startDate, range.endDate, accountId, rangeInvalid, reloadToken]);
 
+  // The period before, for "more / less than". The report still works without it, so a failure stays silent.
+  const previousRange = useMemo(() => (rangeInvalid ? null : getPreviousRange(period, range)), [period, range, rangeInvalid]);
+  const [previous, setPrevious] = useState<Report | null>(null);
+  useEffect(() => {
+    setPrevious(null);
+    if (!previousRange) return;
+    let cancelled = false;
+    analyticsService
+      .getReport({ ...previousRange, accountId: accountId === ALL_ACCOUNTS ? undefined : Number(accountId) })
+      .then((result) => {
+        if (!cancelled) setPrevious(result);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [previousRange, accountId, reloadToken]);
+
   /** Open the transaction list filtered to one category over the same period. */
   const openCategory = useCallback(
     (categoryId: number) => {
-      useTransactionStore.setState((state) => ({
-        filter: {
-          ...state.filter,
-          categoryIds: [categoryId],
-          categoryId: undefined,
-          type: undefined,
-          currency: undefined,
-          minAmount: undefined,
-          maxAmount: undefined,
-          searchTerm: "",
-          startDate: range.startDate,
-          endDate: range.endDate,
-          pageNumber: 1,
-        },
-        loadedPages: 1,
-      }));
-      navigate("/transactions");
+      showOnly({
+        categoryIds: [categoryId],
+        accountId: accountId === ALL_ACCOUNTS ? undefined : Number(accountId),
+        startDate: range.startDate,
+        endDate: range.endDate,
+      });
+      void navigate("/transactions");
     },
-    [navigate, range.startDate, range.endDate]
+    [navigate, showOnly, accountId, range.startDate, range.endDate]
   );
 
   const currency = (report?.currency || "USD") as CurrencyCodeType;
@@ -127,6 +137,8 @@ const ReportsPage = () => {
           expenses={report.totalExpenses}
           net={report.netIncome}
           transactionCount={report.transactionCount}
+          // Nothing recorded back then: "more than before" would only say that the user is new
+          previous={loading || !previous?.transactionCount ? undefined : previous}
           currency={currency}
         />
 
@@ -165,7 +177,18 @@ const ReportsPage = () => {
           </CardContent>
         </Card>
 
-        <p className="text-center text-xs text-muted-foreground">{t("reports.footnote", { currency })}</p>
+        <p className="text-center text-xs text-muted-foreground">
+          {t("reports.footnote", { currency })}
+          {!!previous?.transactionCount && previousRange && (
+            <>
+              {" "}
+              {t("reports.comparedWith", {
+                from: formatDate(`${previousRange.startDate}T12:00:00`, { dateStyle: "medium" }),
+                to: formatDate(`${previousRange.endDate}T12:00:00`, { dateStyle: "medium" }),
+              })}
+            </>
+          )}
+        </p>
       </div>
     );
   };

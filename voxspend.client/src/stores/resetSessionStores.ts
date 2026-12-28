@@ -57,6 +57,8 @@ export function clearSessionState(): void {
     isInitialized: false,
   });
 
+  // The last user's account, tag or search must not filter the next user's list
+  useTransactionStore.getState().resetFilter();
   useTransactionStore.setState({
     transactions: [],
     selectedTransaction: null,

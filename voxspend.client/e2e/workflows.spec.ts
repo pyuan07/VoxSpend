@@ -84,6 +84,17 @@ test.describe("core authenticated workflows", () => {
     await expect(page.locator("#report-period")).toContainText("Last 3 months");
   });
 
+  test("an account card opens its transactions, and the filter can be removed", async ({ page }) => {
+    await page.goto("/accounts");
+    await page.getByRole("button", { name: /^View transactions: / }).first().click();
+    await expect(page).toHaveURL(/\/transactions$/);
+
+    const chip = page.getByRole("button", { name: /^Remove filter: / });
+    await expect(chip).toHaveCount(1);
+    await chip.click();
+    await expect(chip).toHaveCount(0);
+  });
+
   test("assistant page submits a question and renders mocked AI answer", async ({ page }) => {
     await page.route("**/api/assistant/ask", (route) =>
       route.fulfill({

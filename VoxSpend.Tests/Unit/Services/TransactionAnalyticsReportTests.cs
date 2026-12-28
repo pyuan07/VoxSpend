@@ -293,6 +293,73 @@ public class TransactionAnalyticsReportTests : TestBase
     }
 
     [Test]
+    public async Task Monthly_RunningMonth_IsComparedWithTheSameDaysOfLastMonth()
+    {
+        AddTransaction(40m, Utc(2026, 4, 10, 23, 0), TransactionType.Expense);
+        AddTransaction(60m, Utc(2026, 4, 11, 0, 0), TransactionType.Expense); // later in April: not yet comparable
+        AddTransaction(300m, Utc(2026, 4, 2, 4, 0), TransactionType.Income, _salary);
+        AddTransaction(50m, Utc(2026, 5, 10, 4, 0), TransactionType.Expense);
+        await _db.SaveChangesAsync();
+
+        var month = await _service.GetMonthlyAnalyticsAsync(_userId, 2026, 5, today: new DateOnly(2026, 5, 10));
+
+        month.ComparedToSameDays.Should().BeTrue();
+        month.TotalExpenses.Should().Be(50m);
+        month.PreviousExpenses.Should().Be(40m);
+        month.PreviousIncome.Should().Be(300m);
+        month.PercentageChange.Should().Be(25m);
+    }
+
+    [TestCase(2026, 6, 3)]  // a finished month
+    [TestCase(2026, 5, 31)] // the month's last day: it is complete too
+    public async Task Monthly_FinishedMonth_IsComparedWithAllOfTheMonthBefore(int year, int month, int day)
+    {
+        AddTransaction(100m, Utc(2026, 4, 30, 23, 0), TransactionType.Expense);
+        AddTransaction(50m, Utc(2026, 5, 10, 4, 0), TransactionType.Expense);
+        await _db.SaveChangesAsync();
+
+        var may = await _service.GetMonthlyAnalyticsAsync(_userId, 2026, 5, today: new DateOnly(year, month, day));
+
+        may.ComparedToSameDays.Should().BeFalse();
+        may.PreviousExpenses.Should().Be(100m);
+        may.PercentageChange.Should().Be(-50m);
+    }
+
+    [Test]
+    public async Task Monthly_InvalidMonth_IsRejected()
+    {
+        var act = () => _service.GetMonthlyAnalyticsAsync(_userId, 2026, 13);
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Test]
+    public async Task DayRates_LongPeriod_IsRejected()
+    {
+        var act = () => _service.GetDayRatesAsync(_userId, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Test]
+    public async Task DayRates_OneRatePerDayAndForeignCurrency_LeavingOutUnknownOnes()
+    {
+        AddTransaction(10m, Utc(2026, 5, 3, 4, 0), TransactionType.Expense, currency: CurrencyCode.MYR);
+        AddTransaction(20m, Utc(2026, 5, 3, 9, 0), TransactionType.Expense, currency: CurrencyCode.MYR);
+        AddTransaction(20m, Utc(2026, 5, 4, 9, 0), TransactionType.Expense, currency: CurrencyCode.MYR);
+        AddTransaction(20m, Utc(2026, 5, 4, 9, 0), TransactionType.Expense, currency: CurrencyCode.JPY);
+        AddTransaction(20m, Utc(2026, 5, 5, 9, 0), TransactionType.Expense); // the report currency itself
+        AddTransaction(20m, Utc(2026, 6, 1, 0, 0), TransactionType.Expense, currency: CurrencyCode.MYR); // outside
+        await _db.SaveChangesAsync();
+        _currencyRates.Setup(c => c.GetExchangeRateAsync("MYR", "USD")).ReturnsAsync(0.25m);
+        _currencyRates.Setup(c => c.GetExchangeRateAsync("JPY", "USD")).ReturnsAsync((decimal?)null);
+
+        var rates = await _service.GetDayRatesAsync(_userId, new DateOnly(2026, 5, 1), new DateOnly(2026, 5, 31));
+
+        rates.Should().Equal(
+            new DayRateDto(new DateOnly(2026, 5, 3), "MYR", 0.25m),
+            new DayRateDto(new DateOnly(2026, 5, 4), "MYR", 0.25m));
+    }
+
+    [Test]
     public async Task Dashboard_NothingBefore_HasNoPercentageChange()
     {
         AddTransaction(50m, Utc(2026, 5, 10, 4, 0), TransactionType.Expense);

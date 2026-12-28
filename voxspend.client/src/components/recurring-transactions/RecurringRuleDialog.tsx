@@ -298,7 +298,7 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
               {fieldError('categoryId')}
             </div>
 
-            <div className="grid grid-cols-[1fr_6rem] gap-4">
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-4">
               <div className="space-y-2">
                 <Label htmlFor="recurring-frequency">{t('recurring.form.frequency')}</Label>
                 <Select value={form.pattern} onValueChange={(value) => set('pattern', value as RecurrencePattern)}>
@@ -316,16 +316,24 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
               </div>
               <div className="space-y-2">
                 <Label htmlFor="recurring-interval">{t('recurring.form.interval')}</Label>
-                <Input
-                  id="recurring-interval"
-                  type="number"
-                  inputMode="numeric"
-                  min="1"
-                  max="365"
-                  value={form.interval}
-                  onChange={(event) => set('interval', event.target.value)}
-                  aria-label={`${t('recurring.form.interval')} (${t(`recurring.unit.${form.pattern}`)})`}
-                />
+                {/* Reads as a sentence: "Every [1] month" */}
+                <div className="flex items-center gap-2 text-sm text-foreground">
+                  <span className="shrink-0" aria-hidden>{t('recurring.form.every')}</span>
+                  <Input
+                    id="recurring-interval"
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    max="365"
+                    className="min-w-0 px-2 text-center"
+                    value={form.interval}
+                    onChange={(event) => set('interval', event.target.value)}
+                    aria-label={`${t('recurring.form.interval')} (${t(`recurring.unit.${form.pattern}`)})`}
+                  />
+                  <span className="shrink-0" aria-hidden>
+                    {t(`recurring.${Number(form.interval) === 1 ? 'unitOne' : 'unit'}.${form.pattern}`)}
+                  </span>
+                </div>
               </div>
             </div>
 
