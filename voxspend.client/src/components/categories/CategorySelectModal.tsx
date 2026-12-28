@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react";
+import { Check, RefreshCw } from "lucide-react";
 import { useState, useEffect } from "react";
 import { renderIcon } from "../../lib/iconRenderer";
 import { 
@@ -24,7 +24,7 @@ interface CategorySelectModalProps {
   selectedCategoryIds: number[];
   onCategoriesSelected: (categoryIds: number[]) => void;
   title?: string;
-  multiple?: boolean; // Whether to allow multiple selection
+  multiple?: boolean; // Whether to allow multiple selection; when false, one tap picks a category and closes
   restrictToType?: TransactionType; // If set, only show categories of this type and hide the tabs
 }
 
@@ -95,17 +95,17 @@ const CategorySelectModal = ({
 
   // Handle checkbox change
   const handleCheckboxChange = (categoryId: number) => {
-    if (multiple) {
-      // For multiple selection
-      setSelected((prev) =>
-        prev.includes(categoryId)
-          ? prev.filter((id) => id !== categoryId)
-          : [...prev, categoryId]
-      );
-    } else {
-      // For single selection, replace the selection
-      setSelected([categoryId]);
-    }
+    setSelected((prev) =>
+      prev.includes(categoryId)
+        ? prev.filter((id) => id !== categoryId)
+        : [...prev, categoryId]
+    );
+  };
+
+  // Single selection: nothing to confirm, so picking applies at once
+  const handlePick = (categoryId: number) => {
+    onCategoriesSelected([categoryId]);
+    onClose();
   };
 
   // Handle select all
@@ -134,6 +134,31 @@ const CategorySelectModal = ({
   const getCategoryIcon = (category: Category) => {
     return renderIcon(category.icon, category.type, "h-4 w-4");
   };
+
+  const categoryDetails = (category: Category) => (
+    <span className="flex min-w-0 flex-1 items-center">
+      <span
+        className="mr-2 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white"
+        style={{ backgroundColor: category.color || '#e5e7eb' }}
+        aria-hidden
+      >
+        {getCategoryIcon(category)}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">{categoryDisplayName(t, category.name)}</span>
+      <span
+        className={`ml-auto shrink-0 rounded-full px-2 py-1 text-xs ${
+          category.type === 0 ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success"
+        }`}
+      >
+        {category.type === 0 ? t('expense') : t('income')}
+      </span>
+    </span>
+  );
+
+  const rowClass = (category: Category) =>
+    `flex w-full items-center gap-2 rounded-md p-2 text-left cursor-pointer transition-colors hover:bg-muted/50 ${
+      selected.includes(category.id) ? "bg-accent text-accent-foreground" : ""
+    }`;
 
   // Loading state
   if (isLoading) {
@@ -222,59 +247,54 @@ const CategorySelectModal = ({
                 {t('noCategoriesFound')}
               </div>
             ) : (
-              filteredCategories.map((category) => (
-                // The whole row is the checkbox's label: a click anywhere toggles it once, natively.
-                <label
-                  key={category.id}
-                  htmlFor={`category-${category.id}`}
-                  className={`flex items-center space-x-2 p-2 rounded-md hover:bg-muted/50 cursor-pointer transition-colors ${
-                    selected.includes(category.id) ? "bg-accent text-accent-foreground" : ""
-                  }`}
-                >
-                  <Checkbox
-                    id={`category-${category.id}`}
-                    checked={selected.includes(category.id)}
-                    onCheckedChange={() => handleCheckboxChange(category.id)}
-                  />
-                  <div className="flex-1 flex items-center">
-                    <div 
-                      className="w-6 h-6 rounded-full flex items-center justify-center mr-2 text-white"
-                      style={{ backgroundColor: category.color || '#e5e7eb' }}
-                    >
-                      {getCategoryIcon(category)}
-                    </div>
-                    <span className="text-sm font-medium leading-none select-none flex-1">
-                      {categoryDisplayName(t, category.name)}
-                    </span>
-                    <span 
-                      className={`text-xs ml-auto px-2 py-1 rounded-full ${
-                        category.type === 0 
-                          ? "bg-destructive/15 text-destructive" 
-                          : "bg-success/15 text-success"
-                      }`}
-                    >
-                      {category.type === 0 ? t('expense') : t('income')}
-                    </span>
-                  </div>
-                </label>
-              ))
+              filteredCategories.map((category) =>
+                multiple ? (
+                  // The whole row is the checkbox's label: a click anywhere toggles it once, natively.
+                  <label key={category.id} htmlFor={`category-${category.id}`} className={rowClass(category)}>
+                    <Checkbox
+                      id={`category-${category.id}`}
+                      checked={selected.includes(category.id)}
+                      onCheckedChange={() => handleCheckboxChange(category.id)}
+                    />
+                    {categoryDetails(category)}
+                  </label>
+                ) : (
+                  <button
+                    key={category.id}
+                    type="button"
+                    aria-pressed={selected.includes(category.id)}
+                    onClick={() => handlePick(category.id)}
+                    className={rowClass(category)}
+                  >
+                    {categoryDetails(category)}
+                    <Check
+                      className={`h-4 w-4 shrink-0 text-primary ${selected.includes(category.id) ? "" : "invisible"}`}
+                      aria-hidden
+                    />
+                  </button>
+                )
+              )
             )}
           </div>
         </ScrollArea>
 
-        {/* Selected count */}
-        <div className="text-sm text-muted-foreground my-2">
-          {selected.length} {selected.length === 1 ? t('category') : t('categoriesPlural')} {t('selected')}
-        </div>
+        {multiple && (
+          <>
+            {/* Selected count */}
+            <div className="text-sm text-muted-foreground my-2">
+              {selected.length} {selected.length === 1 ? t('category') : t('categoriesPlural')} {t('selected')}
+            </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            {t('cancel')}
-          </Button>
-          <Button onClick={handleSave}>
-            {t('apply')}
-          </Button>
-        </DialogFooter>
+            <DialogFooter>
+              <Button variant="outline" onClick={onClose}>
+                {t('cancel')}
+              </Button>
+              <Button onClick={handleSave}>
+                {t('apply')}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

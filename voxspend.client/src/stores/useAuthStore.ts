@@ -11,6 +11,7 @@ import {
 } from "../types";
 import { useTokenStore, bumpSessionEpoch } from "./useTokenStore";
 import { useOAuthStore } from "./useOAuthStore";
+import { useUserStore } from "./userStore";
 import { clearSessionState } from "./resetSessionStores";
 import { registerAuthBridge } from "./authBridge";
 import { setMonitoringUser } from "@/lib/monitoring";
@@ -258,5 +259,6 @@ registerAuthBridge({
   logout: (redirect) => useAuthStore.getState().logout(redirect),
 });
 
-setMonitoringUser(useAuthStore.getState().user?.id);
-useAuthStore.subscribe((state) => setMonitoringUser(state.user?.id));
+// The sign-in response carries only tokens, so the id comes from the profile (cleared on login and logout)
+setMonitoringUser(useUserStore.getState().profile?.id);
+useUserStore.subscribe((state) => setMonitoringUser(state.profile?.id));

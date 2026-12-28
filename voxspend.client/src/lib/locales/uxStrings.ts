@@ -1,6 +1,8 @@
 import type { LocaleTable } from "./types";
 
 export const uxStrings: LocaleTable = {
+  showPassword: ["Show password", "显示密码", "顯示密碼"],
+  hidePassword: ["Hide password", "隐藏密码", "隱藏密碼"],
   password: {
     title: ["Your password needs:", "密码需要包含：", "密碼需要包含："],
     length: ["At least 8 characters", "至少 8 个字符", "至少 8 個字元"],
@@ -189,7 +191,6 @@ export const uxStrings: LocaleTable = {
   oldestFirst: ["Oldest first", "最早在前", "最早在前"],
   searchShortcut: ["Search (press /)", "搜索（按 /）", "搜尋（按 /）"],
   quickActions: ["Edit or delete", "编辑或删除", "編輯或刪除"],
-  appearanceAndLanguage: ["Appearance & language", "外观与语言", "外觀與語言"],
   theme: {
     light: ["Light", "浅色", "淺色"],
     dark: ["Dark", "深色", "深色"],

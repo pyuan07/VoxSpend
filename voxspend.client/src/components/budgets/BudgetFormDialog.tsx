@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { renderIcon } from "@/lib/iconRenderer";
 import type { Category } from "@/types";
 import type { Budget, SaveBudgetRequest } from "@/services/api/budgetService";
 import { useCategoryDisplayName } from "./budgetStyles";
@@ -106,7 +107,16 @@ export const BudgetFormDialog = ({
                 <SelectContent>
                   {categories.map((category) => (
                     <SelectItem key={category.id} value={String(category.id)}>
-                      {categoryName(category.name)}
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white"
+                          style={{ backgroundColor: category.color || "hsl(var(--muted-foreground))" }}
+                          aria-hidden
+                        >
+                          {renderIcon(category.icon, category.type, "h-3 w-3")}
+                        </span>
+                        {categoryName(category.name)}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -71,4 +71,20 @@ describe("translations", () => {
     }
     expect(t("ux.showingCount", { shown: 20, total: 47 })).toMatch(/20.*47/);
   });
+
+  it("has every key the code asks for by name (a missing one shows its English fallback in all languages)", () => {
+    const sources = import.meta.glob<string>(["../**/*.{ts,tsx}", "!../**/*.test.{ts,tsx}"], {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    });
+    const defined = new Set(keysOf(bundle("en")));
+    const missing = Object.entries(sources).flatMap(([file, code]) =>
+      [...code.matchAll(/\bt\(\s*(["'])([\w.]+)\1/g)]
+        .map((match) => match[2])
+        .filter((key) => ![key, `${key}_one`, `${key}_other`].some((k) => defined.has(k)))
+        .map((key) => `${key} (${file})`)
+    );
+    expect(missing).toEqual([]);
+  });
 });

@@ -146,6 +146,11 @@
       min-width: 44px;
     }
 
+    /* Text fields and dropdowns as tall as the buttons beside them */
+    :where(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"]), select):where(:not(.min-h-0)) {
+      min-height: 44px;
+    }
+
     [data-touch-hitarea] {
       position: relative;
     }

@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { useTranslation } from "react-i18next";
+import { useUserStore } from "@/stores/userStore";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { ThemeToggle } from "../ui/theme-toggle";
 import { LanguageSwitcher } from "../ui/language-switcher";
@@ -90,7 +91,7 @@ const useHideOnScroll = () => {
 /** Sidebar footer: avatar, name and email; opens a menu with Settings and Logout. */
 const UserMenu = ({ collapsed, active }: { collapsed: boolean; active: boolean }) => {
   const { t } = useTranslation();
-  const user = useAuthStore((state) => state.user);
+  const user = useUserStore((state) => state.profile);
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.username || "";
   const initial = (name || user?.email || "?").trim().charAt(0).toUpperCase();
 

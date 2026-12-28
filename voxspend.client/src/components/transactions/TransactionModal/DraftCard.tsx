@@ -137,8 +137,9 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="flex min-w-0 gap-1">
+      {/* Two columns, and on phones a full row each for the amount and the account, so neither the number nor the name is cut off */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="col-span-2 flex min-w-0 gap-1 sm:col-span-1">
           <input
             className={cn(
               fieldClass,
@@ -182,8 +183,15 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
             </option>
           ))}
         </select>
+        <input
+          className={fieldClass}
+          type="date"
+          value={datePart(draft.transactionDate)}
+          aria-label={t("date")}
+          onChange={(e) => e.target.value && update({ transactionDate: withDate(draft.transactionDate, e.target.value) })}
+        />
         <select
-          className={cn(selectClass, bad("account"))}
+          className={cn(selectClass, "col-span-2 sm:col-span-1", bad("account"))}
           aria-invalid={issues.includes("account") || undefined}
           value={draft.accountId || ""}
           aria-label={t("account")}
@@ -195,13 +203,6 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
             </option>
           ))}
         </select>
-        <input
-          className={fieldClass}
-          type="date"
-          value={datePart(draft.transactionDate)}
-          aria-label={t("date")}
-          onChange={(e) => e.target.value && update({ transactionDate: withDate(draft.transactionDate, e.target.value) })}
-        />
       </div>
 
       {/* Another currency than the account: what the account is charged, from the day's rate or typed */}
@@ -209,8 +210,8 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
           <ArrowRightLeftIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
           {showChargedInput ? (
-            <label className="flex min-w-0 flex-1 items-center gap-2">
-              <span className={cn("shrink-0", charged ? "text-muted-foreground" : "font-medium text-warning")}>
+            <label className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+              <span className={cn("min-w-0", charged ? "text-muted-foreground" : "font-medium text-warning")}>
                 {charged
                   ? t("ux.chargedAmountLabel", { account: account.name, currency: accountCurrency })
                   : t("ux.chargedAmountMissing", { account: account.name })}

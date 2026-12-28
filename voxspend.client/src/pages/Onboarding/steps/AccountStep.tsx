@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/form-field";
 import { Label } from "@/components/ui/label";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -11,6 +12,7 @@ const ACCOUNT_TYPES = [AccountType.Checking, AccountType.Savings, AccountType.Ca
 interface AccountStepProps {
   accountName: string;
   onAccountNameChange: (value: string) => void;
+  accountNameError?: string;
   accountType: AccountType;
   onAccountTypeChange: (value: AccountType) => void;
   accountCurrency: CurrencyCodeType;
@@ -23,6 +25,7 @@ interface AccountStepProps {
 export function AccountStep({
   accountName,
   onAccountNameChange,
+  accountNameError,
   accountType,
   onAccountTypeChange,
   accountCurrency,
@@ -39,18 +42,15 @@ export function AccountStep({
         <h1 className="text-2xl font-semibold text-foreground">{t("onboarding.account.title")}</h1>
         <p className="mt-2 text-muted-foreground">{t("onboarding.account.description")}</p>
       </div>
-      <div>
-        <Label htmlFor="account-name">{t("onboarding.account.name")}</Label>
+      <FormField id="account-name" label={t("onboarding.account.name")} error={accountNameError}>
         <Input
-          id="account-name"
           value={accountName}
           onChange={(e) => onAccountNameChange(e.target.value)}
           placeholder={t("onboarding.account.namePlaceholder")}
           maxLength={100}
-          className="mt-1"
           disabled={busy}
         />
-      </div>
+      </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="account-type">{t("onboarding.account.type")}</Label>

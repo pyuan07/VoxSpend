@@ -13,6 +13,7 @@ const getAccounts = vi.fn();
 const updateAccount = vi.fn();
 const createAccount = vi.fn();
 const extractFromText = vi.fn();
+const getAiSettings = vi.fn();
 
 let mockedProfile: UserProfile | null = null;
 
@@ -45,6 +46,10 @@ vi.mock("@/services/api/voiceService", () => ({
   default: {
     extractFromText: (...args: unknown[]) => extractFromText(...args),
   },
+}));
+
+vi.mock("@/services/api/userAiService", () => ({
+  default: { getSettings: () => getAiSettings() },
 }));
 
 vi.mock("@/components/settings/AiKeySettings", () => ({
@@ -91,6 +96,7 @@ describe("OnboardingPage", () => {
     updateAccount.mockReset().mockImplementation(async (id: number, fields: Record<string, unknown>) => ({ id, ...fields }));
     createAccount.mockReset();
     extractFromText.mockReset();
+    getAiSettings.mockReset().mockResolvedValue({ serverAiAvailable: true });
     mockedProfile = defaultProfile;
     window.scrollTo = vi.fn();
   });
@@ -136,15 +142,49 @@ describe("OnboardingPage", () => {
     await waitFor(() => expect(extractFromText).toHaveBeenCalledWith("coffee 4.50"));
     expect(await screen.findByText("Coffee")).toBeTruthy();
 
-    // Advance to Account step and validate empty account name
+    // Advance to Account step: the name is filled in from the type, and an emptied one is reported at the field
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    const accountNext = await screen.findByRole("button", { name: "Continue" });
-    fireEvent.click(accountNext);
-    expect(await screen.findByRole("alert")).toBeTruthy();
+    const nameInput = await screen.findByLabelText<HTMLInputElement>("Account name");
+    expect(nameInput.value).toBe("Bank account");
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: String(AccountType.Cash) } });
+    expect(nameInput.value).toBe("Cash");
+
+    fireEvent.change(nameInput, { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(nameInput.getAttribute("aria-invalid")).toBe("true"));
+    expect(screen.getByRole("alert").id).toBe("account-name-error");
+    expect(updateAccount).not.toHaveBeenCalled();
 
     // Skip setup navigates to /dashboard
     fireEvent.click(screen.getByRole("button", { name: "Skip setup" }));
     await waitFor(() => expect(completeOnboarding).toHaveBeenCalledTimes(1));
     expect(navigate).toHaveBeenCalledWith("/dashboard", { replace: true });
+  });
+
+  it("ends after the voice step when the built-in AI is available", async () => {
+    localStorage.setItem("onboarding-step-v2", "3");
+    render(<OnboardingPage />);
+
+    expect(await screen.findByText("Step 4 of 4")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Go to my dashboard" }));
+
+    // The voice language is saved before leaving
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/dashboard", { replace: true }));
+    expect(updatePreferences).toHaveBeenCalledWith(expect.objectContaining({ voiceLanguage: "en" }));
+    expect(completeOnboarding).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for an AI key as the last step when there is no built-in AI", async () => {
+    getAiSettings.mockResolvedValue({ serverAiAvailable: false });
+    localStorage.setItem("onboarding-step-v2", "3");
+    render(<OnboardingPage />);
+
+    expect(await screen.findByText("Step 4 of 5")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(await screen.findByTestId("ai-key-settings")).toBeTruthy();
+    expect(completeOnboarding).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Go to my dashboard" }));
+    await waitFor(() => expect(completeOnboarding).toHaveBeenCalledTimes(1));
   });
 });

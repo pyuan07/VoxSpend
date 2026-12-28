@@ -287,7 +287,7 @@ export const TagInput: React.FC<TagInputProps> = ({
             onFocus={handleInputFocus}
             onKeyDown={handleKeyDown}
             placeholder={value.length === 0 ? resolvedPlaceholder : ""}
-            className="flex-1 min-w-[120px] bg-transparent border-none outline-none focus:outline-none placeholder:text-muted-foreground"
+            className="min-h-0 flex-1 min-w-[120px] bg-transparent border-none outline-none focus:outline-none placeholder:text-muted-foreground"
             disabled={disabled}
           />
         )}

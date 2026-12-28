@@ -23,7 +23,8 @@ import {
 } from '../ui';
 import accountService from '../../services/api/accountService';
 import { getErrorMessage } from '@/lib/errors';
-import { useAuthStore } from '@/stores/useAuthStore';
+import { useUserStore } from '@/stores/userStore';
+import { accountTypeKey } from '@/lib/money';
 import { useLatestCallback } from '@/hooks/useLatestCallback';
 
 const createAccountFormSchema = (t: (key: string) => string) =>
@@ -60,7 +61,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const isEditing = !!account;
   // New accounts start in the user's own currency, not USD.
-  const userCurrency = useAuthStore((state) => state.user?.defaultCurrency);
+  const userCurrency = useUserStore((state) => state.profile?.defaultCurrency);
 
   const defaultValues: Partial<AccountFormData> = {
     name: account?.name || '',
@@ -186,7 +187,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                   {accountTypeOptions.map((option) => (
                     <SelectItem key={option.value} value={option.value.toString()}>
                       <div className="flex items-center gap-2">
-                        <span>{option.label}</span>
+                        <span>{t(`accountTypes.${accountTypeKey(option.value)}`)}</span>
                       </div>
                     </SelectItem>
                   ))}
