@@ -187,4 +187,25 @@ describe("OnboardingPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Go to my dashboard" }));
     await waitFor(() => expect(completeOnboarding).toHaveBeenCalledTimes(1));
   });
+
+  it("waits for the AI check before finishing, and doesn't flash another step on reload", async () => {
+    let answer = (_: { serverAiAvailable: boolean }) => {};
+    getAiSettings.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    localStorage.setItem("onboarding-step-v2", "3");
+    const { unmount } = render(<OnboardingPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(updatePreferences).toHaveBeenCalled());
+    expect(completeOnboarding).not.toHaveBeenCalled();
+    answer({ serverAiAvailable: false });
+    expect(await screen.findByTestId("ai-key-settings")).toBeTruthy();
+    expect(completeOnboarding).not.toHaveBeenCalled();
+
+    // The AI step is stored now: a reload shows it, not the voice step first
+    unmount();
+    render(<OnboardingPage />);
+    expect(screen.getByText(/Loading…/i)).toBeTruthy();
+    answer({ serverAiAvailable: false });
+    expect(await screen.findByText("Step 5 of 5")).toBeTruthy();
+  });
 });

@@ -397,6 +397,15 @@ export function getAllCurrencies(): CurrencyInfo[] {
 }
 
 /**
+ * Currencies to offer in a dropdown: the common ones, plus the stored one when it isn't among them
+ * (otherwise the dropdown would show another currency, or none)
+ */
+export function currencyChoices(current?: string): CurrencyCode[] {
+  const common = getCommonCurrencies();
+  return current && isValidCurrencyCode(current) && !common.includes(current) ? [current, ...common] : common;
+}
+
+/**
  * Get commonly used currencies (for UI dropdowns)
  */
 export function getCommonCurrencies(): CurrencyCode[] {

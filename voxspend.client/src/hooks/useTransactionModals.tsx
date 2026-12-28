@@ -144,11 +144,11 @@ export const useTransactionModals = (options: UseTransactionModalsOptions = {}) 
       setIsSubmitting(true);
       await updateTransaction(id, data);
       handleCloseModals();
-      
-      // Call refresh callback if provided
-      if (optionsRef.current.onTransactionChange) {
-        await optionsRef.current.onTransactionChange();
-      }
+      // Not awaited: the editor closes itself once this resolves, and after a slow reload that would
+      // close whatever the user has opened since. A failed reload isn't a failed save either.
+      void Promise.resolve(optionsRef.current.onTransactionChange?.()).catch((err) =>
+        console.error("Failed to reload after an update:", err)
+      );
     } catch (err) {
       console.error("Failed to update transaction:", err);
       throw err;
