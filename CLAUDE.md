@@ -130,6 +130,11 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 - Daily limit on the server's key: `AiSettings:DailyServerRequestLimit` (5 in `appsettings.json`; 0 = none) requests per user per UTC day. Each user-facing AI request (voice-to-transaction, text-to-transaction, assistant ask) calls `IUserAiService.ReserveAsync` once, after its input is validated and right before the first paid call (speech-to-text or AI); a request that fails after that still counts, because the provider was paid. Requests on the user's own key aren't counted. Counts live in `AiDailyUsages` (one row per user per day, incremented by one atomic `INSERT ... ON CONFLICT ... WHERE "Count" < limit` in `AiDailyUsageRepository`); at the limit `AiDailyLimitExceededException` → 429 `AI_DAILY_LIMIT`. `GET /api/user/ai` returns `dailyLimit` and `usedToday` for the settings screen
 - Strings: `voxspend.client/src/lib/onboardingStrings.ts` (`onboarding.*`, en / zh-CN / zh-TW)
 
+### Public demo
+- `/demo` (`pages/Auth/DemoPage.tsx`, linked from sign-in and the README) calls `POST /api/auth/demo` (`DemoController` → `DemoService`, `Core/Services/Demo`): every visitor gets their own user with sample data (`DemoData`), so visitors never share records. Section `Demo`: `Enabled`, `MaxActiveAccounts` (100; bounds AI spending together with the daily limit); off or full → 503 `DEMO_UNAVAILABLE`
+- A demo user is recognised only by its email domain (`DemoAccounts.IsDemo`, `@demo.voxspend.invalid`); the profile returns `isDemo` (`DemoBanner`). They have no usable password, can't link Google/Microsoft and get no email
+- Accounts older than 24 h are deleted when the next demo starts (`IUserRepository.DeleteWithDataAsync`). A new table that references accounts or categories without cascading must be deleted there too
+
 ### Assistant ("Ask your data")
 - `POST /api/assistant/ask` (`AssistantController`, `ApiPolicy` rate limit) → `AssistantService` (`VoxSpend.Core/Services/Assistant/`). Frontend page: `pages/Assistant/AssistantPage.tsx` (`/assistant`)
 - The AI never writes SQL. It may only request the fixed read-only tools in `AssistantQueryTools` (totals, by category, by account, top transactions, compare periods, list with filters, max 50 rows). Every query is filtered by the signed-in user's id inside `AssistantQueryTools.LoadAsync`; no tool takes a user id. Amounts are converted to the user's default currency; dates are resolved in the client's time zone
@@ -183,7 +188,7 @@ All responses use `ApiResponse<T>` from `VoxSpend.WebApi/Models/Common/ApiRespon
 `DatabaseSettings:AutoMigrate` (default: `false`) controls whether `Program.cs` calls `MigrateAsync()` on startup. When disabled (production default), the app validates connection and warns about pending migrations. `SeedData.SeedDemoDataAsync` runs only when `DatabaseSettings:SeedDemoData` is true (defaults to Development only), because the demo account's password is public.
 
 ### Rate Limiting
-Configured in `appsettings.json` under `RateLimiting`. Policies: `Auth` (sliding window), `Register`, `PasswordReset`, `Api` (token bucket), `Global`. `Api` and `Global` are partitioned per client (`user_<id>` when signed in, else `ip_<address>`), which is why `UseRateLimiter()` runs after `UseAuthentication()`; `Auth`, `Register` and `PasswordReset` are partitioned by IP only (`GetClientIpIdentifier`), so a token for some account can't buy a fresh bucket. The client IP is the connection's (forwarded headers trust only the nearest hop, `HttpPipelineExtensions.AddVoxSpendForwardedHeaders`), or the Worker's `CF-Connecting-IP` when the request carries `X-VoxSpend-Proxy-Secret` equal to `Proxy:SharedSecret` (the Worker's `PROXY_SECRET`; see `docs/DEPLOYMENT.md`). Without that secret every web user counts as the Worker's address. With `RateLimiting:General:Enabled=false` the policy names are still registered as no-op limiters. Extensions are in `VoxSpend.WebApi/Extensions/RateLimitingExtensions.cs`.
+Configured in `appsettings.json` under `RateLimiting`. Policies: `Auth` (sliding window), `Refresh` (session refresh: every page load makes one, so much looser than `Auth`), `Register`, `Demo`, `PasswordReset`, `Api` (token bucket), `Global`. `Api` and `Global` are partitioned per client (`user_<id>` when signed in, else `ip_<address>`), which is why `UseRateLimiter()` runs after `UseAuthentication()`; `Auth`, `Refresh`, `Register`, `Demo` and `PasswordReset` are partitioned by IP only (`GetClientIpIdentifier`), so a token for some account can't buy a fresh bucket. The client IP is the connection's (forwarded headers trust only the nearest hop, `HttpPipelineExtensions.AddVoxSpendForwardedHeaders`), or the Worker's `CF-Connecting-IP` when the request carries `X-VoxSpend-Proxy-Secret` equal to `Proxy:SharedSecret` (the Worker's `PROXY_SECRET`; see `docs/DEPLOYMENT.md`). Without that secret every web user counts as the Worker's address. With `RateLimiting:General:Enabled=false` the policy names are still registered as no-op limiters. Extensions are in `VoxSpend.WebApi/Extensions/RateLimitingExtensions.cs`.
 
 ### Error Monitoring (Sentry)
 Off unless a DSN is configured, on both sides.
@@ -215,6 +220,7 @@ Key `appsettings.json` sections:
 | `ExchangeRates` | Update interval and supported currencies |
 | `RateLimiting` | Per-policy rate limit configuration |
 | `Proxy:SharedSecret` | Shared with the Worker's `PROXY_SECRET`: lets rate limiting trust `CF-Connecting-IP` (empty = use the connection address) |
+| `Demo` | "Try the demo" accounts: `Enabled` (on in `appsettings.json`), `MaxActiveAccounts` |
 | `Sentry` | Error monitoring — `Dsn` (empty = off), `SampleRate`, `TracesSampleRate`, optional `Environment` / `Release` |
 
 ## Important File Locations

@@ -19,7 +19,7 @@ public static class RateLimitingExtensions
     public const string ProxySecretHeaderName = "X-VoxSpend-Proxy-Secret";
 
     private static readonly string[] PolicyNames =
-        { "AuthPolicy", "RegisterPolicy", "PasswordResetPolicy", "ApiPolicy", "GlobalPolicy" };
+        { "AuthPolicy", "RefreshPolicy", "RegisterPolicy", "DemoPolicy", "PasswordResetPolicy", "ApiPolicy", "GlobalPolicy" };
 
     /// <summary>
     /// Adds comprehensive rate limiting with configuration-based policies
@@ -59,8 +59,10 @@ public static class RateLimitingExtensions
         services.AddRateLimiter(options =>
         {
             // Configure policies using settings
-            AddAuthPolicy(options, rateLimitOptions.Auth, proxySharedSecret);
-            AddRegisterPolicy(options, rateLimitOptions.Register, proxySharedSecret);
+            AddAuthPolicy(options, "AuthPolicy", rateLimitOptions.Auth, proxySharedSecret);
+            AddAuthPolicy(options, "RefreshPolicy", rateLimitOptions.Refresh, proxySharedSecret);
+            AddRegisterPolicy(options, "RegisterPolicy", rateLimitOptions.Register, proxySharedSecret);
+            AddRegisterPolicy(options, "DemoPolicy", rateLimitOptions.Demo, proxySharedSecret);
             AddPasswordResetPolicy(options, rateLimitOptions.PasswordReset, proxySharedSecret);
             AddApiPolicy(options, rateLimitOptions.Api, proxySharedSecret);
             AddGlobalPolicy(options, rateLimitOptions.Global, proxySharedSecret);
@@ -79,12 +81,12 @@ public static class RateLimitingExtensions
     }
 
     /// <summary>
-    /// Adds authentication policy (login, refresh token, OAuth). Partitioned strictly by client IP
+    /// Adds an authentication policy (login and OAuth, or session refresh). Partitioned strictly by client IP
     /// so supplying an arbitrary valid JWT cannot bypass anonymous endpoint limits.
     /// </summary>
-    private static void AddAuthPolicy(RateLimiterOptions options, AuthPolicyOptions authOptions, string? proxySharedSecret)
+    private static void AddAuthPolicy(RateLimiterOptions options, string policyName, AuthPolicyOptions authOptions, string? proxySharedSecret)
     {
-        options.AddPolicy("AuthPolicy", context =>
+        options.AddPolicy(policyName, context =>
             RateLimitPartition.GetSlidingWindowLimiter(GetClientIpIdentifier(context, proxySharedSecret), _ => new SlidingWindowRateLimiterOptions
             {
                 Window = TimeSpan.FromMinutes(authOptions.WindowMinutes),
@@ -96,11 +98,11 @@ public static class RateLimitingExtensions
     }
 
     /// <summary>
-    /// Adds registration policy (user signup), partitioned strictly by client IP.
+    /// Adds an account-creation policy (signup, or demo accounts), partitioned strictly by client IP.
     /// </summary>
-    private static void AddRegisterPolicy(RateLimiterOptions options, RegisterPolicyOptions registerOptions, string? proxySharedSecret)
+    private static void AddRegisterPolicy(RateLimiterOptions options, string policyName, RegisterPolicyOptions registerOptions, string? proxySharedSecret)
     {
-        options.AddPolicy("RegisterPolicy", context =>
+        options.AddPolicy(policyName, context =>
             RateLimitPartition.GetFixedWindowLimiter(GetClientIpIdentifier(context, proxySharedSecret), _ => new FixedWindowRateLimiterOptions
             {
                 Window = TimeSpan.FromHours(registerOptions.WindowHours),

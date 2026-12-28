@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { User } from "@/types";
 
 const login = vi.fn();
+const startDemo = vi.fn();
 const register = vi.fn();
 const forgotPassword = vi.fn();
 const resetPassword = vi.fn();
@@ -10,6 +11,7 @@ const refreshToken = vi.fn();
 vi.mock("../services/api/authService", () => ({
   default: {
     login: (...args: unknown[]) => login(...args),
+    startDemo: (...args: unknown[]) => startDemo(...args),
     register: (...args: unknown[]) => register(...args),
     forgotPassword: (...args: unknown[]) => forgotPassword(...args),
     resetPassword: (...args: unknown[]) => resetPassword(...args),
@@ -94,6 +96,20 @@ describe("auth store", () => {
       expect(state()).toMatchObject({ user, isAuthenticated: true, isLoading: false });
       // The access token is never written to storage
       expect(window.localStorage.getItem("auth-storage")).not.toContain("t1");
+    });
+
+    it("starts a demo the same way as a sign-in, and stays signed out if it fails", async () => {
+      startDemo.mockRejectedValueOnce(new Error("full")).mockResolvedValueOnce({ token: "d1" });
+      const request = { currency: "MYR", language: "en" };
+
+      await expect(state().startDemo(request)).rejects.toThrow("full");
+      expect(state()).toMatchObject({ isAuthenticated: false, isLoading: false });
+
+      await state().startDemo(request);
+      expect(startDemo).toHaveBeenLastCalledWith(request);
+      expect(resetUserState).toHaveBeenCalled();
+      expect(useTokenStore.getState().token).toBe("d1");
+      expect(state()).toMatchObject({ isAuthenticated: true, isLoading: false });
     });
 
     it("stays signed out when the sign-in fails", async () => {

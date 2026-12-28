@@ -20,6 +20,17 @@ public class RateLimitOptions : IValidatableObject
     public RegisterPolicyOptions Register { get; set; } = new();
 
     /// <summary>
+    /// "Try the demo" rate limiting
+    /// </summary>
+    public RegisterPolicyOptions Demo { get; set; } = new() { PermitLimit = 5, WindowHours = 1 };
+
+    /// <summary>
+    /// Session refresh rate limiting. Every page load refreshes once, and the token is a long random value
+    /// that can't be guessed, so this is far looser than sign-in.
+    /// </summary>
+    public AuthPolicyOptions Refresh { get; set; } = new() { PermitLimit = 60 };
+
+    /// <summary>
     /// Password reset rate limiting
     /// </summary>
     public PasswordResetPolicyOptions PasswordReset { get; set; } = new();
@@ -45,6 +56,8 @@ public class RateLimitOptions : IValidatableObject
         {
             (nameof(Auth), Auth),
             (nameof(Register), Register),
+            (nameof(Demo), Demo),
+            (nameof(Refresh), Refresh),
             (nameof(PasswordReset), PasswordReset),
             (nameof(Api), Api),
             (nameof(Global), Global),

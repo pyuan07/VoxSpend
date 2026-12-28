@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import authService from "../services/api/authService";
+import authService, { type StartDemoRequest } from "../services/api/authService";
 import apiClient from "../services/api/apiClient";
 import {
+  AuthResponse,
   LoginRequest,
   RegisterRequest,
   ForgotPasswordRequest,
@@ -24,6 +25,7 @@ interface AuthStore {
 
   // Actions
   login: (credentials: LoginRequest) => Promise<void>;
+  startDemo: (request: StartDemoRequest) => Promise<void>;
   register: (userData: RegisterRequest) => Promise<void>;
   forgotPassword: (data: ForgotPasswordRequest) => Promise<void>;
   resetPassword: (data: ResetPasswordRequest) => Promise<void>;
@@ -55,6 +57,23 @@ interface AuthStore {
     code: string,
     redirectUri: string
   ) => Promise<{ success: boolean; message: string }>;
+}
+
+/** Runs a request that answers with a session, and signs the user in with it. */
+async function signInWith(set: (state: Partial<AuthStore>) => void, request: () => Promise<AuthResponse>): Promise<void> {
+  set({ isLoading: true });
+  try {
+    const response = await request();
+    // Drop any cached data from a previous user before the app reads it
+    clearSessionState();
+    useTokenStore.getState().updateTokens(response.token, response.user);
+    // updateTokens marks the user signed in only after an async import, but callers navigate to a
+    // protected page as soon as this resolves, so set it here too or ProtectedRoute bounces to /login.
+    set({ user: response.user, isAuthenticated: true, isLoading: false });
+  } catch (error) {
+    set({ isLoading: false });
+    throw error;
+  }
 }
 
 export const useAuthStore = create<AuthStore>()(
@@ -96,21 +115,9 @@ export const useAuthStore = create<AuthStore>()(
       // -----------------------------------------------------------------------
       // Auth actions
       // -----------------------------------------------------------------------
-      login: async (credentials) => {
-        set({ isLoading: true });
-        try {
-          const response = await authService.login(credentials);
-          // Drop any cached data from a previous user before the app reads it
-          clearSessionState();
-          useTokenStore.getState().updateTokens(response.token, response.user);
-          // updateTokens marks the user signed in only after an async import, but callers navigate to a
-          // protected page as soon as this resolves, so set it here too or ProtectedRoute bounces to /login.
-          set({ user: response.user, isAuthenticated: true, isLoading: false });
-        } catch (error) {
-          set({ isLoading: false });
-          throw error;
-        }
-      },
+      login: (credentials) => signInWith(set, () => authService.login(credentials)),
+
+      startDemo: (request) => signInWith(set, () => authService.startDemo(request)),
 
       register: async (userData) => {
         set({ isLoading: true });

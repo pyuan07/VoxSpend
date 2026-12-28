@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -171,6 +171,17 @@ const LoginPage = () => {
     >
       {successMessage && <AuthAlert variant="success">{successMessage}</AuthAlert>}
       {error && <AuthAlert variant="error">{error}</AuthAlert>}
+
+      <Link
+        to="/demo"
+        className="mb-6 flex min-h-11 items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span>
+          <span className="text-muted-foreground">{t("ux.demo.prompt")}</span>{" "}
+          <span className="font-medium text-primary">{t("ux.demo.start")}</span>
+        </span>
+        <ArrowRight className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+      </Link>
 
       <SocialSignInButtons />
 

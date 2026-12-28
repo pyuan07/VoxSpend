@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using VoxSpend.Core.DTOs;
 using VoxSpend.Core.Interfaces;
+using VoxSpend.Core.Services.Demo;
 using VoxSpend.Core.Services.OAuth;
 using VoxSpend.Data.Enums;
 using VoxSpend.WebApi.Models.Common;
@@ -61,7 +62,8 @@ namespace VoxSpend.WebApi.Controllers
                 LastLogin = user.LastLogin,
                 CreatedAt = user.CreatedAt,
                 LinkedProviders = linkedProviders,
-                HasPassword = OAuthAccountResolver.HasUsablePassword(user.PasswordHash)
+                HasPassword = OAuthAccountResolver.HasUsablePassword(user.PasswordHash),
+                IsDemo = DemoAccounts.IsDemo(user.Email)
             };
 
             return SuccessResponse(userDto);

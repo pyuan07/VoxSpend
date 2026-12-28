@@ -10,6 +10,12 @@ import {
 } from "../../types";
 import { getErrorStatus } from "@/lib/errors";
 
+export interface StartDemoRequest {
+  currency: string;
+  /** App language as the API stores it: "en", "cn" or "tw" */
+  language: string;
+}
+
 /** True when the API reports an OAuth endpoint as missing (404) or not implemented (501). */
 function isProviderNotConfigured(error: unknown): boolean {
   const status = getErrorStatus(error);
@@ -22,6 +28,15 @@ const authService = {
    */
   login: async (credentials: LoginRequest): Promise<AuthResponse> => {
     const response = await apiClient.post<AuthResponse>("/auth/login",credentials);
+    return response.data;
+  },
+
+  /**
+   * Sign in to a new temporary account with sample data
+   */
+  startDemo: async (request: StartDemoRequest): Promise<AuthResponse> => {
+    // The free server can take half a minute to wake up, longer than the usual request timeout
+    const response = await apiClient.post<AuthResponse>("/auth/demo", request, { timeout: 90_000 });
     return response.data;
   },
 

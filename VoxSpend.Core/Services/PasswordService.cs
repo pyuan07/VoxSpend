@@ -94,7 +94,8 @@ public class PasswordService : IPasswordService
         // Find the user with the given email
         var user = await _userService.GetUserByEmailAsync(email);
 
-        if (user == null)
+        // Demo accounts have no mailbox to send to
+        if (user == null || Demo.DemoAccounts.IsDemo(user.Email))
         {
             // For security reasons, don't tell the client that the email doesn't exist
             // Just return true as if we sent an email

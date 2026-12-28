@@ -102,7 +102,7 @@ public class RateLimitingTests
 
         var app = builder.Build();
         app.UseRateLimiter();
-        foreach (var policy in new[] { "AuthPolicy", "RegisterPolicy", "PasswordResetPolicy", "ApiPolicy", "GlobalPolicy" })
+        foreach (var policy in new[] { "AuthPolicy", "RefreshPolicy", "RegisterPolicy", "DemoPolicy", "PasswordResetPolicy", "ApiPolicy", "GlobalPolicy" })
             app.MapGet($"/{policy}", () => "ok").RequireRateLimiting(policy);
         await app.StartAsync();
         return app.GetTestServer();
@@ -123,7 +123,9 @@ public class RateLimitingTests
     };
 
     [TestCase("AuthPolicy", 1)]
+    [TestCase("RefreshPolicy", 60)]
     [TestCase("RegisterPolicy", 1)]
+    [TestCase("DemoPolicy", 5)]
     [TestCase("PasswordResetPolicy", 1)]
     [TestCase("ApiPolicy", 10)]
     public async Task OverTheLimit_Is429WithRetryAfter(string policy, int permits)

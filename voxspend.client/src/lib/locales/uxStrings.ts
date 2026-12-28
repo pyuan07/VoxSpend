@@ -1,6 +1,25 @@
 import type { LocaleTable } from "./types";
 
 export const uxStrings: LocaleTable = {
+  demo: {
+    prompt: ["Just looking?", "只是想看看？", "只是想看看？"],
+    start: ["Try the demo, no sign-up", "免注册试用", "免註冊試用"],
+    title: ["Opening the demo", "正在打开试用版", "正在開啟試用版"],
+    description: ["A private account with two months of sample records.", "你专属的临时账户，里面有两个月的示例记录。", "你專屬的臨時帳戶，裡面有兩個月的範例記錄。"],
+    preparing: [
+      "Getting it ready. After a quiet period the server takes up to half a minute to wake up.",
+      "正在准备。服务器闲置后需要最多半分钟启动。",
+      "正在準備。伺服器閒置後需要最多半分鐘啟動。",
+    ],
+    retry: ["Try again", "重试", "重試"],
+    backToSignIn: ["Back to sign in", "返回登录", "返回登入"],
+    banner: [
+      "You're in a demo with sample data. It's temporary and will be deleted.",
+      "这是试用版，里面是示例数据，之后会被删除。",
+      "這是試用版，裡面是範例資料，之後會被刪除。",
+    ],
+    createAccount: ["Create a free account", "创建免费账户", "建立免費帳戶"],
+  },
   showPassword: ["Show password", "显示密码", "顯示密碼"],
   hidePassword: ["Hide password", "隐藏密码", "隱藏密碼"],
   password: {

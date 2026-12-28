@@ -6,6 +6,7 @@ using VoxSpend.Core.Services;
 using VoxSpend.Core.Services.Ai;
 using VoxSpend.Core.Services.Assistant;
 using VoxSpend.Core.Services.TransactionExtraction;
+using VoxSpend.Core.Services.Demo;
 using VoxSpend.Core.Services.OAuth;
 using VoxSpend.Core.Services.UserAi;
 
@@ -35,6 +36,9 @@ public static class ApplicationServicesExtensions
         }
         services.AddScoped<IPasswordService, PasswordService>();
         services.AddScoped<IAuthService, AuthService>();
+
+        services.AddSingleton(configuration.GetSection(DemoOptions.SectionName).Get<DemoOptions>() ?? new DemoOptions());
+        services.AddScoped<IDemoService, DemoService>();
 
         // OAuth
         services.AddScoped<GoogleOAuthService>();

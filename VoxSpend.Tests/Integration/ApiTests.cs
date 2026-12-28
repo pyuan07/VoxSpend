@@ -5,9 +5,12 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using VoxSpend.Data;
+using VoxSpend.Data.Entities;
 using VoxSpend.Data.Enums;
 using VoxSpend.Core.Services;
 
@@ -157,6 +160,78 @@ public class ApiTests
     {
         var response = await _client.GetAsync("/healthcheck");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    private async Task<HttpClient> StartDemoAsync()
+    {
+        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        client.DefaultRequestHeaders.Add("X-VoxSpend-Client", "web");
+        var response = await client.PostAsJsonAsync("/api/auth/demo", new { currency = "MYR", language = "en" });
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        var token = (await ReadDataAsync(response)).GetProperty("token").GetString();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
+    [Test]
+    public async Task Demo_WithoutTheClientHeader_IsRefused()
+    {
+        var response = await _client.PostAsJsonAsync("/api/auth/demo", new { currency = "USD" });
+        response.IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Demo_OpensAnAccountWithRecords_ThatSurvivesAReload()
+    {
+        var demo = await StartDemoAsync();
+
+        var profile = await GetDataAsync(demo, "/api/user/profile");
+        profile.GetProperty("isDemo").GetBoolean().Should().BeTrue();
+        profile.GetProperty("onboardingCompleted").GetBoolean().Should().BeTrue();
+        profile.GetProperty("hasPassword").GetBoolean().Should().BeFalse();
+        (await GetDataAsync(demo, "/api/accounts")).GetArrayLength().Should().Be(2);
+        (await GetDataAsync(demo, "/api/budgets")).GetArrayLength().Should().Be(3);
+        (await demo.PostAsync("/api/auth/refresh-token", null)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        (await GetDataAsync((await SignUpAsync()).Client, "/api/user/profile")).GetProperty("isDemo").GetBoolean().Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Demo_Expired_IsDeletedWithEverythingItOwns_AndNothingElse()
+    {
+        var expired = await StartDemoAsync();
+        var fresh = await StartDemoAsync();
+        var real = await SignUpAsync();
+        // Everything a visitor can add, including rows that block deleting the accounts and categories they use
+        var category = (await SendAsync(expired, HttpMethod.Post, "/api/categories",
+            new { name = "Demo own", description = "x", type = 1, icon = "utensils", color = "#FF5733" }, HttpStatusCode.Created)).GetProperty("data").GetProperty("id").GetInt32();
+        await SendAsync(expired, HttpMethod.Post, "/api/tags", new { name = "trip", color = "#6B7280" }, HttpStatusCode.Created);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var expiredId = Guid.Parse((await GetDataAsync(expired, "/api/user/profile")).GetProperty("id").GetString()!);
+        var realId = Guid.Parse((await GetDataAsync(real.Client, "/api/user/profile")).GetProperty("id").GetString()!);
+        var freshId = Guid.Parse((await GetDataAsync(fresh, "/api/user/profile")).GetProperty("id").GetString()!);
+        await db.Transactions.Where(t => t.UserId == expiredId).Take(1).ExecuteUpdateAsync(s => s.SetProperty(t => t.CategoryId, category));
+        var tagId = await db.Tags.Where(t => t.UserId == expiredId).Select(t => t.Id).SingleAsync();
+        var transactionId = await db.Transactions.Where(t => t.UserId == expiredId).Select(t => t.Id).FirstAsync();
+        db.TransactionTags.Add(new TransactionTag { TagId = tagId, TransactionId = transactionId });
+        await db.SaveChangesAsync();
+        // The real user is as old as the expired demo: age alone must never delete anyone
+        await db.Users.Where(u => u.Id == expiredId || u.Id == realId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.CreatedAt, DateTimeOffset.UtcNow.AddHours(-25)));
+
+        await StartDemoAsync();
+
+        (await db.Users.CountAsync(u => u.Id == expiredId)).Should().Be(0);
+        (await db.Transactions.CountAsync(t => t.UserId == expiredId)).Should().Be(0);
+        (await db.RecurringTransactions.CountAsync(t => t.UserId == expiredId)).Should().Be(0);
+        (await db.Accounts.CountAsync(a => a.UserId == expiredId)).Should().Be(0);
+        (await db.Categories.CountAsync(c => c.UserId == expiredId)).Should().Be(0);
+        (await db.RefreshTokens.CountAsync(r => r.UserId == expiredId)).Should().Be(0);
+        (await db.Transactions.CountAsync(t => t.UserId == freshId)).Should().BeGreaterThan(30);
+        (await db.Accounts.CountAsync(a => a.UserId == realId)).Should().Be(1);
+        (await db.Categories.CountAsync(c => c.UserId == null)).Should().BeGreaterThan(10);
     }
 
     [Test]

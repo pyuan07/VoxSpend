@@ -29,6 +29,8 @@ namespace VoxSpend.Core.DTOs
         public List<string> LinkedProviders { get; set; } = new();
         /// <summary>False for OAuth-only accounts: they have no password to change</summary>
         public bool HasPassword { get; set; }
+        /// <summary>A temporary "Try the demo" account</summary>
+        public bool IsDemo { get; set; }
     }
 
     /// <summary>

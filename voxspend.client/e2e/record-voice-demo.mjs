@@ -1,5 +1,5 @@
 /**
- * Records the README's voice demo (docs/images/voice-demo.gif): sign in, tap Record, say a sentence,
+ * Records the README's voice demo (docs/images/voice-demo.gif): open the demo, tap Record, say a sentence,
  * review the two drafts, save.
  *
  * The UI, the API and the database are real. Only the answer of POST /api/voice/voice-to-transaction
@@ -7,8 +7,8 @@
  * The microphone is fed a synthesized sentence, so the recording meter moves. Frames come from Chrome's
  * screencast (no Playwright video, which needs its own ffmpeg build).
  *
- * Needs, as for the e2e suite (docs/TESTING.md): the API on http://localhost:5298 in Development (it seeds
- * the demo account) and `npm run build && npm run preview -- --port 5173` with
+ * Needs, as for the e2e suite (docs/TESTING.md): the API on http://localhost:5298 in Development
+ * and `npm run build && npm run preview -- --port 5173` with
  * VITE_API_BASE_URL=http://localhost:5173/api. Also ffmpeg and espeak-ng (in /usr/bin, or set FFMPEG_PATH /
  * ESPEAK_PATH). Then, in voxspend.client:
  *   node e2e/record-voice-demo.mjs
@@ -24,7 +24,6 @@ import { chromium } from "@playwright/test";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const output = path.resolve(here, "../../docs/images/voice-demo.gif");
 const baseURL = process.env.DEMO_BASE_URL ?? "http://localhost:5173";
-const demoUser = { email: "demo@voxspend.com", password: "DemoPassword123!" };
 const sentence = "Lunch chicken rice twelve fifty, and Grab home eight.";
 const viewport = { width: 390, height: 844 };
 // Absolute paths, not a PATH lookup
@@ -52,7 +51,7 @@ const context = await browser.newContext({
   isMobile: true,
   hasTouch: true,
   locale: "en-US",
-  timezoneId: "America/New_York", // matches the demo account (USD), so no travel hint
+  timezoneId: "America/New_York", // gives the demo account US dollars
   permissions: ["microphone"],
   serviceWorkers: "block",
 });
@@ -84,22 +83,20 @@ await page.addInitScript(() => {
   );
 });
 
-// Ids for the fixed reply come from the demo account itself
-const api = context.request;
-const login = await (await api.post("/api/auth/login", { data: demoUser })).json();
-const headers = { Authorization: `Bearer ${login.data.token}` };
-const categories = (await (await api.get("/api/categories", { headers })).json()).data;
-const accounts = (await (await api.get("/api/accounts", { headers })).json()).data;
-const account = accounts.find((a) => a.isDefault) ?? accounts[0];
-const categoryId = (name) => categories.find((c) => c.name === name).id;
 // Today in the browser's time zone, not UTC, so evening runs don't date the drafts tomorrow
 const today = `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date())}T12:00:00Z`;
-const draft = (description, amount, category) => ({
-  description, amount, currency: account.currency, type: 0, transactionDate: today,
-  categoryId: categoryId(category), accountId: account.id, confidence: 0.95, originalVoiceText: sentence,
-});
 
 await page.route("**/api/voice/voice-to-transaction**", async (route) => {
+  // Ids for the fixed reply come from the demo account itself
+  const headers = { Authorization: route.request().headers().authorization };
+  const read = async (url) => (await (await context.request.get(url, { headers })).json()).data;
+  const [categories, accounts] = await Promise.all([read("/api/categories"), read("/api/accounts")]);
+  const account = accounts.find((a) => a.isDefault) ?? accounts[0];
+  const draft = (description, amount, category) => ({
+    description, amount, currency: account.currency, type: 0, transactionDate: today,
+    categoryId: categories.find((c) => c.name === category).id, accountId: account.id,
+    confidence: 0.95, originalVoiceText: sentence,
+  });
   await new Promise((resolve) => setTimeout(resolve, 1800)); // about as long as the real pipeline takes
   await route.fulfill({
     json: {
@@ -109,10 +106,14 @@ await page.route("**/api/voice/voice-to-transaction**", async (route) => {
   });
 });
 
-await page.goto("/login");
-await page.getByLabel("Email", { exact: true }).fill(demoUser.email);
-await page.getByLabel("Password", { exact: true }).fill(demoUser.password);
-await page.getByRole("button", { name: "Sign In", exact: true }).click();
+// The README shows the app itself, so leave out the "you're in a demo" notice
+await page.route("**/api/user/profile", async (route) => {
+  const response = await route.fetch();
+  const body = await response.json();
+  await route.fulfill({ response, json: { ...body, data: { ...body.data, isDemo: false } } });
+});
+
+await page.goto("/demo");
 await page.waitForURL(/\/dashboard$/);
 await page.waitForLoadState("networkidle");
 await page.waitForTimeout(1500);

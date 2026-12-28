@@ -143,7 +143,7 @@ namespace VoxSpend.WebApi.Controllers
         [HttpPost("refresh-token")]
         [RequireClientHeader]
         [AllowAnonymous]
-        [EnableRateLimiting("AuthPolicy")]
+        [EnableRateLimiting("RefreshPolicy")]
         public async Task<IActionResult> RefreshToken()
         {
             try

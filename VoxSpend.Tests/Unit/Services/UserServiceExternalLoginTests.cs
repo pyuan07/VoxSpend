@@ -49,6 +49,15 @@ public class UserServiceExternalLoginTests : TestBase
     }
 
     [Test]
+    public async Task Link_ToADemoAccount_IsRefused()
+    {
+        var user = await AddUserAsync("demo-1" + VoxSpend.Core.Services.Demo.DemoAccounts.EmailSuffix);
+
+        await FluentActions.Awaiting(() => _service.LinkExternalLoginAsync(user.Id, "Google", "g-1"))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*demo*");
+    }
+
+    [Test]
     public async Task Link_NewIdentity_IsFoundByProviderId()
     {
         var user = await AddUserAsync("me@example.com");
