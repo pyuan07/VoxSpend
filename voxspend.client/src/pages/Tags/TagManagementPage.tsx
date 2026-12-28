@@ -174,10 +174,16 @@ const TagManagementPage: React.FC = () => {
         <PageHeader
           title={t("tags", "Tags")}
           description={t("createAndManageTags", "Create and manage tags to organize your transactions")}
+          actions={
+            <Button onClick={openCreateModal} className="gap-2">
+              <Plus className="h-4 w-4" aria-hidden />
+              {t("ux.addTag")}
+            </Button>
+          }
         />
 
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row">
-          <div className="relative flex-1">
+        <div className="mb-6">
+          <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 transform text-muted-foreground" aria-hidden />
             <Input
               type="search"
@@ -188,11 +194,6 @@ const TagManagementPage: React.FC = () => {
               className="pl-10"
             />
           </div>
-
-          <Button onClick={openCreateModal} className="shrink-0">
-            <Plus className="mr-2 h-4 w-4" />
-            {t("ux.addTag")}
-          </Button>
         </div>
 
         <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">{renderTags()}</div>

@@ -372,7 +372,7 @@ const TransactionModal = ({
 
         <div className="order-3 border-t border-border px-4 pb-2 pt-3 sm:order-1 sm:border-b sm:border-t-0 sm:px-6 sm:pb-4 sm:pt-0">
           {activeAccounts.length > 1 && payWithId !== undefined && (
-            <label className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-muted/50 py-1 pl-3 pr-1 text-xs text-muted-foreground">
+            <label className="mb-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-muted/50 py-1 pl-3 pr-1 text-xs [@media(pointer:coarse)]:py-0 text-muted-foreground">
               <span className="shrink-0">{t("ux.payWith")}</span>
               <select
                 value={payWithId}

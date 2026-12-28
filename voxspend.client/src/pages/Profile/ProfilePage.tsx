@@ -6,15 +6,16 @@ import { AlertCircle, Info, Loader2 } from "lucide-react";
 import MainLayout from "../../components/layout/MainLayout";
 import { useUserStore } from "@/stores/userStore";
 import { useAuthStore } from "@/stores/useAuthStore";
-import { CurrencyCode, getCurrencySymbol, getCommonCurrencies } from "../../types/currency";
-import { UpdateUserPreferencesRequest } from "@/services/api/userService";
+import { getCommonCurrencies } from "../../types/currency";
+import { currencyName } from "@/lib/travelHint";
+import { useAutoSavedPreferences } from "@/hooks/useAutoSavedPreferences";
 import authService from "@/services/api/authService";
 import { TransactionExport } from "../../components/transactions/TransactionExport";
 import { DisplaySettings } from "@/components/settings/DisplaySettings";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FormField } from "@/components/ui/form-field";
 import { useToast } from "@/hooks/use-toast";
@@ -23,12 +24,6 @@ import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { passwordMeetsRules } from "@/lib/passwordRules";
 import { VOICE_LANGUAGES } from "@/lib/voiceLanguages";
 import { toBackendLanguage } from "@/lib/appLanguage";
-
-interface PreferencesFormData {
-  defaultCurrency: string;
-  /** "auto" = server default */
-  voiceLanguage: string;
-}
 
 interface PasswordFormData {
   currentPassword: string;
@@ -83,18 +78,6 @@ const ProfilePage: React.FC = () => {
   }, [fetchProfile, t]);
 
   const {
-    register: preferencesRegister,
-    handleSubmit: handlePreferencesSubmit,
-    formState: { errors: preferencesErrors, isSubmitting: isSavingPreferences },
-    reset: resetPreferencesForm,
-  } = useForm<PreferencesFormData>({
-    defaultValues: {
-      defaultCurrency: profile?.defaultCurrency || "USD",
-      voiceLanguage: profile?.voiceLanguage || "auto",
-    },
-  });
-
-  const {
     register: passwordRegister,
     handleSubmit: handlePasswordSubmit,
     formState: { errors: passwordErrors, isSubmitting: isChangingPassword },
@@ -110,15 +93,6 @@ const ProfilePage: React.FC = () => {
   const newPassword = watchPassword("newPassword");
 
   useEffect(() => {
-    if (profile) {
-      resetPreferencesForm({
-        defaultCurrency: profile.defaultCurrency || "USD",
-        voiceLanguage: profile.voiceLanguage || "auto",
-      });
-    }
-  }, [profile, resetPreferencesForm]);
-
-  useEffect(() => {
     if (userError) {
       setErrorMessage(userError);
     }
@@ -130,22 +104,21 @@ const ProfilePage: React.FC = () => {
     setErrorMessage("");
   };
 
-  const onPreferencesSubmit = async (data: PreferencesFormData) => {
-    try {
-      const preferences: UpdateUserPreferencesRequest = {
-        defaultCurrency: data.defaultCurrency,
-        // Stored for the account; the interface language itself is the Display setting above
-        defaultLanguage: toBackendLanguage(i18n.language),
-        voiceLanguage: data.voiceLanguage,
-      };
-
-      await updatePreferences(preferences);
-      setErrorMessage("");
-      toast({ variant: "success", title: t("preferencesUpdated") });
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : t("failedToUpdatePreferences"));
+  const { values: preferences, change: changePreference } = useAutoSavedPreferences(
+    {
+      defaultCurrency: profile?.defaultCurrency || "USD",
+      voiceLanguage: profile?.voiceLanguage || "auto",
+    },
+    // The interface language itself is the Display setting above; it is stored for the account here
+    (next) => updatePreferences({ ...next, defaultLanguage: toBackendLanguage(i18n.language) }),
+    {
+      onSaved: () => {
+        setErrorMessage("");
+        toast({ variant: "success", title: t("preferencesUpdated") });
+      },
+      onError: (err) => setErrorMessage(err instanceof Error ? err.message : t("failedToUpdatePreferences")),
     }
-  };
+  );
 
   const onPasswordSubmit = async (data: PasswordFormData) => {
     try {
@@ -199,24 +172,28 @@ const ProfilePage: React.FC = () => {
             </Section>
 
             <Section title={t("ux.currencyAndVoice")}>
-              <form onSubmit={handlePreferencesSubmit(onPreferencesSubmit)} className="space-y-4">
-                <FormField
-                  id="defaultCurrency"
-                  label={t("defaultCurrency")}
-                  hint={t("ux.reportCurrencyHint")}
-                  error={preferencesErrors.defaultCurrency?.message}
-                >
-                  <NativeSelect {...preferencesRegister("defaultCurrency", { required: t("currencyRequired") })}>
+              {/* Saved as soon as a choice is made, like the display settings above */}
+              <div className="space-y-4">
+                <FormField id="defaultCurrency" label={t("defaultCurrency")} hint={t("ux.reportCurrencyHint")}>
+                  <NativeSelect
+                    value={preferences.defaultCurrency}
+                    disabled={!profile}
+                    onChange={(e) => void changePreference({ defaultCurrency: e.target.value })}
+                  >
                     {getCommonCurrencies().map((code) => (
                       <option key={code} value={code}>
-                        {code} - {getCurrencySymbol(code as CurrencyCode)}
+                        {code} - {currencyName(code, i18n.language)}
                       </option>
                     ))}
                   </NativeSelect>
                 </FormField>
 
                 <FormField id="voiceLanguage" label={t("onboarding.voice.settingsLabel")} hint={t("ux.voiceLanguageHint")}>
-                  <NativeSelect {...preferencesRegister("voiceLanguage")}>
+                  <NativeSelect
+                    value={preferences.voiceLanguage}
+                    disabled={!profile}
+                    onChange={(e) => void changePreference({ voiceLanguage: e.target.value })}
+                  >
                     <option value="auto">{t("onboarding.voice.serverDefault")}</option>
                     {VOICE_LANGUAGES.map((code) => (
                       <option key={code} value={code}>
@@ -225,12 +202,7 @@ const ProfilePage: React.FC = () => {
                     ))}
                   </NativeSelect>
                 </FormField>
-
-                <Button type="submit" disabled={isSavingPreferences}>
-                  {isSavingPreferences && <Loader2 className="animate-spin" aria-hidden />}
-                  {isSavingPreferences ? t("saving") : t("saveChanges")}
-                </Button>
-              </form>
+              </div>
 
               {/* Accounts that only sign in with Google or Microsoft */}
               {oauthProvider && !canChangePassword && (
@@ -259,8 +231,7 @@ const ProfilePage: React.FC = () => {
                     error={passwordErrors.currentPassword?.message}
                     required
                   >
-                    <Input
-                      type="password"
+                    <PasswordInput
                       autoComplete="current-password"
                       {...passwordRegister("currentPassword", { required: t("currentPasswordRequired") })}
                     />
@@ -273,8 +244,7 @@ const ProfilePage: React.FC = () => {
                     error={passwordErrors.newPassword?.message}
                     required
                   >
-                    <Input
-                      type="password"
+                    <PasswordInput
                       autoComplete="new-password"
                       {...passwordRegister("newPassword", {
                         required: t("newPasswordRequired"),
@@ -289,8 +259,7 @@ const ProfilePage: React.FC = () => {
                     error={passwordErrors.confirmPassword?.message}
                     required
                   >
-                    <Input
-                      type="password"
+                    <PasswordInput
                       autoComplete="new-password"
                       {...passwordRegister("confirmPassword", {
                         required: t("confirmPasswordRequired"),

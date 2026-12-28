@@ -22,7 +22,16 @@ const apiClient = { defaults: { headers: { common: {} as Record<string, string> 
 vi.mock("../services/api/apiClient", () => ({ default: apiClient }));
 
 const resetUserState = vi.fn();
-vi.mock("./userStore", () => ({ useUserStore: { getState: () => ({ resetState: resetUserState }) } }));
+const profileListeners: ((state: { profile: { id: string } | null }) => void)[] = [];
+vi.mock("./userStore", () => ({
+  useUserStore: {
+    getState: () => ({ profile: null, resetState: resetUserState }),
+    subscribe: (listener: (typeof profileListeners)[number]) => profileListeners.push(listener),
+  },
+}));
+
+const setMonitoringUser = vi.fn();
+vi.mock("@/lib/monitoring", () => ({ setMonitoringUser: (...args: unknown[]) => setMonitoringUser(...args) }));
 
 const handleGoogleCallback = vi.fn();
 const handleMicrosoftCallback = vi.fn();
@@ -144,5 +153,12 @@ describe("auth store", () => {
       expect(resetUserState).toHaveBeenCalledOnce();
       expect(state()).toMatchObject({ user: null, isAuthenticated: false });
     });
+  });
+
+  it("tags monitoring with the profile's id, and clears it when the profile is reset", () => {
+    for (const notify of profileListeners) notify({ profile: { id: "u-1" } });
+    expect(setMonitoringUser).toHaveBeenLastCalledWith("u-1");
+    for (const notify of profileListeners) notify({ profile: null });
+    expect(setMonitoringUser).toHaveBeenLastCalledWith(undefined);
   });
 });

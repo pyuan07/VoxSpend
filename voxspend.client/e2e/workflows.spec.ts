@@ -49,7 +49,9 @@ test.describe("core authenticated workflows", () => {
     await dialog.locator("#recurring-category").click();
     const picker = page.getByRole("dialog").last();
     await picker.getByText("Food & Dining", { exact: true }).click();
-    await picker.getByRole("button", { name: "Apply" }).click();
+    // One tap picks the category and closes the picker
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await expect(dialog.locator("#recurring-category")).toContainText("Food & Dining");
 
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(ruleName, { exact: true })).toBeVisible();

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Account } from '../../types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui';
 import { useAccountStore } from '../../stores/accountStore';
-import accountService from '../../services/api/accountService';
+import { accountTypeKey } from '../../lib/money';
 import { formatCurrency } from '../../lib/formatters';
 import { CurrencyCode } from "@/types/currency";
 import { renderAccountIcon } from '../../lib/accountSymbolMapping';
@@ -89,7 +89,7 @@ export const AccountSelect: React.FC<AccountSelectProps> = ({
                   <div className="flex flex-col min-w-0">
                     <span className="truncate font-medium">{account.name}</span>
                     <span className="text-xs text-muted-foreground truncate">
-                      {accountService.getAccountTypeDisplayName(account.type)}
+                      {t(`accountTypes.${accountTypeKey(account.type)}`)}
                     </span>
                   </div>
                   {account.isDefault && (

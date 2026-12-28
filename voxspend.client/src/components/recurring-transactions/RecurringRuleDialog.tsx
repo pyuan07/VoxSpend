@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import {
   CreateRecurringTransactionRequest,
   RECURRENCE_PATTERNS,
@@ -293,6 +293,7 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
                 ) : (
                   <span className="text-muted-foreground">{t('recurring.form.selectCategory')}</span>
                 )}
+                <ChevronDown className="ml-auto h-4 w-4 shrink-0 opacity-50" aria-hidden />
               </button>
               {fieldError('categoryId')}
             </div>
@@ -427,9 +428,9 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
         selectedCategoryIds={form.categoryId ? [form.categoryId] : []}
         onCategoriesSelected={(ids) => {
           if (ids.length > 0) set('categoryId', ids[0]);
-          setCategoryPickerOpen(false);
         }}
         title={t('recurring.form.selectCategory')}
+        multiple={false}
         restrictToType={form.type}
       />
     </>

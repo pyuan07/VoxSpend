@@ -200,14 +200,14 @@ const QuickEntry = forwardRef<HTMLTextAreaElement, QuickEntryProps>(({ onExtract
         )}
       >
         {isRecording ? (
-          <div className="flex min-h-12 flex-1 items-center gap-3" aria-live="polite">
+          <div className="flex min-h-12 min-w-0 flex-1 items-center gap-3" aria-live="polite">
             <span className="relative flex h-3 w-3 shrink-0">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" />
               <span className="relative inline-flex h-3 w-3 rounded-full bg-destructive" />
             </span>
             <span className="font-medium tabular-nums text-foreground">{formatTime(recordingTime)}</span>
             {mediaRecorder && <LevelMeter stream={mediaRecorder.stream} />}
-            <span className="truncate text-sm text-muted-foreground">{t("listeningHint")}</span>
+            <span className="min-w-0 truncate text-sm text-muted-foreground">{t("listeningHint")}</span>
           </div>
         ) : (
           <textarea

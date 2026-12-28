@@ -21,7 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TagInput } from "@/components/ui/tag-input";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, ChevronDown } from "lucide-react";
 import { renderIcon } from "@/lib/iconRenderer";
 import { parseDate, getLocalDateString, toLocalISOString, getTodayInUserTimezone } from "@/lib/dateUtils";
 import CategorySelectModal from "../../categories/CategorySelectModal";
@@ -264,7 +264,7 @@ const TransactionForm = ({
             <div className="space-y-2">
               <Label id="type-label" className="text-foreground">{t('type')}</Label>
               {/* Expense / income as a two-way switch rather than a red/green dropdown */}
-              <div id="type" role="radiogroup" aria-labelledby="type-label" className="grid h-10 grid-cols-2 gap-1 rounded-md border border-input bg-background p-1">
+              <div id="type" role="radiogroup" aria-labelledby="type-label" className="grid h-10 grid-cols-2 gap-1 rounded-md border border-input bg-background p-1 [@media(pointer:coarse)]:h-11">
                 {[TransactionType.Expense, TransactionType.Income].map((type) => {
                   const checked = watch("type") === type;
                   return (
@@ -300,13 +300,13 @@ const TransactionForm = ({
                 id="category"
                 type="button"
                 aria-labelledby="category-label category"
-                className={`flex items-center w-full h-10 px-3 py-2 border border-border bg-background rounded-md text-left cursor-pointer hover:bg-muted/50 ${errors.categoryId ? "border-destructive" : ""}`}
+                className={`flex items-center w-full h-10 px-3 py-2 border border-input bg-background rounded-md text-left shadow-sm cursor-pointer hover:bg-muted/50 ${errors.categoryId ? "border-destructive" : ""}`}
                 onClick={() => setIsCategoryModalOpen(true)}
               >
                 {selectedCategory ? (
-                  <div className="flex items-center w-full">
+                  <div className="flex min-w-0 flex-1 items-center">
                     <div 
-                      className="w-5 h-5 rounded-full flex items-center justify-center mr-2 text-white"
+                      className="w-5 h-5 shrink-0 rounded-full flex items-center justify-center mr-2 text-white"
                       style={{ backgroundColor: selectedCategory.color || '#e5e7eb' }}
                     >
                       {renderIcon(selectedCategory.icon, selectedCategory.type, "h-3 w-3 text-white")}
@@ -314,8 +314,9 @@ const TransactionForm = ({
                     <span className="truncate text-foreground">{categoryDisplayName(t, selectedCategory.name)}</span>
                   </div>
                 ) : (
-                  <span className="text-muted-foreground">{t('selectCategory')}</span>
+                  <span className="min-w-0 flex-1 truncate text-muted-foreground">{t('selectCategory')}</span>
                 )}
+                <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" aria-hidden />
               </button>
               {errors.categoryId && (
                 <p className="text-sm text-destructive">{errors.categoryId.message}</p>
@@ -546,8 +547,9 @@ const TransactionForm = ({
             />
           </div>
 
-          {/* Update buttons: pinned to the bottom of the sheet on phones (EditTransactionModal scrolls the form) */}
-          <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex gap-2 border-t border-border bg-card px-6 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] [&>*]:flex-1 sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:bg-transparent sm:p-0 sm:pb-0">
+          {/* Pinned to the bottom while the form scrolls (EditTransactionBody). Sticky offsets are measured inside the
+              scroller's padding, so -bottom-6 cancels its p-6 and nothing shows below the bar. */}
+          <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-2 flex gap-2 border-t border-border bg-card px-6 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
             <Button
               type="button"
               variant="outline"

@@ -175,7 +175,7 @@ const RecurringTransactionsPage = () => {
         value={tab}
         onValueChange={(value) => setSearchParams(value === 'pending' ? { tab: 'pending' } : {}, { replace: true })}
       >
-        <TabsList className="mb-4 grid w-full grid-cols-2 sm:inline-flex sm:w-auto">
+        <TabsList className="mb-4 grid w-full grid-cols-[2fr_3fr] sm:inline-flex sm:w-auto">
           <TabsTrigger value="rules">{t('recurring.tabs.rules')}</TabsTrigger>
           <TabsTrigger value="pending" className="gap-1.5">
             {t('recurring.tabs.pending')}

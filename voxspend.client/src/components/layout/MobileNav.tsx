@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { CreditCard, LayoutDashboard, LogOut, Menu, Mic, PieChart, SunMoon } from "lucide-react";
+import { CreditCard, LayoutDashboard, LogOut, Menu, Mic, PieChart, Settings } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { useQuickAddStore } from "@/stores/quickAddStore";
@@ -146,13 +146,12 @@ export const MobileNav = () => {
           </div>
 
           <div className="divide-y divide-border rounded-xl border border-border">
-            {/* Theme and language moved to Profile; keep them one tap away from here */}
             <Link
               to="/profile"
               className="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left text-sm text-foreground hover:bg-muted/50"
             >
-              <SunMoon className="h-5 w-5 text-muted-foreground" aria-hidden />
-              {t("ux.appearanceAndLanguage")}
+              <Settings className="h-5 w-5 text-muted-foreground" aria-hidden />
+              {t("ux.settings")}
             </Link>
             <button
               type="button"

@@ -8,7 +8,7 @@ import { useUserStore } from "@/stores/userStore";
 import accountService from "@/services/api/accountService";
 import voiceService from "@/services/api/voiceService";
 import type { UserProfile } from "@/services/api/userService";
-import type { UserAiSettings } from "@/services/api/userAiService";
+import userAiService, { type UserAiSettings } from "@/services/api/userAiService";
 import { Account, AccountType, CreateTransactionRequest } from "@/types";
 import { CurrencyCode, CurrencyCodeType } from "@/types/currency";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,8 @@ import { AiStep } from "./steps/AiStep";
 import { TryItStep } from "./steps/TryItStep";
 
 // "Try it" comes right after the welcome: seeing a sentence turn into a transaction is the point of the app,
-// so it comes before the settings. AI setup is last (most people keep the built-in AI).
+// so it comes before the settings. AI setup is last, and only shown when the server has no built-in AI
+// (otherwise there is nothing to decide: an own key can be added in Settings any time).
 const STEPS = ["welcome", "tryIt", "account", "voice", "ai"] as const;
 type Step = (typeof STEPS)[number];
 
@@ -68,20 +69,13 @@ async function saveFirstAccount(
 
 function NextButton({
   step,
+  isLast,
   busy,
   tried,
-  onFinish,
   onSkip,
   onSave,
-}: Readonly<{ step: Step; busy: boolean; tried: boolean; onFinish: () => void; onSkip: () => void; onSave: () => void }>) {
+}: Readonly<{ step: Step; isLast: boolean; busy: boolean; tried: boolean; onSkip: () => void; onSave: () => void }>) {
   const { t } = useTranslation();
-  if (step === "ai") {
-    return (
-      <Button onClick={onFinish} disabled={busy}>
-        {t("onboarding.finish")}
-      </Button>
-    );
-  }
   if (step === "tryIt") {
     return (
       <Button onClick={onSkip} disabled={busy} variant={tried ? "default" : "outline"}>
@@ -92,7 +86,7 @@ function NextButton({
   return (
     <Button onClick={onSave} disabled={busy}>
       {busy && <Loader2 className="animate-spin" />}
-      {busy ? t("onboarding.saving") : t("onboarding.next")}
+      {busy ? t("onboarding.saving") : t(isLast ? "onboarding.finish" : "onboarding.next")}
     </Button>
   );
 }
@@ -106,14 +100,16 @@ export default function OnboardingPage() {
   const navigate = useNavigate();
   const { profile, fetchProfile, updatePreferences, completeOnboarding } = useUserStore();
 
-  const [stepIndex, setStepIndex] = useState(readStoredStep);
+  const [storedStepIndex, setStepIndex] = useState(readStoredStep);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [currency, setCurrency] = useState<CurrencyCodeType | null>(null);
   const selectedCurrency: CurrencyCodeType = currency ?? CurrencyCode.USD;
   const [account, setAccount] = useState<Account | null>(null);
-  const [accountName, setAccountName] = useState("");
+  /** null until the user types one: the name then follows the account type ("Cash", "Bank account") */
+  const [typedAccountName, setTypedAccountName] = useState<string | null>(null);
+  const [accountNameError, setAccountNameError] = useState<string>();
   const [accountType, setAccountType] = useState<AccountType>(AccountType.Checking);
   const [accountCurrency, setAccountCurrency] = useState<CurrencyCodeType>(CurrencyCode.USD);
   const [balance, setBalance] = useState("0");
@@ -123,7 +119,12 @@ export default function OnboardingPage() {
   const [tryText, setTryText] = useState("");
   const [tryResult, setTryResult] = useState<CreateTransactionRequest[] | null>(null);
 
-  const step: Step = STEPS[stepIndex];
+  const accountName = typedAccountName ?? t(`onboarding.account.types.${accountType}`);
+  const steps: readonly Step[] = aiSettings?.serverAiAvailable === false ? STEPS : STEPS.filter((s) => s !== "ai");
+  // A step saved when there was one more to show
+  const stepIndex = Math.min(storedStepIndex, steps.length - 1);
+  const step = steps[stepIndex];
+  const isLast = stepIndex === steps.length - 1;
 
   const errorText = useCallback(
     (err: unknown) => (err instanceof Error && err.message ? err.message : t("onboarding.errorFallback")),
@@ -150,7 +151,7 @@ export default function OnboardingPage() {
         const first = accounts.find((a) => a.isDefault) ?? accounts[0] ?? null;
         setAccount(first);
         if (first) {
-          setAccountName(first.name === "Default Account" ? "" : first.name);
+          if (first.name !== "Default Account") setTypedAccountName(first.name);
           setAccountType(first.type);
           const isUntouchedDefault =
             first.name === "Default Account" && !first.currencyLocked && Number(first.balance ?? 0) === 0;
@@ -160,6 +161,11 @@ export default function OnboardingPage() {
       })
       .catch((err) => setError(errorText(err)));
   }, [errorText]);
+
+  useEffect(() => {
+    // Unknown is treated as available: the step would have nothing to offer without its settings
+    userAiService.getSettings().then(setAiSettings).catch(() => undefined);
+  }, []);
 
   const goTo = (index: number) => {
     setError(null);
@@ -185,7 +191,7 @@ export default function OnboardingPage() {
   const saveAccountStep = async (): Promise<boolean> => {
     const name = accountName.trim();
     if (!name) {
-      setError(t("onboarding.account.nameRequired"));
+      setAccountNameError(t("onboarding.account.nameRequired"));
       return false;
     }
     setAccount(await saveFirstAccount(account, { name, type: accountType, balance, currency: accountCurrency }));
@@ -230,7 +236,9 @@ export default function OnboardingPage() {
     setError(null);
     try {
       const saved = await saveStep(profile);
-      if (saved && stepIndex < STEPS.length - 1) goTo(stepIndex + 1);
+      if (!saved) return;
+      if (isLast) await finish();
+      else goTo(stepIndex + 1);
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -290,10 +298,10 @@ export default function OnboardingPage() {
         </header>
 
         <div className="mb-2 text-sm text-muted-foreground">
-          {t("onboarding.stepOf", { current: stepIndex + 1, total: STEPS.length })}
+          {t("onboarding.stepOf", { current: stepIndex + 1, total: steps.length })}
         </div>
         <div className="mb-8 flex gap-1.5" aria-hidden>
-          {STEPS.map((s, i) => (
+          {steps.map((s, i) => (
             <div key={s} className={cn("h-1.5 flex-1 rounded-full", i <= stepIndex ? "bg-primary" : "bg-muted")} />
           ))}
         </div>
@@ -306,7 +314,11 @@ export default function OnboardingPage() {
           {step === "account" && (
             <AccountStep
               accountName={accountName}
-              onAccountNameChange={setAccountName}
+              onAccountNameChange={(name) => {
+                setTypedAccountName(name);
+                setAccountNameError(undefined);
+              }}
+              accountNameError={accountNameError}
               accountType={accountType}
               onAccountTypeChange={setAccountType}
               accountCurrency={accountCurrency}
@@ -358,9 +370,9 @@ export default function OnboardingPage() {
             <div className="flex flex-wrap gap-2">
               <NextButton
                 step={step}
+                isLast={isLast}
                 busy={busy}
                 tried={!!tryResult?.length}
-                onFinish={finish}
                 onSkip={() => goTo(stepIndex + 1)}
                 onSave={saveAndContinue}
               />

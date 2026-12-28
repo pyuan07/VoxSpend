@@ -182,7 +182,7 @@ const CategoriesPage = () => {
   return (
     <MainLayout>
       <div>
-        <PageHeader title={t("categoriesPage.title")} description={t("categoriesPage.description")} />
+        <PageHeader title={t("categoriesPage.title")} description={t("categoriesPage.description")} actions={addButton} />
 
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
           <CategoryKindToggle
@@ -205,7 +205,6 @@ const CategoriesPage = () => {
               className="pl-10"
             />
           </div>
-          <div className="shrink-0">{addButton}</div>
         </div>
 
         {error && categories.length > 0 && (

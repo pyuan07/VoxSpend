@@ -165,6 +165,49 @@ test.describe("add-transaction modal", () => {
     await expect(page.getByText(description, { exact: true })).toHaveCount(0);
   });
 
+  test("a saved transaction can be opened, edited and saved again", async ({ page, account }) => {
+    const before = uniqueDescription("Dinner");
+    const after = uniqueDescription("Dinner with Sam");
+    await mockExtraction(page, [draft(account, { description: before })]);
+    await openAddModal(page, account);
+    await typeNote(page, "dinner 12.50");
+    await saveButton(page, 1).click();
+    await expect(modal(page)).toBeHidden();
+
+    await page.getByText(before, { exact: true }).click();
+    await modal(page).getByRole("button", { name: "Edit" }).click();
+
+    const editor = page.getByRole("dialog", { name: "Edit Transaction" });
+    await expect(editor).toBeVisible();
+    await editor.getByLabel("Description", { exact: true }).fill(after);
+    // The save button is on screen without scrolling the form
+    const save = editor.getByRole("button", { name: /^Update/ });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await save.click();
+
+    await expect(editor).toBeHidden();
+    await expect(page.getByText(after, { exact: true })).toBeVisible();
+    await expect(page.getByText(before, { exact: true })).toHaveCount(0);
+  });
+
+  test("while recording, the stop button stays fully on screen", async ({ page, account, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 360, height: 740 });
+    // A silent recording: the test browser has no microphone
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream;
+    });
+    await openAddModal(page, account);
+
+    // On touch devices the sheet may start recording by itself; otherwise start it here
+    const stop = modal(page).getByRole("button", { name: "Stop and add" });
+    const start = modal(page).getByRole("button", { name: "Start Voice Input" });
+    await expect(stop.or(start)).toBeVisible();
+    if (await start.isVisible()) await start.click();
+
+    await expect(stop).toBeInViewport({ ratio: 1 });
+    await expect(modal(page).getByRole("button", { name: "Cancel recording" })).toBeInViewport({ ratio: 1 });
+  });
+
   test("on a phone the modal opens as a bottom sheet", async ({ page, account, isMobile }) => {
     test.skip(!isMobile, "Phone layout only");
     await openAddModal(page, account);

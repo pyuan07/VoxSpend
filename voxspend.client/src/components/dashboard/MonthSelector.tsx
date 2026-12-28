@@ -19,7 +19,7 @@ interface MonthSelectorProps {
 }
 
 const stepButton =
-  "flex h-9 w-9 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+  "flex w-9 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 /**
  * One compact pill: ‹ Dec 2026 ›. The arrows step a month; the label opens a month grid
@@ -47,7 +47,7 @@ const MonthSelector = ({ selectedYear, selectedMonth, onMonthChange }: MonthSele
   };
 
   return (
-    <div className="inline-flex h-9 items-stretch overflow-hidden rounded-lg border border-input bg-card shadow-sm">
+    <div className="inline-flex min-h-9 items-stretch overflow-hidden rounded-lg border border-input bg-card shadow-sm">
       <button
         type="button"
         className={stepButton}

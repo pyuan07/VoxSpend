@@ -59,30 +59,6 @@ const accountService = {
   },
 
   /**
-   * Get account type display name
-   */
-  getAccountTypeDisplayName: (type: AccountType): string => {
-    switch (type) {
-      case AccountType.Checking:
-        return 'Checking';
-      case AccountType.Savings:
-        return 'Savings';
-      case AccountType.CreditCard:
-        return 'Credit Card';
-      case AccountType.Cash:
-        return 'Cash';
-      case AccountType.Investment:
-        return 'Investment';
-      case AccountType.Loan:
-        return 'Loan';
-      case AccountType.Other:
-        return 'Other';
-      default:
-        return 'Unknown';
-    }
-  },
-
-  /**
    * Get account type icon
    */
   getAccountTypeIcon: (type: AccountType): string => {
@@ -107,14 +83,13 @@ const accountService = {
   },
 
   /**
-   * Get account type options for dropdowns
+   * Account types for dropdowns; label them with `accountTypes.*` (lib/money.ts `accountTypeKey`)
    */
   getAccountTypeOptions: () => {
     return Object.values(AccountType)
       .filter(value => typeof value === 'number')
       .map(type => ({
         value: type as AccountType,
-        label: accountService.getAccountTypeDisplayName(type as AccountType),
         icon: accountService.getAccountTypeIcon(type as AccountType)
       }));
   }

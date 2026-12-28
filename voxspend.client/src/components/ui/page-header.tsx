@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 interface PageHeaderProps {
   title: ReactNode;
   description?: ReactNode;
-  /** Right-aligned actions (buttons, menus). Wraps below the title on small screens. */
+  /** Right-aligned actions (buttons, menus). Beside the title; wraps below it when there isn't room. */
   actions?: ReactNode;
   className?: string;
 }
@@ -13,7 +13,7 @@ interface PageHeaderProps {
 export const PageHeader = ({ title, description, actions, className }: PageHeaderProps) => (
   <header
     className={cn(
-      "mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
+      "mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:flex-nowrap sm:items-end",
       className
     )}
   >

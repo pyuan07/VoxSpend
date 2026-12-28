@@ -39,6 +39,19 @@ test.describe("authentication", () => {
     await signIn(page, user);
   });
 
+  test("the password can be shown while signing in, and the account menu shows who is signed in", async ({ page, account, isMobile }) => {
+    await page.goto("/login");
+    const password = page.getByLabel("Password", { exact: true });
+    await password.fill(account.user.password);
+    await expect(password).toHaveAttribute("type", "password");
+    await page.getByRole("button", { name: "Show password" }).click();
+    await expect(password).toHaveAttribute("type", "text");
+
+    await signIn(page, account.user);
+    // Phones have no account menu; Settings and Logout are in the More sheet
+    if (!isMobile) await expect(page.getByTestId("open-user-menu")).toContainText(account.user.email);
+  });
+
   test("a user can log out and log back in", async ({ page, account }) => {
     await signIn(page, account.user);
     await signOut(page);

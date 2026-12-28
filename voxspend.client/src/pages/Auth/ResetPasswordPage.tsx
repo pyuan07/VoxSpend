@@ -6,7 +6,7 @@ import { useAuthStore } from "@/stores/useAuthStore";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { FormField } from "@/components/ui/form-field";
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { passwordMeetsRules } from "@/lib/passwordRules";
@@ -128,9 +128,8 @@ const ResetPasswordPage = () => {
           hint={<PasswordRequirements password={formData.newPassword} />}
           error={passwordError?.field === "password" ? passwordError.message : undefined}
         >
-          <Input
+          <PasswordInput
             name="newPassword"
-            type="password"
             autoComplete="new-password"
             required
             className="h-11"
@@ -144,9 +143,8 @@ const ResetPasswordPage = () => {
           label={t("confirmNewPassword")}
           error={passwordError?.field === "confirm" ? passwordError.message : undefined}
         >
-          <Input
+          <PasswordInput
             name="confirmPassword"
-            type="password"
             autoComplete="new-password"
             required
             className="h-11"

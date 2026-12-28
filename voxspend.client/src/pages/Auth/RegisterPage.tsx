@@ -8,6 +8,7 @@ import { guessCurrency } from "@/lib/guessCurrency";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { FormField } from "@/components/ui/form-field";
 import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { passwordMeetsRules } from "@/lib/passwordRules";
@@ -159,9 +160,8 @@ const RegisterPage = () => {
           error={passwordError?.field === "password" ? passwordError.message : undefined}
           required
         >
-          <Input
+          <PasswordInput
             name="password"
-            type="password"
             autoComplete="new-password"
             required
             className="h-11"
@@ -171,9 +171,8 @@ const RegisterPage = () => {
         </FormField>
 
         <FormField id="confirmPassword" label={t("confirmPassword")} error={passwordError?.field === "confirm" ? passwordError.message : undefined} required>
-          <Input
+          <PasswordInput
             name="confirmPassword"
-            type="password"
             autoComplete="new-password"
             required
             className="h-11"

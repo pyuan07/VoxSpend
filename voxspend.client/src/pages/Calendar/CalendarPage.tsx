@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/formatters";
 import { useDateFormat } from "@/lib/dateLocale";
 import { useCategoryName } from "@/components/reports/hooks";
-import { useAuthStore } from "@/stores/useAuthStore";
+import { useUserStore } from "@/stores/userStore";
 import { useQuickAddStore } from "@/stores/quickAddStore";
 import { cn } from "@/lib/utils";
 import { amountSign, amountTextClass } from "@/lib/transactionTone";
@@ -49,7 +49,7 @@ const CalendarPage: React.FC = () => {
   const { t } = useTranslation();
   const { locale, formatDate } = useDateFormat();
   const categoryName = useCategoryName();
-  const currency = (useAuthStore((state) => state.user?.defaultCurrency) || "USD") as CurrencyCode;
+  const currency = (useUserStore((state) => state.profile?.defaultCurrency) || "USD") as CurrencyCode;
   const openQuickAddForDate = useQuickAddStore((state) => state.openForDate);
   const savedAt = useQuickAddStore((state) => state.savedAt);
 

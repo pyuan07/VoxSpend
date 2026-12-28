@@ -364,6 +364,45 @@ export const coreStrings: LocaleTable = {
   failedToSetDefaultAccount: ["Failed to set default account", "设置默认账户失败", "設定預設帳戶失敗"],
   viewDetails: ["View Details", "查看详情", "查看詳情"],
 
+  // Delete-account dialog
+  failedToSaveAccount: ["Failed to save account", "保存账户失败", "儲存帳戶失敗"],
+  exchangeRatesUpdated: ["Exchange rates updated", "汇率已更新", "匯率已更新"],
+  info: ["Info", "提示", "提示"],
+  ratesAlreadyCurrent: ["Exchange rates are already up to date", "汇率已经是最新的", "匯率已經是最新的"],
+  warning: ["Warning", "注意", "注意"],
+  ratesUpdateLimited: [
+    "Rates can't be updated right now. They update automatically every 24 hours.",
+    "暂时无法更新汇率。汇率每 24 小时会自动更新。",
+    "暫時無法更新匯率。匯率每 24 小時會自動更新。",
+  ],
+  deleteAccountDescription: [
+    "This can't be undone. The account's transactions and balance move to another account.",
+    "此操作无法撤销。这个账户的交易和余额会转到另一个账户。",
+    "此操作無法復原。這個帳戶的交易和餘額會轉到另一個帳戶。",
+  ],
+  accountToDelete: ["Account to delete", "要删除的账户", "要刪除的帳戶"],
+  transferWarning: [
+    "All transactions and the account balance will move to the account you choose.",
+    "所有交易和账户余额都会转到你选择的账户。",
+    "所有交易和帳戶餘額都會轉到你選擇的帳戶。",
+  ],
+  transferToAccount: ["Move transactions and balance to", "把交易和余额转到", "把交易和餘額轉到"],
+  refresh: ["Refresh", "刷新", "重新整理"],
+  loadingExchangeRate: ["Loading exchange rate…", "正在加载汇率…", "正在載入匯率…"],
+  currentRate: ["Current rate", "当前汇率", "目前匯率"],
+  useCustomRate: ["Use my own exchange rate", "使用自定义汇率", "使用自訂匯率"],
+  customRate: ["Your rate", "自定义汇率", "自訂匯率"],
+  exchangeRateNotAvailable: [
+    "No exchange rate is available for these currencies right now.",
+    "目前没有这两种货币的汇率。",
+    "目前沒有這兩種貨幣的匯率。",
+  ],
+  conversionPreview: ["After conversion", "换算结果", "換算結果"],
+  originalBalance: ["Original balance", "原余额", "原餘額"],
+  convertedBalance: ["Converted balance", "换算后余额", "換算後餘額"],
+  usingRate: ["Rate used", "使用的汇率", "使用的匯率"],
+  deleting: ["Deleting…", "正在删除…", "正在刪除…"],
+
   // Account Types
   accountTypes: {
     checking: ["Checking", "支票账户", "支票帳戶"],
