@@ -50,7 +50,7 @@ const AccountManagementPage: React.FC = () => {
   const showOnly = useTransactionStore((state) => state.showOnly);
   const handleViewTransactions = (account: Account) => {
     showOnly({ accountId: account.id });
-    navigate('/transactions');
+    void navigate('/transactions');
   };
 
   const handleSetDefault = async (account: Account) => {

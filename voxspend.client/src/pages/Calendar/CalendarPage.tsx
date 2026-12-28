@@ -266,7 +266,7 @@ const CalendarPage: React.FC = () => {
                       </span>
                     )}
                     {/* Something happened that has no figure to show: a transfer, or an amount without a rate */}
-                    {day && day.expense === 0 && day.income === 0 && (
+                    {day?.expense === 0 && day.income === 0 && (
                       <span className="mx-auto mb-1 mt-auto h-1.5 w-1.5 rounded-full bg-muted-foreground/60 sm:mx-1" aria-hidden />
                     )}
                     {/* The figures leave out an amount without a rate */}

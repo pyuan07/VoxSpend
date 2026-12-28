@@ -134,7 +134,7 @@ const TagManagementPage: React.FC = () => {
   const showOnly = useTransactionStore((state) => state.showOnly);
   const openTransactions = (tag: Tag) => {
     showOnly({ tagId: tag.id });
-    navigate("/transactions");
+    void navigate("/transactions");
   };
 
   const openCreateModal = () => {

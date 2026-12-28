@@ -100,7 +100,7 @@ const ReportsPage = () => {
         startDate: range.startDate,
         endDate: range.endDate,
       });
-      navigate("/transactions");
+      void navigate("/transactions");
     },
     [navigate, showOnly, accountId, range.startDate, range.endDate]
   );

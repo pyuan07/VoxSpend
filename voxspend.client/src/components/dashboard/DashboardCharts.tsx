@@ -40,7 +40,7 @@ export const CategoryBreakdownCard = ({ year, month, categories, totalExpenses, 
       startDate: isoDay(new Date(year, month - 1, 1)),
       endDate: lastDay(year, month),
     });
-    navigate("/transactions");
+    void navigate("/transactions");
   };
 
   return (
