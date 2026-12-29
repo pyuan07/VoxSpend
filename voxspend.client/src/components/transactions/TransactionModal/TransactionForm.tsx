@@ -276,7 +276,7 @@ const TransactionForm = ({
                       onClick={() =>
                         setValue("type", type, { shouldValidate: true, shouldDirty: true })
                       }
-                      className={`min-h-0 rounded text-sm font-medium transition-colors ${
+                      className={`min-h-0 rounded text-sm font-medium transition-colors [@media(pointer:coarse)]:rounded-md ${
                         checked ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
                       }`}
                     >
