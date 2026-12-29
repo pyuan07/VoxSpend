@@ -38,9 +38,11 @@ jobs:
       ASPNETCORE_ENVIRONMENT: Development # applies migrations on startup (DatabaseSettings:AutoMigrate)
       ASPNETCORE_URLS: http://localhost:5298
       ConnectionStrings__DefaultConnection: Host=localhost;Port=5434;Database=voxspend;Username=voxspend
-      # The suite registers and signs in more often than the development limits allow.
+      # The suite registers, signs in and loads pages more often than the development limits allow.
       RateLimiting__Auth__PermitLimit: "100"
       RateLimiting__Auth__WindowMinutes: "1"
+      RateLimiting__Refresh__PermitLimit: "100"
+      RateLimiting__Refresh__WindowMinutes: "1"
       RateLimiting__Register__PermitLimit: "50"
       RateLimiting__Demo__PermitLimit: "50"
       # A production build calls the deployed API unless this is set; point it at the preview server's /api proxy.

@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ExpenseCategoryChart, MonthlyBarChart } from "@/components/reports/ReportCharts";
 import { TopCategoryList } from "@/components/reports/TopCategoryList";
 import { analyticsService, type CategorySummary, type ReportMonth } from "@/services/api/analyticsService";
-import { useTransactionStore } from "@/stores/transactionStore";
+import { useOpenTransactions } from "@/hooks/useOpenTransactions";
+import { monthRange } from "@/lib/dateUtils";
 import { CurrencyCodeType } from "@/types";
 
 const TREND_MONTHS = 6;
@@ -25,23 +24,10 @@ interface CategoryBreakdownCardProps extends MonthCardProps {
   totalExpenses: number;
 }
 
-const isoDay = (date: Date) => format(date, "yyyy-MM-dd");
-const lastDay = (year: number, month: number) => isoDay(new Date(year, month, 0));
-
 /** The selected month's spending by category, with the same charts as the Reports page. */
 export const CategoryBreakdownCard = ({ year, month, categories, totalExpenses, currency, className }: CategoryBreakdownCardProps) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const showOnly = useTransactionStore((state) => state.showOnly);
-
-  const openCategory = (categoryId: number) => {
-    showOnly({
-      categoryIds: [categoryId],
-      startDate: isoDay(new Date(year, month - 1, 1)),
-      endDate: lastDay(year, month),
-    });
-    void navigate("/transactions");
-  };
+  const openTransactions = useOpenTransactions();
 
   return (
     <Card className={className}>
@@ -57,7 +43,7 @@ export const CategoryBreakdownCard = ({ year, month, categories, totalExpenses, 
             <TopCategoryList
               categories={[...categories].sort((a, b) => b.totalAmount - a.totalAmount).slice(0, TOP_CATEGORIES)}
               currency={currency}
-              onSelect={openCategory}
+              onSelect={(categoryId) => openTransactions({ categoryIds: [categoryId], ...monthRange(year, month) })}
             />
           </>
         )}
@@ -82,7 +68,7 @@ export const TrendCard = ({ year, month, currency, refreshKey, className }: Tren
   useEffect(() => {
     let cancelled = false;
     analyticsService
-      .getReport({ startDate: isoDay(new Date(year, month - TREND_MONTHS, 1)), endDate: lastDay(year, month) })
+      .getReport({ ...monthRange(year, month), startDate: monthRange(year, month - TREND_MONTHS + 1).startDate })
       .then((report) => {
         if (!cancelled) setTrend(report.months);
       })

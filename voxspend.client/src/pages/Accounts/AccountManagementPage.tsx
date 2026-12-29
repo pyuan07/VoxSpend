@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { useTransactionStore } from '../../stores/transactionStore';
 import { useAccountStore } from '../../stores/accountStore';
 import { Account } from '../../types';
 import { PageWrapper } from '../../components/layout/PageWrapper';
@@ -14,6 +12,7 @@ import { TransferModal } from '../../components/accounts/TransferModal';
 import { Button, useToast } from '../../components/ui';
 import { Plus, Wallet } from 'lucide-react';
 import { useQuickAddStore } from '@/stores/quickAddStore';
+import { useOpenTransactions } from '@/hooks/useOpenTransactions';
 import { PageHeader } from "@/components/ui/page-header";
 import { getErrorMessage } from "@/lib/errors";
 
@@ -46,12 +45,7 @@ const AccountManagementPage: React.FC = () => {
     setIsFormOpen(true);
   };
 
-  const navigate = useNavigate();
-  const showOnly = useTransactionStore((state) => state.showOnly);
-  const handleViewTransactions = (account: Account) => {
-    showOnly({ accountId: account.id });
-    void navigate('/transactions');
-  };
+  const openTransactions = useOpenTransactions();
 
   const handleSetDefault = async (account: Account) => {
     try {
@@ -167,7 +161,7 @@ const AccountManagementPage: React.FC = () => {
               <AccountCard
                 key={account.id}
                 account={account}
-                onViewDetails={handleViewTransactions}
+                onViewDetails={({ id }) => openTransactions({ accountId: id })}
                 onEdit={handleEditAccount}
                 onSetDefault={handleSetDefault}
                 onDelete={handleDelete}

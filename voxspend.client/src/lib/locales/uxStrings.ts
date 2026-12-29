@@ -128,7 +128,6 @@ export const uxStrings: LocaleTable = {
     "进度条上的竖线代表今天：本月已过 {{percent}}%。没超过竖线，就是进度正常。",
     "進度條上的豎線代表今天：本月已過 {{percent}}%。沒超過豎線，就是進度正常。",
   ],
-  budgetPaceTick: ["Today: {{percent}}% of the month", "今天：本月已过 {{percent}}%", "今天：本月已過 {{percent}}%"],
   budgetPace: {
     ahead: [
       "Spending faster than the month ({{percent}}% gone)",

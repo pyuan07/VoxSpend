@@ -10,10 +10,12 @@ test.describe("core authenticated workflows", () => {
 
   test("dashboard displays expense, income, net cards and recent transactions", async ({ page }) => {
     await page.goto("/dashboard");
-    // The net card also lists the expense and income totals in a hidden breakdown, so match visible text only.
-    for (const label of ["Total Expense", "Total Income", "Net Income", "Recent transactions"]) {
-      await expect(page.getByText(label, { exact: true }).filter({ visible: true })).toBeVisible();
+    // Phones and desktops each have their own summary; the other one is hidden.
+    const summary = page.getByTestId("month-summary").filter({ visible: true });
+    for (const label of ["Expenses", "Income", "Net"]) {
+      await expect(summary.getByText(label, { exact: true })).toBeVisible();
     }
+    await expect(page.getByText("Recent transactions", { exact: true })).toBeVisible();
   });
 
   test("budgets page creates and deletes a monthly budget", async ({ page }) => {

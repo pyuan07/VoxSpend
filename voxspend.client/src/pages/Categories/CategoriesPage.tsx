@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Edit2, Plus, Search, Trash2 } from "lucide-react";
+import { AlertCircle, ChevronRight, Edit2, Plus, Search, Trash2 } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -16,6 +16,8 @@ import { CategoryFormDialog } from "@/components/categories/CategoryFormDialog";
 import { DeleteCategoryDialog } from "@/components/categories/DeleteCategoryDialog";
 import { categoryDisplayName } from "@/lib/categoryName";
 import { CategoryKind, categorySections, mostUsedFirst, usageCount } from "@/lib/categoryManagement";
+import { cn } from "@/lib/utils";
+import { useOpenTransactions } from "@/hooks/useOpenTransactions";
 import { useCategoryStore } from "@/stores/categoryStore";
 import { Category, TransactionType } from "@/types";
 
@@ -31,7 +33,12 @@ const UsageLine = ({ category }: Readonly<{ category: Category }>) => {
     recurring > 0 && t("categoriesPage.recurringUsage", { count: recurring }),
     budgets > 0 && t("categoriesPage.budgetUsage", { count: budgets }),
   ].filter(Boolean);
-  return <span className="text-xs tabular-nums text-muted-foreground">{parts.join(" · ")}</span>;
+  return (
+    <span className="flex items-center gap-0.5 text-xs tabular-nums text-muted-foreground">
+      {parts.join(" · ")}
+      {category.transactionCount > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+    </span>
+  );
 };
 
 /** One column on phones, up to three on desktops; the last row's borders are tucked under the card's edge. */
@@ -45,19 +52,37 @@ interface CategoryRowProps {
 
 const CategoryRow = ({ category, onEdit, onDelete }: Readonly<CategoryRowProps>) => {
   const { t } = useTranslation();
+  const openTransactions = useOpenTransactions();
   const name = categoryDisplayName(t, category.name);
   return (
-    <li className="flex min-w-0 items-center gap-3 border-b border-border px-4 py-3" data-testid="category-row">
+    <li
+      className={cn(
+        "relative flex min-w-0 items-center gap-3 border-b border-border px-4 py-3",
+        category.transactionCount > 0 && "transition-colors hover:bg-muted/50"
+      )}
+      data-testid="category-row">
       <CategoryIconTile icon={category.icon} color={category.color} type={category.type} />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{name}</p>
+        {category.transactionCount > 0 ? (
+          // Stretched over the row: a tap anywhere but the edit buttons opens the category's transactions
+          <button
+            type="button"
+            onClick={() => openTransactions({ categoryIds: [category.id] })}
+            aria-label={t("ux.viewTransactionsOf", { name })}
+            className="block min-h-0 w-full truncate text-left font-medium after:absolute after:inset-0 focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+          >
+            {name}
+          </button>
+        ) : (
+          <p className="truncate font-medium">{name}</p>
+        )}
         {!category.isSystem && category.description && (
           <p className="truncate text-sm text-muted-foreground">{category.description}</p>
         )}
         <UsageLine category={category} />
       </div>
       {onEdit && onDelete && (
-        <div className="flex shrink-0 gap-1">
+        <div className="relative z-[1] flex shrink-0 gap-1">
           <Button
             variant="ghost"
             size="sm"
@@ -71,7 +96,7 @@ const CategoryRow = ({ category, onEdit, onDelete }: Readonly<CategoryRowProps>)
             variant="ghost"
             size="sm"
             onClick={() => onDelete(category)}
-            className="h-10 w-10 p-0 text-destructive hover:text-destructive"
+            className="h-10 w-10 p-0 text-muted-foreground hover:text-destructive"
             aria-label={t("categoriesPage.removeLabel", { name })}
           >
             <Trash2 className="h-4 w-4" aria-hidden />

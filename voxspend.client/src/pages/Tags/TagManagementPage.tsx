@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import { ChevronRight, Plus, Edit2, Trash2, Tag as TagIcon, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +16,7 @@ import MainLayout from "@/components/layout/MainLayout";
 import { PageHeader } from "@/components/ui/page-header";
 import { getErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
-import { useTransactionStore } from "@/stores/transactionStore";
+import { useOpenTransactions } from "@/hooks/useOpenTransactions";
 
 const TagsEmptyState = ({ searching, onCreate }: Readonly<{ searching: boolean; onCreate: () => void }>) => {
   const { t } = useTranslation();
@@ -93,7 +92,7 @@ const TagRow = ({ tag, onOpen, onEdit, onDelete }: Readonly<TagRowProps>) => {
           variant="ghost"
           size="sm"
           onClick={() => onDelete(tag)}
-          className="h-10 w-10 p-0 text-destructive hover:text-destructive"
+          className="h-10 w-10 p-0 text-muted-foreground hover:text-destructive"
           aria-label={`${t("delete")} ${tag.name}`}
         >
           <Trash2 className="h-4 w-4" aria-hidden />
@@ -130,12 +129,7 @@ const TagManagementPage: React.FC = () => {
       )
     : tags;
 
-  const navigate = useNavigate();
-  const showOnly = useTransactionStore((state) => state.showOnly);
-  const openTransactions = (tag: Tag) => {
-    showOnly({ tagId: tag.id });
-    void navigate("/transactions");
-  };
+  const openTransactions = useOpenTransactions();
 
   const openCreateModal = () => {
     setEditingTag(null);
@@ -184,7 +178,7 @@ const TagManagementPage: React.FC = () => {
     return (
       <ul className="divide-y divide-border">
         {filteredTags.map((tag) => (
-          <TagRow key={tag.id} tag={tag} onOpen={openTransactions} onEdit={openEditModal} onDelete={setDeletingTag} />
+          <TagRow key={tag.id} tag={tag} onOpen={({ id }) => openTransactions({ tagId: id })} onEdit={openEditModal} onDelete={setDeletingTag} />
         ))}
       </ul>
     );
