@@ -37,7 +37,7 @@ test.describe("categories", () => {
     await openCategories(page);
     const food = row(page, "Food & Dining");
     await expect(food).toBeVisible();
-    await expect(food.getByRole("button")).toHaveCount(0);
+    await expect(food.getByRole("button", { name: /^(Edit|Delete) / })).toHaveCount(0);
   });
 
   test("creates, edits and deletes an unused category", async ({ page }) => {
@@ -95,6 +95,12 @@ test.describe("categories", () => {
 
     await openCategories(page);
     await expect(row(page, name)).toContainText("1 transaction");
+
+    // Tapping it opens its transactions
+    await page.getByRole("button", { name: `View transactions: ${name}` }).click();
+    await expect(page).toHaveURL(/\/transactions$/);
+    await expect(page.getByRole("button", { name: `Remove filter: ${name}` })).toBeVisible();
+    await openCategories(page);
 
     // In use: the type can no longer change
     await page.getByRole("button", { name: `Edit ${name}` }).click();

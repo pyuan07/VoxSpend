@@ -29,7 +29,6 @@ export const quickAddStrings: LocaleTable = {
 
 export const dashboardStrings: LocaleTable = {
   subtitle: ["Your month at a glance", "本月收支一览", "本月收支一覽"],
-  netIncome: ["Net Income", "净收入", "淨收入"],
   // Chinese has no plural forms; i18next only uses the _other key for zh.
   lastMonths_one: ["Last month", "最近 {{count}} 个月", "最近 {{count}} 個月"],
   lastMonths_other: ["Last {{count}} months", "最近 {{count}} 个月", "最近 {{count}} 個月"],

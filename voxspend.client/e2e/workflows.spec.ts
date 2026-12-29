@@ -10,9 +10,9 @@ test.describe("core authenticated workflows", () => {
 
   test("dashboard displays expense, income, net cards and recent transactions", async ({ page }) => {
     await page.goto("/dashboard");
-    // The net card also lists the expense and income totals in a hidden breakdown, so match visible text only.
-    for (const label of ["Total Expense", "Total Income", "Net Income", "Recent transactions"]) {
-      await expect(page.getByText(label, { exact: true }).filter({ visible: true })).toBeVisible();
+    // The charts use the same words, and phones hide the desktop cards: take the first visible match.
+    for (const label of ["Expenses", "Income", "Net", "Recent transactions"]) {
+      await expect(page.getByText(label, { exact: true }).filter({ visible: true }).first()).toBeVisible();
     }
   });
 

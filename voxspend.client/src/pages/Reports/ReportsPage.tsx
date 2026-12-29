@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import { PieChart } from "lucide-react";
 import { PageWrapper, LoadingState, ErrorState } from "@/components/common";
 import { PageHeader } from "@/components/ui/page-header";
@@ -14,7 +13,7 @@ import { ExpenseCategoryChart, MonthlyBarChart } from "@/components/reports/Repo
 import { TopCategoryList } from "@/components/reports/TopCategoryList";
 import { analyticsService, Report } from "@/services/api/analyticsService";
 import { useAccountStore } from "@/stores/accountStore";
-import { useTransactionStore } from "@/stores/transactionStore";
+import { useOpenTransactions } from "@/hooks/useOpenTransactions";
 import { DateRangeStrings, getPresetRange, getPreviousRange, REPORT_PERIODS, ReportPeriod } from "@/lib/reportPeriods";
 import { formatDate } from "@/lib/dateLocale";
 import { cn } from "@/lib/utils";
@@ -24,9 +23,8 @@ const ALL_ACCOUNTS = "all";
 
 const ReportsPage = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { accounts, fetchAccounts } = useAccountStore();
-  const showOnly = useTransactionStore((state) => state.showOnly);
+  const openTransactions = useOpenTransactions();
 
   const [period, setPeriod] = useState<ReportPeriod>("thisMonth");
   const [customRange, setCustomRange] = useState<DateRangeStrings>(() => getPresetRange("thisMonth"));
@@ -94,15 +92,14 @@ const ReportsPage = () => {
   /** Open the transaction list filtered to one category over the same period. */
   const openCategory = useCallback(
     (categoryId: number) => {
-      showOnly({
+      openTransactions({
         categoryIds: [categoryId],
         accountId: accountId === ALL_ACCOUNTS ? undefined : Number(accountId),
         startDate: range.startDate,
         endDate: range.endDate,
       });
-      void navigate("/transactions");
     },
-    [navigate, showOnly, accountId, range.startDate, range.endDate]
+    [openTransactions, accountId, range.startDate, range.endDate]
   );
 
   const currency = (report?.currency || "USD") as CurrencyCodeType;

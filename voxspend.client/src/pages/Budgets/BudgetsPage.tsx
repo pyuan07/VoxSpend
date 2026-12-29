@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useTranslation } from "react-i18next";
-import { Pencil, PiggyBank, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, PiggyBank, Plus, Trash2 } from "lucide-react";
 import MainLayout from "@/components/layout/MainLayout";
 import MonthSelector from "@/components/dashboard/MonthSelector";
 import { PageHeader } from "@/components/ui/page-header";
@@ -23,6 +23,8 @@ import {
 } from "@/services/api/budgetService";
 import { useCategoryStore } from "@/stores/categoryStore";
 import { useToast } from "@/hooks/use-toast";
+import { useOpenTransactions } from "@/hooks/useOpenTransactions";
+import { monthRange } from "@/lib/dateUtils";
 import { formatCurrency } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 import { budgetBadgeKind, monthPacePercent, paceVerdict } from "@/lib/budgetPace";
@@ -32,6 +34,7 @@ const BudgetsPage = () => {
   const { t } = useTranslation();
   const { toast } = useToast();
   const categoryName = useCategoryDisplayName();
+  const openTransactions = useOpenTransactions();
   const { categories, fetchCategories } = useCategoryStore();
 
   const now = new Date();
@@ -180,7 +183,7 @@ const BudgetsPage = () => {
             const name = categoryName(item.categoryName);
             return (
               <li key={item.budgetId}>
-                <Card className="h-full">
+                <Card className="relative h-full transition-shadow hover:shadow-md">
                   <CardContent className="space-y-3 p-4 sm:p-5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
@@ -189,10 +192,20 @@ const BudgetsPage = () => {
                           style={{ backgroundColor: item.categoryColor ?? undefined }}
                           aria-hidden="true"
                         />
-                        <h3 className="truncate font-medium">{name}</h3>
+                        <h3 className="min-w-0 font-medium">
+                          {/* Stretched over the card: a tap anywhere but the two buttons opens the month's spending */}
+                          <button
+                            type="button"
+                            onClick={() => openTransactions({ categoryIds: [item.categoryId], ...monthRange(year, month) })}
+                            aria-label={t("ux.viewTransactionsOf", { name })}
+                            className="block min-h-0 w-full truncate text-left after:absolute after:inset-0 after:rounded-xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                          >
+                            {name}
+                          </button>
+                        </h3>
                         <BudgetStateBadge kind={budgetBadgeKind(item.state, item.percent, pace)} />
                       </div>
-                      <div className="flex shrink-0 gap-1">
+                      <div className="relative z-[1] flex shrink-0 gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
@@ -224,9 +237,10 @@ const BudgetsPage = () => {
                     />
 
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-                      <span className="tabular-nums">
+                      <span className="flex items-center gap-1 tabular-nums">
                         <span className="font-medium">{money(item.spent)}</span>
-                        <span className="text-muted-foreground"> / {money(item.limit)}</span>
+                        <span className="text-muted-foreground">/ {money(item.limit)}</span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                       </span>
                       <span className={cn("tabular-nums font-medium", budgetStateStyles[item.state].text)}>
                         {item.remaining >= 0

@@ -50,6 +50,12 @@ export const getLocalDateString = (date: Date | undefined): string => {
   return format(date, "yyyy-MM-dd");
 };
 
+/** First and last day (YYYY-MM-DD) of a month; `month` is 1-12. */
+export const monthRange = (year: number, month: number) => ({
+  startDate: getLocalDateString(new Date(year, month - 1, 1)),
+  endDate: getLocalDateString(new Date(year, month, 0)),
+});
+
 /**
  * Formats date string for display
  */

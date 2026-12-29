@@ -81,8 +81,6 @@ export const coreStrings: LocaleTable = {
   failedToResetPassword: ["Failed to reset password", "重置密码失败", "重設密碼失敗"],
 
   // Dashboard
-  totalExpense: ["Total Expense", "总支出", "總支出"],
-  totalIncome: ["Total Income", "总收入", "總收入"],
   expensesByCategory: ["Expenses by Category", "分类支出", "分類支出"],
   monthlyTrend: ["Monthly Trend", "月度趋势", "月度趨勢"],
 

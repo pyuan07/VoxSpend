@@ -4,11 +4,19 @@ import {
   formatDisplayDate,
   getLocalDateString,
   getTodayInUserTimezone,
+  monthRange,
   parseDate,
   toLocalISOString,
 } from "./dateUtils";
 
 const ymd = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+
+describe("monthRange", () => {
+  it("covers the whole month, leap days and December included", () => {
+    expect(monthRange(2028, 2)).toEqual({ startDate: "2028-02-01", endDate: "2028-02-29" });
+    expect(monthRange(2026, 12)).toEqual({ startDate: "2026-12-01", endDate: "2026-12-31" });
+  });
+});
 
 describe("parseDate", () => {
   it("keeps the UTC calendar day of an ISO timestamp, at local midnight", () => {

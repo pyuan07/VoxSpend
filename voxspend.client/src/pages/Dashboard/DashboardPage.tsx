@@ -67,21 +67,21 @@ const DashboardPage = () => {
   const summaries = analytics ? [
     {
       id: 1,
-      title: t('totalExpense'),
+      title: t('reports.expenses'),
       amount: analytics.totalExpenses,
       previous: previous?.expenses,
       currency: currencyCode,
     },
     {
       id: 2,
-      title: t('totalIncome'), 
+      title: t('reports.income'),
       amount: analytics.totalIncome,
       previous: previous?.income,
       currency: currencyCode,
     },
     {
       id: 3, 
-      title: t('dashboardSummary.netIncome'),
+      title: t('reports.net'),
       amount: analytics.netIncome,
       previous: previousNet,
       currency: currencyCode,
