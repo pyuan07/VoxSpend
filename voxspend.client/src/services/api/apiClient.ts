@@ -121,7 +121,9 @@ apiClient.interceptors.response.use(
     const errorMessage = responseData?.Message || responseData?.message;
 
     // Pages show error.message, so axios's own text ("Request failed with status code 502") is replaced too
-    error.message = errorMessage || i18n.t("ui.common.serverProblem");
+    // A 400 without a message is a value the API's own validation refused.
+    error.message =
+      errorMessage || i18n.t(error.response.status === 400 ? "ui.common.checkInput" : "ui.common.serverProblem");
 
     if (
       error.response.status === 401 &&

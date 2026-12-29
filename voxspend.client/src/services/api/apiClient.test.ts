@@ -77,6 +77,11 @@ describe("apiClient", () => {
     await expect(apiClient.get("/x")).rejects.toThrow(i18n.t("ui.common.noConnection"));
   });
 
+  it("asks to check the values when the API's validation refuses them", async () => {
+    replies = [{ status: 400, data: { title: "One or more validation errors occurred.", errors: { Notes: ["Too long"] } } }];
+    await expect(apiClient.get("/x")).rejects.toThrow(i18n.t("ui.common.checkInput"));
+  });
+
   it("keeps the message the server wrote", async () => {
     replies = [{ status: 400, data: { success: false, message: "Name is taken" } }];
     await expect(apiClient.get("/x")).rejects.toThrow("Name is taken");

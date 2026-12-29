@@ -47,8 +47,9 @@ const BarChart = ({ table, chart }: { table: AssistantTable; chart: AssistantCha
 
   return (
     <ul className="space-y-2" aria-label={valueColumn.key}>
-      {bars.map((bar) => (
-        <li key={bar.label} className="space-y-1">
+      {bars.map((bar, index) => (
+        // Two categories can share a translated name
+        <li key={`${index}-${bar.label}`} className="space-y-1">
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="min-w-0 truncate text-foreground">{bar.label}</span>
             <span className="shrink-0 tabular-nums text-muted-foreground">{bar.display}</span>

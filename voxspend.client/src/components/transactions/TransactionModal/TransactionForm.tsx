@@ -528,6 +528,7 @@ const TransactionForm = ({
             <Label htmlFor="notes" className="text-foreground">{t('notes')} ({t('optional')})</Label>
             <Textarea
               id="notes"
+              maxLength={500}
               rows={2}
               placeholder={t("ui.transaction.notesPlaceholder")}
               {...register("notes")}
