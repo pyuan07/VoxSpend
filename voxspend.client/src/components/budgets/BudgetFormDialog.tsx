@@ -144,7 +144,7 @@ export const BudgetFormDialog = ({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="budget-notes">{t("notes")}</Label>
+              <Label htmlFor="budget-notes">{t("notes")} ({t("optional")})</Label>
               <Textarea
                 id="budget-notes"
                 value={notes}

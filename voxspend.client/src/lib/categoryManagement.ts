@@ -1,7 +1,7 @@
 import type { Category } from "@/types";
 import { TransactionType } from "@/types";
 
-/** Colour swatches for categories and tags (each has a `ux.colors.<hex>` name). */
+/** Colour swatches for accounts, categories and tags (each has a `ux.colors.<hex>` name). */
 export const SWATCH_COLORS: readonly string[] = [
   "#3B82F6",
   "#10B981",

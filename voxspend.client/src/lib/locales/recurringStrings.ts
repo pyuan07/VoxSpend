@@ -104,11 +104,6 @@ export const recurringStrings: LocaleTable = {
       "每次到期時會先放到「待確認」。",
     ],
     notes: ["Notes (optional)", "备注（可选）", "備註（選填）"],
-    timeZone: [
-      "Runs at midnight, {{zone}} time.",
-      "按 {{zone}} 时间的午夜执行。",
-      "按 {{zone}} 時間的午夜執行。",
-    ],
     save: ["Save", "保存", "儲存"],
     saving: ["Saving…", "正在保存…", "正在儲存…"],
     cancel: ["Cancel", "取消", "取消"],
@@ -144,9 +139,8 @@ export const recurringStrings: LocaleTable = {
     approve: ["Record", "记账", "記帳"],
     skip: ["Skip", "跳过", "略過"],
     skipTitle: ["Skip this one?", "跳过这一次？", "略過這一次？"],
-    reason: ["Reason", "原因", "原因"],
+    reason: ["Reason (optional)", "原因（可选）", "原因（選填）"],
     reasonPlaceholder: ["e.g. Paid in cash", "例如：已用现金支付", "例如：已用現金支付"],
-    reasonRequired: ["Enter a reason", "请输入原因", "請輸入原因"],
     pauseToo: ["Also pause this schedule", "同时暂停这个计划", "同時暫停這個排程"],
   },
   toast: {

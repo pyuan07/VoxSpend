@@ -416,8 +416,6 @@ export const RecurringRuleDialog = ({ open, rule, onOpenChange, onSubmit }: Recu
               />
             </div>
 
-            <p className="text-xs text-muted-foreground">{t('recurring.form.timeZone', { zone: timeZone })}</p>
-
             <DialogFooter>
               <Button type="button" variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>
                 {t('recurring.form.cancel')}

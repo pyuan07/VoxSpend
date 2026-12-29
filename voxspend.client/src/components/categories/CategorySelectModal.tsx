@@ -145,13 +145,11 @@ const CategorySelectModal = ({
         {getCategoryIcon(category)}
       </span>
       <span className="min-w-0 flex-1 truncate text-sm font-medium">{categoryDisplayName(t, category.name)}</span>
-      <span
-        className={`ml-auto shrink-0 rounded-full px-2 py-1 text-xs ${
-          category.type === 0 ? "bg-destructive/15 text-destructive" : "bg-success/15 text-success"
-        }`}
-      >
-        {category.type === 0 ? t('expense') : t('income')}
-      </span>
+      {activeType === "all" && (
+        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+          {category.type === TransactionType.Expense ? t('expense') : t('income')}
+        </span>
+      )}
     </span>
   );
 

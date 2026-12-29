@@ -84,10 +84,16 @@ export const AccountSummary: React.FC = () => {
     };
   });
 
+  // A currency with nothing on one side is left out of it, unless that side would then be empty
+  const withoutZeros = (amounts: { currency: string; amount: number }[]) => {
+    const some = amounts.filter(({ amount }) => amount > 0);
+    return some.length > 0 ? some : amounts.slice(0, 1);
+  };
+
   // Create summary sections for multi-currency display
   const summarySection = {
-    assets: summaryByCurrency.map(s => ({ currency: s.currency, amount: s.assets })),
-    liabilities: summaryByCurrency.map(s => ({ currency: s.currency, amount: s.liabilities })),
+    assets: withoutZeros(summaryByCurrency.map(s => ({ currency: s.currency, amount: s.assets }))),
+    liabilities: withoutZeros(summaryByCurrency.map(s => ({ currency: s.currency, amount: s.liabilities }))),
     netWorth: summaryByCurrency.map(s => ({ currency: s.currency, amount: s.netWorth })),
     totalAccounts: activeAccounts.length
   };

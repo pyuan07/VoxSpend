@@ -205,7 +205,7 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
             <div className="space-y-4">
               <div className="space-y-2">
                 <label htmlFor="transfer-target-account" className="text-sm font-medium">
-                  {t('transferToAccount', 'Transfer all transactions and balance to:')} *
+                  {t('transferToAccount', 'Transfer all transactions and balance to:')}
                 </label>
                 <Select value={selectedTransferAccountId} onValueChange={setSelectedTransferAccountId}>
                   <SelectTrigger id="transfer-target-account">

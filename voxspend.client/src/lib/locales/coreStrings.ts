@@ -196,29 +196,10 @@ export const coreStrings: LocaleTable = {
   failedToUpdatePassword: ["Failed to update password. Please try again.", "密码更新失败，请重试。", "密碼更新失敗，請重試。"],
   exportYourData: ["Export Your Data", "导出数据", "匯出資料"],
   exportDataDescription: [
-    "Export all your transaction data to CSV format. You can apply filters to export specific data ranges, categories, or search terms.",
-    "将所有交易数据导出为CSV格式。您可以应用筛选器来导出特定的数据范围、分类或搜索条件。",
-    "將所有交易資料匯出為CSV格式。您可以套用篩選器來匯出特定的資料範圍、分類或搜尋條件。",
+    "Download your transactions as a CSV file that opens in Excel or Google Sheets. You can pick the dates and categories.",
+    "把交易下载为 CSV 文件，可用 Excel 或 Google 表格打开。可以选择日期和分类。",
+    "把交易下載為 CSV 檔案，可用 Excel 或 Google 試算表開啟。可以選擇日期和分類。",
   ],
-  exportAllTransactions: ["Export All Transactions", "导出所有交易", "匯出所有交易"],
-  downloadAllTransactions: [
-    "Download all your transaction data with optional filtering options.",
-    "下载所有交易数据，可选择筛选选项。",
-    "下載所有交易資料，可選擇篩選選項。",
-  ],
-  supportedFormats: ["Supported Formats", "支持格式", "支援格式"],
-  csvFormat: [
-    "CSV: Compatible with Excel, Google Sheets, and other spreadsheet applications",
-    "CSV：兼容Excel、Google表格和其他电子表格应用",
-    "CSV：相容於Excel、Google試算表和其他電子表格應用程式",
-  ],
-  exportIncludes: ["Export Includes", "导出包含", "匯出包含"],
-  dateTime: ["Date and time of each transaction", "每笔交易的日期和时间", "每筆交易的日期和時間"],
-  descriptionNotes: ["Description and notes", "描述和备注", "描述和備註"],
-  amountCurrency: ["Amount and currency", "金额和货币", "金額和貨幣"],
-  transactionType: ["Transaction type (Income/Expense)", "交易类型（收入/支出）", "交易類型（收入/支出）"],
-  categoryInfo: ["Category information", "分类信息", "分類資訊"],
-  voiceIndicator: ["Voice generation indicator", "语音生成指示器", "語音生成指示器"],
 
   // Modal translations
   voiceInputError: ["Voice Input Error", "语音输入错误", "語音輸入錯誤"],
@@ -358,7 +339,6 @@ export const coreStrings: LocaleTable = {
     "建立您的第一個帳戶以開始追蹤交易",
   ],
   selectAccountType: ["Select account type", "选择账户类型", "選擇帳戶類型"],
-  optionalAccountDescription: ["Optional description for this account", "账户的可选描述", "帳戶的可選描述"],
   defaultAccountSet: ["is now your default account", "现在是您的默认账户", "現在是您的預設帳戶"],
   failedToSetDefaultAccount: ["Failed to set default account", "设置默认账户失败", "設定預設帳戶失敗"],
 

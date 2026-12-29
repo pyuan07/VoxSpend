@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ColorSwatches } from "@/components/ui/color-swatches";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/errors";
-import { cn, readableTextColor } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { CATEGORY_ICON_CHOICES, categoryIconFor, defaultCategoryIcon, iconLabel } from "@/lib/categoryIcons";
 import {
   CategoryKind,
@@ -225,28 +226,10 @@ export const CategoryFormDialog = ({
             </div>
           </fieldset>
 
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t("categoriesPage.form.color")}</legend>
-            <div className="grid grid-cols-6 justify-items-center gap-2">
-              {SWATCH_COLORS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => update({ color })}
-                  className={cn(
-                    "flex h-11 min-h-0 w-11 items-center justify-center rounded-full border-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                    form.color === color ? "scale-110 border-foreground" : "border-transparent hover:scale-105"
-                  )}
-                  style={{ backgroundColor: color, color: readableTextColor(color) }}
-                  title={t(`ux.colors.${color}`, color)}
-                  aria-label={t(`ux.colors.${color}`, color)}
-                  aria-pressed={form.color === color}
-                >
-                  {form.color === color && <Check className="h-5 w-5" aria-hidden />}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <div className="space-y-2">
+            <p id="category-color-label" className="text-sm font-medium">{t("categoriesPage.form.color")}</p>
+            <ColorSwatches value={form.color} onChange={(color) => update({ color })} labelledBy="category-color-label" />
+          </div>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
