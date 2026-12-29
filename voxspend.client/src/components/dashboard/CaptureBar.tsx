@@ -18,9 +18,9 @@ export const CaptureBar = () => {
     >
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base text-muted-foreground">{t("ux.capturePrompt")}</span>
-        <span className="hidden text-xs text-muted-foreground/80 sm:block">
+        <span className="hidden text-xs text-muted-foreground sm:block">
           {t("ux.captureHint")}{" "}
-          <kbd className="rounded border border-border bg-muted px-1 font-sans text-[11px]">N</kbd>
+          <kbd className="rounded border border-border bg-card px-1 font-sans text-[11px]">N</kbd>
         </span>
       </span>
       <span

@@ -204,7 +204,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
                 ) : (
                   <p
                     id={`nav-${group.id}`}
-                    className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80"
+                    className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"
                   >
                     {group.label}
                   </p>
@@ -253,7 +253,7 @@ const MainLayout = ({ children }: MainLayoutProps) => {
             <Button onClick={openQuickAdd} className="mr-2 gap-2" title={t("ux.recordShortcut")} data-testid="header-record">
               <Mic className="h-4 w-4" aria-hidden />
               {t("nav.record")}
-              <kbd className="ml-1 rounded border border-primary-foreground/30 px-1 text-[10px] font-normal opacity-80">N</kbd>
+              <kbd className="ml-1 rounded border border-primary-foreground/30 px-1 text-[10px] font-normal">N</kbd>
             </Button>
             <Button
               variant="ghost"

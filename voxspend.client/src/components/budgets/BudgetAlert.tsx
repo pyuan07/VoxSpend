@@ -69,6 +69,7 @@ export const BudgetAlertBanner = ({ status, showLink = false, className }: Budge
       {showLink && (
         <Link
           to="/budgets"
+          data-touch-hitarea
           className="inline-flex shrink-0 items-center gap-0.5 self-center rounded text-sm font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t("budgetAlert.viewBudgets")}

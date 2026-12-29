@@ -53,26 +53,24 @@ export function CrossCurrencyFields({
 }: Readonly<CrossCurrencyFieldsProps>) {
   return (
     <div className="space-y-4 rounded-lg border border-primary/30 bg-primary/10 p-4">
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <h4 className="text-sm font-medium">{title}</h4>
-        <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1 text-xs">
+        <div className="flex items-center gap-4">
+          <label className="flex items-center gap-1.5 text-sm [@media(pointer:coarse)]:min-h-11">
             <input
               type="radio"
               name={radioGroupName}
               checked={rateMode === "rate"}
               onChange={() => onRateModeChange("rate")}
-              className="text-xs"
             />
             {setRateLabel}
           </label>
-          <label className="flex items-center gap-1 text-xs">
+          <label className="flex items-center gap-1.5 text-sm [@media(pointer:coarse)]:min-h-11">
             <input
               type="radio"
               name={radioGroupName}
               checked={rateMode === "amount"}
               onChange={() => onRateModeChange("amount")}
-              className="text-xs"
             />
             {setAmountLabel}
           </label>
