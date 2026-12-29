@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
+import { categoryDisplayName } from "@/lib/categoryName";
 import { formatCurrency } from "@/lib/formatters";
 import { CurrencyCodeType } from "@/types";
 import {
@@ -25,6 +26,7 @@ const useCellFormatter = (currency: string) => {
         return numberFormat.format(Number(value));
       default:
         if (column.key === "type") return t(value === "income" ? "assistant.incomeType" : "assistant.expenseType");
+        if (column.key === "category") return categoryDisplayName(t, String(value));
         return String(value);
     }
   };
@@ -33,10 +35,11 @@ const useCellFormatter = (currency: string) => {
 const BarChart = ({ table, chart }: { table: AssistantTable; chart: AssistantChart }) => {
   const format = useCellFormatter(table.currency);
   const valueColumn = table.columns.find((c) => c.key === chart.valueKey);
-  if (!valueColumn) return null;
+  const labelColumn = table.columns.find((c) => c.key === chart.labelKey);
+  if (!valueColumn || !labelColumn) return null;
 
   const bars = table.rows.map((row) => ({
-    label: String(row[chart.labelKey] ?? ""),
+    label: format(labelColumn, row[chart.labelKey]),
     value: Math.max(0, Number(row[chart.valueKey]) || 0),
     display: format(valueColumn, row[chart.valueKey]),
   }));
@@ -44,8 +47,9 @@ const BarChart = ({ table, chart }: { table: AssistantTable; chart: AssistantCha
 
   return (
     <ul className="space-y-2" aria-label={valueColumn.key}>
-      {bars.map((bar) => (
-        <li key={bar.label} className="space-y-1">
+      {bars.map((bar, index) => (
+        // Two categories can share a translated name
+        <li key={`${index}-${bar.label}`} className="space-y-1">
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="min-w-0 truncate text-foreground">{bar.label}</span>
             <span className="shrink-0 tabular-nums text-muted-foreground">{bar.display}</span>
