@@ -61,7 +61,7 @@ const DialogContent = React.forwardRef<
         (event.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
       }}
       className={cn(
-        "fixed z-50 grid gap-4 overflow-y-auto overscroll-contain border bg-background shadow-lg outline-none duration-200",
+        "fixed z-50 grid grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overscroll-contain border bg-background shadow-lg outline-none duration-200",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         // Phone: bottom sheet
         "inset-x-0 bottom-0 max-h-[92dvh] w-full rounded-t-2xl px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-7",
