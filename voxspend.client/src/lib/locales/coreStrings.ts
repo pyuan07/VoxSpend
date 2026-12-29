@@ -339,7 +339,6 @@ export const coreStrings: LocaleTable = {
     "建立您的第一個帳戶以開始追蹤交易",
   ],
   selectAccountType: ["Select account type", "选择账户类型", "選擇帳戶類型"],
-  defaultAccountSet: ["is now your default account", "现在是您的默认账户", "現在是您的預設帳戶"],
   failedToSetDefaultAccount: ["Failed to set default account", "设置默认账户失败", "設定預設帳戶失敗"],
 
   // Delete-account dialog
