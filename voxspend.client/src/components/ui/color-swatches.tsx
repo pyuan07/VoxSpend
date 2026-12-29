@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn, readableTextColor } from "@/lib/utils";
@@ -14,8 +15,10 @@ interface ColorSwatchesProps {
 export const ColorSwatches = ({ value, onChange, labelledBy }: Readonly<ColorSwatchesProps>) => {
   const { t } = useTranslation();
   const current = value.toUpperCase();
-  // A colour picked before these choices existed stays selectable
-  const colors = SWATCH_COLORS.includes(current) ? SWATCH_COLORS : [current, ...SWATCH_COLORS];
+  // A colour picked before these choices existed stays selectable, also after another one is tapped
+  const [custom, setCustom] = useState<string | null>(null);
+  if (current !== custom && !SWATCH_COLORS.includes(current)) setCustom(current);
+  const colors = custom ? [custom, ...SWATCH_COLORS] : SWATCH_COLORS;
   return (
     <div className="grid grid-cols-6 justify-items-center gap-2" role="group" aria-labelledby={labelledBy}>
       {colors.map((color) => {

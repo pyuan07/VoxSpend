@@ -30,6 +30,7 @@ import { accountTypeKey } from '@/lib/money';
 import { useLatestCallback } from '@/hooks/useLatestCallback';
 
 const DEFAULT_COLOR = '#6366F1';
+const HEX_COLOR = /^#[0-9A-F]{6}$/i;
 
 const createAccountFormSchema = (t: (key: string) => string) =>
   z.object({
@@ -40,7 +41,7 @@ const createAccountFormSchema = (t: (key: string) => string) =>
     balance: z.number(),
     currency: z.string().min(3, t('currencyRequired')),
     icon: z.string().default('wallet'),
-    color: z.string().regex(/^#[0-9A-F]{6}$/i, t('validation.invalidColor')).default(DEFAULT_COLOR),
+    color: z.string().regex(HEX_COLOR, t('validation.invalidColor')).default(DEFAULT_COLOR),
     isDefault: z.boolean().default(false),
   });
 
@@ -100,7 +101,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
         balance: account.balance,
         currency: account.currency,
         icon: account.icon,
-        color: account.color,
+        color: HEX_COLOR.test(account.color) ? account.color : DEFAULT_COLOR,
         isDefault: account.isDefault,
       };
       reset(formData);
@@ -167,6 +168,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               <Label htmlFor="name">{t('accountName', 'Account Name')}</Label>
               <Input
                 id="name"
+                aria-required
                 placeholder={t("ui.account.namePlaceholder")}
                 {...register('name')}
               />
@@ -203,6 +205,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
               <Label htmlFor="balance">{t('accountBalance', 'Balance')}</Label>
               <Input
                 id="balance"
+                aria-required
                 type="number"
                 step="0.01"
                 placeholder="0.00"

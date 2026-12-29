@@ -285,6 +285,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
               </Label>
               <Input
                 id="transferAmount"
+                aria-required
                 type="number"
                 step="0.01"
                 min="0.01"

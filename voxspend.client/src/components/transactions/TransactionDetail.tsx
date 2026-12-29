@@ -225,7 +225,8 @@ const TransactionDetail = ({
                 <Trash2 className="mr-1 h-4 w-4" aria-hidden />
                 {t('delete')}
               </Button>
-              <Button onClick={onEdit}>
+              {/* Opening the dialog must not leave the keyboard on Delete, which acts without asking */}
+              <Button onClick={onEdit} autoFocus>
                 <Edit className="mr-1 h-4 w-4" aria-hidden />
                 {t('edit')}
               </Button>

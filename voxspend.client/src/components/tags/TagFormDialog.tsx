@@ -79,6 +79,7 @@ export function TagFormDialog({ open, onOpenChange, editingTag, onSubmit }: Read
             <Label htmlFor="tagName">{t("tagName", "Tag Name")}</Label>
             <Input
               id="tagName"
+              aria-required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("enterTagName", "Enter tag name...")}
