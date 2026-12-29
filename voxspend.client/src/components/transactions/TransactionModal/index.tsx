@@ -501,7 +501,7 @@ const TransactionModal = ({
           >
             {isBusy && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
             {t("saveCount", { count: drafts.length })}
-            <kbd className="ml-2 hidden rounded border border-primary-foreground/30 px-1 text-[10px] font-normal opacity-80 sm:inline">
+            <kbd className="ml-2 hidden rounded border border-primary-foreground/30 px-1 text-[10px] font-normal sm:inline">
               {isMac ? "⌘" : "Ctrl"}↵
             </kbd>
           </Button>

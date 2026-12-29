@@ -32,13 +32,14 @@
     --accent: 243 80% 96%;
     --accent-foreground: 243 60% 38%;
 
-    --destructive: 0 72% 51%;
+    /* The three tones below are also text on their own 10–15% tints (badges, alerts): keep 4.5:1 there too */
+    --destructive: 0 72% 44%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 152 69% 31%;
+    --success: 152 69% 26%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 32 95% 34%; /* 4.9:1 on white, so it can be used for text (WCAG AA) */
+    --warning: 32 95% 29%;
     --warning-foreground: 0 0% 100%;
     /* Fills and tints (bars, banners, badges): the text tone above looks brown when used as a fill */
     --warning-surface: 38 92% 50%;

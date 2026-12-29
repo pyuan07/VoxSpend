@@ -49,7 +49,7 @@ function cardStateClass(invalid: boolean, unsure: boolean): string {
 const TypeToggle = ({ isIncome, onToggle }: Readonly<{ isIncome: boolean; onToggle: () => void }>) => {
   const { t } = useTranslation();
   return (
-    <fieldset className="m-0 inline-flex h-10 shrink-0 rounded-md border-0 bg-muted p-1" aria-label={t("type")}>
+    <fieldset className="m-0 inline-flex h-10 shrink-0 [@media(pointer:coarse)]:h-auto rounded-md border-0 bg-muted p-1" aria-label={t("type")}>
       {[false, true].map((income) => {
         const selected = income === isIncome;
         return (
@@ -59,7 +59,7 @@ const TypeToggle = ({ isIncome, onToggle }: Readonly<{ isIncome: boolean; onTogg
             aria-pressed={selected}
             onClick={() => !selected && onToggle()}
             className={cn(
-              "min-h-0 rounded px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "rounded px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               selected ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground",
               selected && (income ? "text-income" : "text-expense")
             )}

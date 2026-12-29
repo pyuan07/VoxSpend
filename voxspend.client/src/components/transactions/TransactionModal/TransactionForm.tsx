@@ -264,7 +264,7 @@ const TransactionForm = ({
             <div className="space-y-2">
               <Label id="type-label" className="text-foreground">{t('type')}</Label>
               {/* Expense / income as a two-way switch rather than a red/green dropdown */}
-              <div id="type" role="radiogroup" aria-labelledby="type-label" className="grid h-10 grid-cols-2 gap-1 rounded-md border border-input bg-background p-1 [@media(pointer:coarse)]:h-11">
+              <div id="type" role="radiogroup" aria-labelledby="type-label" className="grid h-10 grid-cols-2 gap-1 rounded-md border border-input bg-background p-1 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:p-0">
                 {[TransactionType.Expense, TransactionType.Income].map((type) => {
                   const checked = watch("type") === type;
                   return (
