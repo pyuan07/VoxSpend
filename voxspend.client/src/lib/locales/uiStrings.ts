@@ -4,6 +4,8 @@ export const uiStrings: LocaleTable = {
   common: {
     somethingWentWrong: ["Something went wrong", "出错了", "發生錯誤"],
     unexpectedError: ["An unexpected error occurred. You can try again or reload the page.", "发生了意外错误。你可以重试或刷新页面。", "發生了意外錯誤。你可以重試或重新整理頁面。"],
+    noConnection: ["Can't reach VoxSpend. Check your connection and try again.", "连接不上 VoxSpend，请检查网络后重试。", "連不上 VoxSpend，請檢查網路後重試。"],
+    serverProblem: ["Something went wrong on our side. Please try again in a moment.", "服务暂时出了问题，请稍后再试。", "服務暫時出了問題，請稍後再試。"],
     tryAgain: ["Try again", "重试", "重試"],
     reloadPage: ["Reload page", "刷新页面", "重新整理頁面"],
     allDates: ["All dates", "全部日期", "全部日期"],

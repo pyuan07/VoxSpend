@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
+import i18n from "@/lib/i18n";
 
 vi.mock("@/config/mobile.config", () => ({ getBackendUrl: () => "/api" }));
 vi.mock("@/lib/monitoring", () => ({ reportApiError: vi.fn() }));
@@ -66,6 +67,19 @@ describe("apiClient", () => {
   it("unwraps the ApiResponse envelope", async () => {
     replies = [{ status: 200, data: { success: true, data: [1, 2] } }];
     await expect(apiClient.get("/x")).resolves.toMatchObject({ data: [1, 2] });
+  });
+
+  it("never shows axios's own error text", async () => {
+    replies = [{ status: 502, data: "Bad gateway" }];
+    await expect(apiClient.get("/x")).rejects.toThrow(i18n.t("ui.common.serverProblem"));
+
+    apiClient.defaults.adapter = () => Promise.reject(new AxiosError("Network Error", "ERR_NETWORK"));
+    await expect(apiClient.get("/x")).rejects.toThrow(i18n.t("ui.common.noConnection"));
+  });
+
+  it("keeps the message the server wrote", async () => {
+    replies = [{ status: 400, data: { success: false, message: "Name is taken" } }];
+    await expect(apiClient.get("/x")).rejects.toThrow("Name is taken");
   });
 
   it("turns an unsuccessful envelope into an error with its message", async () => {
