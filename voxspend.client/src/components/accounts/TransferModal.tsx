@@ -208,7 +208,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowRight className="w-5 h-5" />
-            {t('transferFunds', 'Transfer Funds')}
+            {t('transferFunds')}
           </DialogTitle>
           <DialogDescription>
             {step === 1 ? t('ux.transferStep1') : t('ux.transferStep2')}
@@ -409,7 +409,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
                 onClick={handleSubmit}
                 disabled={!selectedAccountId || !amount || isSubmitting || Number.parseFloat(amount || '0') <= 0}
               >
-                {isSubmitting ? t('transferring', 'Transferring...') : t('executeTransfer', 'Execute Transfer')}
+                {isSubmitting ? t('transferring', 'Transferring...') : t('executeTransfer')}
               </Button>
             </>
           )}

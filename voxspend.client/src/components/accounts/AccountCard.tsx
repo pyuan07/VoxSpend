@@ -166,7 +166,7 @@ export const AccountCard: React.FC<AccountCardProps> = ({
               {onTransfer && (
                 <DropdownMenuItem onClick={handleTransferClick}>
                   <ArrowRight className="mr-2 h-4 w-4" />
-                  {t('transferFunds', 'Transfer Funds')}
+                  {t('transferFunds')}
                 </DropdownMenuItem>
               )}
               {onDelete && (
