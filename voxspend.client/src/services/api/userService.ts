@@ -9,6 +9,8 @@ export interface UserProfile extends User {
   voiceLanguage?: string | null;
   /** False until the user finishes or skips first-run onboarding */
   onboardingCompleted?: boolean;
+  /** A temporary "Try the demo" account */
+  isDemo?: boolean;
   lastLogin: string;
   createdAt: string;
 }

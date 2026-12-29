@@ -20,6 +20,16 @@ beforeEach(() => {
   get.mockReset();
 });
 
+describe("authService.startDemo", () => {
+  it("allows for the free server waking up", async () => {
+    post.mockResolvedValueOnce({ data: { token: "t" } });
+
+    await expect(authService.startDemo({ currency: "MYR", language: "en" })).resolves.toEqual({ token: "t" });
+
+    expect(post).toHaveBeenCalledWith("/auth/demo", { currency: "MYR", language: "en" }, { timeout: 90_000 });
+  });
+});
+
 describe("authService.changePassword", () => {
   it("posts to the change-password endpoint", async () => {
     post.mockResolvedValueOnce({ data: null });

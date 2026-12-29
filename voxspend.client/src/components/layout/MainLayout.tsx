@@ -22,6 +22,7 @@ import QuickAddTransaction from "@/components/transactions/QuickAddTransaction";
 import { useQuickAddShortcut } from "@/hooks/useQuickAddShortcut";
 import { cn } from "@/lib/utils";
 import { MOBILE_HEADER_HEIGHT, SCROLL_THRESHOLD, headerHiddenAfterScroll } from "@/lib/scrollHeader";
+import { DemoBanner } from "./DemoBanner";
 import { MobileNav } from "./MobileNav";
 import { isNavActive, useNavGroups, type NavItem } from "./navigation";
 
@@ -275,7 +276,10 @@ const MainLayout = ({ children }: MainLayoutProps) => {
           className="flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 focus:outline-none sm:px-6 sm:pt-6 md:px-8 md:pt-8 lg:pb-8"
         >
           {/* Every page shares these gutters and this width; pages add no outer padding of their own. */}
-          <div className="mx-auto w-full max-w-6xl">{children}</div>
+          <div className="mx-auto w-full max-w-6xl">
+            <DemoBanner />
+            {children}
+          </div>
         </main>
       </div>
 

@@ -57,6 +57,12 @@ namespace VoxSpend.Core.Services
 
         public async Task LinkExternalLoginAsync(Guid userId, string provider, string providerUserId)
         {
+            // A demo account is deleted within a day; an identity linked to it would lose its records
+            if (await _userRepository.AnyAsync(u => u.Id == userId && u.Email.EndsWith(Demo.DemoAccounts.EmailSuffix)))
+            {
+                throw new InvalidOperationException($"A demo account can't be linked to {provider}. Sign in with {provider} instead to create your own account.");
+            }
+
             var existingByProviderId = await _externalLoginRepository.FirstOrDefaultAsync(
                 l => l.Provider == provider && l.ProviderUserId == providerUserId);
             if (existingByProviderId != null)
