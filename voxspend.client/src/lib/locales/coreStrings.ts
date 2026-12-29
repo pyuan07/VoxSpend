@@ -207,8 +207,8 @@ export const coreStrings: LocaleTable = {
   ],
   noSpeechDetected: [
     "No speech detected. Check your microphone and voice language, then try again.",
-    "没有听到声音。请检查麦克风和语音语言后重试。",
-    "沒有聽到聲音。請檢查麥克風和語音語言後重試。",
+    "没有识别到语音。请检查麦克风和语音语言后重试。",
+    "沒有辨識到語音。請檢查麥克風和語音語言後重試。",
   ],
   couldNotUnderstandRecording: [
     "Could not understand the recording. Please speak clearly and try again.",
