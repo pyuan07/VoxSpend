@@ -42,6 +42,7 @@ jobs:
       RateLimiting__Auth__PermitLimit: "100"
       RateLimiting__Auth__WindowMinutes: "1"
       RateLimiting__Register__PermitLimit: "50"
+      RateLimiting__Demo__PermitLimit: "50"
       # A production build calls the deployed API unless this is set; point it at the preview server's /api proxy.
       VITE_API_BASE_URL: http://localhost:5173/api
 

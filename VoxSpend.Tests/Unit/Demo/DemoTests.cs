@@ -92,6 +92,8 @@ public class DemoTests
 
         user.DefaultCurrency.Should().Be(used);
         user.Accounts.Should().OnlyContain(a => a.Currency == used);
+        user.Transactions.Should().HaveCount(34);
+        user.Transactions.Count(t => t.Account!.Type == AccountType.CreditCard).Should().Be(18);
         user.Transactions.Should().OnlyContain(t => t.Currency == used && t.Amount > 0 && t.TransactionDate < Now);
         user.Transactions.Single(t => t.Description == "Noodle soup lunch").Amount.Should().Be(lunch);
     }

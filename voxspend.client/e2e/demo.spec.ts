@@ -16,6 +16,19 @@ test("a visitor opens the demo without signing up, reloads, and moves on to a re
   await expect(page.getByRole("button", { name: "Create Account" })).toBeVisible();
 });
 
+test("the demo link opens a new demo for someone whose earlier session has ended", async ({ page, context }) => {
+  await page.goto("/demo");
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  await context.clearCookies();
+  await page.goto("/demo");
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByText("You're in a demo with sample data.")).toBeVisible();
+  // The new session's cookie survived the old one's sign-out
+  await page.goto("/transactions");
+  await expect(page.getByText("Noodle soup lunch").first()).toBeVisible();
+});
+
 test("the demo page explains a refusal and lets the visitor try again", async ({ page }) => {
   await page.route("**/api/auth/demo", (route) =>
     route.fulfill({ status: 503, json: { success: false, message: "Too many people are trying the demo right now." } })

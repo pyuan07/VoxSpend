@@ -20,9 +20,10 @@ public class RateLimitOptions : IValidatableObject
     public RegisterPolicyOptions Register { get; set; } = new();
 
     /// <summary>
-    /// "Try the demo" rate limiting
+    /// "Try the demo" rate limiting. Per day, because demo accounts live that long: one address must not be
+    /// able to take every place (<c>Demo:MaxActiveAccounts</c>).
     /// </summary>
-    public RegisterPolicyOptions Demo { get; set; } = new() { PermitLimit = 5, WindowHours = 1 };
+    public RegisterPolicyOptions Demo { get; set; } = new() { PermitLimit = 10, WindowHours = 24 };
 
     /// <summary>
     /// Session refresh rate limiting. Every page load refreshes once, and the token is a long random value

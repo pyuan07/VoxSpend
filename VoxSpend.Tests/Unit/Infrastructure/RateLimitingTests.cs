@@ -125,7 +125,7 @@ public class RateLimitingTests
     [TestCase("AuthPolicy", 1)]
     [TestCase("RefreshPolicy", 60)]
     [TestCase("RegisterPolicy", 1)]
-    [TestCase("DemoPolicy", 5)]
+    [TestCase("DemoPolicy", 10)]
     [TestCase("PasswordResetPolicy", 1)]
     [TestCase("ApiPolicy", 10)]
     public async Task OverTheLimit_Is429WithRetryAfter(string policy, int permits)

@@ -180,7 +180,8 @@ export const useAuthStore = create<AuthStore>()(
           new Promise<void>((resolve) => setTimeout(resolve, 2000)),
         ]);
 
-        if (redirect) {
+        // /demo opens a new session itself once the old one is found to have ended
+        if (redirect && window.location.pathname !== "/demo") {
           window.location.href = "/login";
         }
       },

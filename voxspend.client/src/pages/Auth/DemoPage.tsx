@@ -12,7 +12,10 @@ import { toBackendLanguage } from "@/lib/appLanguage";
 const DemoPage = () => {
   const { t, i18n } = useTranslation();
   const startDemo = useAuthStore((state) => state.startDemo);
-  const signedIn = useAuthStore((state) => state.isAuthenticated);
+  const signedIn = useAuthStore((state) => state.isAuthenticated && !!state.token);
+  // After a reload the stored session is checked first. It may have ended (demo accounts last a day), and its
+  // sign-out clears the refresh cookie, so a new demo must not start before that has finished.
+  const checkingSession = useAuthStore((state) => !signedIn && (state.isAuthenticated || state.isLoading));
   const [error, setError] = useState<string | null>(null);
   // StrictMode runs effects twice; one visit must create one account
   const started = useRef(false);
@@ -26,10 +29,10 @@ const DemoPage = () => {
 
   useEffect(() => {
     // Someone already signed in keeps their own session
-    if (signedIn || started.current) return;
+    if (signedIn || checkingSession || started.current) return;
     started.current = true;
     start();
-  }, [signedIn, start]);
+  }, [signedIn, checkingSession, start]);
 
   if (signedIn) return <Navigate to="/dashboard" replace />;
 

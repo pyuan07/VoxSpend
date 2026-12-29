@@ -1,3 +1,4 @@
+using System.Globalization;
 using VoxSpend.Core.Services.OAuth;
 using VoxSpend.Core.Services.RecurringTransactions;
 using VoxSpend.Data.Configurations;
@@ -23,45 +24,55 @@ public static class DemoData
         [CurrencyCode.JPY] = 100m,
     };
 
-    private sealed record Item(int DaysAgo, string Category, decimal Amount, string Description, bool OnCard = false);
+    private sealed record Item(int DaysAgo, string CategoryName, decimal Amount, string Description, bool OnCard);
 
-    private static readonly Item[] Items =
-    [
-        new(1, "Food & Dining", 12.50m, "Noodle soup lunch"),
-        new(1, "Transportation", 8m, "Train tickets", true),
-        new(2, "Food & Dining", 4.80m, "Morning coffee"),
-        new(3, "Food & Dining", 64.30m, "Weekly groceries", true),
-        new(4, "Entertainment", 15m, "Movie ticket", true),
-        new(5, "Utilities", 82.40m, "Electricity bill"),
-        new(6, "Shopping", 69.90m, "Running shoes", true),
-        new(8, "Food & Dining", 38.20m, "Dinner with friends", true),
-        new(9, "Transportation", 45m, "Petrol"),
-        new(10, "Food & Dining", 58.75m, "Weekly groceries", true),
-        new(12, "Health", 25m, "Pharmacy"),
-        new(13, "Salary", 3200m, "Monthly salary"),
-        new(14, "Housing", 950m, "Rent"),
-        new(15, "Utilities", 39m, "Home internet"),
-        new(17, "Food & Dining", 61.10m, "Weekly groceries", true),
-        new(19, "Entertainment", 12m, "Music subscription", true),
-        new(21, "Food & Dining", 22.60m, "Lunch with colleagues"),
-        new(23, "Travel", 180m, "Weekend trip hotel", true),
-        new(25, "Transportation", 11.50m, "Taxi to the airport", true),
-        new(27, "Food & Dining", 55.40m, "Weekly groceries", true),
-        new(29, "Freelance", 400m, "Logo design project"),
-        new(32, "Food & Dining", 47.90m, "Birthday dinner", true),
-        new(34, "Shopping", 120m, "Winter jacket", true),
-        new(36, "Utilities", 78.10m, "Electricity bill"),
-        new(38, "Food & Dining", 66.20m, "Weekly groceries", true),
-        new(40, "Transportation", 48m, "Petrol"),
-        new(43, "Salary", 3200m, "Monthly salary"),
-        new(44, "Housing", 950m, "Rent"),
-        new(45, "Utilities", 39m, "Home internet"),
-        new(47, "Food & Dining", 59.80m, "Weekly groceries", true),
-        new(49, "Entertainment", 12m, "Music subscription", true),
-        new(52, "Health", 60m, "Dentist"),
-        new(55, "Food & Dining", 72.50m, "Weekly groceries", true),
-        new(58, "Shopping", 34.90m, "Books", true),
-    ];
+    // Days ago | category | amount in US dollars | description | "card" if paid by credit card
+    private const string ItemTable = """
+        1 | Food & Dining | 12.50 | Noodle soup lunch
+        1 | Transportation | 8 | Train tickets | card
+        2 | Food & Dining | 4.80 | Morning coffee
+        3 | Food & Dining | 64.30 | Weekly groceries | card
+        4 | Entertainment | 15 | Movie ticket | card
+        5 | Utilities | 82.40 | Electricity bill
+        6 | Shopping | 69.90 | Running shoes | card
+        8 | Food & Dining | 38.20 | Dinner with friends | card
+        9 | Transportation | 45 | Petrol
+        10 | Food & Dining | 58.75 | Weekly groceries | card
+        12 | Health | 25 | Pharmacy
+        13 | Salary | 3200 | Monthly salary
+        14 | Housing | 950 | Rent
+        15 | Utilities | 39 | Home internet
+        17 | Food & Dining | 61.10 | Weekly groceries | card
+        19 | Entertainment | 12 | Music subscription | card
+        21 | Food & Dining | 22.60 | Lunch with colleagues
+        23 | Travel | 180 | Weekend trip hotel | card
+        25 | Transportation | 11.50 | Taxi to the airport | card
+        27 | Food & Dining | 55.40 | Weekly groceries | card
+        29 | Freelance | 400 | Logo design project
+        32 | Food & Dining | 47.90 | Birthday dinner | card
+        34 | Shopping | 120 | Winter jacket | card
+        36 | Utilities | 78.10 | Electricity bill
+        38 | Food & Dining | 66.20 | Weekly groceries | card
+        40 | Transportation | 48 | Petrol
+        43 | Salary | 3200 | Monthly salary
+        44 | Housing | 950 | Rent
+        45 | Utilities | 39 | Home internet
+        47 | Food & Dining | 59.80 | Weekly groceries | card
+        49 | Entertainment | 12 | Music subscription | card
+        52 | Health | 60 | Dentist
+        55 | Food & Dining | 72.50 | Weekly groceries | card
+        58 | Shopping | 34.90 | Books | card
+        """;
+
+    private static readonly Item[] Items = [.. ItemTable.Split('\n').Select(ParseItem)];
+
+    private static Item ParseItem(string line)
+    {
+        var cells = line.Split('|', StringSplitOptions.TrimEntries);
+        return new Item(
+            int.Parse(cells[0], CultureInfo.InvariantCulture), cells[1],
+            decimal.Parse(cells[2], CultureInfo.InvariantCulture), cells[3], OnCard: cells.Length > 4);
+    }
 
     /// <summary>The currency the demo uses for a visitor's own: theirs if amounts for it exist, else US dollars.</summary>
     public static CurrencyCode CurrencyFor(CurrencyCode requested) =>
@@ -95,7 +106,7 @@ public static class DemoData
 
         foreach (var item in Items)
         {
-            var category = Category(item.Category);
+            var category = FindCategory(item.CategoryName);
             var account = item.OnCard ? card : bank;
             var amount = Money(item.Amount, currency);
             user.Transactions.Add(new Transaction
@@ -118,7 +129,7 @@ public static class DemoData
             user.Budgets.Add(new Budget
             {
                 UserId = user.Id,
-                CategoryId = Category(categoryName).Id,
+                CategoryId = FindCategory(categoryName).Id,
                 Amount = Money(amount, currency),
                 StartDate = monthStart,
                 CreatedAt = now,
@@ -144,7 +155,7 @@ public static class DemoData
     private static RecurringTransaction NewRecurring(
         User user, Account account, string name, string categoryName, decimal amount, DateTimeOffset start, DateTimeOffset now)
     {
-        var category = Category(categoryName);
+        var category = FindCategory(categoryName);
         return new RecurringTransaction
         {
             UserId = user.Id,
@@ -178,5 +189,5 @@ public static class DemoData
         return Math.Round(usd * scale, scale >= 20 ? 0 : 2);
     }
 
-    private static Category Category(string name) => DefaultCategories.GetSeedData().First(c => c.Name == name);
+    private static Category FindCategory(string name) => DefaultCategories.GetSeedData().First(c => c.Name == name);
 }
