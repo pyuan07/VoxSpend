@@ -100,32 +100,34 @@ export const AccountCard: React.FC<AccountCardProps> = ({
           {getAccountTypeIcon(account.type)}
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold leading-snug text-foreground">
-            {onViewDetails ? (
-              // Stretched over the whole card, so a tap anywhere but the menu opens the account's transactions
-              <button
-                type="button"
-                onClick={() => onViewDetails(account)}
-                aria-label={t('ux.viewTransactionsOf', { name: account.name })}
-                className="block min-h-0 w-full text-left after:absolute after:inset-0 after:rounded-xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
-              >
+          <div className="flex items-start gap-2">
+            <h3 className="min-w-0 font-semibold leading-snug text-foreground">
+              {onViewDetails ? (
+                // Stretched over the whole card, so a tap anywhere but the menu opens the account's transactions
+                <button
+                  type="button"
+                  onClick={() => onViewDetails(account)}
+                  aria-label={t('ux.viewTransactionsOf', { name: account.name })}
+                  className="block min-h-0 w-full text-left after:absolute after:inset-0 after:rounded-xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                >
+                  <span className="line-clamp-2 break-words">{account.name}</span>
+                </button>
+              ) : (
                 <span className="line-clamp-2 break-words">{account.name}</span>
-              </button>
-            ) : (
-              <span className="line-clamp-2 break-words">{account.name}</span>
+              )}
+            </h3>
+            {account.isDefault && (
+              <Badge className="mt-0.5 shrink-0 bg-primary/10 px-1.5 py-0 text-xs font-medium text-primary hover:bg-primary/10">
+                {t('isDefault', 'Default')}
+              </Badge>
             )}
-          </h3>
-          {/* The Default pill and the balance sit on the second line so they never squeeze the name */}
+          </div>
+          {/* The balance sits on the second line so it never squeezes the name */}
           <div className="flex min-w-0 items-center gap-2">
             <p className="truncate text-sm text-muted-foreground">
               {t(`accountTypes.${accountTypeKey(account.type)}`)}
               {account.description && <> · {account.description}</>}
             </p>
-            {account.isDefault && (
-              <Badge className="shrink-0 bg-primary/10 px-1.5 py-0 text-[11px] font-medium text-primary hover:bg-primary/10">
-                {t('isDefault', 'Default')}
-              </Badge>
-            )}
             <p className={`ml-auto shrink-0 text-base font-semibold tabular-nums ${getBalanceColor(account.balance)}`}>
               <span className="sr-only">{t('accountBalance', 'Balance')}: </span>
               {formatCurrency(account.balance, account.currency as CurrencyCode)}

@@ -285,36 +285,7 @@ const ProfilePage: React.FC = () => {
 
           <TabsContent value="export" className="mt-0">
             <Section title={t("exportYourData")} description={t("exportDataDescription")}>
-              <div className="space-y-4">
-                <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
-                  <h3 className="mb-1 text-sm font-medium text-foreground">{t("exportAllTransactions")}</h3>
-                  <p className="mb-3 text-sm text-muted-foreground">{t("downloadAllTransactions")}</p>
-                  <TransactionExport showFilterOptions={true} variant="default" size="md" />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="rounded-lg border border-border p-4">
-                    <h3 className="mb-2 text-sm font-medium text-foreground">{t("supportedFormats")}</h3>
-                    <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
-                      <li>
-                        <strong className="text-foreground">CSV:</strong> {t("csvFormat")}
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div className="rounded-lg border border-border p-4">
-                    <h3 className="mb-2 text-sm font-medium text-foreground">{t("exportIncludes")}</h3>
-                    <ul className="list-inside list-disc space-y-1 text-sm text-muted-foreground">
-                      <li>{t("dateTime")}</li>
-                      <li>{t("descriptionNotes")}</li>
-                      <li>{t("amountCurrency")}</li>
-                      <li>{t("transactionType")}</li>
-                      <li>{t("categoryInfo")}</li>
-                      <li>{t("voiceIndicator")}</li>
-                    </ul>
-                  </div>
-                </div>
-              </div>
+              <TransactionExport variant="default" />
             </Section>
           </TabsContent>
         </div>

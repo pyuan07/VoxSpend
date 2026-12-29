@@ -21,11 +21,16 @@ import {
   CurrencySelect,
   useToast
 } from '../ui';
+import { Checkbox } from '../ui/checkbox';
+import { ColorSwatches } from '../ui/color-swatches';
 import accountService from '../../services/api/accountService';
 import { getErrorMessage } from '@/lib/errors';
 import { useUserStore } from '@/stores/userStore';
 import { accountTypeKey } from '@/lib/money';
 import { useLatestCallback } from '@/hooks/useLatestCallback';
+
+const DEFAULT_COLOR = '#6366F1';
+const HEX_COLOR = /^#[0-9A-F]{6}$/i;
 
 const createAccountFormSchema = (t: (key: string) => string) =>
   z.object({
@@ -36,7 +41,7 @@ const createAccountFormSchema = (t: (key: string) => string) =>
     balance: z.number(),
     currency: z.string().min(3, t('currencyRequired')),
     icon: z.string().default('wallet'),
-    color: z.string().regex(/^#[0-9A-F]{6}$/i, t('validation.invalidColor')).default('#6366f1'),
+    color: z.string().regex(HEX_COLOR, t('validation.invalidColor')).default(DEFAULT_COLOR),
     isDefault: z.boolean().default(false),
   });
 
@@ -70,7 +75,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
     balance: account?.balance || 0,
     currency: account?.currency || userCurrency || 'USD',
     icon: account?.icon || 'wallet',
-    color: account?.color || '#6366f1',
+    color: account?.color || DEFAULT_COLOR,
     isDefault: account?.isDefault || false,
   };
 
@@ -86,9 +91,6 @@ export const AccountForm: React.FC<AccountFormProps> = ({
     defaultValues
   });
 
-  // const watchedType = watch('type'); // Unused for now
-  const watchedColor = watch('color');
-
   // Update form when account prop changes (for editing)
   const resetForm = useLatestCallback(() => {
     if (account && isOpen) {
@@ -99,7 +101,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
         balance: account.balance,
         currency: account.currency,
         icon: account.icon,
-        color: account.color,
+        color: HEX_COLOR.test(account.color) ? account.color : DEFAULT_COLOR,
         isDefault: account.isDefault,
       };
       reset(formData);
@@ -163,9 +165,10 @@ export const AccountForm: React.FC<AccountFormProps> = ({
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="name">{t('accountName', 'Account Name')} *</Label>
+              <Label htmlFor="name">{t('accountName', 'Account Name')}</Label>
               <Input
                 id="name"
+                aria-required
                 placeholder={t("ui.account.namePlaceholder")}
                 {...register('name')}
               />
@@ -175,7 +178,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="type">{t('accountType', 'Account Type')} *</Label>
+              <Label htmlFor="type">{t('accountType', 'Account Type')}</Label>
               <Select 
                 value={watch('type')?.toString() || "0"} 
                 onValueChange={(value) => setValue('type', Number.parseInt(value) as AccountType)}
@@ -199,9 +202,10 @@ export const AccountForm: React.FC<AccountFormProps> = ({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="balance">{t('accountBalance', 'Balance')} *</Label>
+              <Label htmlFor="balance">{t('accountBalance', 'Balance')}</Label>
               <Input
                 id="balance"
+                aria-required
                 type="number"
                 step="0.01"
                 placeholder="0.00"
@@ -214,7 +218,7 @@ export const AccountForm: React.FC<AccountFormProps> = ({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="currency">{t('accountCurrency', 'Currency')} *</Label>
+              <Label htmlFor="currency">{t('accountCurrency', 'Currency')}</Label>
               <CurrencySelect
                 value={watch('currency') as CurrencyCode}
                 onValueChange={(value) => setValue('currency', value)}
@@ -228,38 +232,23 @@ export const AccountForm: React.FC<AccountFormProps> = ({
                 <p className="text-sm text-destructive">{errors.currency.message}</p>
               )}
             </div>
-
-
-            <div className="space-y-2">
-              <Label htmlFor="color">{t('accountColor', 'Account Color')}</Label>
-              <div className="flex gap-2 items-center">
-                <Input
-                  id="color"
-                  type="color"
-                  className="w-16 h-10 p-1 rounded cursor-pointer"
-                  {...register('color')}
-                />
-                <Input
-                  type="text"
-                  className="flex-1"
-                  value={watchedColor}
-                  onChange={(e) => setValue('color', e.target.value)}
-                  placeholder="#6366f1"
-                />
-              </div>
-              {errors.color && (
-                <p className="text-sm text-destructive">{errors.color.message}</p>
-              )}
-            </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">{t('accountDescription', 'Description')}</Label>
+            <Label id="account-color-label">{t('accountColor', 'Account Color')}</Label>
+            <ColorSwatches
+              value={watch('color') ?? DEFAULT_COLOR}
+              onChange={(color) => setValue('color', color)}
+              labelledBy="account-color-label"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="description">{t('accountDescription', 'Description')} ({t('optional')})</Label>
             <Textarea
               id="description"
-              placeholder={t('optionalAccountDescription', 'Optional description for this account')}
               className="resize-none"
-              rows={3}
+              rows={2}
               {...register('description')}
             />
             {errors.description && (
@@ -268,11 +257,10 @@ export const AccountForm: React.FC<AccountFormProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <input
+            <Checkbox
               id="isDefault"
-              type="checkbox"
-              className="rounded"
-              {...register('isDefault')}
+              checked={watch('isDefault') ?? false}
+              onCheckedChange={(checked) => setValue('isDefault', checked === true)}
             />
             <Label htmlFor="isDefault">{t('setAsDefault', 'Set as default account')}</Label>
           </div>

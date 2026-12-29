@@ -1,32 +1,17 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Save } from "lucide-react";
-import { readableTextColor } from "@/lib/utils";
+import { Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ColorSwatches } from "@/components/ui/color-swatches";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TagBadge } from "@/components/ui/tag-badge";
 import { useToast } from "@/hooks/use-toast";
 import type { Tag } from "@/types";
 
 const DEFAULT_COLOR = "#6B7280";
-
-const TAG_COLOR_OPTIONS = [
-  "#3B82F6", // blue
-  "#10B981", // green
-  "#F59E0B", // amber
-  "#8B5CF6", // purple
-  "#EF4444", // red
-  "#6366F1", // indigo
-  "#EC4899", // pink
-  "#14B8A6", // teal
-  "#F97316", // orange
-  "#84CC16", // lime
-  "#6B7280", // gray
-  "#0EA5E9", // sky
-];
 
 export interface TagFormValues {
   name: string;
@@ -91,9 +76,10 @@ export function TagFormDialog({ open, onOpenChange, editingTag, onSubmit }: Read
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="tagName">{t("tagName", "Tag Name")} *</Label>
+            <Label htmlFor="tagName">{t("tagName", "Tag Name")}</Label>
             <Input
               id="tagName"
+              aria-required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("enterTagName", "Enter tag name...")}
@@ -121,25 +107,7 @@ export function TagFormDialog({ open, onOpenChange, editingTag, onSubmit }: Read
 
           <div className="space-y-2">
             <Label id="tag-color-label">{t("tagColor", "Tag Color")}</Label>
-            <div className="grid grid-cols-6 justify-items-center gap-2" role="group" aria-labelledby="tag-color-label">
-              {TAG_COLOR_OPTIONS.map((optionColor) => (
-                <button
-                  key={optionColor}
-                  type="button"
-                  onClick={() => setColor(optionColor)}
-                  // min-h-0: the touch-device 44px button minimum would stretch the circle into an oval
-                  className={`flex h-11 w-11 min-h-0 items-center justify-center rounded-full border-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                    color === optionColor ? "scale-110 border-foreground" : "border-transparent hover:scale-105"
-                  }`}
-                  style={{ backgroundColor: optionColor, color: readableTextColor(optionColor) }}
-                  title={t(`ux.colors.${optionColor}`, optionColor)}
-                  aria-label={t(`ux.colors.${optionColor}`, optionColor)}
-                  aria-pressed={color === optionColor}
-                >
-                  {color === optionColor && <Check className="h-5 w-5" aria-hidden />}
-                </button>
-              ))}
-            </div>
+            <ColorSwatches value={color} onChange={setColor} labelledBy="tag-color-label" />
 
             <div className="mt-3">
               <Label className="text-sm">{t("preview", "Preview")}:</Label>

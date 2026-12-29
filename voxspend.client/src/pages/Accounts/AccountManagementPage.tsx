@@ -14,6 +14,7 @@ import { Plus, Wallet } from 'lucide-react';
 import { useQuickAddStore } from '@/stores/quickAddStore';
 import { useOpenTransactions } from '@/hooks/useOpenTransactions';
 import { PageHeader } from "@/components/ui/page-header";
+import { ErrorState } from "@/components/ui/error-state";
 import { getErrorMessage } from "@/lib/errors";
 
 const AccountManagementPage: React.FC = () => {
@@ -117,7 +118,10 @@ const AccountManagementPage: React.FC = () => {
 
   if (error) {
     return (
-      <PageWrapper error={error} onRetry={fetchAccounts} />
+      <PageWrapper>
+        <PageHeader title={t('accounts', 'Accounts')} />
+        <ErrorState message={error} onRetry={fetchAccounts} />
+      </PageWrapper>
     );
   }
 

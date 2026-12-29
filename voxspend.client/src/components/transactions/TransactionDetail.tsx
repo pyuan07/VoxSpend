@@ -221,13 +221,14 @@ const TransactionDetail = ({
             </p>
           ) : (
             <>
-              <Button variant="outline" onClick={onEdit}>
-                <Edit className="mr-1 h-4 w-4" aria-hidden />
-                {t('edit')}
-              </Button>
-              <Button variant="destructive" onClick={onDelete}>
+              <Button variant="outline" onClick={onDelete} className="text-destructive hover:bg-destructive/10 hover:text-destructive">
                 <Trash2 className="mr-1 h-4 w-4" aria-hidden />
                 {t('delete')}
+              </Button>
+              {/* Opening the dialog must not leave the keyboard on Delete, which acts without asking */}
+              <Button onClick={onEdit} autoFocus>
+                <Edit className="mr-1 h-4 w-4" aria-hidden />
+                {t('edit')}
               </Button>
             </>
           )}

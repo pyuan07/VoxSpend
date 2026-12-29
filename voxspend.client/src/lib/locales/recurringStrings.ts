@@ -144,9 +144,8 @@ export const recurringStrings: LocaleTable = {
     approve: ["Record", "记账", "記帳"],
     skip: ["Skip", "跳过", "略過"],
     skipTitle: ["Skip this one?", "跳过这一次？", "略過這一次？"],
-    reason: ["Reason", "原因", "原因"],
+    reason: ["Reason (optional)", "原因（可选）", "原因（選填）"],
     reasonPlaceholder: ["e.g. Paid in cash", "例如：已用现金支付", "例如：已用現金支付"],
-    reasonRequired: ["Enter a reason", "请输入原因", "請輸入原因"],
     pauseToo: ["Also pause this schedule", "同时暂停这个计划", "同時暫停這個排程"],
   },
   toast: {

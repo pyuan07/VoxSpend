@@ -326,7 +326,7 @@ const TransactionForm = ({
 
           {/* Account */}
           <div className="space-y-2">
-            <Label htmlFor="account" className="text-foreground">{t('account')} *</Label>
+            <Label htmlFor="account" className="text-foreground">{t('account')}</Label>
             <Input 
               type="hidden" 
               {...register("accountId", { 

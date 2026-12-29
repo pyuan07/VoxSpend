@@ -24,24 +24,18 @@ export const PendingApprovalList = ({ executions, busyId, onApprove, onReject }:
   const [skipping, setSkipping] = useState<RecurringTransactionExecution | null>(null);
   const [reason, setReason] = useState('');
   const [pauseToo, setPauseToo] = useState(false);
-  const [reasonError, setReasonError] = useState(false);
 
   const openSkip = (execution: RecurringTransactionExecution) => {
     setSkipping(execution);
     setReason('');
     setPauseToo(false);
-    setReasonError(false);
   };
 
   const submitSkip = async (event: FormEvent) => {
     event.preventDefault();
     if (!skipping) return;
-    if (!reason.trim()) {
-      setReasonError(true);
-      return;
-    }
     try {
-      await onReject(skipping, { reason: reason.trim(), pauseRecurringTransaction: pauseToo });
+      await onReject(skipping, { reason: reason.trim() || t('recurring.pending.skip'), pauseRecurringTransaction: pauseToo });
       setSkipping(null);
     } catch {
       // The caller already showed the error; keep the dialog open.
@@ -125,9 +119,7 @@ export const PendingApprovalList = ({ executions, busyId, onApprove, onReject }:
                 maxLength={500}
                 placeholder={t('recurring.pending.reasonPlaceholder')}
                 onChange={(event) => setReason(event.target.value)}
-                aria-invalid={reasonError}
               />
-              {reasonError && <p className="text-sm text-destructive">{t('recurring.pending.reasonRequired')}</p>}
             </div>
             <div className="flex items-center gap-2">
               <Checkbox id="skip-pause" checked={pauseToo} onCheckedChange={(checked) => setPauseToo(checked === true)} />

@@ -281,10 +281,11 @@ export const TransferModal: React.FC<TransferModalProps> = ({
           <div className="space-y-3">
             <div className="space-y-2">
               <Label htmlFor="transferAmount" className="text-sm font-medium">
-                {t('transferAmount', 'Transfer Amount')} *
+                {t('transferAmount', 'Transfer Amount')}
               </Label>
               <Input
                 id="transferAmount"
+                aria-required
                 type="number"
                 step="0.01"
                 min="0.01"
@@ -407,7 +408,12 @@ export const TransferModal: React.FC<TransferModalProps> = ({
               </Button>
               <Button
                 onClick={handleSubmit}
-                disabled={!selectedAccountId || !amount || isSubmitting || Number.parseFloat(amount || '0') <= 0}
+                disabled={
+                  !selectedAccountId ||
+                  isSubmitting ||
+                  !(Number.parseFloat(amount) > 0) ||
+                  Number.parseFloat(amount) > sourceAccount.balance
+                }
               >
                 {isSubmitting ? t('transferring', 'Transferring...') : t('executeTransfer', 'Execute Transfer')}
               </Button>
