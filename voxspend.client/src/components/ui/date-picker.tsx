@@ -32,6 +32,7 @@ export function DatePicker({
   onSelect,
 }: DatePickerProps) {
   const [selectedDate, setSelectedDate] = React.useState<Date | undefined>(date)
+  const [open, setOpen] = React.useState(false)
   const { formatDate } = useDateFormat()
   const { t } = useTranslation();
 
@@ -47,12 +48,13 @@ export function DatePicker({
     setSelectedDate(date);
     if (date && onSelect) {
       onSelect(date);
+      setOpen(false);
     }
   };
 
   return (
     <div className={cn("grid gap-2", className)}>
-      <Popover>
+      <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button
             id={id}

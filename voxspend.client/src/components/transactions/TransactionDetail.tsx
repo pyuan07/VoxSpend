@@ -213,7 +213,7 @@ const TransactionDetail = ({
         </div>
 
         {/* Actions pinned to the bottom of the sheet, reachable without scrolling */}
-        <DialogFooter className="static m-0 border-t border-border bg-card px-4 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:justify-end sm:border-t sm:bg-card sm:px-6 sm:py-4">
+        <DialogFooter className="static m-0 !mb-0 border-t border-border bg-card px-4 py-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] sm:m-0 sm:!mb-0">
           {isTransfer ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Info className="h-4 w-4 shrink-0" aria-hidden />

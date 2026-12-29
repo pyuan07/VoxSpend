@@ -15,10 +15,12 @@ function Calendar({
   ...props
 }: CalendarProps) {
   // Month names, weekdays and the first day of the week follow the app language.
-  const { locale } = useDateFormat()
+  const { locale, formatDate } = useDateFormat()
   return (
     <DayPicker
       locale={locale}
+      // "December 2026" / "2026年12月": the default always puts the month first
+      formatters={{ formatCaption: (month) => formatDate(month, { year: "numeric", month: "long" }) }}
       showOutsideDays={showOutsideDays}
       className={cn("p-3", className)}
       classNames={{
@@ -36,17 +38,18 @@ function Calendar({
         table: "w-full border-collapse space-y-1",
         head_row: "flex",
         head_cell:
-          "text-muted-foreground rounded-md w-8 font-normal text-[0.8rem]",
+          // Equal columns for headers and days alike: day buttons are wider on touch devices
+          "min-w-8 flex-1 rounded-md text-[0.8rem] font-normal text-muted-foreground",
         row: "flex w-full mt-2",
         cell: cn(
-          "relative p-0 text-center text-sm focus-within:relative focus-within:z-20 [&:has([aria-selected])]:bg-accent [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected].day-range-end)]:rounded-r-md",
+          "relative min-w-8 flex-1 p-0 text-center text-sm focus-within:relative focus-within:z-20 [&:has([aria-selected])]:bg-accent [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected].day-range-end)]:rounded-r-md",
           props.mode === "range"
             ? "[&:has(>.day-range-end)]:rounded-r-md [&:has(>.day-range-start)]:rounded-l-md first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md"
             : "[&:has([aria-selected])]:rounded-md"
         ),
         day: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-8 w-8 p-0 font-normal aria-selected:opacity-100"
+          "h-8 w-full p-0 font-normal aria-selected:opacity-100"
         ),
         day_range_start: "day-range-start",
         day_range_end: "day-range-end",

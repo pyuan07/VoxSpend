@@ -61,7 +61,8 @@ const DialogContent = React.forwardRef<
         (event.currentTarget as HTMLElement | null)?.focus({ preventScroll: true });
       }}
       className={cn(
-        "fixed z-50 grid gap-4 overflow-y-auto overscroll-contain border bg-background shadow-lg outline-none duration-200",
+        // scroll-pb: a focused field scrolls clear of the pinned footer
+        "fixed z-50 grid grid-cols-[minmax(0,1fr)] gap-4 scroll-pb-24 overflow-y-auto overscroll-contain border bg-background shadow-lg outline-none duration-200",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         // Phone: bottom sheet
         "inset-x-0 bottom-0 max-h-[92dvh] w-full rounded-t-2xl px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-7",
@@ -106,9 +107,10 @@ const DialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      // Pinned to the bottom of the sheet on phones, so the primary action never scrolls out of reach.
-      "sticky -bottom-4 z-10 -mx-4 -mb-4 mt-2 flex flex-row justify-end gap-2 border-t bg-background px-4 py-3 [&>*]:flex-1",
-      "sm:static sm:mx-0 sm:mb-0 sm:mt-0 sm:border-0 sm:bg-transparent sm:p-0 sm:[&>*]:flex-none",
+      // Pinned to the bottom of the sheet or dialog, so the primary action never scrolls out of reach.
+      // The bottom margin is !important because a space-y parent would reset it.
+      "sticky -bottom-4 z-10 -mx-4 !-mb-4 mt-2 flex flex-row justify-end gap-2 border-t bg-background px-4 py-3 [&>*]:flex-1",
+      "sm:-bottom-6 sm:-mx-6 sm:!-mb-6 sm:px-6 sm:py-4 sm:[&>*]:flex-none",
       className
     )}
     {...props}

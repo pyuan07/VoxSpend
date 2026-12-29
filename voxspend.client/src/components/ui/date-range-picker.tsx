@@ -4,6 +4,7 @@ import * as React from "react"
 import { useTranslation } from "react-i18next"
 import { 
   addDays, 
+  addMonths,
   startOfDay,
   endOfDay,
   startOfWeek, 
@@ -95,6 +96,13 @@ export function DateRangePicker({
       range: {
         from: startOfMonth(new Date()),
         to: endOfMonth(new Date()),
+      },
+    },
+    {
+      name: t("ui.common.lastMonth"),
+      range: {
+        from: startOfMonth(addMonths(new Date(), -1)),
+        to: endOfMonth(addMonths(new Date(), -1)),
       },
     },
   ], [t]);
