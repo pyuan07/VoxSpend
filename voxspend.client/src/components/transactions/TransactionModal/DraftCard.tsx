@@ -214,7 +214,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
 
       {/* Another currency than the account: what the account is charged, from the day's rate or typed */}
       {converting && account && accountCurrency && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <div className="flex items-center gap-2 text-xs">
           <ArrowRightLeftIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
           {showChargedInput ? (
             <label className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
@@ -246,7 +246,7 @@ const DraftCard = ({ draft, categories, accounts, showErrors, onChange, onRemove
               title={t("ux.editCharged")}
               className="group inline-flex min-w-0 items-center gap-1.5 rounded px-1 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
             >
-              <span className="truncate">
+              <span className="min-w-0 break-words">
                 {t("ux.chargedTo", {
                   amount: formatCurrency(draft.originalAmount ?? 0, accountCurrency as CurrencyCodeType),
                   account: account.name,

@@ -106,9 +106,9 @@ const DialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      // Pinned to the bottom of the sheet on phones, so the primary action never scrolls out of reach.
+      // Pinned to the bottom of the sheet or dialog, so the primary action never scrolls out of reach.
       "sticky -bottom-4 z-10 -mx-4 -mb-4 mt-2 flex flex-row justify-end gap-2 border-t bg-background px-4 py-3 [&>*]:flex-1",
-      "sm:static sm:mx-0 sm:mb-0 sm:mt-0 sm:border-0 sm:bg-transparent sm:p-0 sm:[&>*]:flex-none",
+      "sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4 sm:[&>*]:flex-none",
       className
     )}
     {...props}

@@ -135,7 +135,7 @@ const ProfilePage: React.FC = () => {
   };
 
   const tabTriggerClass =
-    "shrink-0 rounded-none border-b-2 border-transparent px-1 pb-2.5 pt-2 text-sm text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none sm:text-base";
+    "shrink-0 rounded-none border-b-2 border-transparent px-1 pb-2.5 pt-2 text-sm text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none focus-visible:ring-inset focus-visible:ring-offset-0 sm:text-base";
 
   return (
     <MainLayout>

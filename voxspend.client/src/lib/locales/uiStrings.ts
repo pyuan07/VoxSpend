@@ -12,6 +12,7 @@ export const uiStrings: LocaleTable = {
     yesterday: ["Yesterday", "昨天", "昨天"],
     thisWeek: ["This week", "本周", "本週"],
     thisMonth: ["This month", "本月", "本月"],
+    lastMonth: ["Last month", "上个月", "上個月"],
     pickDate: ["Pick a date", "选择日期", "選擇日期"],
     checkingSignIn: ["Checking your sign-in…", "正在验证登录…", "正在驗證登入…"],
     loadingSettings: ["Loading your settings…", "正在加载设置…", "正在載入設定…"],

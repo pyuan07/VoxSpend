@@ -164,7 +164,7 @@ const CategorySelectModal = ({
   if (isLoading) {
     return (
       <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="bg-card border border-border">
+        <DialogContent>
           <div className="flex justify-center items-center py-8">
             <RefreshCw className="h-6 w-6 animate-spin mr-2 text-primary" />
             <span className="text-muted-foreground">{t('loadingCategories')}</span>
@@ -176,7 +176,7 @@ const CategorySelectModal = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[500px] bg-card border border-border">
+      <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle className="text-foreground">{title ?? t('selectCategories')}</DialogTitle>
         </DialogHeader>
