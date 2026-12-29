@@ -124,7 +124,7 @@ jobs:
       # Without the variable every step below is skipped and the job is still green, which reads as "deployed"
       if: steps.changes.outputs.backend == 'true' && vars.AZURE_WEBAPP_NAME == ''
       run: |
-        message="API files changed, but nothing was deployed: the repository variable AZURE_WEBAPP_NAME is not set. See docs/DEPLOYMENT.md, section 2.3."
+        message="The API should have been deployed now, but was not: the repository variable AZURE_WEBAPP_NAME is not set. See docs/DEPLOYMENT.md, section 2.3."
         echo "::warning title=API not deployed::$message"
         echo "**$message**" >> "$GITHUB_STEP_SUMMARY"
     - name: Setup .NET SDK
