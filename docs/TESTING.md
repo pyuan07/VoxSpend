@@ -86,12 +86,12 @@ desktop Chromium project and a phone-sized one (Pixel 7).
    more often than the development limits allow). From the project root:
    ```bash
    export JwtSettings__Secret="$(openssl rand -base64 48)"
-   export RateLimiting__Auth__PermitLimit=100 RateLimiting__Auth__WindowMinutes=1 RateLimiting__Register__PermitLimit=50 RateLimiting__Demo__PermitLimit=50
+   export RateLimiting__Auth__PermitLimit=100 RateLimiting__Auth__WindowMinutes=1 RateLimiting__Refresh__PermitLimit=100 RateLimiting__Refresh__WindowMinutes=1 RateLimiting__Register__PermitLimit=50 RateLimiting__Demo__PermitLimit=50
    dotnet run --project VoxSpend.WebApi --launch-profile http
    ```
    ```powershell
    $env:JwtSettings__Secret = [Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }))
-   $env:RateLimiting__Auth__PermitLimit = 100; $env:RateLimiting__Auth__WindowMinutes = 1; $env:RateLimiting__Register__PermitLimit = 50; $env:RateLimiting__Demo__PermitLimit = 50
+   $env:RateLimiting__Auth__PermitLimit = 100; $env:RateLimiting__Auth__WindowMinutes = 1; $env:RateLimiting__Refresh__PermitLimit = 100; $env:RateLimiting__Refresh__WindowMinutes = 1; $env:RateLimiting__Register__PermitLimit = 50; $env:RateLimiting__Demo__PermitLimit = 50
    dotnet run --project VoxSpend.WebApi --launch-profile http
    ```
    The Development environment applies migrations on startup.
