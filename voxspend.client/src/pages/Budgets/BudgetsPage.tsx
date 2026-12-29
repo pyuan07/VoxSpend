@@ -233,7 +233,6 @@ const BudgetsPage = () => {
                       state={item.state}
                       label={t("budgets.progressAria", { category: name, percent: item.percent })}
                       pacePercent={pace}
-                      paceLabel={pace == null ? undefined : t("ux.budgetPaceTick", { percent: pace })}
                     />
 
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">

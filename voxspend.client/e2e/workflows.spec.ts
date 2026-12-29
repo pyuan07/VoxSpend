@@ -10,10 +10,12 @@ test.describe("core authenticated workflows", () => {
 
   test("dashboard displays expense, income, net cards and recent transactions", async ({ page }) => {
     await page.goto("/dashboard");
-    // The charts use the same words, and phones hide the desktop cards: take the first visible match.
-    for (const label of ["Expenses", "Income", "Net", "Recent transactions"]) {
-      await expect(page.getByText(label, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    // Phones and desktops each have their own summary; the other one is hidden.
+    const summary = page.getByTestId("month-summary").filter({ visible: true });
+    for (const label of ["Expenses", "Income", "Net"]) {
+      await expect(summary.getByText(label, { exact: true })).toBeVisible();
     }
+    await expect(page.getByText("Recent transactions", { exact: true })).toBeVisible();
   });
 
   test("budgets page creates and deletes a monthly budget", async ({ page }) => {

@@ -118,7 +118,7 @@ const DashboardPage = () => {
 
           {/* Phones and small tablets: one compact card */}
           {analytics && (
-            <div className="mb-6 md:hidden">
+            <div className="mb-6 md:hidden" data-testid="month-summary">
               <MonthSummaryCard
                 expense={{ amount: analytics.totalExpenses, previous: previous?.expenses }}
                 income={{ amount: analytics.totalIncome, previous: previous?.income }}
@@ -130,7 +130,7 @@ const DashboardPage = () => {
           )}
 
           {/* Larger screens: a card per figure */}
-          <div className="mb-6 hidden gap-5 md:grid md:grid-cols-3">
+          <div className="mb-6 hidden gap-5 md:grid md:grid-cols-3" data-testid="month-summary">
             {summaries.map((summary) => (
               <TransactionSummary
                 key={summary.id}
