@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import i18n from "./i18n";
 import { serverMessages, translateServerMessage } from "./serverMessages";
 
+const rows = Object.values(serverMessages);
+
 /** All C# source the API's messages can come from. */
 const backendSource = ["VoxSpend.Core", "VoxSpend.WebApi"]
   .flatMap((project) => {
@@ -20,14 +22,14 @@ const placeholders = (text: string) => [...new Set(text.match(/\{\{\w+\}\}/g))].
 describe("serverMessages", () => {
   afterEach(() => i18n.changeLanguage("en"));
 
-  it.each(serverMessages.map((row) => [row[0]]))("matches the backend's text: %s", (en) => {
+  it.each(rows.map((row) => [row[0]]))("matches the backend's text: %s", (en) => {
     // {{name}} is {anything} in an interpolated C# string
     const literal = en.split(/\{\{\w+\}\}/).map(escape).join(String.raw`\{[^}]+\}`);
     expect(backendSource).toMatch(new RegExp(`"${literal}"`));
   });
 
   it("uses only placeholders the English text has", () => {
-    for (const [en, zhCN, zhTW] of serverMessages) {
+    for (const [en, zhCN, zhTW] of rows) {
       for (const translation of [zhCN, zhTW]) {
         expect(placeholders(en)).toEqual(expect.arrayContaining(placeholders(translation)));
       }
