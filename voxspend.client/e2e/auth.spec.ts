@@ -1,6 +1,19 @@
 import { expect, newTestUser, signIn, signOut, submitLogin, test } from "./fixtures";
 
 test.describe("authentication", () => {
+  test("the terms and privacy pages can be read without an account", async ({ page }) => {
+    await page.goto("/register");
+    // Opened from the form in a new tab, so what was typed stays
+    const popup = page.waitForEvent("popup");
+    await page.locator("form").getByRole("link", { name: "Terms of Service" }).click();
+    const terms = await popup;
+    await expect(terms.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeVisible();
+
+    await terms.getByRole("link", { name: "Privacy Policy" }).click();
+    await expect(terms).toHaveURL(/\/privacy$/);
+    await expect(terms.getByRole("heading", { name: "What is stored" })).toBeVisible();
+  });
+
   test("a new user registers, is signed in, goes through onboarding and lands on the dashboard", async ({ page }) => {
     const user = newTestUser();
 

@@ -89,6 +89,11 @@ export const uiStrings: LocaleTable = {
     heroPoint2: ["The link only goes to your email", "链接只会发送到你的邮箱", "連結只會寄到你的電子郵件"],
     heroPoint3: ["The link expires after 30 minutes", "链接 30 分钟后失效", "連結 30 分鐘後失效"],
   },
+  legal: {
+    updated: ["Last updated: {{date}}", "最后更新：{{date}}", "最後更新：{{date}}"],
+    contact: ["Contact us on GitHub", "在 GitHub 联系我们", "在 GitHub 聯絡我們"],
+    back: ["Back to VoxSpend", "返回 VoxSpend", "返回 VoxSpend"],
+  },
   hero: {
     tagline: ["Smart voice-powered expense tracking", "智能语音记账", "智慧語音記帳"],
     intro: ["Say what you spent and VoxSpend records it. See where your money goes and stay on budget.", "说出你的花费，VoxSpend 帮你记下来。看清钱花在哪里，守住预算。", "說出你的花費，VoxSpend 幫你記下來。看清錢花在哪裡，守住預算。"],

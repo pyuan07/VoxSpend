@@ -1,5 +1,6 @@
 import React, { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Logo } from "@/components/brand/Logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
@@ -41,11 +42,24 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, description, chil
           {footer && <div className="mt-8 text-center text-sm text-muted-foreground">{footer}</div>}
         </div>
       </main>
+
+      <LegalLinks />
     </div>
 
     <AuthHero />
   </div>
 );
+
+const LegalLinks = () => {
+  const { t } = useTranslation();
+  const link = "px-2 py-2 underline-offset-4 hover:text-foreground hover:underline";
+  return (
+    <nav className="safe-area-bottom flex justify-center gap-2 px-4 pb-4 text-xs text-muted-foreground">
+      <Link to="/terms" className={link}>{t("termsOfService")}</Link>
+      <Link to="/privacy" className={link}>{t("privacyPolicy")}</Link>
+    </nav>
+  );
+};
 
 /** Success or error message above an auth form; announced by screen readers. */
 export const AuthAlert: React.FC<{ variant: "success" | "error"; children: ReactNode }> = ({ variant, children }) => {
