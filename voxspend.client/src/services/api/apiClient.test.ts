@@ -87,6 +87,13 @@ describe("apiClient", () => {
     await expect(apiClient.get("/x")).rejects.toThrow("Name is taken");
   });
 
+  it("shows the server's message in the app's language", async () => {
+    await i18n.changeLanguage("zh-CN");
+    replies = [{ status: 404, data: { success: false, message: "Tag not found" } }];
+    await expect(apiClient.get("/x")).rejects.toThrow("找不到这个标签，可能已被删除。");
+    await i18n.changeLanguage("en");
+  });
+
   it("turns an unsuccessful envelope into an error with its message", async () => {
     replies = [{ status: 200, data: { success: false, message: "Nope" } }];
     await expect(apiClient.get("/x")).rejects.toThrow("Nope");
