@@ -11,6 +11,7 @@ const RegisterPage = lazy(() => import("./pages/Auth/RegisterPage"));
 const DemoPage = lazy(() => import("./pages/Auth/DemoPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/Auth/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/Auth/ResetPasswordPage"));
+const LegalPage = lazy(() => import("./pages/Legal/LegalPage"));
 const DashboardPage = lazy(() => import("./pages/Dashboard/DashboardPage"));
 const ProfilePage = lazy(() => import("./pages/Profile/ProfilePage"));
 const CalendarPage = lazy(() => import("./pages/Calendar/CalendarPage"));
@@ -54,6 +55,9 @@ function App() {
           <Route path="/demo" element={<ErrorBoundary><DemoPage /></ErrorBoundary>} />
           <Route path="/forgot-password" element={<ErrorBoundary><ForgotPasswordPage /></ErrorBoundary>} />
           <Route path="/reset-password" element={<ErrorBoundary><ResetPasswordPage /></ErrorBoundary>} />
+
+          <Route path="/terms" element={<ErrorBoundary><LegalPage document="terms" /></ErrorBoundary>} />
+          <Route path="/privacy" element={<ErrorBoundary><LegalPage document="privacy" /></ErrorBoundary>} />
 
           {/* Application Routes */}
           <Route path="/onboarding" element={<ProtectedRoute><ErrorBoundary><OnboardingPage /></ErrorBoundary></ProtectedRoute>} />
