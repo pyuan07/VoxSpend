@@ -28,11 +28,11 @@ describe("serverMessages", () => {
     expect(backendSource).toMatch(new RegExp(`"${literal}"`));
   });
 
-  it("uses only placeholders the English text has", () => {
+  it("keeps every value in the translations, except internal ids and type names", () => {
     for (const [en, zhCN, zhTW] of rows) {
-      for (const translation of [zhCN, zhTW]) {
-        expect(placeholders(en)).toEqual(expect.arrayContaining(placeholders(translation)));
-      }
+      const shown = placeholders(en).filter((name) => name !== "{{id}}" && name !== "{{type}}");
+      expect(placeholders(zhCN)).toEqual(shown);
+      expect(placeholders(zhTW)).toEqual(shown);
     }
   });
 
@@ -55,6 +55,21 @@ describe("serverMessages", () => {
         "Validation errors during batch creation: Category with ID 4 does not exist, Category with ID 9 does not exist"
       )
     ).toBe("没有保存成功：这个分类已不存在，请重新选择。");
+  });
+
+  it("translates the reason inside a message, whole", async () => {
+    await i18n.changeLanguage("zh-CN");
+    expect(translateServerMessage("Failed to delete account: Insufficient balance in Cash, USD")).toBe(
+      "没能删除账户：Cash, USD 的余额不足。"
+    );
+    expect(translateServerMessage("Failed to delete account")).toBe("没能删除账户，请重试。");
+  });
+
+  it("doesn't show the type and id of a missing record", async () => {
+    await i18n.changeLanguage("zh-TW");
+    expect(translateServerMessage("Entity of type Transaction with id 5 was not found.")).toBe(
+      "找不到這筆紀錄，可能已被刪除。"
+    );
   });
 
   it("keeps unknown messages, and everything in English", async () => {
