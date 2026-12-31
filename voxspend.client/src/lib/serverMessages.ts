@@ -4,7 +4,8 @@ import type { LocaleRow } from "./locales/types";
 /**
  * Messages the API writes in English that users can run into, with their translations.
  * The first column must match the C# text ({{name}} stands for an interpolated value): serverMessages.test.ts
- * checks every row against the backend source. {{list}} is a ", "-joined list whose items are translated too.
+ * checks every row against the backend source. {{list}} is a ", "-joined list whose items are translated too;
+ * {{reason}} is one message, translated too.
  *
  * Left out on purpose: "No speech detected…" and "…Could not understand…", which VoiceErrorHandler recognises
  * by their English text, and the daily AI limit, which has an error code (see errors.ts).
@@ -32,11 +33,18 @@ export const serverMessages: Record<string, LocaleRow> = {
   notAuthenticated: ["User is not authenticated", "请重新登录。", "請重新登入。"],
   refreshTokenInvalid: ["Invalid or expired refresh token", "登录已过期，请重新登录。", "登入已過期，請重新登入。"],
   refreshTokenMissing: ["Refresh token not found", "登录已过期，请重新登录。", "登入已過期，請重新登入。"],
+  userNotFound: ["User not found", "找不到你的账户，请重新登录。", "找不到你的帳戶，請重新登入。"],
+  userMissing: ["User not found.", "找不到你的账户，请重新登录。", "找不到你的帳戶，請重新登入。"],
 
   // Google and Microsoft
   signInIncomplete: ["{{provider}} sign-in could not be completed. Please try again.", "{{provider}} 登录没有完成，请重试。", "{{provider}} 登入沒有完成，請重試。"],
   signInDown: ["{{provider}} sign-in isn't available right now.", "{{provider}} 登录暂时无法使用。", "{{provider}} 登入暫時無法使用。"],
   signInUnavailable: ["{{provider}} sign-in is not available", "{{provider}} 登录暂时无法使用。", "{{provider}} 登入暫時無法使用。"],
+  emailHasAccount: [
+    "An account with this email already exists. Sign in with your existing method, then link {{provider}} from your account settings.",
+    "这个邮箱已经有账户了。请用原来的方式登录，再到设置里关联 {{provider}}。",
+    "這個電子郵件已經有帳戶了。請用原來的方式登入，再到設定裡連結 {{provider}}。",
+  ],
   providerUnreachable: ["Couldn't reach {{provider}}. Please try again.", "连接不上 {{provider}}，请重试。", "連線不到 {{provider}}，請重試。"],
   linkFailed: ["Failed to link {{provider}} account", "没能关联 {{provider}} 账户。", "沒能連結 {{provider}} 帳戶。"],
   linkedToAnotherUser: ["This {{provider}} account is already linked to another user", "这个 {{provider}} 账户已关联到其他用户。", "這個 {{provider}} 帳戶已連結到其他使用者。"],
@@ -72,7 +80,6 @@ export const serverMessages: Record<string, LocaleRow> = {
   audioMissing: ["Audio file is missing or empty", "没有收到录音，请重新录一次。", "沒有收到錄音，請重新錄一次。"],
   audioTooLarge: ["Audio file is too large. Maximum size is {{max}} MB.", "录音太长（最大 {{max}} MB），请分段录音。", "錄音太長（最大 {{max}} MB），請分段錄音。"],
   textEmpty: ["Text is empty", "请先输入内容。", "請先輸入內容。"],
-  noteEmpty: ["Text cannot be empty", "请先输入内容。", "請先輸入內容。"],
   textTooLong: ["Text is too long (max {{max}} characters).", "内容太长（最多 {{max}} 个字符）。", "內容太長（最多 {{max}} 個字元）。"],
   nothingInText: ["No transaction found in the text.", "没有从这段文字里找到交易。请写上项目和金额。", "沒有從這段文字裡找到交易。請寫上項目和金額。"],
   noAccountYet: ["Please create an account before adding transactions.", "请先添加一个账户，再记录交易。", "請先新增一個帳戶，再記錄交易。"],
@@ -81,6 +88,12 @@ export const serverMessages: Record<string, LocaleRow> = {
   accountNotFound: ["Account not found", "找不到这个账户，可能已被删除。", "找不到這個帳戶，可能已被刪除。"],
   targetAccountNotFound: ["Target account not found", "找不到要转入的账户。", "找不到要轉入的帳戶。"],
   accountDeleteFailed: ["Failed to delete account", "没能删除账户，请重试。", "沒能刪除帳戶，請重試。"],
+  accountDeleteRefused: ["Failed to delete account: {{reason}}", "没能删除账户：{{reason}}", "沒能刪除帳戶：{{reason}}"],
+  accountCurrencyLocked: [
+    "This account already has transactions in {{from}}, so its currency can't change. Create a new account in {{to}} and transfer the balance.",
+    "这个账户已经有 {{from}} 的交易，不能再改货币。请新建一个 {{to}} 账户，再把余额转过去。",
+    "這個帳戶已經有 {{from}} 的交易，不能再改貨幣。請新增一個 {{to}} 帳戶，再把餘額轉過去。",
+  ],
   accountMissing: ["Account with ID {{id}} does not exist or does not belong to the user", "找不到这个账户，请重新选择。", "找不到這個帳戶，請重新選擇。"],
   accountMissingRecurring: ["Account with ID {{id}} does not exist or does not belong to the user.", "找不到这个账户，请重新选择。", "找不到這個帳戶，請重新選擇。"],
   targetAccountMissing: ["Target account with ID {{id}} does not exist or does not belong to the user", "找不到要转入的账户，请重新选择。", "找不到要轉入的帳戶，請重新選擇。"],
@@ -88,7 +101,7 @@ export const serverMessages: Record<string, LocaleRow> = {
   nothingToTransfer: ["No balance to transfer", "这个账户没有余额可转。", "這個帳戶沒有餘額可轉。"],
   sameAccount: ["Cannot transfer to the same account", "不能转到同一个账户。", "不能轉到同一個帳戶。"],
   rateNotPositive: ["Exchange rate must be greater than zero", "汇率必须大于 0。", "匯率必須大於 0。"],
-  transferRateMissing: ["Exchange rate not available for {{from}} to {{to}}", "没有 {{from}} → {{to}} 的汇率，请自己填写汇率。", "沒有 {{from}} → {{to}} 的匯率，請自己填寫匯率。"],
+  transferRateMissing: ["Exchange rate not available for {{from}} to {{to}}", "没有 {{from}} → {{to}} 的汇率，转账时可以自己填写。", "沒有 {{from}} → {{to}} 的匯率，轉帳時可以自己填寫。"],
 
   // Categories and tags
   categoryNotFound: ["Category not found", "找不到这个分类，可能已被删除。", "找不到這個分類，可能已被刪除。"],
@@ -97,6 +110,16 @@ export const serverMessages: Record<string, LocaleRow> = {
   categoryNotAccessible: ["Category with ID {{id}} does not exist or is not accessible", "这个分类已不存在，请重新选择。", "這個分類已不存在，請重新選擇。"],
   categoryMissingRecurring: ["Category with ID {{id}} does not exist or does not belong to the user.", "这个分类已不存在，请重新选择。", "這個分類已不存在，請重新選擇。"],
   categoryNameTaken: ["You already have a category named '{{name}}'", "你已经有一个叫「{{name}}」的分类。", "你已經有一個叫「{{name}}」的分類。"],
+  categoryTypeLocked: [
+    "Category '{{name}}' is already used by transactions, recurring rules, or budgets, so it can't switch between expense and income.",
+    "分类「{{name}}」已经在使用，不能在支出和收入之间切换。",
+    "分類「{{name}}」已經在使用，不能在支出和收入之間切換。",
+  ],
+  categoryInUse: [
+    "Category '{{name}}' is still used by transactions, recurring rules, or budgets. Move them to another category before deleting it.",
+    "分类「{{name}}」还在使用。请先把里面的记录移到其他分类，再删除。",
+    "分類「{{name}}」還在使用。請先把裡面的紀錄移到其他分類，再刪除。",
+  ],
   chooseMoveTarget: ["Choose another of your categories to move the transactions to.", "请选择另一个分类来接收这些交易。", "請選擇另一個分類來接收這些交易。"],
   moveTypeMismatch: ["Transactions can only move to a category of the same type (expense or income).", "交易只能移到同类型（支出或收入）的分类。", "交易只能移到同類型（支出或收入）的分類。"],
   tagNotFound: ["Tag not found", "找不到这个标签，可能已被删除。", "找不到這個標籤，可能已被刪除。"],
@@ -129,6 +152,21 @@ export const serverMessages: Record<string, LocaleRow> = {
   assistantTooManySteps: ["The assistant needed too many steps. Please ask a more specific question.", "这个问题太复杂，请问得更具体一点。", "這個問題太複雜，請問得更具體一點。"],
   assistantNoAnswer: ["The AI did not return a usable answer. Please try again.", "AI 没有给出可用的回答，请重试。", "AI 沒有給出可用的回答，請重試。"],
   ownKeyNeeded: ["Add your own AI API key in Settings → AI to use this feature.", "请先在「设置 → AI」添加自己的 AI 密钥，再使用这个功能。", "請先在「設定 → AI」新增自己的 AI 金鑰，再使用這個功能。"],
+  aiNotSetUp: [
+    "AI isn't set up on this server yet. Add your own API key in Settings → AI.",
+    "这个服务器还没有设置 AI。请在「设置 → AI」添加自己的密钥。",
+    "這個伺服器還沒有設定 AI。請在「設定 → AI」新增自己的金鑰。",
+  ],
+  aiNotSetUpManual: [
+    "AI isn't set up on this server yet. You can still add transactions manually.",
+    "这个服务器还没有设置 AI。你仍然可以手动添加交易。",
+    "這個伺服器還沒有設定 AI。你仍然可以手動新增交易。",
+  ],
+  savedKeyUnusable: [
+    "Your saved {{provider}} API key can't be used any more. Please enter it again in Settings → AI.",
+    "之前保存的 {{provider}} 密钥不能再用了。请在「设置 → AI」重新输入。",
+    "之前儲存的 {{provider}} 金鑰不能再用了。請在「設定 → AI」重新輸入。",
+  ],
   ownKeysOff: ["Saving your own API key is not enabled on this server.", "这个服务器没有开放保存自己的密钥。", "這個伺服器沒有開放儲存自己的金鑰。"],
   notAKey: ["That doesn't look like an API key.", "这看起来不像 API 密钥。", "這看起來不像 API 金鑰。"],
   invalidModel: ["'{{model}}' is not a valid model name.", "「{{model}}」不是有效的模型名称。", "「{{model}}」不是有效的模型名稱。"],
@@ -140,6 +178,7 @@ export const serverMessages: Record<string, LocaleRow> = {
   noSavedKey: ["No saved key for this provider", "没有保存过这个服务的密钥。", "沒有儲存過這個服務的金鑰。"],
 
   // Anywhere
+  recordMissing: ["Entity of type {{type}} with id {{id}} was not found.", "找不到这条记录，可能已被删除。", "找不到這筆紀錄，可能已被刪除。"],
   rateLimited: ["Rate limit exceeded. Please try again later.", "操作太频繁，请稍后再试。", "操作太頻繁，請稍後再試。"],
   timedOut: ["The operation timed out. Please try again.", "等待时间太长，请重试。", "等待時間太長，請重試。"],
   unexpected: ["An unexpected error occurred. Please try again later.", "出了点问题，请稍后再试。", "出了點問題，請稍後再試。"],
@@ -162,9 +201,10 @@ export function translateServerMessage(message: string): string {
     const match = regex.exec(message);
     if (!match) continue;
     const values = Object.fromEntries(names.map((name, index) => [name, match[index + 1]]));
-    return translations[language].replace(PLACEHOLDER, (_, name: string) =>
-      name === "list" ? [...new Set(values.list.split(", ").map(translateServerMessage))].join("、") : values[name]
-    );
+    return translations[language].replace(PLACEHOLDER, (_, name: string) => {
+      if (name === "list") return [...new Set(values.list.split(", ").map(translateServerMessage))].join("、");
+      return name === "reason" ? translateServerMessage(values.reason) : values[name];
+    });
   }
   return message;
 }
