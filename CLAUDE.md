@@ -96,6 +96,8 @@ All authenticated controllers extend `BaseController` (`VoxSpend.WebApi/Controll
 
 Actions don't wrap their bodies in `try`/`catch`: exceptions reach `ExceptionHandlingMiddleware`, which maps them through `VoxSpend.WebApi/Infrastructure/ExceptionMapper.cs` (the one place for error mapping). Catch only a specific exception that needs a different response (e.g. a unique-constraint violation on register). Domain exceptions (`VoxSpend.Core/Exceptions`) and `UnauthorizedAccessException`/`ArgumentException`/`InvalidOperationException` surface their message with the matching status; anything else returns 500 with a generic message (the exception is logged, never echoed).
 
+The API writes messages in English; the client translates the ones users can meet (`voxspend.client/src/lib/serverMessages.ts`, applied in `apiClient.ts`). When you add or reword a user-facing message, update its row there: `serverMessages.test.ts` fails when a row no longer matches the C# text.
+
 Auth-specific routes extend `BaseAuthController` (`Controllers/BaseAuthController.cs`) instead, which adds:
 - `ValidateRedirectUri()` — checks OAuth redirect URIs against `UriValidationService`
 - `SetRefreshTokenCookie()` / `ClearRefreshTokenCookie()` — HTTP-only `Secure` cookie scoped to `/api/auth`

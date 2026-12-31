@@ -2,6 +2,7 @@ import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from "axio
 import { getBackendUrl } from "@/config/mobile.config";
 import i18n from "@/lib/i18n";
 import { reportApiError } from "@/lib/monitoring";
+import { translateServerMessage } from "@/lib/serverMessages";
 import { getAuthBridge } from "@/stores/authBridge";
 
 // Configuration
@@ -41,9 +42,8 @@ function normalizeApiResponse(apiResponse: RawApiResponse) {
 
 function handleApiError(success: boolean, message: string | null) {
   if (!success) {
-    const errorMessage = message || "API request failed";
-    console.error("API Error:", errorMessage);
-    throw new Error(errorMessage);
+    console.error("API Error:", message);
+    throw new Error(message ? translateServerMessage(message) : i18n.t("ui.common.serverProblem"));
   }
 }
 
@@ -122,8 +122,9 @@ apiClient.interceptors.response.use(
 
     // Pages show error.message, so axios's own text ("Request failed with status code 502") is replaced too
     // A 400 without a message is a value the API's own validation refused.
-    error.message =
-      errorMessage || i18n.t(error.response.status === 400 ? "ui.common.checkInput" : "ui.common.serverProblem");
+    error.message = errorMessage
+      ? translateServerMessage(errorMessage)
+      : i18n.t(error.response.status === 400 ? "ui.common.checkInput" : "ui.common.serverProblem");
 
     if (
       error.response.status === 401 &&
